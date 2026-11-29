@@ -202,6 +202,7 @@ end
 
 include("BeltDrive_definition.jl")
 include("CVTDriveline_definition.jl")
+include("CVTRatioLoop_definition.jl")
 include("CentrifugalClutch_definition.jl")
 include("DisconnectClutch_definition.jl")
 include("Driveline_definition.jl")

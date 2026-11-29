@@ -11,6 +11,7 @@ end
 
 include("BeltDrive_experiment.jl")
 include("CVTDriveline_experiment.jl")
+include("CVTRatioLoop_experiment.jl")
 include("CentrifugalClutch_experiment.jl")
 include("DisconnectClutch_experiment.jl")
 include("Driveline_experiment.jl")

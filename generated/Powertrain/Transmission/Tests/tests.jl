@@ -18,6 +18,7 @@ end
 @testset "`VehicleComponents.Powertrain.Transmission.Tests`" begin
 include("BeltDrive_test.jl")
 include("CVTDriveline_test.jl")
+include("CVTRatioLoop_test.jl")
 include("CentrifugalClutch_test.jl")
 include("DisconnectClutch_test.jl")
 include("Driveline_test.jl")

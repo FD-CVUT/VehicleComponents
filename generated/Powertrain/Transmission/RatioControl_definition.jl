@@ -5,46 +5,41 @@
 
 
 @doc Markdown.doc"""
-   RatioControl(; name, speed_commanded, target_rpm_min, target_rpm_max, output_rpm_floor, __overrides)
+   RatioControl(; name, output_rpm_floor, __overrides)
 
 Ratio controller of a CVT: requests the ratio that turns the input shaft at a target speed.
 
 The request is ratio_cmd = N_target / N_b, with N_b = sqrt((30 w / pi)² + output_rpm_floor²) the
-output shaft's speed in rpm, floored so the request stays finite at standstill. The target
-N_target comes from one of two sources, chosen by the structural parameter `speed_commanded`:
-- `false`, the pedal schedule: N_target = target_rpm_min + p (target_rpm_max - target_rpm_min),
-  with p the pedal clamped to [0, 1], so a closed pedal holds the engine at `target_rpm_min` and a
-  wide-open one at `target_rpm_max`.
-- `true`, the speed command: N_target = `N_ref`, such as an engine operating line's speed.
+output shaft's speed in rpm, floored so the request stays finite at standstill.
 
 Ports:
-- `pedal` the driver's accelerator pedal, 0 closed to 1 wide open.
-- `N_ref` the commanded input speed [rpm].
-- `w` the output shaft's speed, from a speed sensor.
-- `ratio_cmd` the requested ratio, unclamped; clamp it to the `Variator`'s stops before its ratio
-  actuator.
-
-Both inputs are always wired; the one the chosen source does not read takes a constant, 0.
+- `N_target` the target input speed [rpm]: an engine operating line's speed, or the driver's
+  pedal through a schedule. A small petrol car's pedal schedule, 1800 + 4200 p rpm with p the
+  pedal clamped to [0, 1] (above the launch clutch's engagement closed, 500 rpm below the rev
+  limiter wide open), is a `BlockComponents.Nonlinear.Limiter` (0 to 1) into a
+  `BlockComponents.Math.Add(k1 = 4200.0, k2 = 1.0)` whose `u2` takes a
+  `BlockComponents.Sources.Constant(k = 1800.0)`. To choose the source by a parameter, feed both
+  through a `Blocks.ParameterSwitch`. `Tests.CVTRatioLoop` wires the whole loop.
+- `w` the output shaft's speed, from a speed sensor; on a longitudinal car with rolling wheels,
+  the body's speed through a gain of 1 / r.
+- `ratio_cmd` the requested ratio, unclamped. Clamp it to the `Variator`'s stops with a
+  `BlockComponents.Nonlinear.Limiter` before the ratio actuator, or the standstill request
+  (N_target / output_rpm_floor) winds the actuator's lag up past the stops.
 
 Assumptions: the floor reads the output speed high, so the request holds the input below the
 target by the factor N_b' / N_b, with N_b' the true output speed in rpm: negligible at cruise,
-large near standstill, where the variator's launch stop caps the ratio anyway. Defaults are a
-small petrol car's CVT schedule, the closed-pedal target above the launch clutch's engagement and
-the wide-open one 500 rpm below the rev limiter (assumed).
+large near standstill, where the variator's launch stop caps the ratio anyway. The default floor
+is the course's (assumed).
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `speed_commanded`         | Follow N_ref instead of the pedal schedule                         | --  |   false |
-| `target_rpm_min`         | Input speed target at a closed pedal [rpm]                         | --  |   1800.0 |
-| `target_rpm_max`         | Input speed target at a wide-open pedal [rpm]                         | --  |   6000.0 |
 | `output_rpm_floor`         | Output speed floor [rpm]                         | --  |   50.0 |
 
 ## Connectors
 
- * `pedal` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `N_ref` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `N_target` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `w` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `ratio_cmd` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 
@@ -52,10 +47,9 @@ the wide-open one 500 rpm below the rev limiter (assumed).
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `N_target`         | Input speed target [rpm]                         | --  |
 | `N_b`         | Floored output speed [rpm]                         | --  |
 """
-@component function RatioControl(; name = nothing, var"speed_commanded"=false, var"target_rpm_min"=Float64(1800.0), var"target_rpm_max"=Float64(6000.0), var"output_rpm_floor"=Float64(50.0), __overrides = Dict{String, Any}())
+@component function RatioControl(; name = nothing, var"output_rpm_floor"=Float64(50.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -74,9 +68,6 @@ the wide-open one 500 rpm below the rev limiter (assumed).
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "speed_commanded") && (speed_commanded = pop!(__overrides, "speed_commanded"))
-  haskey(__overrides, "target_rpm_min") && (target_rpm_min = pop!(__overrides, "target_rpm_min"))
-  haskey(__overrides, "target_rpm_max") && (target_rpm_max = pop!(__overrides, "target_rpm_max"))
   haskey(__overrides, "output_rpm_floor") && (output_rpm_floor = pop!(__overrides, "output_rpm_floor"))
 
   ### Structural Parameters (functions)
@@ -92,12 +83,6 @@ the wide-open one 500 rpm below the rev limiter (assumed).
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__target_rpm_min = target_rpm_min
-  append!(__params, @parameters (target_rpm_min::Real), [description = "Input speed target at a closed pedal [rpm]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, target_rpm_min, __local__target_rpm_min)
-  __local__target_rpm_max = target_rpm_max
-  append!(__params, @parameters (target_rpm_max::Real), [description = "Input speed target at a wide-open pedal [rpm]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, target_rpm_max, __local__target_rpm_max)
   __local__output_rpm_floor = output_rpm_floor
   append!(__params, @parameters (output_rpm_floor::Real), [description = "Output speed floor [rpm]", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, output_rpm_floor, __local__output_rpm_floor)
@@ -105,19 +90,14 @@ the wide-open one 500 rpm below the rev limiter (assumed).
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (pedal(t)::Real), [input = true])
-  append!(__vars, @variables (N_ref(t)::Real), [input = true])
+  append!(__vars, @variables (N_target(t)::Real), [input = true])
   append!(__vars, @variables (w(t)::Real), [input = true])
   append!(__vars, @variables (ratio_cmd(t)::Real), [output = true])
 
   ### Variables (declarations)
-  append!(__vars, @variables (N_target(t)::Real), [description = "Input speed target [rpm]"])
   append!(__vars, @variables (N_b(t)::Real), [description = "Floored output speed [rpm]"])
 
   ### Variables (assignments)
-  __ovr_N_target = pop!(__overrides, "N_target", nothing); isnothing(__ovr_N_target) || push!(__eqs, N_target ~ __ovr_N_target)
-  __ovr_N_target__initial = pop!(__overrides, "N_target.initial", nothing); isnothing(__ovr_N_target__initial) || (__initial_conditions[N_target] = __ovr_N_target__initial)
-  __ovr_N_target__guess = pop!(__overrides, "N_target.guess", nothing)
   __ovr_N_b = pop!(__overrides, "N_b", nothing); isnothing(__ovr_N_b) || push!(__eqs, N_b ~ __ovr_N_b)
   __ovr_N_b__initial = pop!(__overrides, "N_b.initial", nothing); isnothing(__ovr_N_b__initial) || (__initial_conditions[N_b] = __ovr_N_b__initial)
   __ovr_N_b__guess = pop!(__overrides, "N_b.guess", nothing)
@@ -131,7 +111,6 @@ the wide-open one 500 rpm below the rev limiter (assumed).
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  isnothing(__ovr_N_target__guess) || (__guesses[N_target] = __ovr_N_target__guess)
   isnothing(__ovr_N_b__guess) || (__guesses[N_b] = __ovr_N_b__guess)
 
   ### Initialization Equations
@@ -142,13 +121,6 @@ the wide-open one 500 rpm below the rev limiter (assumed).
   ### Equations
   push!(__eqs, N_b ~ sqrt((w * 30 / π) ^ 2 + output_rpm_floor ^ 2))
   push!(__eqs, ratio_cmd ~ N_target / N_b)
-
-  ### Control Structures
-  if speed_commanded
-    push!(__eqs, N_target ~ N_ref)
-  else
-    push!(__eqs, N_target ~ target_rpm_min + min(max(pedal, 0.0), 1.0) * (target_rpm_max - target_rpm_min))
-  end
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

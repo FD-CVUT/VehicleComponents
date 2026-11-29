@@ -1,0 +1,145 @@
+"""
+A `CVTDriveline` under closed-loop ratio control, wired as the `RatioControl` docstring describes:
+the pedal schedule (a `Limiter`, an `Add` and a constant) feeds the controller its target, a
+velocity sensor on the body through a gain of 1 / r feeds it the wheel shaft's speed, and its
+request runs through a `Limiter` at the variator's stops into the ratio actuator, a first-order
+lag (T = 0.5 s, starting at 12), whose output is the driveline's `ratio`. The body is held at
+12.4 m/s, so the wheel shaft turns at 12.4 / 0.31 = 40 rad/s, and the engine is a free
+J = 0.15 kg m² flywheel that starts at 12 * 40 = 480 rad/s, the speed the start ratio gives it.
+
+The pedal is 0.5, so the target is 1800 + 0.5 * 4200 = 3900 rpm. The output speed reads
+N_b = sqrt((40 * 30 / pi)² + 50²) = sqrt(381.97186² + 50²) = 385.23046 rpm, so the request is
+3900 / 385.23046 = 10.12381 from the start, inside the stops [2.8, 12]. The ratio falls as
+i = 10.12381 + 1.87619 e^(-t / 0.5), and the clutch, at nearly its full 230 N m above
+3800 rpm, keeps the flywheel with the variator's input: slowing it takes at most
+0.15 * 40 * 1.87619 / 0.5 = 22.5 N m. After 10 s, e^(-20) leaves 4e-9 of the step, so the ratio
+is 10.12381 and the flywheel turns at 40 * 10.12381 = 404.95241 rad/s.
+"""
+test component CVTRatioLoop
+  "Accelerator pedal"
+  pedal = BlockComponents.Sources.Constant(k = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 0, "x2": 100, "y1": 90, "y2": 190}}}
+  }
+  "Pedal clamped to [0, 1]"
+  pedal_limit = BlockComponents.Nonlinear.Limiter(y_max = 1.0, y_min = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 90, "y2": 190}}}
+  }
+  "Closed-pedal target [rpm]"
+  idle_target = BlockComponents.Sources.Constant(k = 1800.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 250, "y2": 350}}}
+  }
+  "Pedal schedule: 1800 rpm plus 4200 rpm per unit pedal"
+  schedule = BlockComponents.Math.Add(k1 = 4200.0, k2 = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 120, "y2": 220}}}
+  }
+  control = VehicleComponents.Powertrain.Transmission.RatioControl() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 140, "y2": 240}}}
+  }
+  "Request clamped to the variator's stops"
+  ratio_limit = BlockComponents.Nonlinear.Limiter(y_max = 12.0, y_min = 2.8) {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 140, "y2": 240}}}
+  }
+  "Ratio actuator"
+  actuator = BlockComponents.Continuous.FirstOrder(T = 0.5, x = initial 12.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 140, "y2": 240}}}
+  }
+  "Engine flywheel"
+  engine = RotationalComponents.Components.Inertia(J = 0.15, phi = initial 0.0, w = initial 480.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 650, "y2": 750}}}
+  }
+  driveline = VehicleComponents.Powertrain.Transmission.CVTDriveline() {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 650, "y2": 750}}}
+  }
+  housing = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 1080, "x2": 1180, "y1": 900, "y2": 1000}}}
+  }
+  "Body held at 12.4 m/s"
+  body = TranslationalComponents.Sources.ConstantVelocity(v_fixed = 12.4, s = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1500, "x2": 1400, "y1": 650, "y2": 750}}}
+  }
+  road = TranslationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 1500, "y1": 900, "y2": 1000}}}
+  }
+  "Body speed"
+  speedometer = TranslationalComponents.Sensors.VelocitySensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 1350, "x2": 1450, "y1": 400, "y2": 500}}}
+  }
+  "Wheel shaft speed from the body's, 1 / r"
+  wheel_speed = BlockComponents.Math.Gain(k = 1 / 0.31) {
+    "Dyad": {"placement": {"diagram": {"x1": 1500, "x2": 1600, "y1": 400, "y2": 500}}}
+  }
+relations
+  connect(pedal.y, pedal_limit.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pedal_limit.y, schedule.u1) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(idle_target.y, schedule.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 350, "y": 300}, {"x": 350, "y": 200}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(schedule.y, control.N_target) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 550, "y": 170}, {"x": 550, "y": 160}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(control.ratio_cmd, ratio_limit.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(ratio_limit.y, actuator.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(actuator.y, driveline.ratio) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1150, "y": 190}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(engine.spline_b, driveline.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(driveline.support_r, housing.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(driveline.flange, body.flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(driveline.flange, speedometer.flange) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1300, "y": 700}, {"x": 1300, "y": 450}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(body.support, road.flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(driveline.support_t, road.flange) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1180, "y": 850}, {"x": 1450, "y": 850}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speedometer.v, wheel_speed.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(wheel_speed.y, control.w) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 450},
+            {"x": 1650, "y": 560},
+            {"x": 570, "y": 560},
+            {"x": 570, "y": 220}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "settle": {
+        "stop": 10.0,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"control.ratio_cmd": 0.0001, "actuator.y": 0.0001, "engine.w": 0.001},
+        "expect": {
+          "initial": {"control.ratio_cmd": 10.12381, "actuator.y": 12.0, "engine.w": 480.0},
+          "final": {"control.ratio_cmd": 10.12381, "actuator.y": 10.12381, "engine.w": 404.95241}
+        }
+      }
+    }
+  }
+}
+end

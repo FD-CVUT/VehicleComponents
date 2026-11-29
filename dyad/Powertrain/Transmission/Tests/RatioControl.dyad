@@ -1,59 +1,31 @@
 """
-Two `RatioControl`s with their defaults (target_rpm_min 1800, target_rpm_max 6000,
-output_rpm_floor 50 rpm), one following the pedal schedule and one the speed command, each fed
-the same input values from its own constants: pedal 0.5, `N_ref` 2500 rpm and the output speed
-`w`, set per case.
+A `RatioControl` (output_rpm_floor 50 rpm) fed a constant target input speed `N_target` and a
+constant output shaft speed `w`, both set per case.
 
-The floored output speed is N_b = sqrt((30 w / pi)² + 50²). The scheduled controller's target is
-1800 + p (6000 - 1800) with p the clamped pedal and ignores `N_ref`; the commanded one's is
-`N_ref` and ignores the pedal.
+The floored output speed is N_b = sqrt((30 w / pi)² + 50²) and the request is N_target / N_b.
+The inputs are constant, so each case holds its request from the start.
 
-- `cruise`, w = 30 rad/s: N_b = sqrt(286.47890² + 50²) = 290.80949 rpm. The schedule targets
-  3900 rpm and requests 3900 / 290.80949 = 13.41084; the command requests
-  2500 / 290.80949 = 8.59669.
-- `wide_open`, w = 30 rad/s and the pedal at 1.5, clamped to 1: the schedule targets 6000 rpm and
-  requests 20.63206; the command still requests 8.59669.
-- `standstill`, w = 0: N_b is the floor, 50 rpm, so the schedule requests 3900 / 50 = 78 and the
-  command 2500 / 50 = 50.
+- `cruise`, 3900 rpm (the course's pedal schedule at half pedal) and w = 30 rad/s:
+  N_b = sqrt(286.47890² + 50²) = 290.80949 rpm, so the request is 3900 / 290.80949 = 13.41084.
+- `operating_line`, 2500 rpm and w = 30 rad/s: 2500 / 290.80949 = 8.59669.
+- `standstill`, 3900 rpm and w = 0: N_b is the floor, 50 rpm, so the request is
+  3900 / 50 = 78, far past the launch stop.
 """
 test component RatioControl
-  scheduled = VehicleComponents.Powertrain.Transmission.RatioControl(speed_commanded = false) {
-    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 700, "y1": 50, "y2": 350}}}
+  "Target input speed, set per case"
+  target = BlockComponents.Sources.Constant(k = 3900.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 240, "x2": 300, "y1": 440, "y2": 500}}}
   }
-  "Pedal into the scheduled controller"
-  pedal_s = BlockComponents.Sources.Constant(k = 0.5) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 260, "y1": 80, "y2": 140}}}
+  "Output shaft speed, set per case"
+  speed = BlockComponents.Sources.Constant(k = 30.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 240, "x2": 300, "y1": 500, "y2": 560}}}
   }
-  "Speed command into the scheduled controller"
-  N_ref_s = BlockComponents.Sources.Constant(k = 2500.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 260, "y1": 170, "y2": 230}}}
-  }
-  "Output speed into the scheduled controller"
-  w_s = BlockComponents.Sources.Constant(k = 30.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 260, "y1": 260, "y2": 320}}}
-  }
-  commanded = VehicleComponents.Powertrain.Transmission.RatioControl(speed_commanded = true) {
-    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 700, "y1": 550, "y2": 850}}}
-  }
-  "Pedal into the commanded controller"
-  pedal_c = BlockComponents.Sources.Constant(k = 0.5) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 260, "y1": 580, "y2": 640}}}
-  }
-  "Speed command into the commanded controller"
-  N_ref_c = BlockComponents.Sources.Constant(k = 2500.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 260, "y1": 670, "y2": 730}}}
-  }
-  "Output speed into the commanded controller"
-  w_c = BlockComponents.Sources.Constant(k = 30.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 260, "y1": 760, "y2": 820}}}
+  control = VehicleComponents.Powertrain.Transmission.RatioControl() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 450, "y2": 550}}}
   }
 relations
-  connect(pedal_s.y, scheduled.pedal) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(N_ref_s.y, scheduled.N_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(w_s.y, scheduled.w) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(pedal_c.y, commanded.pedal) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(N_ref_c.y, commanded.N_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(w_c.y, commanded.w) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(target.y, control.N_target) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(speed.y, control.w) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "tests": {
@@ -62,22 +34,22 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "atol": {"scheduled.ratio_cmd": 0.0001, "commanded.ratio_cmd": 0.0001},
+        "atol": {"control.ratio_cmd": 0.0001},
         "expect": {
-          "initial": {"scheduled.ratio_cmd": 13.41084, "commanded.ratio_cmd": 8.59669},
-          "final": {"scheduled.ratio_cmd": 13.41084, "commanded.ratio_cmd": 8.59669}
+          "initial": {"control.ratio_cmd": 13.41084},
+          "final": {"control.ratio_cmd": 13.41084}
         }
       },
-      "wide_open": {
+      "operating_line": {
         "stop": 0.1,
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "params": {"pedal_s.k": 1.5, "pedal_c.k": 1.5},
-        "atol": {"scheduled.ratio_cmd": 0.0001, "commanded.ratio_cmd": 0.0001},
+        "params": {"target.k": 2500.0},
+        "atol": {"control.ratio_cmd": 0.0001},
         "expect": {
-          "initial": {"scheduled.ratio_cmd": 20.63206, "commanded.ratio_cmd": 8.59669},
-          "final": {"scheduled.ratio_cmd": 20.63206, "commanded.ratio_cmd": 8.59669}
+          "initial": {"control.ratio_cmd": 8.59669},
+          "final": {"control.ratio_cmd": 8.59669}
         }
       },
       "standstill": {
@@ -85,11 +57,11 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "params": {"w_s.k": 0.0, "w_c.k": 0.0},
-        "atol": {"scheduled.ratio_cmd": 0.0001, "commanded.ratio_cmd": 0.0001},
+        "params": {"speed.k": 0.0},
+        "atol": {"control.ratio_cmd": 0.0001},
         "expect": {
-          "initial": {"scheduled.ratio_cmd": 78.0, "commanded.ratio_cmd": 50.0},
-          "final": {"scheduled.ratio_cmd": 78.0, "commanded.ratio_cmd": 50.0}
+          "initial": {"control.ratio_cmd": 78.0},
+          "final": {"control.ratio_cmd": 78.0}
         }
       }
     }

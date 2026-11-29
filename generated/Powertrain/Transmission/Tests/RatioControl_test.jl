@@ -17,20 +17,14 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[
-    (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 13.41084, 0.0001, 1e-7),
-    (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 8.59669, 0.0001, 1e-7),
-  ],
-  expected_final=Tuple[
-    (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 13.41084, 0.0001, 1e-7),
-    (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 8.59669, 0.0001, 1e-7),
-  ],
+  expected_initial=Tuple[(m -> m.control.ratio_cmd, "control.ratio_cmd", 13.41084, 0.0001, 1e-7)],
+  expected_final=Tuple[(m -> m.control.ratio_cmd, "control.ratio_cmd", 13.41084, 0.0001, 1e-7)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
   VehicleComponents.Powertrain.Transmission.Tests.RatioControl,
-  "wide_open for VehicleComponents.Powertrain.Transmission.Tests.RatioControl";
-  case_name="wide_open",
+  "operating_line for VehicleComponents.Powertrain.Transmission.Tests.RatioControl";
+  case_name="operating_line",
   component_stem="RatioControl",
   module_path=String["Powertrain", "Transmission", "Tests"],
   start=0e+0,
@@ -38,16 +32,10 @@ __dyad_run_test_case!(
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("pedal_s.k" => 1.5, "pedal_c.k" => 1.5),
+  params=Dict{String, Any}("target.k" => 2500.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[
-    (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 20.63206, 0.0001, 1e-7),
-    (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 8.59669, 0.0001, 1e-7),
-  ],
-  expected_final=Tuple[
-    (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 20.63206, 0.0001, 1e-7),
-    (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 8.59669, 0.0001, 1e-7),
-  ],
+  expected_initial=Tuple[(m -> m.control.ratio_cmd, "control.ratio_cmd", 8.59669, 0.0001, 1e-7)],
+  expected_final=Tuple[(m -> m.control.ratio_cmd, "control.ratio_cmd", 8.59669, 0.0001, 1e-7)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -61,15 +49,9 @@ __dyad_run_test_case!(
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("w_s.k" => 0.0, "w_c.k" => 0.0),
+  params=Dict{String, Any}("speed.k" => 0.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[
-    (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 78, 0.0001, 1e-7),
-    (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 50, 0.0001, 1e-7),
-  ],
-  expected_final=Tuple[
-    (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 78, 0.0001, 1e-7),
-    (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 50, 0.0001, 1e-7),
-  ],
+  expected_initial=Tuple[(m -> m.control.ratio_cmd, "control.ratio_cmd", 78, 0.0001, 1e-7)],
+  expected_final=Tuple[(m -> m.control.ratio_cmd, "control.ratio_cmd", 78, 0.0001, 1e-7)],
   signals=Tuple[],
 )
