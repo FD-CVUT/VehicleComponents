@@ -10,7 +10,7 @@
 Brake torque of the mapped 1.5 L petrol engine, read at engine speed and manifold pressure, capped
 at the full-load curve and blended to the motored torque by the fuel cut.
 
-    fired   = min(map(clamp(N), clamp(p_m)), full_load(N))
+    fired   = min(map(clamp(N), clamp(p_m)), full_load(N)) clamp(N / N_1, 0, 1)
     motored = closed_throttle(N) tanh(omega / w_drag)
     y       = (1 - cut) fired + cut motored
 
@@ -19,7 +19,10 @@ columns are extrapolated past what EPA ALPHA measured, so alone it overshoots wi
 10 %; the full-load curve holds what the engine delivers at each speed. With the fuel cut no fuel
 burns, the wheels drive the engine, and the torque is the measured closed-throttle (motoring)
 curve, which depends on speed alone. `tanh(omega / w_drag)` takes that drag to zero at standstill,
-so a stopped engine is not driven backward by its own friction.
+so a stopped engine is not driven backward by its own friction. Below the grid's first speed
+`N_1` (500 rpm) the fired torque fades linearly to zero at standstill, so a stopped engine makes no
+torque and does not start itself: the map's lowest row would otherwise hold at any speed down to
+zero.
 
 Ports: `omega` the engine speed; `p_m` the manifold absolute pressure; `cut` the fuel-cut
 fraction, 0 fired to 1 cut, clamped to that range; `y` the brake torque; `full_load_torque` the
@@ -178,7 +181,7 @@ their end values outside theirs.
 
   ### Equations
   push!(__eqs, N ~ omega * 30 / pi)
-  push!(__eqs, fired ~ min(map(clamp(N, N_1, N_n), clamp(p_m / 1000, p_1, p_n)), full_load(N)))
+  push!(__eqs, fired ~ min(map(clamp(N, N_1, N_n), clamp(p_m / 1000, p_1, p_n)), full_load(N)) * clamp(N / N_1, 0, 1))
   push!(__eqs, motored ~ closed_throttle(N) * tanh(omega / w_drag))
   push!(__eqs, y ~ (1 - clamp(cut, 0, 1)) * fired + clamp(cut, 0, 1) * motored)
   push!(__eqs, full_load_torque ~ full_load(N))

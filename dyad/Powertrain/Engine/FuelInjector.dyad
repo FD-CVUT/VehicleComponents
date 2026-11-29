@@ -1,35 +1,31 @@
 """
-Port fuel injector: solenoid, needle and spray orifice, from the electrical terminals to the fuel
-mass flow.
+Port fuel injector: solenoid, needle and nozzle, from the electrical terminals to the fuel mass
+flow.
 
     Solenoid -> armature and needle (Mass) <- preloaded return Spring
                 needle between two ElastoGap stops: the seat at lift 0, the armature stop at lift_max
-    A_open = min(pi d_seat lift, A_orifice)
-    mdot_f = C_d A_open sqrt(2 rho_f dp_rail)
+                needle -> InjectorNozzle -> mdot_f
 
 The needle cannot leave its seat until the magnetic force beats the spring preload, and it stops
-against the armature stop at `lift_max`, 0.05 mm. Fuel flows through the smaller of the annulus
-the needle uncovers and the spray orifices, so at full lift the flow is the static flow and does
-not depend on the needle position. `A_orifice` is derived from the Bosch EV14 static flow,
-146 cm³/min at 3 bar, which the full-lift flow therefore reproduces at the rated pressure.
+against the armature stop at `lift_max`, 0.05 mm. The `InjectorNozzle` meters the fuel through the
+smaller of the annulus the needle uncovers and its spray orifices, so at full lift the flow is the
+Bosch EV14 static flow at the rated pressure.
 
 Ports: `p`, `n` the electrical terminals; `dp_rail` the fuel rail pressure above the manifold;
-`mdot_f` the fuel mass flow through the nozzle. The needle lift is `needle.s`.
+`mdot_f` the fuel mass flow through the nozzle. The needle lift is `nozzle.lift`.
 
-Assumptions: the stops are stiff spring-dampers, so the needle overshoots a stop by under 1 % on
-impact. The fuel pressure on the closed seat is folded into the spring preload, and the fuel is
-incompressible at the fixed density `rho_f`. Every mechanical and magnetic value except the coil
-resistance is assumed and tuned so the dead time, the offset of the fuel-per-pulse line, lands in
-the EV14 table's band. The needle starts at rest on its seat with no current.
+Assumptions: the injector body is fixed; each part that reacts on it has its own mount. The stops
+are stiff spring-dampers, so the needle overshoots a stop by under 1 % on impact. The fuel pressure
+on the closed seat is folded into the spring preload. Every mechanical and magnetic value except the
+coil resistance is assumed and tuned so the dead time, the offset of the fuel-per-pulse line, lands
+in the EV14 table's band. The needle starts at rest on its seat with no current. The nozzle keeps
+its own defaults: set them on the part, `FuelInjector(nozzle(d_seat = 1.5e-3))`.
 """
 component FuelInjector
   "Positive electrical terminal"
   p = Pin() {
     "Dyad": {
-      "placement": {
-        "icon": {"iconName": "pos", "x1": 250, "x2": 350, "y1": -50, "y2": 50},
-        "diagram": {"x1": 650, "x2": 750, "y1": -50, "y2": 50}
-      }
+      "placement": {"icon": {"iconName": "pos", "x1": 250, "x2": 350, "y1": -50, "y2": 50}}
     }
   }
   "Negative electrical terminal"
@@ -37,7 +33,7 @@ component FuelInjector
     "Dyad": {
       "placement": {
         "icon": {"iconName": "neg", "x1": 650, "x2": 750, "y1": -50, "y2": 50},
-        "diagram": {"x1": 1600, "x2": 1700, "y1": -50, "y2": 50}
+        "diagram": {"x1": 350, "x2": 450, "y1": -50, "y2": 50}
       }
     }
   }
@@ -55,37 +51,59 @@ component FuelInjector
     "Dyad": {
       "placement": {
         "icon": {"x1": 450, "x2": 550, "y1": 950, "y2": 1050, "rot": 90},
-        "diagram": {"x1": 1150, "x2": 1250, "y1": 2350, "y2": 2450, "rot": 90}
+        "diagram": {"x1": 1100, "x2": 1200, "y1": 1350, "y2": 1450, "rot": 90}
       }
     }
   }
   solenoid = VehicleComponents.Powertrain.Engine.Solenoid(R = R, L_inf = L_inf, L_0 = L_0, g_0 = g_0, g_max = lift_max + g_res) {
-    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 100, "y2": 200}}}
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 300, "y2": 400}}}
   }
   "Armature and needle as one body"
   needle = TranslationalComponents.Components.Mass(m = m, L = 0, s = initial -F_pre / c_stop, v = initial 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 100, "y2": 200}}}
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 300, "y2": 400}}}
   }
   "Return spring, compressed by F_pre with the needle on its seat"
   spring = TranslationalComponents.Components.Spring(c = c_spring, s_rel0 = -F_pre / c_spring) {
-    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 350, "y2": 450}}}
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 600, "y2": 700}}}
   }
   "Valve seat: the needle cannot go below lift 0"
   seat = TranslationalComponents.Components.ElastoGap(c = c_stop, d = d_stop, s_rel0 = 0) {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 50, "y2": 150}}}
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 900, "y2": 1000}}}
   }
   "Armature stop: the needle cannot go above lift_max"
   stop = TranslationalComponents.Components.ElastoGap(c = c_stop, d = d_stop, s_rel0 = -lift_max) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 500, "x2": 600, "y1": 300, "y2": 400, "rot": 90}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 300, "y2": 400}}}
   }
-  housing = TranslationalComponents.Components.Fixed() {
-    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 400, "y2": 500}}}
+  nozzle = VehicleComponents.Powertrain.Engine.InjectorNozzle() {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 900, "y2": 1000}}}
   }
-  "Sink for the stops' contact losses"
-  ambient = ThermalComponents.Sources.FixedTemperature(T = 293.15) {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 150, "y2": 250}}}
+  "Body at the solenoid"
+  solenoid_mount = TranslationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 500, "y2": 600}}}
+  }
+  "Body at the spring"
+  spring_mount = TranslationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 750, "y2": 850}}}
+  }
+  "Body at the seat"
+  seat_mount = TranslationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 1050, "y2": 1150}}}
+  }
+  "Body at the armature stop"
+  stop_mount = TranslationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 500, "y2": 600}}}
+  }
+  "Body at the nozzle"
+  nozzle_mount = TranslationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 1100, "y2": 1200}}}
+  }
+  "Sink for the seat's contact losses"
+  seat_ambient = ThermalComponents.Sources.FixedTemperature(T = 293.15) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 900, "y2": 1000}}}
+  }
+  "Sink for the stop's contact losses"
+  stop_ambient = ThermalComponents.Sources.FixedTemperature(T = 293.15) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 500, "y2": 600}}}
   }
   "Winding resistance (Bosch EV14 datasheet)"
   parameter R::Resistance = 12.0
@@ -109,137 +127,31 @@ component FuelInjector
   parameter c_stop::TranslationalSpringConstant = 1e9
   "Contact damping of the seat and the stop, near critical for the needle mass (assumed)"
   parameter d_stop::TranslationalDampingConstant = 3000.0
-  "Seat diameter whose annulus the needle uncovers (assumed)"
-  parameter d_seat::Length = 1.3e-3
-  "Nozzle discharge coefficient (assumed)"
-  parameter C_d::Real = 0.7
-  "Fuel density"
-  parameter rho_f::Density = 740.0
-  "Static flow at full lift and the rated pressure, 146 cm³/min (Bosch EV14 datasheet)"
-  parameter q_static::VolumeFlowRate = 146e-6 / 60
-  "Pressure at which q_static is rated, 3 bar (Bosch EV14 datasheet)"
-  parameter dp_rated::Pressure = 3e5
-  "Spray-orifice area that passes q_static at dp_rated"
-  final parameter A_orifice::Area = rho_f * q_static / (C_d * sqrt(2 * rho_f * dp_rated))
-  "Open flow area"
-  variable A_open::Area
 relations
   connect(p, solenoid.p) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 700, "y": 50}, {"x": 1030, "y": 50}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 250}, {"x": 330, "y": 250}], "E": 2}],
       "path": {}
     }
   }
   connect(solenoid.n, n) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1070, "y": 50}, {"x": 1650, "y": 50}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 370, "y": 250}, {"x": 400, "y": 250}], "E": 2}],
       "path": {}
     }
   }
-  connect(solenoid.support, housing.flange) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 950, "y": 150}, {"x": 950, "y": 350}, {"x": 800, "y": 350}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(solenoid.flange, needle.flange_b) {
+  connect(solenoid.flange, needle.flange_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(needle.flange_b, nozzle.flange) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 1150, "y": 150},
-            {"x": 1150, "y": 250},
-            {"x": 900, "y": 250},
-            {"x": 900, "y": 150}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(spring.flange_a, housing.flange) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 900, "y": 400}, {"x": 900, "y": 350}, {"x": 800, "y": 350}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(spring.flange_b, needle.flange_a) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 1250, "y": 400},
-            {"x": 1250, "y": 300},
-            {"x": 700, "y": 300},
-            {"x": 700, "y": 150}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(seat.flange_a, housing.flange) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 200, "y": 100},
-            {"x": 200, "y": 500},
-            {"x": 700, "y": 500},
             {"x": 700, "y": 350},
-            {"x": 800, "y": 350}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(seat.flange_b, needle.flange_a) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 700, "y": 100}, {"x": 700, "y": 150}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(needle.flange_b, stop.flange_a) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 900, "y": 150}, {"x": 900, "y": 250}, {"x": 550, "y": 250}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(stop.flange_b, housing.flange) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 550, "y": 450},
             {"x": 700, "y": 450},
-            {"x": 700, "y": 350},
-            {"x": 800, "y": 350}
+            {"x": 650, "y": 450},
+            {"x": 650, "y": 700},
+            {"x": 1050, "y": 700}
           ],
           "E": 2
         }
@@ -247,15 +159,102 @@ relations
       "path": {}
     }
   }
-  connect(seat.heat_port, ambient.port) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 200}], "E": 2}], "path": {}}}
-  connect(stop.heat_port, ambient.port) {
+  connect(needle.flange_b, spring.flange_b) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 300}, {"x": 400, "y": 200}], "E": 2}],
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 700, "y": 350},
+            {"x": 700, "y": 450},
+            {"x": 650, "y": 450},
+            {"x": 650, "y": 650}
+          ],
+          "E": 2
+        }
+      ],
       "path": {}
     }
   }
-  A_open = min(pi * d_seat * max(needle.s, 0), A_orifice)
-  mdot_f = C_d * A_open * sqrt(2 * rho_f * max(dp_rail, 0))
+  connect(needle.flange_b, seat.flange_b) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 700, "y": 350},
+            {"x": 700, "y": 450},
+            {"x": 650, "y": 450},
+            {"x": 650, "y": 950}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(needle.flange_b, stop.flange_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(solenoid.support, solenoid_mount.flange) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 200, "y": 350}], "E": 2}], "path": {}}}
+  connect(spring.flange_a, spring_mount.flange) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 400, "y": 650}], "E": 2}], "path": {}}}
+  connect(seat.flange_a, seat_mount.flange) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 400, "y": 950}], "E": 2}], "path": {}}}
+  connect(stop.flange_b, stop_mount.flange) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1100, "y": 350}], "E": 2}], "path": {}}
+  }
+  connect(nozzle.support, nozzle_mount.flange) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 950, "y": 930.0000000000001}, {"x": 950, "y": 950}, {"x": 900, "y": 950}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dp_rail, nozzle.dp_rail) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 250, "y": 1200},
+            {"x": 250, "y": 1250},
+            {"x": 1000, "y": 1250},
+            {"x": 1000, "y": 1050},
+            {"x": 950, "y": 1050},
+            {"x": 950, "y": 969.9999999999999}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(nozzle.mdot_f, mdot_f) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1050, "y": 1350}, {"x": 1150, "y": 1350}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(seat_ambient.port, seat.heat_port) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 400, "y": 950},
+            {"x": 400, "y": 900},
+            {"x": 450, "y": 900},
+            {"x": 450, "y": 1000}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(stop_ambient.port, stop.heat_port) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 550}], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/FuelInjector.svg"}

@@ -1,0 +1,39 @@
+"""
+Set/reset latch with a continuous output: `y` relaxes toward 1 once `set` is true and toward 0
+once `reset` is true, and holds between them.
+
+    request = set    while y < 1/2
+    request = !reset while y >= 1/2
+    der(y)  = (request - y) / latch_time
+
+The output moves to its new value over `latch_time` instead of jumping, so the solver steps across
+no discontinuity. While neither request is true the latch holds; with both true it leaves the
+state it is in. Fed from two thresholds on one signal, it is a hysteresis switch: set above the
+upper threshold, reset below the lower one.
+
+Ports: `set` the set request; `reset` the reset request; `y` the latched value, 0 to 1.
+
+Assumptions: the latch starts set when `set` is true at the start, else reset, so a run begun
+inside the set region starts latched.
+"""
+component HysteresisLatch
+  "Set request"
+  set = BooleanInput() {^set}
+  "Reset request"
+  reset = BooleanInput() {^reset}
+  "Latched value, 0 to 1"
+  y = RealOutput() {^y}
+  "Time constant of a transition"
+  parameter latch_time::Time(min = 1e-6) = 0.01
+relations
+  initial y = ifelse(set, 1.0, 0.0)
+  der(y) = (ifelse(y < 0.5, ifelse(set, 1.0, 0.0), ifelse(reset, 0.0, 1.0)) - y) / latch_time
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Blocks/HysteresisLatch.svg"}},
+  "_links": {
+    "set": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}},
+    "reset": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}},
+    "y": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  }
+}
+end

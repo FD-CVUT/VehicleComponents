@@ -6,8 +6,8 @@
 
 __dyad_run_test_case!(
   VehicleComponents.Powertrain.Engine.Tests.FuelMap,
-  "fired for VehicleComponents.Powertrain.Engine.Tests.FuelMap";
-  case_name="fired",
+  "on_grid for VehicleComponents.Powertrain.Engine.Tests.FuelMap";
+  case_name="on_grid",
   component_stem="FuelMap",
   module_path=String["Powertrain", "Engine", "Tests"],
   start=0e+0,
@@ -18,7 +18,7 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.map.y, "map.y", 0.0004276905, 1e-12, 1e-9)],
+  expected_final=Tuple[(m -> m.map.y, "map.y", 0.000570254, 1e-12, 1e-9)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -32,7 +32,7 @@ __dyad_run_test_case!(
   abstol=1e-12,
   reltol=1e-10,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("speed.k" => 733.038285837618, "pressure.k" => 110000.0, "cut.k" => 0.0),
+  params=Dict{String, Any}("speed.k" => 733.038285837618, "pressure.k" => 110000.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[(m -> m.map.y, "map.y", 0.00823896, 1e-12, 1e-9)],

@@ -18,7 +18,7 @@ Ports: `u_thr` the plate position, a fraction of its travel from the closed stop
 manifold. `mdot` flows from `port_a` to `port_b`, what a mass-airflow sensor upstream reads.
 
 Assumptions: the air upstream is at the fixed temperature `T_a`; `A_idle` is the closed-throttle
-leakage plus the idle bypass, calibrated so `AirPath` idles at about 33 kPa at 800 rpm. The air
+leakage plus the idle bypass, calibrated so the closed `AirPath` holds about 33 kPa at 800 rpm. The air
 side follows `Gas.Port`'s conventions.
 """
 component Throttle
@@ -32,7 +32,7 @@ component Throttle
   parameter D_thr::Length = 0.05
   "Plate angle at the closed stop, 7 deg (assumed)"
   parameter alpha_0::Angle = 0.122173
-  "Leakage plus idle-bypass area, sets 33 kPa idle at 800 rpm (derived)"
+  "Leakage plus idle-bypass area, sets 33 kPa closed at 800 rpm (derived)"
   parameter A_idle::Area = 7.4e-6
   "Discharge coefficient (assumed)"
   parameter C_d::Real = 0.8

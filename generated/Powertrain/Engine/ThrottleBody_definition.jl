@@ -5,26 +5,28 @@
 
 
 @doc Markdown.doc"""
-   ThrottleBody(; name, phi_span, R_a, L_a, k_m, J_m, n_gear, J_p, phi_lh, T_pre, c_spring, eps_lh, d_bearing, R_wiper1, __overrides)
+   ThrottleBody(; name, phi_span, R_a, L_a, k_m, J_m, n_gear, J_p, phi_lh, T_pre, c_spring, eps_lh, d_bearing, R_track, R_end, R_wiper1, R_wiper2, __overrides)
 
 Electronic throttle body: the DC motor, its gearbox and the throttle plate with its springs, stops
-and position sensor, from the motor terminals to the sensor's two track voltages.
+and position sensor, from the motor terminals to the plate.
 
     p, n -> armature R, L -> EMF -> rotor -> gearbox -> plate <- LimpHomeSpring, ThrottleEndStops,
                                                                bearing friction
-                                                         plate -> ThrottlePositionSensor -> V1, V2
+                                                         plate -> ThrottlePositionSensor
 
 The motor is a `RotationalEMF` behind its armature resistance and inductance, with its rotor
 inertia. The gearbox multiplies its torque onto the plate shaft, where the plate inertia, the
 `LimpHomeSpring`, the `ThrottleEndStops` and the bearing friction act. The
-`ThrottlePositionSensor` on the plate shaft reports its angle as two voltages.
+`ThrottlePositionSensor` on the plate shaft brings its supply, return and wipers out to the ECU
+connector.
 
-Ports: `p`, `n` the motor terminals, positive `p` turning the plate open; `V1`, `V2` the position
-sensor's track voltages.
+Ports: `p`, `n` the motor terminals, positive `p` turning the plate open; `supply`, `ground`,
+`wiper1`, `wiper2` the position sensor's pins; `u_thr` the plate's true opening, its angle from
+the closed stop over `phi_span`, in the meaning of `Throttle.u_thr`, so it can drive an `AirPath`.
 
-Assumptions: the housing is fixed. The plate starts at rest at limp home with no armature current,
-the unpowered equilibrium; give another start at the declaration,
-`ThrottleBody(plate(phi = initial 0.0))`. Every value is assumed, at the scale of a
+Assumptions: the housing is fixed; each part that reacts on it has its own mount. The plate starts
+at rest at limp home with no armature current, the unpowered equilibrium; give another start at the
+declaration, `ThrottleBody(plate(phi = initial 0.0))`. Every value is assumed, at the scale of a
 passenger-car throttle body with a 50 mm bore: no supplier publishes its motor and spring data.
 
 ## Parameters:
@@ -43,16 +45,22 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
 | `c_spring`         | Return-spring rate (assumed)                         | N.m/rad  |   0.1 |
 | `eps_lh`         | Angle over which the spring preload changes sign at limp home (assumed)                         | rad  |   0.0035 |
 | `d_bearing`         | Bearing and seal friction (assumed)                         | N.m.s/rad  |   1e-3 |
-| `R_wiper1`         | Position sensor track 1 wiper contact resistance; raise it to simulate a worn track                         | Ω  |   10.0 |
+| `R_track`         | Resistance of one sensor track (assumed)                         | Ω  |   2000.0 |
+| `R_end`         | End resistor at each end of a sensor track (assumed)                         | Ω  |   250.0 |
+| `R_wiper1`         | Sensor wiper 1 contact resistance; raise it to simulate a worn track                         | Ω  |   10.0 |
+| `R_wiper2`         | Sensor wiper 2 contact resistance                         | Ω  |   10.0 |
 
 ## Connectors
 
  * `p` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
  * `n` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
- * `V1` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `V2` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `supply` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
+ * `ground` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
+ * `wiper1` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
+ * `wiper2` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
+ * `u_thr` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function ThrottleBody(; name = nothing, var"phi_span"=1.448623, var"R_a"=1.5, var"L_a"=0.001, var"k_m"=0.01, var"J_m"=0.000002, var"n_gear"=Float64(20.0), var"J_p"=0.00005, var"phi_lh"=0.10472, var"T_pre"=0.25, var"c_spring"=0.1, var"eps_lh"=0.0035, var"d_bearing"=0.001, var"R_wiper1"=Float64(10.0), __overrides = Dict{String, Any}())
+@component function ThrottleBody(; name = nothing, var"phi_span"=1.448623, var"R_a"=1.5, var"L_a"=0.001, var"k_m"=0.01, var"J_m"=0.000002, var"n_gear"=Float64(20.0), var"J_p"=0.00005, var"phi_lh"=0.10472, var"T_pre"=0.25, var"c_spring"=0.1, var"eps_lh"=0.0035, var"d_bearing"=0.001, var"R_track"=Float64(2000.0), var"R_end"=Float64(250.0), var"R_wiper1"=Float64(10.0), var"R_wiper2"=Float64(10.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -83,7 +91,10 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   haskey(__overrides, "c_spring") && (c_spring = pop!(__overrides, "c_spring"))
   haskey(__overrides, "eps_lh") && (eps_lh = pop!(__overrides, "eps_lh"))
   haskey(__overrides, "d_bearing") && (d_bearing = pop!(__overrides, "d_bearing"))
+  haskey(__overrides, "R_track") && (R_track = pop!(__overrides, "R_track"))
+  haskey(__overrides, "R_end") && (R_end = pop!(__overrides, "R_end"))
   haskey(__overrides, "R_wiper1") && (R_wiper1 = pop!(__overrides, "R_wiper1"))
+  haskey(__overrides, "R_wiper2") && (R_wiper2 = pop!(__overrides, "R_wiper2"))
 
   ### Structural Parameters (functions)
 
@@ -134,15 +145,23 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   __local__d_bearing = d_bearing
   append!(__params, @parameters (d_bearing::Real), [description = "Bearing and seal friction (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, d_bearing, __local__d_bearing)
+  __local__R_track = R_track
+  append!(__params, @parameters (R_track::Real), [description = "Resistance of one sensor track (assumed)"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, R_track, __local__R_track)
+  __local__R_end = R_end
+  append!(__params, @parameters (R_end::Real), [description = "End resistor at each end of a sensor track (assumed)"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, R_end, __local__R_end)
   __local__R_wiper1 = R_wiper1
-  append!(__params, @parameters (R_wiper1::Real), [description = "Position sensor track 1 wiper contact resistance; raise it to simulate a worn track"])
+  append!(__params, @parameters (R_wiper1::Real), [description = "Sensor wiper 1 contact resistance; raise it to simulate a worn track"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, R_wiper1, __local__R_wiper1)
+  __local__R_wiper2 = R_wiper2
+  append!(__params, @parameters (R_wiper2::Real), [description = "Sensor wiper 2 contact resistance"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, R_wiper2, __local__R_wiper2)
 
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (V1(t)::Real), [output = true])
-  append!(__vars, @variables (V2(t)::Real), [output = true])
+  append!(__vars, @variables (u_thr(t)::Real), [output = true])
 
   ### Variables (declarations)
 
@@ -154,6 +173,10 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   ### Components
   push!(__systems, @named p = __Dyad__Pin())
   push!(__systems, @named n = __Dyad__Pin())
+  push!(__systems, @named supply = __Dyad__Pin())
+  push!(__systems, @named ground = __Dyad__Pin())
+  push!(__systems, @named wiper1 = __Dyad__Pin())
+  push!(__systems, @named wiper2 = __Dyad__Pin())
   # Subcomponent armature_R of type ElectricalComponents.Analog.Basic.Resistor
   armature_R_overrides = __pop_subcomponent_overrides!(__overrides, "armature_R")
   push!(__systems, @named armature_R = ElectricalComponents.Analog.Basic.Resistor(; R=R_a, __overrides = armature_R_overrides))
@@ -175,7 +198,7 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   # Subcomponent plate of type RotationalComponents.Components.Inertia
   plate_overrides = __pop_subcomponent_overrides!(__overrides, "plate")
   plate_dict = Dict{String, Any}()
-  plate_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.10472)
+  plate_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(phi_lh)
   plate_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
   merge!(plate_dict, plate_overrides)
   push!(__systems, @named plate = RotationalComponents.Components.Inertia(; J=J_p, __overrides = plate_dict))
@@ -188,12 +211,30 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   # Subcomponent bearing of type RotationalComponents.Components.Damper
   bearing_overrides = __pop_subcomponent_overrides!(__overrides, "bearing")
   push!(__systems, @named bearing = RotationalComponents.Components.Damper(; d=d_bearing, __overrides = bearing_overrides))
-  # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  # Subcomponent motor_mount of type RotationalComponents.Components.Fixed
+  motor_mount_overrides = __pop_subcomponent_overrides!(__overrides, "motor_mount")
+  push!(__systems, @named motor_mount = RotationalComponents.Components.Fixed(; __overrides = motor_mount_overrides))
+  # Subcomponent gearbox_mount of type RotationalComponents.Components.Fixed
+  gearbox_mount_overrides = __pop_subcomponent_overrides!(__overrides, "gearbox_mount")
+  push!(__systems, @named gearbox_mount = RotationalComponents.Components.Fixed(; __overrides = gearbox_mount_overrides))
+  # Subcomponent spring_mount of type RotationalComponents.Components.Fixed
+  spring_mount_overrides = __pop_subcomponent_overrides!(__overrides, "spring_mount")
+  push!(__systems, @named spring_mount = RotationalComponents.Components.Fixed(; __overrides = spring_mount_overrides))
+  # Subcomponent stops_mount of type RotationalComponents.Components.Fixed
+  stops_mount_overrides = __pop_subcomponent_overrides!(__overrides, "stops_mount")
+  push!(__systems, @named stops_mount = RotationalComponents.Components.Fixed(; __overrides = stops_mount_overrides))
+  # Subcomponent bearing_mount of type RotationalComponents.Components.Fixed
+  bearing_mount_overrides = __pop_subcomponent_overrides!(__overrides, "bearing_mount")
+  push!(__systems, @named bearing_mount = RotationalComponents.Components.Fixed(; __overrides = bearing_mount_overrides))
   # Subcomponent tps of type VehicleComponents.Powertrain.Engine.ThrottlePositionSensor
   tps_overrides = __pop_subcomponent_overrides!(__overrides, "tps")
-  push!(__systems, @named tps = VehicleComponents.Powertrain.Engine.ThrottlePositionSensor(; phi_span=phi_span, R_wiper1=R_wiper1, __overrides = tps_overrides))
+  push!(__systems, @named tps = VehicleComponents.Powertrain.Engine.ThrottlePositionSensor(; phi_span=phi_span, R_track=R_track, R_end=R_end, R_wiper1=R_wiper1, R_wiper2=R_wiper2, __overrides = tps_overrides))
+  # Subcomponent angle of type RotationalComponents.Sensors.AngleSensor
+  angle_overrides = __pop_subcomponent_overrides!(__overrides, "angle")
+  push!(__systems, @named angle = RotationalComponents.Sensors.AngleSensor(; __overrides = angle_overrides))
+  # Subcomponent opening of type BlockComponents.Math.Gain
+  opening_overrides = __pop_subcomponent_overrides!(__overrides, "opening")
+  push!(__systems, @named opening = BlockComponents.Math.Gain(; k=1 / phi_span, __overrides = opening_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -217,13 +258,18 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   push!(__eqs, connect(plate.spline_b, stops.spline_b))
   push!(__eqs, connect(plate.spline_b, bearing.spline_b))
   push!(__eqs, connect(plate.spline_b, tps.spline))
-  push!(__eqs, connect(emf.housing, housing.spline))
-  push!(__eqs, connect(gearbox.support, housing.spline))
-  push!(__eqs, connect(return_spring.spline_a, housing.spline))
-  push!(__eqs, connect(stops.spline_a, housing.spline))
-  push!(__eqs, connect(bearing.spline_a, housing.spline))
-  push!(__eqs, connect(tps.V1, V1))
-  push!(__eqs, connect(tps.V2, V2))
+  push!(__eqs, connect(plate.spline_b, angle.spline))
+  push!(__eqs, connect(emf.housing, motor_mount.spline))
+  push!(__eqs, connect(gearbox.support, gearbox_mount.spline))
+  push!(__eqs, connect(return_spring.spline_a, spring_mount.spline))
+  push!(__eqs, connect(stops.spline_a, stops_mount.spline))
+  push!(__eqs, connect(bearing.spline_a, bearing_mount.spline))
+  push!(__eqs, connect(supply, tps.supply))
+  push!(__eqs, connect(ground, tps.ground))
+  push!(__eqs, connect(tps.wiper1, wiper1))
+  push!(__eqs, connect(tps.wiper2, wiper2))
+  push!(__eqs, connect(angle.phi, opening.u))
+  push!(__eqs, connect(opening.y, u_thr))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

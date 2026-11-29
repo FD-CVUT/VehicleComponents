@@ -8,22 +8,22 @@
    FuelCutLogic(; name, pedal_closed, fuel_cut_rpm, fuel_resume_rpm, rev_cut_rpm, rev_resume_rpm, latch_time, __overrides)
 
 ECU fuel-cut logic: deceleration fuel cut, the rev limiter and an external fuel permission, as one
-cut fraction for the maps.
+cut fraction for the engine.
 
     decel: set when pedal <= pedal_closed and N > fuel_cut_rpm, reset when pedal > pedal_closed
            or N < fuel_resume_rpm
     rev:   set when N > rev_cut_rpm, reset when N < rev_resume_rpm
     cut  = 1 - clamp(enable, 0, 1) (1 - clamp(decel + rev, 0, 1))
 
-Each latch is a state that relaxes toward its request over `latch_time` instead of jumping, so the
-solver sees no discontinuity; between its set and reset conditions it holds. A latch starts set
-when its set condition holds at the start, so a run begun on overrun starts cut.
+Each condition is a stdlib threshold block on the pedal or the speed, and each cut is a
+`Blocks.HysteresisLatch`, so between its set and reset conditions it holds, and it starts set when
+its set condition holds at the start: a run begun on overrun starts cut.
 
 Ports: `pedal` the driver's pedal, 0 closed to 1 fully open; `omega` the engine speed; `enable`
 the fuel permission from a supervisor, 1 to fire and 0 to stop the engine (feed 1 where nothing
 supervises it); `cut` the fuel-cut fraction, 0 fired to 1 cut.
 
-Assumptions: the thresholds are assumed for a 1.5 L petrol engine idling at 800 rpm.
+Assumptions: the thresholds are assumed for a 1.5 L petrol engine that idles near 776 rpm.
 
 ## Parameters:
 
@@ -42,14 +42,6 @@ Assumptions: the thresholds are assumed for a 1.5 L petrol engine idling at 800 
  * `omega` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `enable` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `cut` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
-
-## Variables
-
-| Name         | Description                         | Units  | 
-| ------------ | ----------------------------------- | ------ |
-| `N`         | Engine speed [rpm]                         | --  |
-| `decel`         | Deceleration fuel-cut latch, 0 fired to 1 cut                         | --  |
-| `rev`         | Rev-limiter latch, 0 fired to 1 cut                         | --  |
 """
 @component function FuelCutLogic(; name = nothing, var"pedal_closed"=0.0001, var"fuel_cut_rpm"=Float64(1300.0), var"fuel_resume_rpm"=Float64(1000.0), var"rev_cut_rpm"=Float64(6500.0), var"rev_resume_rpm"=Float64(6300.0), var"latch_time"=0.01, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -118,46 +110,70 @@ Assumptions: the thresholds are assumed for a 1.5 L petrol engine idling at 800 
   append!(__vars, @variables (cut(t)::Real), [output = true])
 
   ### Variables (declarations)
-  append!(__vars, @variables (N(t)::Real), [description = "Engine speed [rpm]"])
-  append!(__vars, @variables (decel(t)::Real), [description = "Deceleration fuel-cut latch, 0 fired to 1 cut"])
-  append!(__vars, @variables (rev(t)::Real), [description = "Rev-limiter latch, 0 fired to 1 cut"])
 
   ### Variables (assignments)
-  __ovr_N = pop!(__overrides, "N", nothing); isnothing(__ovr_N) || push!(__eqs, N ~ __ovr_N)
-  __ovr_N__initial = pop!(__overrides, "N.initial", nothing); isnothing(__ovr_N__initial) || (__initial_conditions[N] = __ovr_N__initial)
-  __ovr_N__guess = pop!(__overrides, "N.guess", nothing)
-  __ovr_decel = pop!(__overrides, "decel", nothing); isnothing(__ovr_decel) || push!(__eqs, decel ~ __ovr_decel)
-  __ovr_decel__initial = pop!(__overrides, "decel.initial", nothing); isnothing(__ovr_decel__initial) || (__initial_conditions[decel] = __ovr_decel__initial)
-  __ovr_decel__guess = pop!(__overrides, "decel.guess", nothing)
-  __ovr_rev = pop!(__overrides, "rev", nothing); isnothing(__ovr_rev) || push!(__eqs, rev ~ __ovr_rev)
-  __ovr_rev__initial = pop!(__overrides, "rev.initial", nothing); isnothing(__ovr_rev__initial) || (__initial_conditions[rev] = __ovr_rev__initial)
-  __ovr_rev__guess = pop!(__overrides, "rev.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
+  # Subcomponent pedal_released of type BlockComponents.Logical.LessEqualThreshold
+  pedal_released_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_released")
+  push!(__systems, @named pedal_released = BlockComponents.Logical.LessEqualThreshold(; threshold=pedal_closed, __overrides = pedal_released_overrides))
+  # Subcomponent pedal_pressed of type BlockComponents.Logical.GreaterThreshold
+  pedal_pressed_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_pressed")
+  push!(__systems, @named pedal_pressed = BlockComponents.Logical.GreaterThreshold(; threshold=pedal_closed, __overrides = pedal_pressed_overrides))
+  # Subcomponent above_cut of type BlockComponents.Logical.GreaterThreshold
+  above_cut_overrides = __pop_subcomponent_overrides!(__overrides, "above_cut")
+  push!(__systems, @named above_cut = BlockComponents.Logical.GreaterThreshold(; threshold=fuel_cut_rpm * pi / 30, __overrides = above_cut_overrides))
+  # Subcomponent below_resume of type BlockComponents.Logical.LessThreshold
+  below_resume_overrides = __pop_subcomponent_overrides!(__overrides, "below_resume")
+  push!(__systems, @named below_resume = BlockComponents.Logical.LessThreshold(; threshold=fuel_resume_rpm * pi / 30, __overrides = below_resume_overrides))
+  # Subcomponent decel_set of type BlockComponents.Logical.And
+  decel_set_overrides = __pop_subcomponent_overrides!(__overrides, "decel_set")
+  push!(__systems, @named decel_set = BlockComponents.Logical.And(; __overrides = decel_set_overrides))
+  # Subcomponent decel_reset of type BlockComponents.Logical.Or
+  decel_reset_overrides = __pop_subcomponent_overrides!(__overrides, "decel_reset")
+  push!(__systems, @named decel_reset = BlockComponents.Logical.Or(; __overrides = decel_reset_overrides))
+  # Subcomponent decel of type VehicleComponents.Blocks.HysteresisLatch
+  decel_overrides = __pop_subcomponent_overrides!(__overrides, "decel")
+  push!(__systems, @named decel = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = decel_overrides))
+  # Subcomponent above_rev_cut of type BlockComponents.Logical.GreaterThreshold
+  above_rev_cut_overrides = __pop_subcomponent_overrides!(__overrides, "above_rev_cut")
+  push!(__systems, @named above_rev_cut = BlockComponents.Logical.GreaterThreshold(; threshold=rev_cut_rpm * pi / 30, __overrides = above_rev_cut_overrides))
+  # Subcomponent below_rev_resume of type BlockComponents.Logical.LessThreshold
+  below_rev_resume_overrides = __pop_subcomponent_overrides!(__overrides, "below_rev_resume")
+  push!(__systems, @named below_rev_resume = BlockComponents.Logical.LessThreshold(; threshold=rev_resume_rpm * pi / 30, __overrides = below_rev_resume_overrides))
+  # Subcomponent rev of type VehicleComponents.Blocks.HysteresisLatch
+  rev_overrides = __pop_subcomponent_overrides!(__overrides, "rev")
+  push!(__systems, @named rev = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = rev_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  isnothing(__ovr_N__guess) || (__guesses[N] = __ovr_N__guess)
-  isnothing(__ovr_decel__guess) || (__guesses[decel] = __ovr_decel__guess)
-  isnothing(__ovr_rev__guess) || (__guesses[rev] = __ovr_rev__guess)
 
   ### Initialization Equations
-  push!(__initialization_eqs, decel ~ ifelse((pedal <= pedal_closed) & (N > fuel_cut_rpm), 1.0, 0.0))
-  push!(__initialization_eqs, rev ~ ifelse(N > rev_cut_rpm, 1.0, 0.0))
 
   ### Assertions
   __assertions = []
 
   ### Equations
-  push!(__eqs, N ~ omega * 30 / pi)
-  push!(__eqs, ModelingToolkit.D_nounits(decel) ~ (ifelse(decel < 0.5, ifelse((pedal <= pedal_closed) & (N > fuel_cut_rpm), 1.0, 0.0), ifelse((pedal > pedal_closed) | (N < fuel_resume_rpm), 0.0, 1.0)) - decel) / latch_time)
-  push!(__eqs, ModelingToolkit.D_nounits(rev) ~ (ifelse(rev < 0.5, ifelse(N > rev_cut_rpm, 1.0, 0.0), ifelse(N < rev_resume_rpm, 0.0, 1.0)) - rev) / latch_time)
-  push!(__eqs, cut ~ 1 - clamp(enable, 0, 1) * (1 - clamp(decel + rev, 0, 1)))
+  push!(__eqs, cut ~ 1 - clamp(enable, 0, 1) * (1 - clamp(decel.y + rev.y, 0, 1)))
+  push!(__eqs, connect(pedal, pedal_released.u))
+  push!(__eqs, connect(pedal, pedal_pressed.u))
+  push!(__eqs, connect(omega, above_cut.u))
+  push!(__eqs, connect(omega, below_resume.u))
+  push!(__eqs, connect(omega, above_rev_cut.u))
+  push!(__eqs, connect(omega, below_rev_resume.u))
+  push!(__eqs, connect(pedal_released.y, decel_set.u1))
+  push!(__eqs, connect(above_cut.y, decel_set.u2))
+  push!(__eqs, connect(pedal_pressed.y, decel_reset.u1))
+  push!(__eqs, connect(below_resume.y, decel_reset.u2))
+  push!(__eqs, connect(decel_set.y, decel.set))
+  push!(__eqs, connect(decel_reset.y, decel.reset))
+  push!(__eqs, connect(above_rev_cut.y, rev.set))
+  push!(__eqs, connect(below_rev_resume.y, rev.reset))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

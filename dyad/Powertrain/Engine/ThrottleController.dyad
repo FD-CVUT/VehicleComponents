@@ -3,18 +3,22 @@ ECU position control of an electronic throttle: estimates the plate opening from
 sensor's two tracks and drives the throttle motor toward the commanded opening.
 
     u_thr = 1/2 + (V1 - V2) / (2 V_window)
-    v     = LimPID(u_cmd - u_thr), limited to +/- U_batt
+    v     = LimPID(clamp(u_cmd, u_min, u_max) - u_thr), limited to +/- U_batt
 
-The estimate is 0 at the closed stop and 1 wide open, and uses half of each track, so an error on
-one track moves it half as much. The integral action holds the plate against the limp-home
-spring's preload with no steady error.
+The estimate is 0 at the closed stop and 1 wide open when `V_window` is the span the ECU reads
+across a track's travel, and it uses half of each track, so an error on one track moves it half
+as much. The setpoint is held just inside the stops, `u_min` to `u_max`: at a stop the plate
+cannot follow a command any further, so an integrator chasing it there would wind up to the full
+supply. The integral action holds the plate against the limp-home spring's preload with no steady
+error.
 
 Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop, as
-`Throttle.u_thr`; `V1`, `V2` the position sensor's track voltages; `v` the motor voltage the
-H-bridge is to apply; `u_thr` the estimated opening.
+`Throttle.u_thr`; `V1`, `V2` the position sensor's track voltages as the ECU reads them; `v` the
+motor voltage the H-bridge is to apply; `u_thr` the estimated opening.
 
 Assumptions: the H-bridge applies `v` averaged over its PWM period, so its supply `U_batt` is the
-only limit. The gains are assumed and tuned for `ThrottleBody`'s defaults.
+only limit. `V_window` has no default: it depends on the sensor and on the ECU's input loading,
+and `ElectronicThrottle` derives it. The gains are assumed and tuned for `ThrottleBody`'s defaults.
 """
 component ThrottleController
   "Commanded opening, 0 at the closed stop and 1 wide open"
@@ -27,18 +31,26 @@ component ThrottleController
   v = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350}}}}
   "Estimated opening"
   u_thr = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750}}}}
+  "Setpoint held just inside the stops"
+  setpoint = BlockComponents.Nonlinear.Limiter(y_max = u_max, y_min = u_min) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 300, "y2": 400}}}
+  }
   "Opening estimate from the two tracks"
   estimate = BlockComponents.Math.LinearDependency(y0 = 0.5, k1 = 0.5 / V_window, k2 = -0.5 / V_window) {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 650, "y2": 750}}}
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 650, "y2": 750}}}
   }
   controller = BlockComponents.Continuous.LimPID(k = k, Ti = Ti, Td = Td, Nd = Nd, y_max = U_batt, y_min = -U_batt) {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 250, "y2": 350}}}
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 300, "y2": 400}}}
   }
   no_feed_forward = BlockComponents.Sources.Constant(k = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 150, "y2": 250}}}
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 100, "y2": 200}}}
   }
-  "Window a healthy track spans, V_hi - V_lo = 4.5 - 0.5 V"
-  parameter V_window::Voltage = 4.0
+  "Span the ECU reads across a track's travel, from the closed stop to wide open"
+  parameter V_window::Voltage
+  "Lowest opening the setpoint takes"
+  parameter u_min::Real = 0.01
+  "Highest opening the setpoint takes"
+  parameter u_max::Real = 0.99
   "Supply voltage the H-bridge can apply"
   parameter U_batt::Voltage = 14.0
   "Position controller gain [V per unit opening] (assumed, tuned)"
@@ -50,44 +62,44 @@ component ThrottleController
   "Derivative filter ratio (assumed)"
   parameter Nd::Real = 10.0
 relations
+  connect(u_cmd, setpoint.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 200}, {"x": 150, "y": 350}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(setpoint.y, controller.u_s) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 350}, {"x": 700, "y": 327}], "E": 2}],
+      "path": {}
+    }
+  }
   connect(V1, estimate.u1) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 200, "y": 500}, {"x": 200, "y": 670}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 500}, {"x": 450, "y": 670}], "E": 2}],
       "path": {}
     }
   }
   connect(V2, estimate.u2) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 200, "y": 800}, {"x": 200, "y": 730}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(u_cmd, controller.u_s) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 150, "y": 200},
-            {"x": 150, "y": 300},
-            {"x": 450, "y": 300},
-            {"x": 450, "y": 277}
-          ],
-          "E": 2
-        }
-      ],
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 800}, {"x": 450, "y": 730}], "E": 2}],
       "path": {}
     }
   }
   connect(estimate.y, controller.u_m) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 450, "y": 700}, {"x": 450, "y": 323}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 700}, {"x": 700, "y": 373}], "E": 2}],
       "path": {}
     }
   }
   connect(estimate.y, u_thr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(no_feed_forward.y, controller.u_ff) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 550, "y": 200}], "E": 2}], "path": {}}}
-  connect(controller.y, v) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(no_feed_forward.y, controller.u_ff) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 800, "y": 150}], "E": 2}], "path": {}}}
+  connect(controller.y, v) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 350}, {"x": 950, "y": 300}], "E": 2}],
+      "path": {}
+    }
+  }
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/ThrottleController.svg"}

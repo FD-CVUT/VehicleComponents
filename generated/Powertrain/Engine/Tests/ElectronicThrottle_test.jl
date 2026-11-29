@@ -18,6 +18,69 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.etc.u_thr, "etc.u_thr", 0.5, 0.00001, 1e-8)],
+  expected_final=Tuple[
+    (m -> m.etc.u_thr, "etc.u_thr", 0.5, 0.000001, 1e-8),
+    (m -> m.etc.body.plate.phi, "etc.body.plate.phi", 0.724312, 0.000001, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Powertrain.Engine.Tests.ElectronicThrottle,
+  "quarter_open for VehicleComponents.Powertrain.Engine.Tests.ElectronicThrottle";
+  case_name="quarter_open",
+  component_stem="ElectronicThrottle",
+  module_path=String["Powertrain", "Engine", "Tests"],
+  start=0e+0,
+  stop=2e+0,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("command.k" => 0.25),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.etc.u_thr, "etc.u_thr", 0.249253, 0.000001, 1e-8),
+    (m -> m.etc.controller.u_thr, "etc.controller.u_thr", 0.25, 0.000001, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Powertrain.Engine.Tests.ElectronicThrottle,
+  "released for VehicleComponents.Powertrain.Engine.Tests.ElectronicThrottle";
+  case_name="released",
+  component_stem="ElectronicThrottle",
+  module_path=String["Powertrain", "Engine", "Tests"],
+  start=0e+0,
+  stop=2e+0,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("command.k" => 0.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.etc.u_thr, "etc.u_thr", 0.009923, 0.000001, 1e-8),
+    (m -> m.etc.body.armature_R.i, "etc.body.armature_R.i", -1.295173, 0.00001, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Powertrain.Engine.Tests.ElectronicThrottle,
+  "wide_open for VehicleComponents.Powertrain.Engine.Tests.ElectronicThrottle";
+  case_name="wide_open",
+  component_stem="ElectronicThrottle",
+  module_path=String["Powertrain", "Engine", "Tests"],
+  start=0e+0,
+  stop=2e+0,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("command.k" => 1.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.etc.u_thr, "etc.u_thr", 0.990077, 0.000001, 1e-8),
+    (m -> m.etc.body.armature_R.i, "etc.body.armature_R.i", 1.914764, 0.00001, 1e-8),
+  ],
   signals=Tuple[],
 )

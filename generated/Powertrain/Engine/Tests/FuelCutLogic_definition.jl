@@ -7,13 +7,20 @@
 @doc Markdown.doc"""
    FuelCutLogic(; name, __overrides)
 
-One default `FuelCutLogic` (cut above 1300 rpm with the pedal closed, resume below 1000 rpm) at a
-constant pedal, speed and fuel permission per case, all at 2000 rpm, below the rev limiter.
+One default `FuelCutLogic` (deceleration cut above 1300 rpm with the pedal closed, resume below
+1000 rpm; rev limiter cut above 6500 rpm, resume below 6300 rpm) at a constant pedal and fuel
+permission per case, with the speed ramping linearly over 3 s from 1 s, from `speed.offset` by
+`speed.height`.
 
-- `overrun`, pedal 0, permission 1: the pedal is closed above the cut speed, so the deceleration
-  latch starts set and stays set: cut = 1 from the start.
-- `partial_permission`, pedal 0.3, permission 0.25: the pedal is open, so neither latch sets, and
-  cut = 1 - 0.25 (1 - 0) = 0.75.
+- `partial_permission`, pedal 0.3, 2000 rpm held, permission 0.25: the pedal is open, so neither
+  latch sets, and cut = 1 - 0.25 (1 - 0) = 0.75.
+- `decel_hold`, pedal 0, 2000 rpm falling to 800 rpm, stopped at 3.125 s: 2000 - 1200 · 2.125/3 =
+  1150 rpm, below the cut speed but above the resume speed. The closed pedal above 1300 rpm set the
+  deceleration latch at the start and nothing has reset it, so cut = 1.
+- `decel_resume`, the same ramp to 5 s: the speed passed 1000 rpm at 1 + 3 · 1000/1200 = 3.5 s and
+  reset the latch, so cut = 0.
+- `rev_hold`, pedal 1, 6600 rpm falling to 6400 rpm, to 5 s: above 6500 rpm at the start the rev
+  latch set, and 6400 rpm is above the resume speed, so it holds: cut = 1.
 """
 @component function FuelCutLogic(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -62,9 +69,9 @@ constant pedal, speed and fuel permission per case, all at 2000 rpm, below the r
   # Subcomponent pedal of type BlockComponents.Sources.Constant
   pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
   push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = pedal_overrides))
-  # Subcomponent speed of type BlockComponents.Sources.Constant
+  # Subcomponent speed of type BlockComponents.Sources.Ramp
   speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=2000 * pi / 30, __overrides = speed_overrides))
+  push!(__systems, @named speed = BlockComponents.Sources.Ramp(; offset=209.43951023932, height=-125.663706143592, duration=Float64(3.0), start_time=Float64(1.0), __overrides = speed_overrides))
   # Subcomponent enable of type BlockComponents.Sources.Constant
   enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
   push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = enable_overrides))

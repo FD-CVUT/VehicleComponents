@@ -19,9 +19,7 @@ test component Ideal
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
   }
   shaft = RotationalComponents.Components.Fixed() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300}}}
   }
   mounts = RotationalComponents.Components.Fixed() {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
@@ -29,7 +27,18 @@ test component Ideal
 relations
   connect(command.y, engine.tau_cmd) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(engine.spline, sensor.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(sensor.spline_b, shaft.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sensor.spline_b, shaft.spline) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 900, "y": 250}, {"x": 900, "y": 150}, {"x": 1000, "y": 150}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
   connect(engine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {

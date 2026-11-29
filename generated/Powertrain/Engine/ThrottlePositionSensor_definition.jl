@@ -5,28 +5,27 @@
 
 
 @doc Markdown.doc"""
-   ThrottlePositionSensor(; name, V_ref, phi_span, R_track, R_end, R_wiper1, R_wiper2, R_in, __overrides)
+   ThrottlePositionSensor(; name, phi_span, R_track, R_end, R_wiper1, R_wiper2, __overrides)
 
-Dual-track throttle position sensor: two potentiometers on the throttle shaft, fed from the ECU's
-5 V reference and read by the ECU as two voltages.
+Dual-track throttle position sensor: two potentiometers on the throttle shaft, each between the
+supply and ground through an end resistor at either end, with a wiper the shaft turns.
 
-    5 V -> R_end -> track 1 -> R_end -> ground       V1 rises with the plate angle
-    5 V -> R_end -> track 2 -> R_end -> ground       V2 falls: the track is wired the other way
+    supply -> R_end -> track 1 -> R_end -> ground       wiper 1 rises with the plate angle
+    supply -> R_end -> track 2 -> R_end -> ground       wiper 2 falls: the track runs the other way
 
 Both wipers ride on one shaft, so one plate angle moves both. The end resistors keep a wiper from
-ever reaching the supply or ground, so a healthy track reads between `V_lo` = 0.5 V and `V_hi` =
-4.5 V, and a reading outside that window means a short or an open circuit, not a throttle
-position. Because the tracks run in opposite directions, `V1 + V2` stays near `V_lo + V_hi` = 5 V
-at every angle: that sum is what the ECU's plausibility check watches, since a worn track moves
-one voltage but not the other.
+ever reaching the supply or ground, so on a 5 V supply a healthy unloaded track reads between
+`V_ref R_end/(R_track + 2 R_end)` = 0.5 V and 4.5 V, and a reading outside that window means a
+short or an open circuit, not a throttle position. Because the tracks run in opposite directions,
+the two wiper voltages sum to the supply at every angle: that sum is what the ECU's plausibility
+check watches, since a worn track moves one voltage but not the other. Each wiper reaches its pin
+through its contact resistance `R_wiper`; raising `R_wiper1` simulates a worn track 1. The wiper
+position is the shaft angle over `phi_span`, clamped to the track, so beyond the travel a wiper
+stays at the end of its track.
 
-Each wiper reaches its output through its contact resistance `R_wiper`, into an ECU input that
-loads it with `R_in`. Raising `R_wiper1` simulates a worn track 1. The wiper position is the
-shaft angle over `phi_span`, clamped to the track by the potentiometer, so beyond the travel the
-output stays at the end of its range.
-
-Ports: `spline` the throttle shaft, whose angle from the closed stop the sensor reads; `V1` the
-track 1 voltage; `V2` the track 2 voltage.
+Ports: `spline` the throttle shaft, whose angle from the closed stop the sensor reads; `supply`
+and `ground` the ECU's sensor supply and its return; `wiper1`, `wiper2` the wiper outputs, which
+the ECU reads against `ground`.
 
 Assumptions: the sensor housing does not turn, so the shaft's absolute angle is the plate angle;
 the shaft takes no torque from the wipers. All resistances are assumed: no supplier publishes
@@ -36,21 +35,21 @@ those of a throttle-body sensor. The 0.5-4.5 V window is the common automotive c
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `V_ref`         | ECU sensor reference voltage                         | V  |   5.0 |
 | `phi_span`         | Plate travel from the closed stop to wide open, 83 deg                         | rad  |   1.448623 |
 | `R_track`         | Resistance of one track (assumed)                         | Ω  |   2000.0 |
 | `R_end`         | End resistor at each end of a track, sets the 0.5-4.5 V window (assumed)                         | Ω  |   250.0 |
 | `R_wiper1`         | Wiper 1 contact resistance, healthy (assumed)                         | Ω  |   10.0 |
 | `R_wiper2`         | Wiper 2 contact resistance, healthy (assumed)                         | Ω  |   10.0 |
-| `R_in`         | ECU input resistance (assumed)                         | Ω  |   100e3 |
 
 ## Connectors
 
  * `spline` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
- * `V1` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `V2` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `supply` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
+ * `ground` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
+ * `wiper1` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
+ * `wiper2` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
 """
-@component function ThrottlePositionSensor(; name = nothing, var"V_ref"=Float64(5.0), var"phi_span"=1.448623, var"R_track"=Float64(2000.0), var"R_end"=Float64(250.0), var"R_wiper1"=Float64(10.0), var"R_wiper2"=Float64(10.0), var"R_in"=Float64(100000.0), __overrides = Dict{String, Any}())
+@component function ThrottlePositionSensor(; name = nothing, var"phi_span"=1.448623, var"R_track"=Float64(2000.0), var"R_end"=Float64(250.0), var"R_wiper1"=Float64(10.0), var"R_wiper2"=Float64(10.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -69,13 +68,11 @@ those of a throttle-body sensor. The 0.5-4.5 V window is the common automotive c
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "V_ref") && (V_ref = pop!(__overrides, "V_ref"))
   haskey(__overrides, "phi_span") && (phi_span = pop!(__overrides, "phi_span"))
   haskey(__overrides, "R_track") && (R_track = pop!(__overrides, "R_track"))
   haskey(__overrides, "R_end") && (R_end = pop!(__overrides, "R_end"))
   haskey(__overrides, "R_wiper1") && (R_wiper1 = pop!(__overrides, "R_wiper1"))
   haskey(__overrides, "R_wiper2") && (R_wiper2 = pop!(__overrides, "R_wiper2"))
-  haskey(__overrides, "R_in") && (R_in = pop!(__overrides, "R_in"))
 
   ### Structural Parameters (functions)
 
@@ -86,15 +83,10 @@ those of a throttle-body sensor. The 0.5-4.5 V window is the common automotive c
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
-  append!(__params, @parameters (V_lo::Real), [description = "Lowest voltage a healthy unloaded track reads", misc = "final"])
-  append!(__params, @parameters (V_hi::Real), [description = "Highest voltage a healthy unloaded track reads", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__V_ref = V_ref
-  append!(__params, @parameters (V_ref::Real), [description = "ECU sensor reference voltage"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, V_ref, __local__V_ref)
   __local__phi_span = phi_span
   append!(__params, @parameters (phi_span::Real), [description = "Plate travel from the closed stop to wide open, 83 deg"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, phi_span, __local__phi_span)
@@ -110,17 +102,10 @@ those of a throttle-body sensor. The 0.5-4.5 V window is the common automotive c
   __local__R_wiper2 = R_wiper2
   append!(__params, @parameters (R_wiper2::Real), [description = "Wiper 2 contact resistance, healthy (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, R_wiper2, __local__R_wiper2)
-  __local__R_in = R_in
-  append!(__params, @parameters (R_in::Real), [description = "ECU input resistance (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_in, __local__R_in)
 
   ### Final Parameters (assignments)
-  __bindings[V_lo] = V_ref * R_end / (R_track + 2 * R_end)
-  __bindings[V_hi] = V_ref * (R_track + R_end) / (R_track + 2 * R_end)
 
   ### Final Path Parameters
-  append!(__vars, @variables (V1(t)::Real), [output = true])
-  append!(__vars, @variables (V2(t)::Real), [output = true])
 
   ### Variables (declarations)
 
@@ -131,18 +116,16 @@ those of a throttle-body sensor. The 0.5-4.5 V window is the common automotive c
 
   ### Components
   push!(__systems, @named spline = __Dyad__Spline())
+  push!(__systems, @named supply = __Dyad__Pin())
+  push!(__systems, @named ground = __Dyad__Pin())
+  push!(__systems, @named wiper1 = __Dyad__Pin())
+  push!(__systems, @named wiper2 = __Dyad__Pin())
   # Subcomponent angle of type RotationalComponents.Sensors.AngleSensor
   angle_overrides = __pop_subcomponent_overrides!(__overrides, "angle")
   push!(__systems, @named angle = RotationalComponents.Sensors.AngleSensor(; __overrides = angle_overrides))
   # Subcomponent wiper_drive of type BlockComponents.Math.Gain
   wiper_drive_overrides = __pop_subcomponent_overrides!(__overrides, "wiper_drive")
   push!(__systems, @named wiper_drive = BlockComponents.Math.Gain(; k=1 / phi_span, __overrides = wiper_drive_overrides))
-  # Subcomponent reference_level of type BlockComponents.Sources.Constant
-  reference_level_overrides = __pop_subcomponent_overrides!(__overrides, "reference_level")
-  push!(__systems, @named reference_level = BlockComponents.Sources.Constant(; k=V_ref, __overrides = reference_level_overrides))
-  # Subcomponent reference of type ElectricalComponents.Analog.Sources.VoltageSource
-  reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
-  push!(__systems, @named reference = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = reference_overrides))
   # Subcomponent track1 of type ElectricalComponents.Analog.Basic.Potentiometer
   track1_overrides = __pop_subcomponent_overrides!(__overrides, "track1")
   push!(__systems, @named track1 = ElectricalComponents.Analog.Basic.Potentiometer(; R=R_track, __overrides = track1_overrides))
@@ -161,30 +144,18 @@ those of a throttle-body sensor. The 0.5-4.5 V window is the common automotive c
   # Subcomponent bottom2 of type ElectricalComponents.Analog.Basic.Resistor
   bottom2_overrides = __pop_subcomponent_overrides!(__overrides, "bottom2")
   push!(__systems, @named bottom2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_end, __overrides = bottom2_overrides))
-  # Subcomponent wiper1 of type ElectricalComponents.Analog.Basic.Resistor
-  wiper1_overrides = __pop_subcomponent_overrides!(__overrides, "wiper1")
-  push!(__systems, @named wiper1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_wiper1, __overrides = wiper1_overrides))
-  # Subcomponent wiper2 of type ElectricalComponents.Analog.Basic.Resistor
-  wiper2_overrides = __pop_subcomponent_overrides!(__overrides, "wiper2")
-  push!(__systems, @named wiper2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_wiper2, __overrides = wiper2_overrides))
-  # Subcomponent input1 of type ElectricalComponents.Analog.Basic.Resistor
-  input1_overrides = __pop_subcomponent_overrides!(__overrides, "input1")
-  push!(__systems, @named input1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_in, __overrides = input1_overrides))
-  # Subcomponent input2 of type ElectricalComponents.Analog.Basic.Resistor
-  input2_overrides = __pop_subcomponent_overrides!(__overrides, "input2")
-  push!(__systems, @named input2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_in, __overrides = input2_overrides))
-  # Subcomponent sense1 of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sense1_overrides = __pop_subcomponent_overrides!(__overrides, "sense1")
-  push!(__systems, @named sense1 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sense1_overrides))
-  # Subcomponent sense2 of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sense2_overrides = __pop_subcomponent_overrides!(__overrides, "sense2")
-  push!(__systems, @named sense2 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sense2_overrides))
-  # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
-  # Subcomponent ambient of type ThermalComponents.Sources.FixedTemperature
-  ambient_overrides = __pop_subcomponent_overrides!(__overrides, "ambient")
-  push!(__systems, @named ambient = ThermalComponents.Sources.FixedTemperature(; T=293.15, __overrides = ambient_overrides))
+  # Subcomponent contact1 of type ElectricalComponents.Analog.Basic.Resistor
+  contact1_overrides = __pop_subcomponent_overrides!(__overrides, "contact1")
+  push!(__systems, @named contact1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_wiper1, __overrides = contact1_overrides))
+  # Subcomponent contact2 of type ElectricalComponents.Analog.Basic.Resistor
+  contact2_overrides = __pop_subcomponent_overrides!(__overrides, "contact2")
+  push!(__systems, @named contact2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_wiper2, __overrides = contact2_overrides))
+  # Subcomponent ambient1 of type ThermalComponents.Sources.FixedTemperature
+  ambient1_overrides = __pop_subcomponent_overrides!(__overrides, "ambient1")
+  push!(__systems, @named ambient1 = ThermalComponents.Sources.FixedTemperature(; T=293.15, __overrides = ambient1_overrides))
+  # Subcomponent ambient2 of type ThermalComponents.Sources.FixedTemperature
+  ambient2_overrides = __pop_subcomponent_overrides!(__overrides, "ambient2")
+  push!(__systems, @named ambient2 = ThermalComponents.Sources.FixedTemperature(; T=293.15, __overrides = ambient2_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -201,30 +172,20 @@ those of a throttle-body sensor. The 0.5-4.5 V window is the common automotive c
   push!(__eqs, connect(angle.phi, wiper_drive.u))
   push!(__eqs, connect(wiper_drive.y, track1.r))
   push!(__eqs, connect(wiper_drive.y, track2.r))
-  push!(__eqs, connect(reference_level.y, reference.V))
-  push!(__eqs, connect(reference.p, top1.p))
+  push!(__eqs, connect(supply, top1.p))
   push!(__eqs, connect(top1.n, track1.pin_p))
   push!(__eqs, connect(track1.pin_n, bottom1.p))
-  push!(__eqs, connect(reference.p, top2.p))
-  push!(__eqs, connect(top2.n, track2.pin_n))
-  push!(__eqs, connect(track2.pin_p, bottom2.p))
-  push!(__eqs, connect(track1.contact, wiper1.p))
-  push!(__eqs, connect(wiper1.n, input1.p))
-  push!(__eqs, connect(wiper1.n, sense1.p))
-  push!(__eqs, connect(track2.contact, wiper2.p))
-  push!(__eqs, connect(wiper2.n, input2.p))
-  push!(__eqs, connect(wiper2.n, sense2.p))
-  push!(__eqs, connect(reference.n, ground.g))
-  push!(__eqs, connect(bottom1.n, ground.g))
-  push!(__eqs, connect(bottom2.n, ground.g))
-  push!(__eqs, connect(input1.n, ground.g))
-  push!(__eqs, connect(input2.n, ground.g))
-  push!(__eqs, connect(sense1.n, ground.g))
-  push!(__eqs, connect(sense2.n, ground.g))
-  push!(__eqs, connect(sense1.v, V1))
-  push!(__eqs, connect(sense2.v, V2))
-  push!(__eqs, connect(track1.heat_port, ambient.port))
-  push!(__eqs, connect(track2.heat_port, ambient.port))
+  push!(__eqs, connect(bottom1.n, ground))
+  push!(__eqs, connect(supply, top2.n))
+  push!(__eqs, connect(track2.pin_n, top2.p))
+  push!(__eqs, connect(bottom2.n, track2.pin_p))
+  push!(__eqs, connect(ground, bottom2.p))
+  push!(__eqs, connect(track1.contact, contact1.p))
+  push!(__eqs, connect(contact1.n, wiper1))
+  push!(__eqs, connect(track2.contact, contact2.p))
+  push!(__eqs, connect(contact2.n, wiper2))
+  push!(__eqs, connect(ambient1.port, track1.heat_port))
+  push!(__eqs, connect(ambient2.port, track2.heat_port))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

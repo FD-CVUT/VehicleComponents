@@ -7,17 +7,16 @@
 @doc Markdown.doc"""
    SpeedLoadMap(; name, file, quantity, dataset, gain, table, __overrides)
 
-Engine map of a fired quantity read at engine speed and manifold pressure, gated by the fuel cut.
+Engine map read at engine speed and manifold pressure: a bilinear lookup of a grid file.
 
-    y = (1 - cut) gain table(clamp(N, N_1, N_n), clamp(p_m, p_1, p_n))
+    y = gain table(clamp(N, N_1, N_n), clamp(p_m, p_1, p_n))
 
 `table` interpolates linearly between the grid points of the CSV file `file`, the column header
-`quantity`. A fired quantity (fuel, an engine-out emission) stops when no fuel burns, so `cut`
-scales it from the full map value at 0 to nothing at 1; feed `cut` 0 for a quantity the fuel cut
-does not touch, such as the map's lambda. `FuelMap` is this map with the fuel table.
+`quantity`. `FuelMap` is this map with the fuel table. A fired quantity stops when no fuel burns;
+gating it by the fuel cut is the engine's job (`MappedCore`).
 
-Ports: `omega` the engine speed; `p_m` the manifold absolute pressure; `cut` the fuel-cut fraction,
-0 fired to 1 cut, clamped to that range; `y` the mapped quantity, the table's unit times `gain`.
+Ports: `omega` the engine speed; `p_m` the manifold absolute pressure; `y` the mapped quantity, the
+table's unit times `gain`.
 
 Assumptions: the file is a grid in engineering units, its first column the speed in rpm with
 header `speed_rpm` and its first row the manifold pressure in kPa, so `table` reads `N` in rpm and
@@ -38,7 +37,6 @@ its edge, so the table is never asked to extrapolate.
 
  * `omega` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `p_m` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `cut` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `y` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
 @component function SpeedLoadMap(; name = nothing, var"file"=nothing, var"quantity"=nothing, var"gain"=Float64(1.0), var"dataset"=nothing, var"table"=nothing, __overrides = Dict{String, Any}())
@@ -103,7 +101,6 @@ its edge, so the table is never asked to extrapolate.
   ### Final Path Parameters
   append!(__vars, @variables (omega(t)::Real), [input = true])
   append!(__vars, @variables (p_m(t)::Real), [input = true])
-  append!(__vars, @variables (cut(t)::Real), [input = true])
   append!(__vars, @variables (y(t)::Real), [output = true])
 
   ### Variables (declarations)
@@ -126,7 +123,7 @@ its edge, so the table is never asked to extrapolate.
   __assertions = []
 
   ### Equations
-  push!(__eqs, y ~ (1 - clamp(cut, 0, 1)) * gain * table(clamp(omega * 30 / pi, N_1, N_n), clamp(p_m / 1000, p_1, p_n)))
+  push!(__eqs, y ~ gain * table(clamp(omega * 30 / pi, N_1, N_n), clamp(p_m / 1000, p_1, p_n)))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

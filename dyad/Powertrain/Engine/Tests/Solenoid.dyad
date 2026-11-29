@@ -11,39 +11,46 @@ test component Solenoid
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}}
   }
   supply = ElectricalComponents.Analog.Sources.VoltageSource() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400}}}
   }
   ground = ElectricalComponents.Analog.Basic.Ground() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
   }
   solenoid = VehicleComponents.Powertrain.Engine.Solenoid() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
   }
   "Armature held at rest"
   armature = TranslationalComponents.Components.Fixed() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 350, "y2": 450, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
   }
   housing = TranslationalComponents.Components.Fixed() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 800, "x2": 900, "y1": 700, "y2": 800, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 700, "y2": 800}}}
   }
 relations
-  connect(supply_voltage.y, supply.V) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(supply_voltage.y, supply.V) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 400, "y": 350}, {"x": 400, "y": 250}, {"x": 500, "y": 250}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
   connect(supply.p, solenoid.p) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
-          "M": [{"x": 500, "y": 500}, {"x": 650, "y": 500}, {"x": 650, "y": 520}],
+          "M": [
+            {"x": 400, "y": 350},
+            {"x": 400, "y": 450},
+            {"x": 650, "y": 450},
+            {"x": 650, "y": 400},
+            {"x": 730, "y": 400}
+          ],
           "E": 2
         }
       ],
@@ -55,16 +62,49 @@ relations
       "edges": [
         {
           "S": 1,
-          "M": [{"x": 650, "y": 480}, {"x": 650, "y": 250}, {"x": 500, "y": 250}],
+          "M": [{"x": 770, "y": 400}, {"x": 750, "y": 400}, {"x": 750, "y": 350}],
           "E": 2
         }
       ],
       "path": {}
     }
   }
-  connect(supply.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 250}], "E": 2}], "path": {}}}
-  connect(solenoid.flange, armature.flange) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 400}], "E": 2}], "path": {}}}
-  connect(solenoid.support, housing.flange) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 750}], "E": 2}], "path": {}}}
+  connect(supply.n, ground.g) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 650, "y": 350}, {"x": 650, "y": 150}, {"x": 750, "y": 150}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(solenoid.flange, armature.flange) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 900, "y": 500}, {"x": 900, "y": 400}, {"x": 1000, "y": 400}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(solenoid.support, housing.flange) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 650, "y": 500}, {"x": 650, "y": 650}, {"x": 1000, "y": 650}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
 metadata {
   "Dyad": {
     "tests": {

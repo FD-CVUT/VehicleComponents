@@ -8,14 +8,12 @@
    FuelMap(; name, __overrides)
 
 One `FuelMap`, the `SpeedLoadMap` of `data/engine/fuel_gps.csv` scaled from g/s to kg/s, at a
-constant speed, manifold pressure and fuel-cut fraction per case. Both cases read grid points, so
-the interpolation adds nothing to the file's values.
+constant speed and manifold pressure per case. Both cases read grid points, so the interpolation
+adds nothing to the file's values.
 
-- `fired`, 2000 rpm, 50 kPa, cut 0.25: the file holds 0.570254 g/s there, so
-  y = 0.75 · 0.570254e-3 = 4.276905e-4 kg/s.
-- `off_grid`, 7000 rpm and 110 kPa, past the grid's last row (6750 rpm) and column (105 kPa),
-  cut 0: the inputs are held at the grid's corner, which holds 8.23896 g/s, so
-  y = 8.23896e-3 kg/s.
+- `on_grid`, 2000 rpm, 50 kPa: the file holds 0.570254 g/s there, so y = 5.70254e-4 kg/s.
+- `off_grid`, 7000 rpm and 110 kPa, past the grid's last row (6750 rpm) and column (105 kPa): the
+  inputs are held at the grid's corner, which holds 8.23896 g/s, so y = 8.23896e-3 kg/s.
 """
 @component function FuelMap(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -67,9 +65,6 @@ the interpolation adds nothing to the file's values.
   # Subcomponent pressure of type BlockComponents.Sources.Constant
   pressure_overrides = __pop_subcomponent_overrides!(__overrides, "pressure")
   push!(__systems, @named pressure = BlockComponents.Sources.Constant(; k=Float64(50000.0), __overrides = pressure_overrides))
-  # Subcomponent cut of type BlockComponents.Sources.Constant
-  cut_overrides = __pop_subcomponent_overrides!(__overrides, "cut")
-  push!(__systems, @named cut = BlockComponents.Sources.Constant(; k=0.25, __overrides = cut_overrides))
   # Subcomponent map of type VehicleComponents.Powertrain.Engine.FuelMap
   map_overrides = __pop_subcomponent_overrides!(__overrides, "map")
   push!(__systems, @named map = VehicleComponents.Powertrain.Engine.FuelMap(; __overrides = map_overrides))
@@ -87,7 +82,6 @@ the interpolation adds nothing to the file's values.
   ### Equations
   push!(__eqs, connect(speed.y, map.omega))
   push!(__eqs, connect(pressure.y, map.p_m))
-  push!(__eqs, connect(cut.y, map.cut))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

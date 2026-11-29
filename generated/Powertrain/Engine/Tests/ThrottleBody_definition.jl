@@ -7,16 +7,19 @@
 @doc Markdown.doc"""
    ThrottleBody(; name, __overrides)
 
-One default `ThrottleBody` with 14 V held across its motor, from a `VoltageSource`: the motor
-drives the plate open against its springs onto the wide-open stop and stalls there.
+One default `ThrottleBody` with 14 V held across its motor, from a `VoltageSource`, and its
+position sensor on a 5 V supply with each wiper read through a 100 kohm input: the motor drives the
+plate open from limp home (u_thr = 0.10472/1.448623 = 0.072289) against its springs onto the
+wide-open stop and stalls there.
 
 Stalled, the motor turns no back-EMF, so it carries i = 14/1.5 = 9.333333 A and gives the plate
 n_gear k_m i = 20 · 0.01 · 9.333333 = 1.866667 N m. The plate settles past the stop where that
 equals the limp-home spring, 0.25 + 0.1 (phi - 0.10472) (tanh = 1 that far above limp home), plus
 the stop, 100 (phi - 1.448623): phi = (1.866667 - 0.25 + 0.010472 + 144.8623)/100.1 =
-1.463431 rad. Past the full travel both wipers sit at the end of their tracks, r = 1: track 1 is
-4.5 V behind 250 · 2250/2500 = 225 ohm and track 2 0.5 V behind the same, read through 10 ohm
-into 100 kohm, so V1 = 4.5 · 1e5/100235 = 4.489450 V and V2 = 0.5 · 1e5/100235 = 0.498828 V.
+1.463431 rad, so the true opening is u_thr = 1.463431/1.448623 = 1.010222. Past the full travel
+both wipers sit at the end of their tracks, r = 1: track 1 is 4.5 V behind 250 · 2250/2500 =
+225 ohm and track 2 0.5 V behind the same, read through 10 ohm into 100 kohm, so
+V1 = 4.5 · 1e5/100235 = 4.489450 V and V2 = 0.5 · 1e5/100235 = 0.498828 V.
 """
 @component function ThrottleBody(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -62,18 +65,36 @@ into 100 kohm, so V1 = 4.5 · 1e5/100235 = 4.489450 V and V2 = 0.5 · 1e5/100235
   __constants = Any[]
 
   ### Components
-  # Subcomponent supply_voltage of type BlockComponents.Sources.Constant
-  supply_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "supply_voltage")
-  push!(__systems, @named supply_voltage = BlockComponents.Sources.Constant(; k=Float64(14.0), __overrides = supply_voltage_overrides))
-  # Subcomponent supply of type ElectricalComponents.Analog.Sources.VoltageSource
-  supply_overrides = __pop_subcomponent_overrides!(__overrides, "supply")
-  push!(__systems, @named supply = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = supply_overrides))
-  # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  # Subcomponent motor_voltage of type BlockComponents.Sources.Constant
+  motor_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "motor_voltage")
+  push!(__systems, @named motor_voltage = BlockComponents.Sources.Constant(; k=Float64(14.0), __overrides = motor_voltage_overrides))
+  # Subcomponent motor_supply of type ElectricalComponents.Analog.Sources.VoltageSource
+  motor_supply_overrides = __pop_subcomponent_overrides!(__overrides, "motor_supply")
+  push!(__systems, @named motor_supply = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = motor_supply_overrides))
   # Subcomponent body of type VehicleComponents.Powertrain.Engine.ThrottleBody
   body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
   push!(__systems, @named body = VehicleComponents.Powertrain.Engine.ThrottleBody(; __overrides = body_overrides))
+  # Subcomponent sensor_voltage of type BlockComponents.Sources.Constant
+  sensor_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "sensor_voltage")
+  push!(__systems, @named sensor_voltage = BlockComponents.Sources.Constant(; k=Float64(5.0), __overrides = sensor_voltage_overrides))
+  # Subcomponent sensor_supply of type ElectricalComponents.Analog.Sources.VoltageSource
+  sensor_supply_overrides = __pop_subcomponent_overrides!(__overrides, "sensor_supply")
+  push!(__systems, @named sensor_supply = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = sensor_supply_overrides))
+  # Subcomponent input1 of type ElectricalComponents.Analog.Basic.Resistor
+  input1_overrides = __pop_subcomponent_overrides!(__overrides, "input1")
+  push!(__systems, @named input1 = ElectricalComponents.Analog.Basic.Resistor(; R=Float64(100000.0), __overrides = input1_overrides))
+  # Subcomponent input2 of type ElectricalComponents.Analog.Basic.Resistor
+  input2_overrides = __pop_subcomponent_overrides!(__overrides, "input2")
+  push!(__systems, @named input2 = ElectricalComponents.Analog.Basic.Resistor(; R=Float64(100000.0), __overrides = input2_overrides))
+  # Subcomponent sense1 of type ElectricalComponents.Analog.Sensors.VoltageSensor
+  sense1_overrides = __pop_subcomponent_overrides!(__overrides, "sense1")
+  push!(__systems, @named sense1 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sense1_overrides))
+  # Subcomponent sense2 of type ElectricalComponents.Analog.Sensors.VoltageSensor
+  sense2_overrides = __pop_subcomponent_overrides!(__overrides, "sense2")
+  push!(__systems, @named sense2 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sense2_overrides))
+  # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
+  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -86,10 +107,22 @@ into 100 kohm, so V1 = 4.5 · 1e5/100235 = 4.489450 V and V2 = 0.5 · 1e5/100235
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(supply_voltage.y, supply.V))
-  push!(__eqs, connect(supply.p, body.p))
-  push!(__eqs, connect(body.n, supply.n))
-  push!(__eqs, connect(supply.n, ground.g))
+  push!(__eqs, connect(motor_voltage.y, motor_supply.V))
+  push!(__eqs, connect(motor_supply.p, body.p))
+  push!(__eqs, connect(body.n, motor_supply.n))
+  push!(__eqs, connect(motor_supply.n, ground.g))
+  push!(__eqs, connect(sensor_voltage.y, sensor_supply.V))
+  push!(__eqs, connect(sensor_supply.p, body.supply))
+  push!(__eqs, connect(sensor_supply.n, ground.g))
+  push!(__eqs, connect(body.ground, ground.g))
+  push!(__eqs, connect(body.wiper1, input1.p))
+  push!(__eqs, connect(input1.n, ground.g))
+  push!(__eqs, connect(body.wiper1, sense1.p))
+  push!(__eqs, connect(sense1.n, ground.g))
+  push!(__eqs, connect(body.wiper2, input2.p))
+  push!(__eqs, connect(input2.n, ground.g))
+  push!(__eqs, connect(body.wiper2, sense2.p))
+  push!(__eqs, connect(sense2.n, ground.g))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

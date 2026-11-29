@@ -29,20 +29,23 @@ component Ideal
   "Engine mounts"
   support = Spline() {
     "Dyad": {
-      "placement": {"icon": {"iconName": "support", "x1": 450, "x2": 550, "y1": 950, "y2": 1050}}
+      "placement": {
+        "icon": {"iconName": "support", "x1": 450, "x2": 550, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 700, "x2": 800, "y1": 950, "y2": 1050}
+      }
     }
   }
   delay = BlockComponents.Nonlinear.PadeDelay(n = 6, m = 5, delayTime = theta_e) {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 450, "y2": 550}}}
   }
   lag = BlockComponents.Continuous.FirstOrder(T = tau_e, x = initial 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 450, "y2": 550}}}
   }
   limiter = BlockComponents.Nonlinear.Limiter(y_max = T_max, y_min = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
   }
   torque = RotationalComponents.Sources.TorqueSource() {
-    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 550, "y2": 650}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
   }
   # Structural because PadeDelay computes its coefficients from the delay when it is compiled.
   "Injection-to-torque transport delay"
@@ -55,24 +58,9 @@ relations
   connect(tau_cmd, delay.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(delay.y, lag.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(lag.y, limiter.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(limiter.y, torque.tau) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 950, "y": 500}, {"x": 950, "y": 600}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(torque.spline, spline) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1150, "y": 600}, {"x": 1150, "y": 500}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(torque.support, support) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1050, "y": 950}, {"x": 500, "y": 950}], "E": 2}],
-      "path": {}
-    }
-  }
+  connect(limiter.y, torque.tau) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque.spline, spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque.support, support) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Ideal.svg"}}
 }

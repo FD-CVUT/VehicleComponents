@@ -14,11 +14,11 @@ throttle closed and the manifold at the atmosphere, and settles within the 3 s r
 - `overrun`, pedal 0. The closed pedal above 1300 rpm sets the deceleration fuel cut from the start,
   so the torque is the motored curve, between 2800.01 rpm (-17.9391 N m) and 3699.89 rpm
   (-21.4764 N m): -17.9391 - 3.5373 · 199.99/899.88 = -18.725232 N m (tanh(314.16/2) = 1), and
-  no fuel or NOx flows. The closed throttle chokes and the cylinders draw
+  no fuel or NOx flows (`core.nox.y`). The closed throttle chokes and the cylinders draw
   K ((1 - k) p + k p²/p_ref) with K = 4.553498e-7 kg/(s Pa) (`Tests.AirPath` has the numbers), so
   without a booster on the take-off the manifold settles at the root of
   4.308457e-12 p² + 4.604634e-8 p - 1.403985e-3 = 0: p_m = 13482.40 Pa. The lambda grid holds 1
-  everywhere below 80 kPa at 3000 rpm, so lambda = 1.
+  everywhere below 80 kPa at 3000 rpm, so the map's lambda, `core.lambda_map.y`, is 1.
 - `wide_open`, pedal 1. Full-load torque at 3000 rpm, between 2899.43 rpm (147.775 N m) and
   3199.77 rpm (149.592 N m), is 148.383429 N m. The map reaches it at 92.5 + 2.5 (148.383429 -
   141.482)/(149.876 - 141.482) = 94.556 kPa and exceeds it above. At that pressure the wide-open

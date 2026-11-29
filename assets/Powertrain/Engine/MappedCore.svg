@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" d="M4 4h992v992H4z"/>
+  <path fill="#008a19" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
+  <g fill="none" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#5757db" d="M0 300 H160 M0 700 H160"/>
+    <path stroke="#5757db" d="M840 100 H1000 M840 220 H1000 M840 340 H1000 M840 460 H1000 M840 580 H1000"/>
+    <rect x="160" y="40" width="680" height="820" rx="40" fill="#c4c6f5"/>
+    <path d="M300 450 H500 V700 H300 Z M300 450 V350 H500 V450"/>
+    <path d="M400 700 V780"/><circle cx="400" cy="800" r="30"/>
+    <path stroke="#00897b" stroke-width="30" d="M200 860 V1000"/>
+    <path d="M500 860 V1000 M840 800 H1000"/>
+    <text x="670" y="780" fill="#000" stroke="none" font-family="sans-serif" font-size="80" text-anchor="middle">CORE</text>
+  </g>
+</svg>

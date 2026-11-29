@@ -1,0 +1,64 @@
+"""
+Fuel injector nozzle: the seat the needle uncovers and the spray orifices behind it, from the
+needle lift and the rail pressure to the fuel mass flow.
+
+    A_open = min(pi d_seat max(lift, 0), A_orifice),   lift = flange.s - support.s
+    mdot_f = C_d A_open sqrt(2 rho_f max(dp_rail, 0))
+
+Fuel flows through the smaller of the annulus the needle uncovers and the spray orifices, so past
+the lift where the annulus reaches `A_orifice` the flow is the static flow and does not depend on
+the needle position. `A_orifice` is derived from the Bosch EV14 static flow, 146 cm³/min at
+3 bar, which the full-lift flow therefore reproduces at the rated pressure.
+
+Ports: `flange` the needle; `support` the injector body; `dp_rail` the fuel rail pressure above
+the manifold; `mdot_f` the fuel mass flow through the nozzle.
+
+Assumptions: the fuel is incompressible at the fixed density `rho_f` and puts no force on the
+needle here (`FuelInjector` folds the pressure on the closed seat into its spring preload). The
+seat diameter and discharge coefficient are assumed.
+"""
+component InjectorNozzle
+  "Needle"
+  flange = Flange() {^flange}
+  "Injector body"
+  support = Flange() {^support}
+  "Fuel rail pressure above the manifold"
+  dp_rail = RealInput() {^dp_rail}
+  "Fuel mass flow through the nozzle"
+  mdot_f = RealOutput() {^mdot_f}
+  "Seat diameter whose annulus the needle uncovers (assumed)"
+  parameter d_seat::Length = 1.3e-3
+  "Nozzle discharge coefficient (assumed)"
+  parameter C_d::Real = 0.7
+  "Fuel density"
+  parameter rho_f::Density = 740.0
+  "Static flow at full lift and the rated pressure, 146 cm³/min (Bosch EV14 datasheet)"
+  parameter q_static::VolumeFlowRate = 146e-6 / 60
+  "Pressure at which q_static is rated, 3 bar (Bosch EV14 datasheet)"
+  parameter dp_rated::Pressure = 3e5
+  "Spray-orifice area that passes q_static at dp_rated"
+  final parameter A_orifice::Area = rho_f * q_static / (C_d * sqrt(2 * rho_f * dp_rated))
+  "Needle lift off the seat"
+  variable lift::Length
+  "Open flow area"
+  variable A_open::Area
+relations
+  lift = flange.s - support.s
+  flange.f = 0
+  support.f = 0
+  A_open = min(pi * d_seat * max(lift, 0), A_orifice)
+  mdot_f = C_d * A_open * sqrt(2 * rho_f * max(dp_rail, 0))
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/InjectorNozzle.svg"}},
+  "_links": {
+    "flange": {
+      "Dyad": {"placement": {"icon": {"iconName": "flange_b", "x1": 450, "x2": 550, "y1": -50, "y2": 50}}}
+    },
+    "support": {
+      "Dyad": {"placement": {"icon": {"iconName": "flange_a", "x1": -50, "x2": 50, "y1": 250, "y2": 350}}}
+    },
+    "dp_rail": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750}}}},
+    "mdot_f": {"Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": 950, "y2": 1050, "rot": 90}}}}
+  }
+}
+end

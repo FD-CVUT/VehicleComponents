@@ -35,7 +35,7 @@ test component Throttle
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 550, "y2": 650}}}
   }
   manifold = VehicleComponents.Gas.PressureSource() {
-    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 550, "y2": 650}}}
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
   }
 relations
   connect(atmosphere_pressure.y, atmosphere.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
@@ -48,11 +48,16 @@ relations
   connect(position.y, throttle.u_thr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 250}], "E": 2}], "path": {}}}
   connect(throttle.port_b, manifold.port) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1100, "y": 350}, {"x": 1100, "y": 600}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 1100, "y": 350}, {"x": 1100, "y": 500}], "E": 2}],
       "path": {}
     }
   }
-  connect(manifold_pressure.y, manifold.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(manifold_pressure.y, manifold.p) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 600}, {"x": 900, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
 metadata {
   "Dyad": {
     "tests": {

@@ -7,11 +7,12 @@
 @doc Markdown.doc"""
    ThrottleController(; name, __overrides)
 
-One default `ThrottleController` (V_window = 4 V, U_batt = 14 V) reading constant track voltages
-V1 = 2 V and V2 = 3 V, with the opening commanded to 0.6.
+One `ThrottleController` (V_window = 4 V, U_batt = 14 V) reading constant track voltages V1 = 2 V
+and V2 = 3 V, with the opening commanded to 1.2, past the travel.
 
-The estimate is u_thr = 1/2 + (2 - 3)/(2 · 4) = 0.375. The command stays 0.225 above it, so the
-integral action drives the motor voltage to its limit, v = U_batt = 14 V.
+The estimate is u_thr = 1/2 + (2 - 3)/(2 · 4) = 0.375. The setpoint is held at u_max = 0.99, which
+stays 0.615 above the estimate, so the integral action drives the motor voltage to its limit,
+v = U_batt = 14 V.
 """
 @component function ThrottleController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -59,7 +60,7 @@ integral action drives the motor voltage to its limit, v = U_batt = 14 V.
   ### Components
   # Subcomponent command of type BlockComponents.Sources.Constant
   command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=0.6, __overrides = command_overrides))
+  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=1.2, __overrides = command_overrides))
   # Subcomponent track1 of type BlockComponents.Sources.Constant
   track1_overrides = __pop_subcomponent_overrides!(__overrides, "track1")
   push!(__systems, @named track1 = BlockComponents.Sources.Constant(; k=Float64(2.0), __overrides = track1_overrides))
@@ -68,7 +69,7 @@ integral action drives the motor voltage to its limit, v = U_batt = 14 V.
   push!(__systems, @named track2 = BlockComponents.Sources.Constant(; k=Float64(3.0), __overrides = track2_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Engine.ThrottleController
   controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.ThrottleController(; __overrides = controller_overrides))
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.ThrottleController(; V_window=Float64(4.0), __overrides = controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -1,21 +1,22 @@
 """
-One default `ThrottleController` (V_window = 4 V, U_batt = 14 V) reading constant track voltages
-V1 = 2 V and V2 = 3 V, with the opening commanded to 0.6.
+One `ThrottleController` (V_window = 4 V, U_batt = 14 V) reading constant track voltages V1 = 2 V
+and V2 = 3 V, with the opening commanded to 1.2, past the travel.
 
-The estimate is u_thr = 1/2 + (2 - 3)/(2 · 4) = 0.375. The command stays 0.225 above it, so the
-integral action drives the motor voltage to its limit, v = U_batt = 14 V.
+The estimate is u_thr = 1/2 + (2 - 3)/(2 · 4) = 0.375. The setpoint is held at u_max = 0.99, which
+stays 0.615 above the estimate, so the integral action drives the motor voltage to its limit,
+v = U_batt = 14 V.
 """
 test component ThrottleController
-  command = BlockComponents.Sources.Constant(k = 0.6) {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  command = BlockComponents.Sources.Constant(k = 1.2) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
   }
   track1 = BlockComponents.Sources.Constant(k = 2.0) {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
   }
   track2 = BlockComponents.Sources.Constant(k = 3.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 700, "y2": 800}}}
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
   }
-  controller = VehicleComponents.Powertrain.Engine.ThrottleController() {
+  controller = VehicleComponents.Powertrain.Engine.ThrottleController(V_window = 4.0) {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
   }
 relations
@@ -40,8 +41,10 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-9,
         "reltol": 1e-9,
-        "atol": {"controller.u_thr": 1e-9, "controller.v": 1e-6},
-        "expect": {"final": {"controller.u_thr": 0.375, "controller.v": 14.0}}
+        "atol": {"controller.setpoint.y": 1e-12, "controller.u_thr": 1e-9, "controller.v": 1e-6},
+        "expect": {
+          "final": {"controller.setpoint.y": 0.99, "controller.u_thr": 0.375, "controller.v": 14.0}
+        }
       }
     }
   }

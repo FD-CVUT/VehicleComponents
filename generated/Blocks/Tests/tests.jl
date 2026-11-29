@@ -16,6 +16,7 @@ end
 
 
 @testset "`VehicleComponents.Blocks.Tests`" begin
+include("HysteresisLatch_test.jl")
 include("ParameterSwitch_test.jl")
 include("ToKmPerHour_test.jl")
 include("ToPercent_test.jl")

@@ -42,9 +42,7 @@ test component AirPath
   }
   "Output rod held still"
   rod = TranslationalComponents.Components.Fixed() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 600, "y2": 700, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 600, "y2": 700}}}
   }
   housing = TranslationalComponents.Components.Fixed() {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 850, "y2": 950}}}
@@ -56,19 +54,25 @@ relations
       "path": {}
     }
   }
-  connect(speed.y, air.omega) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 430}], "E": 2}],
-      "path": {}
-    }
-  }
+  connect(speed.y, air.omega) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 530, "y": 500}], "E": 2}], "path": {}}}
   connect(air.vacuum, booster.vacuum) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 500, "y": 550}, {"x": 475, "y": 550}], "E": 2}],
       "path": {}
     }
   }
-  connect(booster.rod_out, rod.flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(booster.rod_out, rod.flange) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 650, "y": 650}, {"x": 650, "y": 550}, {"x": 750, "y": 550}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
   connect(booster.support, housing.flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {

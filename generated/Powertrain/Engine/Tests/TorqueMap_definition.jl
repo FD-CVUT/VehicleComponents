@@ -18,6 +18,10 @@ One default `TorqueMap` at a constant speed, manifold pressure and fuel-cut frac
 - `capped`, 3000 rpm, 105 kPa, cut 0. The grid point holds 176.772 N m, above the full-load curve
   between 2899.43 rpm (147.775 N m) and 3199.77 rpm (149.592 N m): 147.775 + 1.817 ·
   100.57/300.34 = 148.383429 N m, so y = full_load_torque = 148.383429 N m.
+- `fading`, 250 rpm, 50 kPa, cut 0: below the grid's first row the map holds the 500 rpm row,
+  17.6822 N m at 50 kPa, under the full-load curve from (0, 0) to (1039.2 rpm, 104.474 N m),
+  104.474 · 250/1039.2 = 25.133276 N m. Halfway to the first row the fade is 250/500 = 0.5, so
+  y = 0.5 · 17.6822 = 8.8411 N m.
 """
 @component function TorqueMap(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

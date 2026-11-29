@@ -5,30 +5,36 @@
 
 
 @doc Markdown.doc"""
-   ThrottleController(; name, V_window, U_batt, k, Ti, Td, Nd, __overrides)
+   ThrottleController(; name, V_window, u_min, u_max, U_batt, k, Ti, Td, Nd, __overrides)
 
 ECU position control of an electronic throttle: estimates the plate opening from the position
 sensor's two tracks and drives the throttle motor toward the commanded opening.
 
     u_thr = 1/2 + (V1 - V2) / (2 V_window)
-    v     = LimPID(u_cmd - u_thr), limited to +/- U_batt
+    v     = LimPID(clamp(u_cmd, u_min, u_max) - u_thr), limited to +/- U_batt
 
-The estimate is 0 at the closed stop and 1 wide open, and uses half of each track, so an error on
-one track moves it half as much. The integral action holds the plate against the limp-home
-spring's preload with no steady error.
+The estimate is 0 at the closed stop and 1 wide open when `V_window` is the span the ECU reads
+across a track's travel, and it uses half of each track, so an error on one track moves it half
+as much. The setpoint is held just inside the stops, `u_min` to `u_max`: at a stop the plate
+cannot follow a command any further, so an integrator chasing it there would wind up to the full
+supply. The integral action holds the plate against the limp-home spring's preload with no steady
+error.
 
 Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop, as
-`Throttle.u_thr`; `V1`, `V2` the position sensor's track voltages; `v` the motor voltage the
-H-bridge is to apply; `u_thr` the estimated opening.
+`Throttle.u_thr`; `V1`, `V2` the position sensor's track voltages as the ECU reads them; `v` the
+motor voltage the H-bridge is to apply; `u_thr` the estimated opening.
 
 Assumptions: the H-bridge applies `v` averaged over its PWM period, so its supply `U_batt` is the
-only limit. The gains are assumed and tuned for `ThrottleBody`'s defaults.
+only limit. `V_window` has no default: it depends on the sensor and on the ECU's input loading,
+and `ElectronicThrottle` derives it. The gains are assumed and tuned for `ThrottleBody`'s defaults.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `V_window`         | Window a healthy track spans, V_hi - V_lo = 4.5 - 0.5 V                         | V  |   4.0 |
+| `V_window`         | Span the ECU reads across a track's travel, from the closed stop to wide open                         | V  |    |
+| `u_min`         | Lowest opening the setpoint takes                         | --  |   0.01 |
+| `u_max`         | Highest opening the setpoint takes                         | --  |   0.99 |
 | `U_batt`         | Supply voltage the H-bridge can apply                         | V  |   14.0 |
 | `k`         | Position controller gain [V per unit opening] (assumed, tuned)                         | --  |   40.0 |
 | `Ti`         | Position controller integral time (assumed, tuned)                         | s  |   0.1 |
@@ -43,7 +49,7 @@ only limit. The gains are assumed and tuned for `ThrottleBody`'s defaults.
  * `v` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `u_thr` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function ThrottleController(; name = nothing, var"V_window"=Float64(4.0), var"U_batt"=Float64(14.0), var"k"=Float64(40.0), var"Ti"=0.1, var"Td"=0.02, var"Nd"=Float64(10.0), __overrides = Dict{String, Any}())
+@component function ThrottleController(; name = nothing, var"V_window"=nothing, var"u_min"=0.01, var"u_max"=0.99, var"U_batt"=Float64(14.0), var"k"=Float64(40.0), var"Ti"=0.1, var"Td"=0.02, var"Nd"=Float64(10.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -63,6 +69,8 @@ only limit. The gains are assumed and tuned for `ThrottleBody`'s defaults.
 
   ### Keyword argument overrides
   haskey(__overrides, "V_window") && (V_window = pop!(__overrides, "V_window"))
+  haskey(__overrides, "u_min") && (u_min = pop!(__overrides, "u_min"))
+  haskey(__overrides, "u_max") && (u_max = pop!(__overrides, "u_max"))
   haskey(__overrides, "U_batt") && (U_batt = pop!(__overrides, "U_batt"))
   haskey(__overrides, "k") && (k = pop!(__overrides, "k"))
   haskey(__overrides, "Ti") && (Ti = pop!(__overrides, "Ti"))
@@ -83,8 +91,14 @@ only limit. The gains are assumed and tuned for `ThrottleBody`'s defaults.
 
   ### Symbolic Parameters
   __local__V_window = V_window
-  append!(__params, @parameters (V_window::Real), [description = "Window a healthy track spans, V_hi - V_lo = 4.5 - 0.5 V"])
+  append!(__params, @parameters (V_window::Real), [description = "Span the ECU reads across a track's travel, from the closed stop to wide open"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, V_window, __local__V_window)
+  __local__u_min = u_min
+  append!(__params, @parameters (u_min::Real), [description = "Lowest opening the setpoint takes"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, u_min, __local__u_min)
+  __local__u_max = u_max
+  append!(__params, @parameters (u_max::Real), [description = "Highest opening the setpoint takes"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, u_max, __local__u_max)
   __local__U_batt = U_batt
   append!(__params, @parameters (U_batt::Real), [description = "Supply voltage the H-bridge can apply"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, U_batt, __local__U_batt)
@@ -118,6 +132,9 @@ only limit. The gains are assumed and tuned for `ThrottleBody`'s defaults.
   __constants = Any[]
 
   ### Components
+  # Subcomponent setpoint of type BlockComponents.Nonlinear.Limiter
+  setpoint_overrides = __pop_subcomponent_overrides!(__overrides, "setpoint")
+  push!(__systems, @named setpoint = BlockComponents.Nonlinear.Limiter(; y_max=u_max, y_min=u_min, __overrides = setpoint_overrides))
   # Subcomponent estimate of type BlockComponents.Math.LinearDependency
   estimate_overrides = __pop_subcomponent_overrides!(__overrides, "estimate")
   push!(__systems, @named estimate = BlockComponents.Math.LinearDependency(; y0=0.5, k1=0.5 / V_window, k2=-0.5 / V_window, __overrides = estimate_overrides))
@@ -139,9 +156,10 @@ only limit. The gains are assumed and tuned for `ThrottleBody`'s defaults.
   __assertions = []
 
   ### Equations
+  push!(__eqs, connect(u_cmd, setpoint.u))
+  push!(__eqs, connect(setpoint.y, controller.u_s))
   push!(__eqs, connect(V1, estimate.u1))
   push!(__eqs, connect(V2, estimate.u2))
-  push!(__eqs, connect(u_cmd, controller.u_s))
   push!(__eqs, connect(estimate.y, controller.u_m))
   push!(__eqs, connect(estimate.y, u_thr))
   push!(__eqs, connect(no_feed_forward.y, controller.u_ff))

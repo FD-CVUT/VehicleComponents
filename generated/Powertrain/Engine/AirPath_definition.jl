@@ -13,21 +13,22 @@ Mean-value air path of a throttled petrol engine: the atmosphere, the `Throttle`
 Throttle position and engine speed set the manifold pressure `p_m`, the load the engine maps are
 read at and the vacuum the brake booster draws on.
 
-Ports: `u_thr` the throttle plate position, 0 closed to 1 wide open; `omega` the engine speed;
-`vacuum` the manifold's take-off to the brake booster, `Chassis.Brakes.VacuumBooster.vacuum`,
-capped when left open; `p_m` the manifold absolute pressure.
+Ports: `u_thr` the throttle plate position, 0 closed to 1 wide open; `omega` the engine speed, from
+below; `vacuum` the manifold's take-off to the brake booster,
+`Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m` the manifold absolute pressure.
 
 Assumptions: the throttle draws from the standard atmosphere, 101325 Pa, at `T_m`, with no air
 filter loss. The manifold starts at the atmosphere (`IntakeManifold`). With the defaults the
-manifold settles near 33 kPa at idle (closed throttle, 800 rpm), near 13.5 kPa on overrun at
-3000 rpm and near 100 kPa wide open, with a time constant of about 0.15 s at idle.
+manifold settles near 33 kPa with the throttle closed at 800 rpm, near 13.5 kPa on overrun at
+3000 rpm and near 100 kPa wide open, with a time constant of about 0.15 s at 800 rpm. The
+`MappedCore` engine idles freely at 775.98 rpm, where the manifold sits at 33.59 kPa.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `D_thr`         | Throttle bore diameter (MathWorks)                         | m  |   0.05 |
-| `A_idle`         | Leakage plus idle-bypass area, sets 33 kPa idle at 800 rpm (derived)                         | m2  |   7.4e-6 |
+| `A_idle`         | Leakage plus idle-bypass area, sets 33 kPa closed at 800 rpm (derived)                         | m2  |   7.4e-6 |
 | `C_d`         | Throttle discharge coefficient (assumed)                         | --  |   0.8 |
 | `V_m`         | Manifold volume (MathWorks)                         | m3  |   1.0e-3 |
 | `V_d`         | Displacement (MathWorks)                         | m3  |   1.5e-3 |
@@ -99,7 +100,7 @@ atmosphere. ([`Port`](@ref))
   append!(__params, @parameters (D_thr::Real), [description = "Throttle bore diameter (MathWorks)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, D_thr, __local__D_thr)
   __local__A_idle = A_idle
-  append!(__params, @parameters (A_idle::Real), [description = "Leakage plus idle-bypass area, sets 33 kPa idle at 800 rpm (derived)"])
+  append!(__params, @parameters (A_idle::Real), [description = "Leakage plus idle-bypass area, sets 33 kPa closed at 800 rpm (derived)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, A_idle, __local__A_idle)
   __local__C_d = C_d
   append!(__params, @parameters (C_d::Real), [description = "Throttle discharge coefficient (assumed)"])

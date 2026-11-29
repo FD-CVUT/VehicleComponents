@@ -7,15 +7,15 @@
 @doc Markdown.doc"""
    FuelMap(; name, file, quantity, dataset, gain, table, __overrides)
 
-Fuel mass flow of the mapped 1.5 L petrol engine, read at engine speed and manifold pressure and
-gated by the fuel cut: a `SpeedLoadMap` of `data/engine/fuel_gps.csv`, in g/s, scaled to kg/s.
+Fuel mass flow of the mapped 1.5 L petrol engine, read at engine speed and manifold pressure: a
+`SpeedLoadMap` of `data/engine/fuel_gps.csv`, in g/s, scaled to kg/s.
 
 Ports: those of `SpeedLoadMap`; `y` the fuel mass flow in kg/s.
 
 Assumptions: those of `SpeedLoadMap`. The table is the air the `CylinderAirflow` defaults draw at
 the map's lambda, so it agrees with `AirPath`; on a closed throttle at a fired speed it still reads
-the small flow the measured engine burned there, so a deceleration fuel cut has to come through
-`cut`.
+the small flow the measured engine burned there, so a deceleration fuel cut has to gate it
+(`MappedCore`).
 
 ## Parameters:
 
@@ -31,7 +31,6 @@ the small flow the measured engine burned there, so a deceleration fuel cut has 
 
  * `omega` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `p_m` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `cut` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `y` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
 @component function FuelMap(; name = nothing, var"file"="dyad://VehicleComponents/data/engine/fuel_gps.csv", var"quantity"="fuel_gps", var"gain"=0.001, var"dataset"=nothing, var"table"=nothing, __overrides = Dict{String, Any}())
@@ -96,7 +95,6 @@ the small flow the measured engine burned there, so a deceleration fuel cut has 
   ### Final Path Parameters
   append!(__vars, @variables (omega(t)::Real), [input = true])
   append!(__vars, @variables (p_m(t)::Real), [input = true])
-  append!(__vars, @variables (cut(t)::Real), [input = true])
   append!(__vars, @variables (y(t)::Real), [output = true])
 
   ### Variables (declarations)
@@ -119,7 +117,7 @@ the small flow the measured engine burned there, so a deceleration fuel cut has 
   __assertions = []
 
   ### Equations
-  push!(__eqs, y ~ (1 - clamp(cut, 0, 1)) * gain * table(clamp(omega * 30 / pi, N_1, N_n), clamp(p_m / 1000, p_1, p_n)))
+  push!(__eqs, y ~ gain * table(clamp(omega * 30 / pi, N_1, N_n), clamp(p_m / 1000, p_1, p_n)))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

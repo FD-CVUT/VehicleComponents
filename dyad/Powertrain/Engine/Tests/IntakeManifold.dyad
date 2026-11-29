@@ -11,19 +11,44 @@ feed the one receiver and that `p_m` reports it.
 """
 test component IntakeManifold
   intake_leak = VehicleComponents.Gas.Tests.Leak(C_leak = 1e-8) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300, "rot": 180}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
   }
   booster_leak = VehicleComponents.Gas.Tests.Leak(C_leak = 1e-8) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 300, "y2": 400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
   }
   manifold = VehicleComponents.Powertrain.Engine.IntakeManifold(p = initial 30e3) {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
   }
 relations
-  connect(intake_leak.port, manifold.inlet) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(booster_leak.port, manifold.vacuum) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 350}], "E": 2}], "path": {}}}
+  connect(intake_leak.port, manifold.inlet) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 150, "y": 250},
+            {"x": 150, "y": 350},
+            {"x": 400, "y": 350},
+            {"x": 400, "y": 250}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(booster_leak.port, manifold.vacuum) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 600, "y": 250}, {"x": 600, "y": 350}, {"x": 500, "y": 350}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
 metadata {
   "Dyad": {
     "tests": {

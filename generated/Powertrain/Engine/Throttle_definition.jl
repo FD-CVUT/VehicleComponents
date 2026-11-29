@@ -26,7 +26,7 @@ Ports: `u_thr` the plate position, a fraction of its travel from the closed stop
 manifold. `mdot` flows from `port_a` to `port_b`, what a mass-airflow sensor upstream reads.
 
 Assumptions: the air upstream is at the fixed temperature `T_a`; `A_idle` is the closed-throttle
-leakage plus the idle bypass, calibrated so `AirPath` idles at about 33 kPa at 800 rpm. The air
+leakage plus the idle bypass, calibrated so the closed `AirPath` holds about 33 kPa at 800 rpm. The air
 side follows `Gas.Port`'s conventions.
 
 ## Parameters:
@@ -35,7 +35,7 @@ side follows `Gas.Port`'s conventions.
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `D_thr`         | Throttle bore diameter (MathWorks)                         | m  |   0.05 |
 | `alpha_0`         | Plate angle at the closed stop, 7 deg (assumed)                         | rad  |   0.122173 |
-| `A_idle`         | Leakage plus idle-bypass area, sets 33 kPa idle at 800 rpm (derived)                         | m2  |   7.4e-6 |
+| `A_idle`         | Leakage plus idle-bypass area, sets 33 kPa closed at 800 rpm (derived)                         | m2  |   7.4e-6 |
 | `C_d`         | Discharge coefficient (assumed)                         | --  |   0.8 |
 | `T_a`         | Upstream air temperature (MathWorks)                         | K  |   298.15 |
 | `R`         | Gas constant of air [J/(kg K)]                         | --  |   287.05 |
@@ -140,7 +140,7 @@ atmosphere. ([`Port`](@ref))
   append!(__params, @parameters (alpha_0::Real), [description = "Plate angle at the closed stop, 7 deg (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, alpha_0, __local__alpha_0)
   __local__A_idle = A_idle
-  append!(__params, @parameters (A_idle::Real), [description = "Leakage plus idle-bypass area, sets 33 kPa idle at 800 rpm (derived)"])
+  append!(__params, @parameters (A_idle::Real), [description = "Leakage plus idle-bypass area, sets 33 kPa closed at 800 rpm (derived)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, A_idle, __local__A_idle)
   __local__C_d = C_d
   append!(__params, @parameters (C_d::Real), [description = "Discharge coefficient (assumed)"])

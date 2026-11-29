@@ -19,8 +19,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.tps.V1, "tps.V1", 1.492018, 0.000001, 1e-9),
-    (m -> m.tps.V2, "tps.V2", 3.481375, 0.000001, 1e-9),
+    (m -> m.sense1.v, "sense1.v", 1.492018, 0.000001, 1e-9),
+    (m -> m.sense2.v, "sense2.v", 3.481375, 0.000001, 1e-9),
   ],
   signals=Tuple[],
 )
@@ -39,8 +39,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.tps.V1, "tps.V1", 1.489203, 0.000001, 1e-9),
-    (m -> m.tps.V2, "tps.V2", 3.481375, 0.000001, 1e-9),
+    (m -> m.sense1.v, "sense1.v", 1.489203, 0.000001, 1e-9),
+    (m -> m.sense2.v, "sense2.v", 3.481375, 0.000001, 1e-9),
   ],
   signals=Tuple[],
 )

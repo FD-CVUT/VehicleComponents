@@ -5,30 +5,29 @@
 
 
 @doc Markdown.doc"""
-   FuelInjector(; name, R, L_inf, L_0, g_0, g_res, lift_max, m, c_spring, F_pre, c_stop, d_stop, d_seat, C_d, rho_f, q_static, dp_rated, __overrides)
+   FuelInjector(; name, R, L_inf, L_0, g_0, g_res, lift_max, m, c_spring, F_pre, c_stop, d_stop, __overrides)
 
-Port fuel injector: solenoid, needle and spray orifice, from the electrical terminals to the fuel
-mass flow.
+Port fuel injector: solenoid, needle and nozzle, from the electrical terminals to the fuel mass
+flow.
 
     Solenoid -> armature and needle (Mass) <- preloaded return Spring
                 needle between two ElastoGap stops: the seat at lift 0, the armature stop at lift_max
-    A_open = min(pi d_seat lift, A_orifice)
-    mdot_f = C_d A_open sqrt(2 rho_f dp_rail)
+                needle -> InjectorNozzle -> mdot_f
 
 The needle cannot leave its seat until the magnetic force beats the spring preload, and it stops
-against the armature stop at `lift_max`, 0.05 mm. Fuel flows through the smaller of the annulus
-the needle uncovers and the spray orifices, so at full lift the flow is the static flow and does
-not depend on the needle position. `A_orifice` is derived from the Bosch EV14 static flow,
-146 cm³/min at 3 bar, which the full-lift flow therefore reproduces at the rated pressure.
+against the armature stop at `lift_max`, 0.05 mm. The `InjectorNozzle` meters the fuel through the
+smaller of the annulus the needle uncovers and its spray orifices, so at full lift the flow is the
+Bosch EV14 static flow at the rated pressure.
 
 Ports: `p`, `n` the electrical terminals; `dp_rail` the fuel rail pressure above the manifold;
-`mdot_f` the fuel mass flow through the nozzle. The needle lift is `needle.s`.
+`mdot_f` the fuel mass flow through the nozzle. The needle lift is `nozzle.lift`.
 
-Assumptions: the stops are stiff spring-dampers, so the needle overshoots a stop by under 1 % on
-impact. The fuel pressure on the closed seat is folded into the spring preload, and the fuel is
-incompressible at the fixed density `rho_f`. Every mechanical and magnetic value except the coil
-resistance is assumed and tuned so the dead time, the offset of the fuel-per-pulse line, lands in
-the EV14 table's band. The needle starts at rest on its seat with no current.
+Assumptions: the injector body is fixed; each part that reacts on it has its own mount. The stops
+are stiff spring-dampers, so the needle overshoots a stop by under 1 % on impact. The fuel pressure
+on the closed seat is folded into the spring preload. Every mechanical and magnetic value except the
+coil resistance is assumed and tuned so the dead time, the offset of the fuel-per-pulse line, lands
+in the EV14 table's band. The needle starts at rest on its seat with no current. The nozzle keeps
+its own defaults: set them on the part, `FuelInjector(nozzle(d_seat = 1.5e-3))`.
 
 ## Parameters:
 
@@ -45,11 +44,6 @@ the EV14 table's band. The needle starts at rest on its seat with no current.
 | `F_pre`         | Spring preload with the needle seated, including the fuel pressure on the seat (assumed)                         | N  |   6.97 |
 | `c_stop`         | Contact stiffness of the seat and the stop (assumed)                         | N/m  |   1e9 |
 | `d_stop`         | Contact damping of the seat and the stop, near critical for the needle mass (assumed)                         | N.s/m  |   3000.0 |
-| `d_seat`         | Seat diameter whose annulus the needle uncovers (assumed)                         | m  |   1.3e-3 |
-| `C_d`         | Nozzle discharge coefficient (assumed)                         | --  |   0.7 |
-| `rho_f`         | Fuel density                         | kg/m3  |   740.0 |
-| `q_static`         | Static flow at full lift and the rated pressure, 146 cm³/min (Bosch EV14 datasheet)                         | m3/s  |   146e-6 / 60 |
-| `dp_rated`         | Pressure at which q_static is rated, 3 bar (Bosch EV14 datasheet)                         | Pa  |   3e5 |
 
 ## Connectors
 
@@ -57,14 +51,8 @@ the EV14 table's band. The needle starts at rest on its seat with no current.
  * `n` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
  * `dp_rail` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `mdot_f` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
-
-## Variables
-
-| Name         | Description                         | Units  | 
-| ------------ | ----------------------------------- | ------ |
-| `A_open`         | Open flow area                         | m2  |
 """
-@component function FuelInjector(; name = nothing, var"R"=Float64(12.0), var"L_inf"=0.00288, var"L_0"=0.0288, var"g_0"=0.0001, var"g_res"=0.0001, var"lift_max"=0.00005, var"m"=0.003, var"c_spring"=Float64(10000.0), var"F_pre"=6.97, var"c_stop"=Float64(1000000000.0), var"d_stop"=Float64(3000.0), var"d_seat"=0.0013, var"C_d"=0.7, var"rho_f"=Float64(740.0), var"q_static"=0.000146 / 60, var"dp_rated"=Float64(300000.0), __overrides = Dict{String, Any}())
+@component function FuelInjector(; name = nothing, var"R"=Float64(12.0), var"L_inf"=0.00288, var"L_0"=0.0288, var"g_0"=0.0001, var"g_res"=0.0001, var"lift_max"=0.00005, var"m"=0.003, var"c_spring"=Float64(10000.0), var"F_pre"=6.97, var"c_stop"=Float64(1000000000.0), var"d_stop"=Float64(3000.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -94,11 +82,6 @@ the EV14 table's band. The needle starts at rest on its seat with no current.
   haskey(__overrides, "F_pre") && (F_pre = pop!(__overrides, "F_pre"))
   haskey(__overrides, "c_stop") && (c_stop = pop!(__overrides, "c_stop"))
   haskey(__overrides, "d_stop") && (d_stop = pop!(__overrides, "d_stop"))
-  haskey(__overrides, "d_seat") && (d_seat = pop!(__overrides, "d_seat"))
-  haskey(__overrides, "C_d") && (C_d = pop!(__overrides, "C_d"))
-  haskey(__overrides, "rho_f") && (rho_f = pop!(__overrides, "rho_f"))
-  haskey(__overrides, "q_static") && (q_static = pop!(__overrides, "q_static"))
-  haskey(__overrides, "dp_rated") && (dp_rated = pop!(__overrides, "dp_rated"))
 
   ### Structural Parameters (functions)
 
@@ -109,7 +92,6 @@ the EV14 table's band. The needle starts at rest on its seat with no current.
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
-  append!(__params, @parameters (A_orifice::Real), [description = "Spray-orifice area that passes q_static at dp_rated", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
@@ -147,36 +129,16 @@ the EV14 table's band. The needle starts at rest on its seat with no current.
   __local__d_stop = d_stop
   append!(__params, @parameters (d_stop::Real), [description = "Contact damping of the seat and the stop, near critical for the needle mass (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, d_stop, __local__d_stop)
-  __local__d_seat = d_seat
-  append!(__params, @parameters (d_seat::Real), [description = "Seat diameter whose annulus the needle uncovers (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, d_seat, __local__d_seat)
-  __local__C_d = C_d
-  append!(__params, @parameters (C_d::Real), [description = "Nozzle discharge coefficient (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, C_d, __local__C_d)
-  __local__rho_f = rho_f
-  append!(__params, @parameters (rho_f::Real), [description = "Fuel density", bounds = (0, Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, rho_f, __local__rho_f)
-  __local__q_static = q_static
-  append!(__params, @parameters (q_static::Real), [description = "Static flow at full lift and the rated pressure, 146 cm³/min (Bosch EV14 datasheet)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, q_static, __local__q_static)
-  __local__dp_rated = dp_rated
-  append!(__params, @parameters (dp_rated::Real), [description = "Pressure at which q_static is rated, 3 bar (Bosch EV14 datasheet)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, dp_rated, __local__dp_rated)
 
   ### Final Parameters (assignments)
-  __bindings[A_orifice] = rho_f * q_static / (C_d * sqrt(2 * rho_f * dp_rated))
 
   ### Final Path Parameters
   append!(__vars, @variables (dp_rail(t)::Real), [input = true])
   append!(__vars, @variables (mdot_f(t)::Real), [output = true])
 
   ### Variables (declarations)
-  append!(__vars, @variables (A_open(t)::Real), [description = "Open flow area"])
 
   ### Variables (assignments)
-  __ovr_A_open = pop!(__overrides, "A_open", nothing); isnothing(__ovr_A_open) || push!(__eqs, A_open ~ __ovr_A_open)
-  __ovr_A_open__initial = pop!(__overrides, "A_open.initial", nothing); isnothing(__ovr_A_open__initial) || (__initial_conditions[A_open] = __ovr_A_open__initial)
-  __ovr_A_open__guess = pop!(__overrides, "A_open.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -203,18 +165,35 @@ the EV14 table's band. The needle starts at rest on its seat with no current.
   # Subcomponent stop of type TranslationalComponents.Components.ElastoGap
   stop_overrides = __pop_subcomponent_overrides!(__overrides, "stop")
   push!(__systems, @named stop = TranslationalComponents.Components.ElastoGap(; c=c_stop, d=d_stop, s_rel0=-lift_max, __overrides = stop_overrides))
-  # Subcomponent housing of type TranslationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = TranslationalComponents.Components.Fixed(; __overrides = housing_overrides))
-  # Subcomponent ambient of type ThermalComponents.Sources.FixedTemperature
-  ambient_overrides = __pop_subcomponent_overrides!(__overrides, "ambient")
-  push!(__systems, @named ambient = ThermalComponents.Sources.FixedTemperature(; T=293.15, __overrides = ambient_overrides))
+  # Subcomponent nozzle of type VehicleComponents.Powertrain.Engine.InjectorNozzle
+  nozzle_overrides = __pop_subcomponent_overrides!(__overrides, "nozzle")
+  push!(__systems, @named nozzle = VehicleComponents.Powertrain.Engine.InjectorNozzle(; __overrides = nozzle_overrides))
+  # Subcomponent solenoid_mount of type TranslationalComponents.Components.Fixed
+  solenoid_mount_overrides = __pop_subcomponent_overrides!(__overrides, "solenoid_mount")
+  push!(__systems, @named solenoid_mount = TranslationalComponents.Components.Fixed(; __overrides = solenoid_mount_overrides))
+  # Subcomponent spring_mount of type TranslationalComponents.Components.Fixed
+  spring_mount_overrides = __pop_subcomponent_overrides!(__overrides, "spring_mount")
+  push!(__systems, @named spring_mount = TranslationalComponents.Components.Fixed(; __overrides = spring_mount_overrides))
+  # Subcomponent seat_mount of type TranslationalComponents.Components.Fixed
+  seat_mount_overrides = __pop_subcomponent_overrides!(__overrides, "seat_mount")
+  push!(__systems, @named seat_mount = TranslationalComponents.Components.Fixed(; __overrides = seat_mount_overrides))
+  # Subcomponent stop_mount of type TranslationalComponents.Components.Fixed
+  stop_mount_overrides = __pop_subcomponent_overrides!(__overrides, "stop_mount")
+  push!(__systems, @named stop_mount = TranslationalComponents.Components.Fixed(; __overrides = stop_mount_overrides))
+  # Subcomponent nozzle_mount of type TranslationalComponents.Components.Fixed
+  nozzle_mount_overrides = __pop_subcomponent_overrides!(__overrides, "nozzle_mount")
+  push!(__systems, @named nozzle_mount = TranslationalComponents.Components.Fixed(; __overrides = nozzle_mount_overrides))
+  # Subcomponent seat_ambient of type ThermalComponents.Sources.FixedTemperature
+  seat_ambient_overrides = __pop_subcomponent_overrides!(__overrides, "seat_ambient")
+  push!(__systems, @named seat_ambient = ThermalComponents.Sources.FixedTemperature(; T=293.15, __overrides = seat_ambient_overrides))
+  # Subcomponent stop_ambient of type ThermalComponents.Sources.FixedTemperature
+  stop_ambient_overrides = __pop_subcomponent_overrides!(__overrides, "stop_ambient")
+  push!(__systems, @named stop_ambient = ThermalComponents.Sources.FixedTemperature(; T=293.15, __overrides = stop_ambient_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  isnothing(__ovr_A_open__guess) || (__guesses[A_open] = __ovr_A_open__guess)
 
   ### Initialization Equations
 
@@ -222,20 +201,22 @@ the EV14 table's band. The needle starts at rest on its seat with no current.
   __assertions = []
 
   ### Equations
-  push!(__eqs, A_open ~ min(pi * d_seat * max(needle.s, 0), A_orifice))
-  push!(__eqs, mdot_f ~ C_d * A_open * sqrt(2 * rho_f * max(dp_rail, 0)))
   push!(__eqs, connect(p, solenoid.p))
   push!(__eqs, connect(solenoid.n, n))
-  push!(__eqs, connect(solenoid.support, housing.flange))
-  push!(__eqs, connect(solenoid.flange, needle.flange_b))
-  push!(__eqs, connect(spring.flange_a, housing.flange))
-  push!(__eqs, connect(spring.flange_b, needle.flange_a))
-  push!(__eqs, connect(seat.flange_a, housing.flange))
-  push!(__eqs, connect(seat.flange_b, needle.flange_a))
+  push!(__eqs, connect(solenoid.flange, needle.flange_a))
+  push!(__eqs, connect(needle.flange_b, nozzle.flange))
+  push!(__eqs, connect(needle.flange_b, spring.flange_b))
+  push!(__eqs, connect(needle.flange_b, seat.flange_b))
   push!(__eqs, connect(needle.flange_b, stop.flange_a))
-  push!(__eqs, connect(stop.flange_b, housing.flange))
-  push!(__eqs, connect(seat.heat_port, ambient.port))
-  push!(__eqs, connect(stop.heat_port, ambient.port))
+  push!(__eqs, connect(solenoid.support, solenoid_mount.flange))
+  push!(__eqs, connect(spring.flange_a, spring_mount.flange))
+  push!(__eqs, connect(seat.flange_a, seat_mount.flange))
+  push!(__eqs, connect(stop.flange_b, stop_mount.flange))
+  push!(__eqs, connect(nozzle.support, nozzle_mount.flange))
+  push!(__eqs, connect(dp_rail, nozzle.dp_rail))
+  push!(__eqs, connect(nozzle.mdot_f, mdot_f))
+  push!(__eqs, connect(seat_ambient.port, seat.heat_port))
+  push!(__eqs, connect(stop_ambient.port, stop.heat_port))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

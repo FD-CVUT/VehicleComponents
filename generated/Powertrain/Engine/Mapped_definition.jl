@@ -5,32 +5,30 @@
 
 
 @doc Markdown.doc"""
-   Mapped(; name, pedal_exponent, throttle_time, J_e, co2_per_fuel, __overrides)
+   Mapped(; name, pedal_exponent, throttle_time, __overrides)
 
-Map-based 1.5 L petrol engine: pedal map, throttle actuator, air path, fuel-cut logic and the
-torque, fuel, lambda and emission maps, driving a crankshaft.
+Map-based 1.5 L petrol engine with its ECU functions: a `MappedCore` driven by the pedal map, a
+throttle lag and the fuel-cut logic.
 
-    pedal -> PedalMap -> throttle lag -> AirPath -> p_m -> TorqueMap -> crankshaft -> spline
-                                                        -> FuelMap, emission maps
-    pedal, speed, fuel_enable -> FuelCutLogic -> cut -> every fired map
+    pedal -> PedalMap -> throttle lag -> core.u_thr
+    pedal, speed, fuel_enable -> FuelCutLogic -> core.cut
+    core -> spline
 
-The manifold pressure the air path settles at, with the crankshaft speed, is the load the maps are
-read at. The fuel cut takes the torque to the motored curve and the fuel and emission flows to
-zero. CO2 is the carbon balance of the burned fuel, `co2_per_fuel` times the fuel flow.
+Build an engine with another throttle actuator (an `ElectronicThrottle`) or another cut strategy
+from a `MappedCore` and those parts.
 
 Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
 permission, 1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); `vacuum` the
 intake manifold's take-off to the brake booster, capped when left open; `spline` the crankshaft;
-`support` the engine mounts, which take the reaction; `tau_e` the brake torque the maps give;
-`available_torque` the full-load torque at the present speed; `engine_speed` the crankshaft speed;
-`p_m` the manifold absolute pressure; `lambda` the air-fuel equivalence ratio of the map;
-`mdot_fuel`, `mdot_co2`, `mdot_hc`, `mdot_co`, `mdot_nox` the fuel and engine-out mass flows.
+`support` the engine mounts, which take the reaction; `tau_e` the brake torque; `available_torque`
+the full-load torque at the present speed; `engine_speed` the crankshaft speed; `p_m` the manifold
+absolute pressure; `mdot_fuel` the fuel mass flow. The map's lambda and the CO2 and engine-out
+flows are `core.lambda_map.y`, `core.co2.y`, `core.hc.y`, `core.co.y` and `core.nox.y`.
 
-Assumptions: the maps are EPA ALPHA's 2014 Mazda 2.0 L Skyactiv scaled to 1.5 L, under
-`data/engine/`; the HC, CO and NOx maps are assumed trends, not measurements. The throttle
-actuator is a first-order lag of `throttle_time`; `ElectronicThrottle` is the detailed one. The
-crankshaft starts at rest, the throttle closed and the manifold at the atmosphere; give another
-start at the declaration, `Mapped(crankshaft(w = initial 83.776))`.
+Assumptions: those of `MappedCore`. The throttle actuator is a first-order lag of `throttle_time`
+starting closed. The engine starts at rest and needs cranking; its free idle is 775.98 rpm at
+33.59 kPa, below the fuel-resume speed, so the deceleration cut does not act there. Start it at
+its idle with `Mapped(core(crankshaft(w = initial 81.26), air(manifold(p = initial 33593.0))))`.
 
 ## Parameters:
 
@@ -38,8 +36,6 @@ start at the declaration, `Mapped(crankshaft(w = initial 83.776))`.
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `pedal_exponent`         | Progressive pedal exponent (assumed)                         | --  |   1.5 |
 | `throttle_time`         | Drive-by-wire throttle actuator time constant (assumed)                         | s  |   0.05 |
-| `J_e`         | Engine plus flywheel inertia (assumed)                         | kg.m2  |   0.15 |
-| `co2_per_fuel`         | CO2 per fuel burned, gasoline at full oxidation                         | --  |   3.09 |
 
 ## Connectors
 
@@ -68,14 +64,9 @@ atmosphere. ([`Port`](@ref))
  * `available_torque` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `engine_speed` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `p_m` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `lambda` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `mdot_fuel` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `mdot_co2` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `mdot_hc` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `mdot_co` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `mdot_nox` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function Mapped(; name = nothing, var"pedal_exponent"=1.5, var"throttle_time"=0.05, var"J_e"=0.15, var"co2_per_fuel"=3.09, __overrides = Dict{String, Any}())
+@component function Mapped(; name = nothing, var"pedal_exponent"=1.5, var"throttle_time"=0.05, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -96,8 +87,6 @@ atmosphere. ([`Port`](@ref))
   ### Keyword argument overrides
   haskey(__overrides, "pedal_exponent") && (pedal_exponent = pop!(__overrides, "pedal_exponent"))
   haskey(__overrides, "throttle_time") && (throttle_time = pop!(__overrides, "throttle_time"))
-  haskey(__overrides, "J_e") && (J_e = pop!(__overrides, "J_e"))
-  haskey(__overrides, "co2_per_fuel") && (co2_per_fuel = pop!(__overrides, "co2_per_fuel"))
 
   ### Structural Parameters (functions)
 
@@ -118,12 +107,6 @@ atmosphere. ([`Port`](@ref))
   __local__throttle_time = throttle_time
   append!(__params, @parameters (throttle_time::Real), [description = "Drive-by-wire throttle actuator time constant (assumed)", bounds = (0.000001, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, throttle_time, __local__throttle_time)
-  __local__J_e = J_e
-  append!(__params, @parameters (J_e::Real), [description = "Engine plus flywheel inertia (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, J_e, __local__J_e)
-  __local__co2_per_fuel = co2_per_fuel
-  append!(__params, @parameters (co2_per_fuel::Real), [description = "CO2 per fuel burned, gasoline at full oxidation"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, co2_per_fuel, __local__co2_per_fuel)
 
   ### Final Parameters (assignments)
 
@@ -134,12 +117,7 @@ atmosphere. ([`Port`](@ref))
   append!(__vars, @variables (available_torque(t)::Real), [output = true])
   append!(__vars, @variables (engine_speed(t)::Real), [output = true])
   append!(__vars, @variables (p_m(t)::Real), [output = true])
-  append!(__vars, @variables (lambda(t)::Real), [output = true])
   append!(__vars, @variables (mdot_fuel(t)::Real), [output = true])
-  append!(__vars, @variables (mdot_co2(t)::Real), [output = true])
-  append!(__vars, @variables (mdot_hc(t)::Real), [output = true])
-  append!(__vars, @variables (mdot_co(t)::Real), [output = true])
-  append!(__vars, @variables (mdot_nox(t)::Real), [output = true])
 
   ### Variables (declarations)
 
@@ -161,49 +139,12 @@ atmosphere. ([`Port`](@ref))
   throttle_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
   merge!(throttle_dict, throttle_overrides)
   push!(__systems, @named throttle = BlockComponents.Continuous.FirstOrder(; T=throttle_time, __overrides = throttle_dict))
-  # Subcomponent air of type VehicleComponents.Powertrain.Engine.AirPath
-  air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
-  push!(__systems, @named air = VehicleComponents.Powertrain.Engine.AirPath(; __overrides = air_overrides))
   # Subcomponent cut_logic of type VehicleComponents.Powertrain.Engine.FuelCutLogic
   cut_logic_overrides = __pop_subcomponent_overrides!(__overrides, "cut_logic")
   push!(__systems, @named cut_logic = VehicleComponents.Powertrain.Engine.FuelCutLogic(; __overrides = cut_logic_overrides))
-  # Subcomponent torque_map of type VehicleComponents.Powertrain.Engine.TorqueMap
-  torque_map_overrides = __pop_subcomponent_overrides!(__overrides, "torque_map")
-  push!(__systems, @named torque_map = VehicleComponents.Powertrain.Engine.TorqueMap(; __overrides = torque_map_overrides))
-  # Subcomponent fuel_map of type VehicleComponents.Powertrain.Engine.FuelMap
-  fuel_map_overrides = __pop_subcomponent_overrides!(__overrides, "fuel_map")
-  push!(__systems, @named fuel_map = VehicleComponents.Powertrain.Engine.FuelMap(; __overrides = fuel_map_overrides))
-  # Subcomponent no_cut of type BlockComponents.Sources.Constant
-  no_cut_overrides = __pop_subcomponent_overrides!(__overrides, "no_cut")
-  push!(__systems, @named no_cut = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = no_cut_overrides))
-  # Subcomponent lambda_map of type VehicleComponents.Powertrain.Engine.SpeedLoadMap
-  lambda_map_overrides = __pop_subcomponent_overrides!(__overrides, "lambda_map")
-  push!(__systems, @named lambda_map = VehicleComponents.Powertrain.Engine.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/lambda.csv", quantity="lambda", __overrides = lambda_map_overrides))
-  # Subcomponent hc_map of type VehicleComponents.Powertrain.Engine.SpeedLoadMap
-  hc_map_overrides = __pop_subcomponent_overrides!(__overrides, "hc_map")
-  push!(__systems, @named hc_map = VehicleComponents.Powertrain.Engine.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/hc_gps.csv", quantity="hc_gps", gain=0.001, __overrides = hc_map_overrides))
-  # Subcomponent co_map of type VehicleComponents.Powertrain.Engine.SpeedLoadMap
-  co_map_overrides = __pop_subcomponent_overrides!(__overrides, "co_map")
-  push!(__systems, @named co_map = VehicleComponents.Powertrain.Engine.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/co_gps.csv", quantity="co_gps", gain=0.001, __overrides = co_map_overrides))
-  # Subcomponent nox_map of type VehicleComponents.Powertrain.Engine.SpeedLoadMap
-  nox_map_overrides = __pop_subcomponent_overrides!(__overrides, "nox_map")
-  push!(__systems, @named nox_map = VehicleComponents.Powertrain.Engine.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/nox_gps.csv", quantity="nox_gps", gain=0.001, __overrides = nox_map_overrides))
-  # Subcomponent co2 of type BlockComponents.Math.Gain
-  co2_overrides = __pop_subcomponent_overrides!(__overrides, "co2")
-  push!(__systems, @named co2 = BlockComponents.Math.Gain(; k=co2_per_fuel, __overrides = co2_overrides))
-  # Subcomponent torque_source of type RotationalComponents.Sources.TorqueSource
-  torque_source_overrides = __pop_subcomponent_overrides!(__overrides, "torque_source")
-  push!(__systems, @named torque_source = RotationalComponents.Sources.TorqueSource(; __overrides = torque_source_overrides))
-  # Subcomponent crankshaft of type RotationalComponents.Components.Inertia
-  crankshaft_overrides = __pop_subcomponent_overrides!(__overrides, "crankshaft")
-  crankshaft_dict = Dict{String, Any}()
-  crankshaft_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  crankshaft_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(crankshaft_dict, crankshaft_overrides)
-  push!(__systems, @named crankshaft = RotationalComponents.Components.Inertia(; J=J_e, __overrides = crankshaft_dict))
-  # Subcomponent speed of type RotationalComponents.Sensors.VelocitySensor
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = RotationalComponents.Sensors.VelocitySensor(; __overrides = speed_overrides))
+  # Subcomponent core of type VehicleComponents.Powertrain.Engine.MappedCore
+  core_overrides = __pop_subcomponent_overrides!(__overrides, "core")
+  push!(__systems, @named core = VehicleComponents.Powertrain.Engine.MappedCore(; __overrides = core_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -220,44 +161,17 @@ atmosphere. ([`Port`](@ref))
   push!(__eqs, connect(pedal, cut_logic.pedal))
   push!(__eqs, connect(fuel_enable, cut_logic.enable))
   push!(__eqs, connect(pedal_map.u_thr, throttle.u))
-  push!(__eqs, connect(throttle.y, air.u_thr))
-  push!(__eqs, connect(air.vacuum, vacuum))
-  push!(__eqs, connect(air.p_m, p_m))
-  push!(__eqs, connect(air.p_m, torque_map.p_m))
-  push!(__eqs, connect(air.p_m, fuel_map.p_m))
-  push!(__eqs, connect(air.p_m, lambda_map.p_m))
-  push!(__eqs, connect(air.p_m, hc_map.p_m))
-  push!(__eqs, connect(air.p_m, co_map.p_m))
-  push!(__eqs, connect(air.p_m, nox_map.p_m))
-  push!(__eqs, connect(speed.w, engine_speed))
-  push!(__eqs, connect(speed.w, air.omega))
-  push!(__eqs, connect(speed.w, cut_logic.omega))
-  push!(__eqs, connect(speed.w, torque_map.omega))
-  push!(__eqs, connect(speed.w, fuel_map.omega))
-  push!(__eqs, connect(speed.w, lambda_map.omega))
-  push!(__eqs, connect(speed.w, hc_map.omega))
-  push!(__eqs, connect(speed.w, co_map.omega))
-  push!(__eqs, connect(speed.w, nox_map.omega))
-  push!(__eqs, connect(cut_logic.cut, torque_map.cut))
-  push!(__eqs, connect(cut_logic.cut, fuel_map.cut))
-  push!(__eqs, connect(cut_logic.cut, hc_map.cut))
-  push!(__eqs, connect(cut_logic.cut, co_map.cut))
-  push!(__eqs, connect(cut_logic.cut, nox_map.cut))
-  push!(__eqs, connect(no_cut.y, lambda_map.cut))
-  push!(__eqs, connect(torque_map.y, torque_source.tau))
-  push!(__eqs, connect(torque_map.y, tau_e))
-  push!(__eqs, connect(torque_map.full_load_torque, available_torque))
-  push!(__eqs, connect(fuel_map.y, mdot_fuel))
-  push!(__eqs, connect(fuel_map.y, co2.u))
-  push!(__eqs, connect(co2.y, mdot_co2))
-  push!(__eqs, connect(lambda_map.y, lambda))
-  push!(__eqs, connect(hc_map.y, mdot_hc))
-  push!(__eqs, connect(co_map.y, mdot_co))
-  push!(__eqs, connect(nox_map.y, mdot_nox))
-  push!(__eqs, connect(torque_source.spline, crankshaft.spline_a))
-  push!(__eqs, connect(crankshaft.spline_b, spline))
-  push!(__eqs, connect(crankshaft.spline_b, speed.spline))
-  push!(__eqs, connect(torque_source.support, support))
+  push!(__eqs, connect(throttle.y, core.u_thr))
+  push!(__eqs, connect(cut_logic.cut, core.cut))
+  push!(__eqs, connect(core.engine_speed, cut_logic.omega))
+  push!(__eqs, connect(core.vacuum, vacuum))
+  push!(__eqs, connect(core.spline, spline))
+  push!(__eqs, connect(core.support, support))
+  push!(__eqs, connect(core.tau_e, tau_e))
+  push!(__eqs, connect(core.available_torque, available_torque))
+  push!(__eqs, connect(core.engine_speed, engine_speed))
+  push!(__eqs, connect(core.p_m, p_m))
+  push!(__eqs, connect(core.mdot_fuel, mdot_fuel))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

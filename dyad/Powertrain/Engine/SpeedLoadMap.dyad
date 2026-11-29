@@ -1,15 +1,14 @@
 """
-Engine map of a fired quantity read at engine speed and manifold pressure, gated by the fuel cut.
+Engine map read at engine speed and manifold pressure: a bilinear lookup of a grid file.
 
-    y = (1 - cut) gain table(clamp(N, N_1, N_n), clamp(p_m, p_1, p_n))
+    y = gain table(clamp(N, N_1, N_n), clamp(p_m, p_1, p_n))
 
 `table` interpolates linearly between the grid points of the CSV file `file`, the column header
-`quantity`. A fired quantity (fuel, an engine-out emission) stops when no fuel burns, so `cut`
-scales it from the full map value at 0 to nothing at 1; feed `cut` 0 for a quantity the fuel cut
-does not touch, such as the map's lambda. `FuelMap` is this map with the fuel table.
+`quantity`. `FuelMap` is this map with the fuel table. A fired quantity stops when no fuel burns;
+gating it by the fuel cut is the engine's job (`MappedCore`).
 
-Ports: `omega` the engine speed; `p_m` the manifold absolute pressure; `cut` the fuel-cut fraction,
-0 fired to 1 cut, clamped to that range; `y` the mapped quantity, the table's unit times `gain`.
+Ports: `omega` the engine speed; `p_m` the manifold absolute pressure; `y` the mapped quantity, the
+table's unit times `gain`.
 
 Assumptions: the file is a grid in engineering units, its first column the speed in rpm with
 header `speed_rpm` and its first row the manifold pressure in kPa, so `table` reads `N` in rpm and
@@ -21,8 +20,6 @@ component SpeedLoadMap
   omega = RealInput() {^omega}
   "Manifold absolute pressure"
   p_m = RealInput() {^p_m}
-  "Fuel-cut fraction, 0 fired to 1 cut"
-  cut = RealInput() {^cut}
   "Mapped quantity"
   y = RealOutput() {^y}
   "Grid CSV: speed in rpm down the first column, manifold pressure in kPa along the first row"
@@ -43,13 +40,12 @@ component SpeedLoadMap
   "Bilinear interpolation of the grid, at speed [rpm] and manifold pressure [kPa]"
   parameter table::BlockComponents.Tables.TableInterpolator = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset["speed_rpm"], BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset["p_m_kPa"], dataset[quantity])
 relations
-  y = (1 - clamp(cut, 0, 1)) * gain * table(clamp(omega * 30 / pi, N_1, N_n), clamp(p_m / 1000, p_1, p_n))
+  y = gain * table(clamp(omega * 30 / pi, N_1, N_n), clamp(p_m / 1000, p_1, p_n))
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/SpeedLoadMap.svg"}},
   "_links": {
-    "omega": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}},
-    "p_m": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}},
-    "cut": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}},
+    "omega": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 250, "y2": 350}}}},
+    "p_m": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750}}}},
     "y": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
   }
 }

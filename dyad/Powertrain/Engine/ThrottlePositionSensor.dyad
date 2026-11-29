@@ -1,24 +1,23 @@
 """
-Dual-track throttle position sensor: two potentiometers on the throttle shaft, fed from the ECU's
-5 V reference and read by the ECU as two voltages.
+Dual-track throttle position sensor: two potentiometers on the throttle shaft, each between the
+supply and ground through an end resistor at either end, with a wiper the shaft turns.
 
-    5 V -> R_end -> track 1 -> R_end -> ground       V1 rises with the plate angle
-    5 V -> R_end -> track 2 -> R_end -> ground       V2 falls: the track is wired the other way
+    supply -> R_end -> track 1 -> R_end -> ground       wiper 1 rises with the plate angle
+    supply -> R_end -> track 2 -> R_end -> ground       wiper 2 falls: the track runs the other way
 
 Both wipers ride on one shaft, so one plate angle moves both. The end resistors keep a wiper from
-ever reaching the supply or ground, so a healthy track reads between `V_lo` = 0.5 V and `V_hi` =
-4.5 V, and a reading outside that window means a short or an open circuit, not a throttle
-position. Because the tracks run in opposite directions, `V1 + V2` stays near `V_lo + V_hi` = 5 V
-at every angle: that sum is what the ECU's plausibility check watches, since a worn track moves
-one voltage but not the other.
+ever reaching the supply or ground, so on a 5 V supply a healthy unloaded track reads between
+`V_ref R_end/(R_track + 2 R_end)` = 0.5 V and 4.5 V, and a reading outside that window means a
+short or an open circuit, not a throttle position. Because the tracks run in opposite directions,
+the two wiper voltages sum to the supply at every angle: that sum is what the ECU's plausibility
+check watches, since a worn track moves one voltage but not the other. Each wiper reaches its pin
+through its contact resistance `R_wiper`; raising `R_wiper1` simulates a worn track 1. The wiper
+position is the shaft angle over `phi_span`, clamped to the track, so beyond the travel a wiper
+stays at the end of its track.
 
-Each wiper reaches its output through its contact resistance `R_wiper`, into an ECU input that
-loads it with `R_in`. Raising `R_wiper1` simulates a worn track 1. The wiper position is the
-shaft angle over `phi_span`, clamped to the track by the potentiometer, so beyond the travel the
-output stays at the end of its range.
-
-Ports: `spline` the throttle shaft, whose angle from the closed stop the sensor reads; `V1` the
-track 1 voltage; `V2` the track 2 voltage.
+Ports: `spline` the throttle shaft, whose angle from the closed stop the sensor reads; `supply`
+and `ground` the ECU's sensor supply and its return; `wiper1`, `wiper2` the wiper outputs, which
+the ECU reads against `ground`.
 
 Assumptions: the sensor housing does not turn, so the shaft's absolute angle is the plate angle;
 the shaft takes no torque from the wipers. All resistances are assumed: no supplier publishes
@@ -30,113 +29,87 @@ component ThrottlePositionSensor
     "Dyad": {
       "placement": {
         "icon": {"iconName": "spline_a", "x1": -50, "x2": 50, "y1": 450, "y2": 550},
-        "diagram": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}
+        "diagram": {"x1": -50, "x2": 50, "y1": 600, "y2": 700}
       }
     }
   }
-  "Track 1 voltage, rising with the opening"
-  V1 = RealOutput() {
+  "Sensor supply from the ECU"
+  supply = Pin() {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350},
-        "diagram": {"x1": 1550, "x2": 1650, "y1": 400, "y2": 500}
+        "icon": {"iconName": "pos", "x1": 250, "x2": 350, "y1": -50, "y2": 50},
+        "diagram": {"x1": 150, "x2": 250, "y1": -50, "y2": 50}
       }
     }
   }
-  "Track 2 voltage, falling with the opening"
-  V2 = RealOutput() {
+  "Sensor return to the ECU"
+  ground = Pin() {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750},
-        "diagram": {"x1": 1550, "x2": 1650, "y1": 1050, "y2": 1150}
+        "icon": {"iconName": "neg", "x1": 250, "x2": 350, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 150, "x2": 250, "y1": 1350, "y2": 1450}
+      }
+    }
+  }
+  "Track 1 wiper, rising with the opening"
+  wiper1 = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "pos", "x1": 950, "x2": 1050, "y1": 250, "y2": 350},
+        "diagram": {"x1": 1350, "x2": 1450, "y1": 400, "y2": 500}
+      }
+    }
+  }
+  "Track 2 wiper, falling with the opening"
+  wiper2 = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "pos", "x1": 950, "x2": 1050, "y1": 650, "y2": 750},
+        "diagram": {"x1": 1350, "x2": 1450, "y1": 1050, "y2": 1150}
       }
     }
   }
   angle = RotationalComponents.Sensors.AngleSensor() {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 350, "y2": 450}}}
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 600, "y2": 700}}}
   }
   "Wiper position: 0 at the closed stop, 1 wide open"
   wiper_drive = BlockComponents.Math.Gain(k = 1 / phi_span) {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 300, "y2": 400}}}
-  }
-  reference_level = BlockComponents.Sources.Constant(k = V_ref) {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 650, "y2": 750}}}
-  }
-  "ECU sensor supply"
-  reference = ElectricalComponents.Analog.Sources.VoltageSource() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 500, "x2": 600, "y1": 650, "y2": 550, "rot": 90}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 600, "y2": 700}}}
   }
   track1 = ElectricalComponents.Analog.Basic.Potentiometer(R = R_track) {
-    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 750, "y1": 100, "y2": 200}}}
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 200, "y2": 300}}}
   }
   track2 = ElectricalComponents.Analog.Basic.Potentiometer(R = R_track) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 750, "x2": 850, "y1": 950, "y2": 1050, "rot": 180}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 850, "y2": 950}}}
   }
   top1 = ElectricalComponents.Analog.Basic.Resistor(R = R_end) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 100, "y2": 200, "rot": 180}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 200, "y2": 300}}}
   }
   bottom1 = ElectricalComponents.Analog.Basic.Resistor(R = R_end) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 1250, "x2": 1350, "y1": 650, "y2": 750, "rot": 90}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300}}}
   }
   top2 = ElectricalComponents.Analog.Basic.Resistor(R = R_end) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 600, "y2": 700, "rot": 90}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 850, "y2": 950}}}
   }
   bottom2 = ElectricalComponents.Analog.Basic.Resistor(R = R_end) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 1100, "y2": 1200, "rot": 180}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 850, "y2": 950}}}
   }
   "Wiper 1 contact resistance"
-  wiper1 = ElectricalComponents.Analog.Basic.Resistor(R = R_wiper1) {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 800, "y2": 900}}}
+  contact1 = ElectricalComponents.Analog.Basic.Resistor(R = R_wiper1) {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 400, "y2": 500}}}
   }
   "Wiper 2 contact resistance"
-  wiper2 = ElectricalComponents.Analog.Basic.Resistor(R = R_wiper2) {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 1500, "y2": 1600}}}
+  contact2 = ElectricalComponents.Analog.Basic.Resistor(R = R_wiper2) {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 1050, "y2": 1150}}}
   }
-  "ECU input 1"
-  input1 = ElectricalComponents.Analog.Basic.Resistor(R = R_in) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 850, "y2": 950, "rot": 90}}
-    }
+  "Sink for track 1's heat"
+  ambient1 = ThermalComponents.Sources.FixedTemperature(T = 293.15) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
   }
-  "ECU input 2"
-  input2 = ElectricalComponents.Analog.Basic.Resistor(R = R_in) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 1500, "y2": 1600, "rot": 270}}
-    }
+  "Sink for track 2's heat"
+  ambient2 = ThermalComponents.Sources.FixedTemperature(T = 293.15) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 1100, "y2": 1200}}}
   }
-  sense1 = ElectricalComponents.Analog.Sensors.VoltageSensor() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1050, "y2": 1150, "rot": 180}}
-    }
-  }
-  sense2 = ElectricalComponents.Analog.Sensors.VoltageSensor() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1650, "y2": 1750, "rot": 180}}
-    }
-  }
-  ground = ElectricalComponents.Analog.Basic.Ground() {
-    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 1250, "y2": 1350}}}
-  }
-  "Sink for the tracks' heat"
-  ambient = ThermalComponents.Sources.FixedTemperature(T = 293.15) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 350, "y2": 450, "rot": 180}}
-    }
-  }
-  "ECU sensor reference voltage"
-  parameter V_ref::Voltage = 5.0
   "Plate travel from the closed stop to wide open, 83 deg"
   parameter phi_span::Angle = 1.448623
   "Resistance of one track (assumed)"
@@ -147,284 +120,32 @@ component ThrottlePositionSensor
   parameter R_wiper1::Resistance = 10.0
   "Wiper 2 contact resistance, healthy (assumed)"
   parameter R_wiper2::Resistance = 10.0
-  "ECU input resistance (assumed)"
-  parameter R_in::Resistance = 100e3
-  "Lowest voltage a healthy unloaded track reads"
-  final parameter V_lo::Voltage = V_ref * R_end / (R_track + 2 * R_end)
-  "Highest voltage a healthy unloaded track reads"
-  final parameter V_hi::Voltage = V_ref * (R_track + R_end) / (R_track + 2 * R_end)
 relations
-  connect(spline, angle.spline) {
+  connect(spline, angle.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(angle.phi, wiper_drive.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(wiper_drive.y, track1.r) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 150, "y": 800}, {"x": 150, "y": 400}], "E": 2}],
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 450, "y": 650}, {"x": 450, "y": 350}, {"x": 650, "y": 350}],
+          "E": 2
+        }
+      ],
       "path": {}
     }
   }
-  connect(angle.phi, wiper_drive.u) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 450, "y": 400}, {"x": 450, "y": 350}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(wiper_drive.y, track1.r) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 350}], "E": 2}], "path": {}}}
   connect(wiper_drive.y, track2.r) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 650, "y": 350},
-            {"x": 650, "y": 450},
-            {"x": 400, "y": 450},
-            {"x": 400, "y": 550},
-            {"x": 200, "y": 550},
-            {"x": 200, "y": 950},
-            {"x": 450, "y": 950},
-            {"x": 450, "y": 1050},
-            {"x": 700, "y": 1050},
-            {"x": 700, "y": 1100},
-            {"x": 900, "y": 1100},
-            {"x": 900, "y": 900},
-            {"x": 850, "y": 900}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(reference_level.y, reference.V) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 450, "y": 700}, {"x": 450, "y": 600}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(reference.p, top1.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 550, "y": 500}, {"x": 1150, "y": 500}, {"x": 1150, "y": 150}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(top1.n, track1.pin_p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(track1.pin_n, bottom1.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 700, "y": 150}, {"x": 700, "y": 50}, {"x": 1300, "y": 50}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(reference.p, top2.p) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 550, "y": 500}, {"x": 1000, "y": 500}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(top2.n, track2.pin_n) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 1000, "y": 750}, {"x": 700, "y": 750}, {"x": 700, "y": 1000}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(track2.pin_p, bottom2.p) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1200, "y": 1000}, {"x": 1200, "y": 1150}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(track1.contact, wiper1.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 750, "y": 250}, {"x": 100, "y": 250}, {"x": 100, "y": 850}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(wiper1.n, input1.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 950, "y": 850}, {"x": 950, "y": 800}, {"x": 1050, "y": 800}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(wiper1.n, sense1.p) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 650, "y": 850}, {"x": 650, "y": 1100}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(track2.contact, wiper2.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 750, "y": 800},
-            {"x": 650, "y": 800},
-            {"x": 650, "y": 750},
-            {"x": 400, "y": 750},
-            {"x": 400, "y": 900},
-            {"x": 150, "y": 900},
-            {"x": 150, "y": 1550}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(wiper2.n, input2.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 900, "y": 1550}, {"x": 900, "y": 1650}, {"x": 1000, "y": 1650}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(wiper2.n, sense2.p) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 650, "y": 1550}, {"x": 650, "y": 1700}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(reference.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 550, "y": 700},
-            {"x": 850, "y": 700},
-            {"x": 850, "y": 550},
-            {"x": 1150, "y": 550},
-            {"x": 1150, "y": 850},
-            {"x": 1250, "y": 850},
-            {"x": 1250, "y": 1300},
-            {"x": 950, "y": 1300},
-            {"x": 950, "y": 1200},
-            {"x": 850, "y": 1200}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(bottom1.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 1300, "y": 1300},
-            {"x": 950, "y": 1300},
-            {"x": 950, "y": 1200},
-            {"x": 850, "y": 1200}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(bottom2.n, ground.g) {
-    "Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 1150}], "E": 2}], "path": {}}
-  }
-  connect(input1.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 1050, "y": 1050},
-            {"x": 950, "y": 1050},
-            {"x": 950, "y": 1200},
-            {"x": 850, "y": 1200}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(input2.n, ground.g) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1000, "y": 1200}, {"x": 850, "y": 1200}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(sense1.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 200, "y": 1100}, {"x": 200, "y": 1200}, {"x": 850, "y": 1200}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(sense2.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 200, "y": 1700},
-            {"x": 200, "y": 1800},
-            {"x": 1150, "y": 1800},
-            {"x": 1150, "y": 1300},
-            {"x": 950, "y": 1300},
-            {"x": 950, "y": 1200},
-            {"x": 850, "y": 1200}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(sense1.v, V1) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
+            {"x": 450, "y": 650},
+            {"x": 450, "y": 750},
+            {"x": 300, "y": 750},
             {"x": 300, "y": 1000},
-            {"x": 400, "y": 1000},
-            {"x": 400, "y": 1400},
-            {"x": 1500, "y": 1400},
-            {"x": 1500, "y": 450}
+            {"x": 650, "y": 1000}
           ],
           "E": 2
         }
@@ -432,17 +153,20 @@ relations
       "path": {}
     }
   }
-  connect(sense2.v, V2) {
+  connect(supply, top1.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 200, "y": 250}], "E": 2}], "path": {}}}
+  connect(top1.n, track1.pin_p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(track1.pin_n, bottom1.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(bottom1.n, ground) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 300, "y": 1600},
-            {"x": 150, "y": 1600},
-            {"x": 150, "y": 1850},
-            {"x": 1550, "y": 1850},
-            {"x": 1550, "y": 1100}
+            {"x": 1100, "y": 250},
+            {"x": 1100, "y": 350},
+            {"x": 850, "y": 350},
+            {"x": 850, "y": 800},
+            {"x": 200, "y": 800}
           ],
           "E": 2
         }
@@ -450,24 +174,45 @@ relations
       "path": {}
     }
   }
-  connect(track1.heat_port, ambient.port) {
+  connect(supply, top2.n) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
-          "M": [{"x": 799, "y": 250}, {"x": 800, "y": 250}, {"x": 800, "y": 400}],
+          "M": [{"x": 200, "y": 100}, {"x": 1300, "y": 100}, {"x": 1300, "y": 900}],
           "E": 2
         }
       ],
       "path": {}
     }
   }
-  connect(track2.heat_port, ambient.port) {
+  connect(track2.pin_n, top2.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(bottom2.n, track2.pin_p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(ground, bottom2.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 200, "y": 900}], "E": 2}], "path": {}}}
+  connect(track1.contact, contact1.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 450}], "E": 2}], "path": {}}}
+  connect(contact1.n, wiper1) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(track2.contact, contact2.p) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 1100}], "E": 2}], "path": {}}
+  }
+  connect(contact2.n, wiper2) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(ambient1.port, track1.heat_port) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
-          "M": [{"x": 799, "y": 900}, {"x": 800, "y": 900}, {"x": 800, "y": 400}],
+          "M": [{"x": 700, "y": 500}, {"x": 700, "y": 350}, {"x": 701, "y": 350}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(ambient2.port, track2.heat_port) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 700, "y": 1150}, {"x": 700, "y": 1000}, {"x": 701, "y": 1000}],
           "E": 2
         }
       ],

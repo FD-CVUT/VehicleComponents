@@ -18,9 +18,17 @@ EPA ALPHA's 2014 Mazda 2.0 L SKYACTIV map, a US government work in the public do
 > MI: US EPA National Vehicle and Fuel Emissions Laboratory, National Center for Advanced
 > Technology, 2018.
 
+The file is `7- engine_2014_Mazda_Skyactiv_2L0_LEVIII.m` of the EPA ALPHA package, downloaded from
+<https://www.epa.gov/sites/default/files/2018-04/2014-mazda-2.0l-skyactiv-engine-tier-2-fuel-alpha-map-package-03-29-18.zip>
+(the URL says Tier 2; the archive holds the LEV III fuel files). SHA-256 of the archive:
+e8402b148782984c98958a061e01b1b1e0ae8291748a10bca688d2673f8ea40f. The generator reads the `.m`
+file as text and accepts only numeric literals from it; it is never run as MATLAB.
+
 Torque and fuel flow are scaled from 1.998 L to 1.5 L at constant BMEP and BSFC (peak torque
 150.2 N m), and the torque axis is mapped onto manifold pressure through the air path of
-`Powertrain.Engine.CylinderAirflow`, whose volumetric efficiency the generator fitted.
+`Powertrain.Engine.CylinderAirflow`, whose volumetric efficiency the generator fitted: its
+parameters `c0`, `c1`, `c2` and `k` are the values of the course's `data/engine/eta_v_coeffs.csv`,
+so the air the cylinders draw and the fuel the maps meter give the map's lambda.
 
 ## Files
 

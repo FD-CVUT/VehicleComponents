@@ -6,11 +6,11 @@ throttle closed and the manifold at the atmosphere, and settles within the 3 s r
 - `overrun`, pedal 0. The closed pedal above 1300 rpm sets the deceleration fuel cut from the start,
   so the torque is the motored curve, between 2800.01 rpm (-17.9391 N m) and 3699.89 rpm
   (-21.4764 N m): -17.9391 - 3.5373 · 199.99/899.88 = -18.725232 N m (tanh(314.16/2) = 1), and
-  no fuel or NOx flows. The closed throttle chokes and the cylinders draw
+  no fuel or NOx flows (`core.nox.y`). The closed throttle chokes and the cylinders draw
   K ((1 - k) p + k p²/p_ref) with K = 4.553498e-7 kg/(s Pa) (`Tests.AirPath` has the numbers), so
   without a booster on the take-off the manifold settles at the root of
   4.308457e-12 p² + 4.604634e-8 p - 1.403985e-3 = 0: p_m = 13482.40 Pa. The lambda grid holds 1
-  everywhere below 80 kPa at 3000 rpm, so lambda = 1.
+  everywhere below 80 kPa at 3000 rpm, so the map's lambda, `core.lambda_map.y`, is 1.
 - `wide_open`, pedal 1. Full-load torque at 3000 rpm, between 2899.43 rpm (147.775 N m) and
   3199.77 rpm (149.592 N m), is 148.383429 N m. The map reaches it at 92.5 + 2.5 (148.383429 -
   141.482)/(149.876 - 141.482) = 94.556 kPa and exceeds it above. At that pressure the wide-open
@@ -25,39 +25,31 @@ test component Mapped
   }
   "Fuel permitted"
   enable = BlockComponents.Sources.Constant(k = 1.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
   }
   engine = VehicleComponents.Powertrain.Engine.Mapped() {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400}}}
   }
   "3000 rpm"
   dyno_speed = BlockComponents.Sources.Constant(k = 100 * pi) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 700, "y2": 800}}}
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}
   }
   dyno = RotationalComponents.Sources.VelocitySource(ref_type = RotationalComponents.Sources.ReferenceType.Exact()) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 700, "y2": 600}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 550, "y2": 650}}}
   }
   mounts = RotationalComponents.Components.Fixed() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 350, "y2": 450, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 300, "y2": 400}}}
   }
 relations
   connect(pedal.y, engine.pedal) {
     "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 400, "y": 250}, {"x": 400, "y": 229.99999999999997}],
-          "E": 2
-        }
-      ],
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 330}], "E": 2}],
       "path": {}
     }
   }
   connect(enable.y, engine.fuel_enable) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 270}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 370}], "E": 2}],
       "path": {}
     }
   }
@@ -67,10 +59,10 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 600, "y": 290},
-            {"x": 600, "y": 300},
-            {"x": 850, "y": 300},
-            {"x": 850, "y": 650}
+            {"x": 600, "y": 380},
+            {"x": 600, "y": 200},
+            {"x": 900, "y": 200},
+            {"x": 900, "y": 600}
           ],
           "E": 2
         }
@@ -78,19 +70,35 @@ relations
       "path": {}
     }
   }
-  connect(dyno_speed.y, dyno.w_ref) {
+  connect(dyno_speed.y, dyno.w_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(engine.support, mounts.spline) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 650, "y": 750}, {"x": 650, "y": 650}], "E": 2}],
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 500, "y": 450},
+            {"x": 650, "y": 450},
+            {"x": 650, "y": 250},
+            {"x": 750, "y": 250}
+          ],
+          "E": 2
+        }
+      ],
       "path": {}
     }
   }
-  connect(engine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 400}], "E": 2}], "path": {}}}
   connect(dyno.support, mounts.spline) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
-          "M": [{"x": 750, "y": 500}, {"x": 650, "y": 500}, {"x": 650, "y": 400}],
+          "M": [
+            {"x": 750, "y": 700},
+            {"x": 850, "y": 700},
+            {"x": 850, "y": 250},
+            {"x": 750, "y": 250}
+          ],
           "E": 2
         }
       ],
@@ -105,22 +113,22 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-10,
-        "initial": {"engine.crankshaft.w": 314.159265358979},
+        "initial": {"engine.core.crankshaft.w": 314.159265358979},
         "atol": {
           "engine.tau_e": 1e-6,
           "engine.mdot_fuel": 1e-12,
-          "engine.mdot_nox": 1e-12,
+          "engine.core.nox.y": 1e-12,
           "engine.p_m": 0.01,
-          "engine.lambda": 1e-9,
+          "engine.core.lambda_map.y": 1e-9,
           "engine.engine_speed": 1e-6
         },
         "expect": {
           "final": {
             "engine.tau_e": -18.725232,
             "engine.mdot_fuel": 0.0,
-            "engine.mdot_nox": 0.0,
+            "engine.core.nox.y": 0.0,
             "engine.p_m": 13482.40,
-            "engine.lambda": 1.0,
+            "engine.core.lambda_map.y": 1.0,
             "engine.engine_speed": 314.159265
           }
         }
@@ -131,7 +139,7 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-10,
         "params": {"pedal.k": 1.0},
-        "initial": {"engine.crankshaft.w": 314.159265358979},
+        "initial": {"engine.core.crankshaft.w": 314.159265358979},
         "atol": {"engine.tau_e": 1e-6, "engine.available_torque": 1e-6},
         "expect": {"final": {"engine.tau_e": 148.383429, "engine.available_torque": 148.383429}}
       }
