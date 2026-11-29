@@ -1,0 +1,60 @@
+"""
+One default `ThrottleEndStops` (phi_min = 0, phi_max = 1.448623 rad, c = 100 N m/rad) with its
+housing end fixed and its shaft end held still at a constant angle per case by an exact
+`RotationalComponents.Sources.Position`, so w_rel = 0 and the stop torque is its spring part.
+
+- `past_open`, 1.46 rad: tau = 100 (1.46 - 1.448623) = 1.1377 N m, pushing the plate back.
+- `between`, 0.7 rad: between the stops, tau = 0.
+"""
+test component ThrottleEndStops
+  "Shaft angle, overridden per case"
+  angle = BlockComponents.Sources.Constant(k = 1.46) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  shaft = RotationalComponents.Sources.Position(ref_type = RotationalComponents.Sources.ReferenceType.Exact()) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+  stops = VehicleComponents.Powertrain.Engine.ThrottleEndStops() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300, "rot": 180}}
+    }
+  }
+  housing = RotationalComponents.Components.Fixed() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 300, "y2": 400, "rot": 270}}
+    }
+  }
+relations
+  connect(angle.y, shaft.phi_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(shaft.spline, stops.spline_b) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(shaft.support, housing.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 350}], "E": 2}], "path": {}}}
+  connect(stops.spline_a, housing.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 250}, {"x": 900, "y": 350}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "past_open": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "atol": {"stops.tau": 1e-9},
+        "expect": {"final": {"stops.tau": 1.1377}}
+      },
+      "between": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "params": {"angle.k": 0.7},
+        "atol": {"stops.tau": 1e-12},
+        "expect": {"final": {"stops.tau": 0.0}}
+      }
+    }
+  }
+}
+end

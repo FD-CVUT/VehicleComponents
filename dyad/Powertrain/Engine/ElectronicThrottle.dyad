@@ -1,0 +1,134 @@
+"""
+Electronic throttle (drive by wire): the ECU's `ThrottleController` positions the plate of a
+`ThrottleBody` through an H-bridge and closes the loop on the body's own position sensor.
+
+    u_cmd -> controller -> H-bridge -> body (motor, gearbox, plate) -> V1, V2 -> controller -> u_thr
+
+Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop;
+`u_thr` the opening the ECU measures, in the meaning of `Throttle.u_thr`, so it can drive an
+`AirPath` directly.
+
+Assumptions: the H-bridge is an ideal voltage source standing for the averaged PWM output. The
+controller and the body keep their own defaults and starts: set them on the parts,
+`ElectronicThrottle(body(R_wiper1 = 200.0))`. Build a throttle with another controller or body
+from the two parts.
+"""
+component ElectronicThrottle
+  "Commanded opening, 0 at the closed stop and 1 wide open"
+  u_cmd = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Opening the ECU measures"
+  u_thr = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  controller = VehicleComponents.Powertrain.Engine.ThrottleController() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 500, "y2": 600}}}
+  }
+  "H-bridge, averaged over the PWM period"
+  bridge = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 300, "y2": 400}}}
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 300, "y2": 400, "rot": 270}}
+    }
+  }
+  body = VehicleComponents.Powertrain.Engine.ThrottleBody() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 550, "y2": 650}}}
+  }
+relations
+  connect(u_cmd, controller.u_cmd) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 500}, {"x": 450, "y": 520}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(controller.v, bridge.V) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 650, "y": 530}, {"x": 650, "y": 250}, {"x": 1000, "y": 250}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(bridge.p, body.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 900, "y": 350},
+            {"x": 900, "y": 450},
+            {"x": 1050, "y": 450},
+            {"x": 1050, "y": 700},
+            {"x": 150, "y": 700},
+            {"x": 150, "y": 550},
+            {"x": 200, "y": 550},
+            {"x": 200, "y": 580}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(body.n, bridge.n) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 200, "y": 620},
+            {"x": 200, "y": 750},
+            {"x": 1100, "y": 750},
+            {"x": 1100, "y": 350}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(bridge.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(body.V1, controller.V1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 580}, {"x": 400, "y": 550}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(body.V2, controller.V2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 400, "y": 620},
+            {"x": 400, "y": 600},
+            {"x": 450, "y": 600},
+            {"x": 450, "y": 580}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(controller.u_thr, u_thr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 650, "y": 570}, {"x": 650, "y": 550}, {"x": 1000, "y": 550}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/ElectronicThrottle.svg"}
+  }
+}
+end

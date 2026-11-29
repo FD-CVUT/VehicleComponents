@@ -1,0 +1,63 @@
+"""
+ECU fuel-cut logic: deceleration fuel cut, the rev limiter and an external fuel permission, as one
+cut fraction for the maps.
+
+    decel: set when pedal <= pedal_closed and N > fuel_cut_rpm, reset when pedal > pedal_closed
+           or N < fuel_resume_rpm
+    rev:   set when N > rev_cut_rpm, reset when N < rev_resume_rpm
+    cut  = 1 - clamp(enable, 0, 1) (1 - clamp(decel + rev, 0, 1))
+
+Each latch is a state that relaxes toward its request over `latch_time` instead of jumping, so the
+solver sees no discontinuity; between its set and reset conditions it holds. A latch starts set
+when its set condition holds at the start, so a run begun on overrun starts cut.
+
+Ports: `pedal` the driver's pedal, 0 closed to 1 fully open; `omega` the engine speed; `enable`
+the fuel permission from a supervisor, 1 to fire and 0 to stop the engine (feed 1 where nothing
+supervises it); `cut` the fuel-cut fraction, 0 fired to 1 cut.
+
+Assumptions: the thresholds are assumed for a 1.5 L petrol engine idling at 800 rpm.
+"""
+component FuelCutLogic
+  "Driver pedal, 0 closed to 1 fully open"
+  pedal = RealInput() {^pedal}
+  "Engine speed"
+  omega = RealInput() {^omega}
+  "Fuel permission, 0 stopped to 1 fired"
+  enable = RealInput() {^enable}
+  "Fuel-cut fraction, 0 fired to 1 cut"
+  cut = RealOutput() {^cut}
+  "Closed-pedal threshold for the deceleration fuel cut (assumed)"
+  parameter pedal_closed::Real = 1e-4
+  "Deceleration fuel-cut speed [rpm] (assumed)"
+  parameter fuel_cut_rpm::Real = 1300.0
+  "Deceleration fuel-resume speed [rpm] (assumed)"
+  parameter fuel_resume_rpm::Real = 1000.0
+  "Rev-limiter fuel-cut speed [rpm] (assumed)"
+  parameter rev_cut_rpm::Real = 6500.0
+  "Rev-limiter fuel-resume speed [rpm] (assumed)"
+  parameter rev_resume_rpm::Real = 6300.0
+  "Latch transition time (assumed)"
+  parameter latch_time::Time(min = 1e-6) = 0.01
+  "Engine speed [rpm]"
+  variable N::Real
+  "Deceleration fuel-cut latch, 0 fired to 1 cut"
+  variable decel::Real
+  "Rev-limiter latch, 0 fired to 1 cut"
+  variable rev::Real
+relations
+  N = omega * 30 / pi
+  initial decel = ifelse(pedal <= pedal_closed and N > fuel_cut_rpm, 1.0, 0.0)
+  initial rev = ifelse(N > rev_cut_rpm, 1.0, 0.0)
+  der(decel) = (ifelse(decel < 0.5, ifelse(pedal <= pedal_closed and N > fuel_cut_rpm, 1.0, 0.0), ifelse(pedal > pedal_closed or N < fuel_resume_rpm, 0.0, 1.0)) - decel) / latch_time
+  der(rev) = (ifelse(rev < 0.5, ifelse(N > rev_cut_rpm, 1.0, 0.0), ifelse(N < rev_resume_rpm, 0.0, 1.0)) - rev) / latch_time
+  cut = 1 - clamp(enable, 0, 1) * (1 - clamp(decel + rev, 0, 1))
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/FuelCutLogic.svg"}},
+  "_links": {
+    "pedal": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}},
+    "omega": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}},
+    "enable": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}},
+    "cut": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  }
+}
+end

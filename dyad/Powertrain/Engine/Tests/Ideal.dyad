@@ -1,0 +1,52 @@
+"""
+One default `Ideal` engine (theta_e = 0.3 s, tau_e = 0.3 s, T_max = 150 N m) with its shaft and
+mounts held still, the shaft through a torque sensor. The command steps from 0 to 200 N m at
+0.5 s.
+
+The torque reaches the shaft after the 0.3 s delay and then rises with the 0.3 s lag toward
+200 N m: 200 (1 - e^(-(t - 0.8)/0.3)), which the limiter caps at T_max once it passes 150 N m,
+at t = 0.8 + 0.3 ln 4 = 1.216 s. So the shaft torque starts at 0 and ends at 150 N m. The
+snapshot shows the dead time before the rise, which the end values cannot.
+"""
+test component Ideal
+  command = BlockComponents.Sources.Step(height = 200.0, start_time = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  engine = VehicleComponents.Powertrain.Engine.Ideal() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+  sensor = RotationalComponents.Sensors.TorqueSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
+  }
+  shaft = RotationalComponents.Components.Fixed() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300, "rot": 270}}
+    }
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(command.y, engine.tau_cmd) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(engine.spline, sensor.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sensor.spline_b, shaft.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(engine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "limited_step": {
+        "stop": 3,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"sensor.tau": 1e-6},
+        "expect": {
+          "initial": {"sensor.tau": 0.0},
+          "final": {"sensor.tau": 150.0},
+          "signals": ["sensor.tau"]
+        }
+      }
+    }
+  }
+}
+end

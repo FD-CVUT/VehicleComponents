@@ -1,0 +1,67 @@
+"""
+One default `TorqueMap` at a constant speed, manifold pressure and fuel-cut fraction per case.
+
+- `half_cut`, 2000 rpm, 50 kPa, cut 0.5. The grid point holds 34.6137 N m. The full-load curve
+  between 1999.95 rpm (139.719 N m) and 2400.3 rpm (135.638 N m) gives 139.719 - 4.081 ·
+  0.05/400.35 = 139.718490 N m, above the map, so fired = 34.6137 N m. The closed-throttle curve
+  between 1408.1 rpm (-15.2111 N m) and 2800.01 rpm (-17.9391 N m) gives -15.2111 - 2.728 ·
+  591.9/1391.91 = -16.371163 N m, and tanh(209.44/2) = 1, so motored = -16.371163 N m.
+  y = 0.5 · 34.6137 + 0.5 · (-16.371163) = 9.121269 N m; full_load_torque = 139.718490 N m.
+- `capped`, 3000 rpm, 105 kPa, cut 0. The grid point holds 176.772 N m, above the full-load curve
+  between 2899.43 rpm (147.775 N m) and 3199.77 rpm (149.592 N m): 147.775 + 1.817 ·
+  100.57/300.34 = 148.383429 N m, so y = full_load_torque = 148.383429 N m.
+"""
+test component TorqueMap
+  "Engine speed, overridden per case"
+  speed = BlockComponents.Sources.Constant(k = 2000 * pi / 30) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  }
+  "Manifold pressure, overridden per case"
+  pressure = BlockComponents.Sources.Constant(k = 50e3) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  "Fuel-cut fraction, overridden per case"
+  cut = BlockComponents.Sources.Constant(k = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 700, "y2": 800}}}
+  }
+  map = VehicleComponents.Powertrain.Engine.TorqueMap() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(speed.y, map.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 475}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(pressure.y, map.p_m) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(cut.y, map.cut) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 525}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "half_cut": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-12,
+        "reltol": 1e-10,
+        "atol": {"map.y": 1e-6, "map.full_load_torque": 1e-6},
+        "expect": {"final": {"map.y": 9.121269, "map.full_load_torque": 139.718490}}
+      },
+      "capped": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-12,
+        "reltol": 1e-10,
+        "params": {"speed.k": 314.159265358979, "pressure.k": 105e3, "cut.k": 0.0},
+        "atol": {"map.y": 1e-6, "map.full_load_torque": 1e-6},
+        "expect": {"final": {"map.y": 148.383429, "map.full_load_torque": 148.383429}}
+      }
+    }
+  }
+}
+end

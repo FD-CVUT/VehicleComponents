@@ -1,0 +1,31 @@
+"""
+One default `ElectronicThrottle` commanded to half open, 0.5, with the plate starting at rest at
+limp home.
+
+The position loop has integral action, so once it settles the opening the ECU measures equals the
+command: u_thr = 0.5.
+"""
+test component ElectronicThrottle
+  command = BlockComponents.Sources.Constant(k = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  etc = VehicleComponents.Powertrain.Engine.ElectronicThrottle() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+relations
+  connect(command.y, etc.u_cmd) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "half_open": {
+        "stop": 2,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"etc.u_thr": 1e-5},
+        "expect": {"final": {"etc.u_thr": 0.5}}
+      }
+    }
+  }
+}
+end

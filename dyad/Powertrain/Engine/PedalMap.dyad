@@ -1,0 +1,31 @@
+"""
+Progressive drive-by-wire pedal map: the driver's pedal to the throttle opening the ECU commands.
+
+    u_thr = clamp(pedal, 0, 1)^pedal_exponent
+
+An exponent above 1 gives fine control at small openings, where a little throttle area changes the
+manifold pressure the most.
+
+Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `u_thr` the commanded opening, a
+fraction of the plate's travel from the closed stop, as `Throttle.u_thr`.
+
+Assumptions: a static map; the throttle actuator's own lag follows it, as a first-order lag in
+`Mapped` or the position loop of an `ElectronicThrottle`.
+"""
+component PedalMap
+  "Driver pedal, 0 released to 1 fully pressed"
+  pedal = RealInput() {^pedal}
+  "Commanded throttle opening, 0 closed to 1 wide open"
+  u_thr = RealOutput() {^u_thr}
+  "Progressive pedal exponent (assumed)"
+  parameter pedal_exponent::Real = 1.5
+relations
+  u_thr = clamp(pedal, 0, 1)^pedal_exponent
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/PedalMap.svg"}},
+  "_links": {
+    "pedal": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}},
+    "u_thr": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  }
+}
+end

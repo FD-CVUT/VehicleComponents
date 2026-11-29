@@ -1,0 +1,89 @@
+"""
+One default `FuelInjector` with the fuel rail 3 bar above the manifold and a constant voltage held
+across its terminals per case, from a `VoltageSource`.
+
+- `open`, 14 V: the current settles at 14/12 = 1.166667 A. With the needle on its stop the gap is
+  g_res = 0.1 mm, so the pull is 1/2 i² L_0 g_0/(g_res + g_0)² = 1/2 · 1.361111 · 72 = 49 N against
+  the spring's F_pre + c_spring lift_max = 6.97 + 0.5 = 7.47 N: the needle stays on the stop. The
+  annulus it uncovers there, pi 1.3e-3 · 0.05e-3 = 2.042e-7 m², is larger than the spray orifice,
+  A_orifice = rho_f q_static/(C_d sqrt(2 rho_f dp_rated)) = 1.220798e-7 m², so the orifice meters
+  the flow: at the rated 3 bar it is the static flow, mdot_f = rho_f q_static = 740 · 146e-6/60 =
+  1.800667e-3 kg/s.
+- `closed`, 0 V: no pull, the needle stays seated and no fuel flows.
+"""
+test component FuelInjector
+  "Drive voltage, overridden per case"
+  supply_voltage = BlockComponents.Sources.Constant(k = 14.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}}
+  }
+  supply = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400, "rot": 270}}
+    }
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300, "rot": 270}}
+    }
+  }
+  "3 bar above the manifold"
+  rail = BlockComponents.Sources.Constant(k = 3e5) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}
+  }
+  injector = VehicleComponents.Powertrain.Engine.FuelInjector() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550, "rot": 270}}
+    }
+  }
+relations
+  connect(supply_voltage.y, supply.V) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(supply.p, injector.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 500, "y": 500}, {"x": 650, "y": 500}, {"x": 650, "y": 520}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(injector.n, supply.n) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 650, "y": 480}, {"x": 650, "y": 250}, {"x": 500, "y": 250}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(supply.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 250}], "E": 2}], "path": {}}}
+  connect(rail.y, injector.dp_rail) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 600}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "open": {
+        "stop": 0.02,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-8,
+        "atol": {"injector.mdot_f": 1e-9},
+        "expect": {"initial": {"injector.mdot_f": 0.0}, "final": {"injector.mdot_f": 1.800667e-3}}
+      },
+      "closed": {
+        "stop": 0.02,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-8,
+        "params": {"supply_voltage.k": 0.0},
+        "atol": {"injector.mdot_f": 1e-12},
+        "expect": {"final": {"injector.mdot_f": 0.0}}
+      }
+    }
+  }
+}
+end

@@ -39,7 +39,36 @@ pushes a rod toward +s and builds pressure; a chain of the library's own parts b
 | `Vehicle.Brake.VacuumSourceSelector` | `Chassis.Brakes.VacuumSourceSelector` | `use_pump` is a structural Boolean, `false` for the manifold, where the course took a Real compared at 0.5: write `use_pump = true` for the pump. |
 | `Vehicle.GasPort` | `Gas.Port` | |
 | `Vehicle.GasPressureSource` | `Gas.PressureSource` | |
-| `Vehicle.Brake.TestBrakeVacuum` | not yet in the library | The booster on the engine's air path needs `Powertrain.Engine`'s `AirPath`; FD-CVUT/VehicleComponents#11. |
+| `Vehicle.Brake.TestBrakeVacuum` | not in the library | A test, not a part. The booster on the engine's air path is the rig `Powertrain.Engine.Tests.AirPath`, which settles a `VacuumBooster` on the idling and overrunning manifold. |
+| `Vehicle.Engine.Throttle` | `Powertrain.Engine.Throttle` | The air side is two `Gas.Port`s: `port_a` from the air filter and `port_b` into the manifold replace the `p_m` input and the `mdot_thr` output; the flow is the variable `mdot`. `p_a` is gone: the upstream pressure is `port_a.p`, so wire the atmosphere, a `Gas.PressureSource` at 101325 Pa, to `port_a`. `u_thr` sits on top. |
+| `Vehicle.Engine.IntakeManifold` | `Powertrain.Engine.IntakeManifold` | The `mdot_thr` and `mdot_cyl` inputs are now the `Gas.Port`s `inlet` and `runners`. The pressure starts at 101325 Pa by default; give another start at the declaration, `IntakeManifold(p = initial 33e3)`. |
+| `Vehicle.Engine.CylinderAirflow` | `Powertrain.Engine.CylinderAirflow` | The `p_m` input and the `mdot_cyl` output are now one `Gas.Port`, `port`, wired to the manifold's `runners`; the air drawn is `port.mdot`. |
+| `Vehicle.Engine.AirPath` | `Powertrain.Engine.AirPath` | The `mdot_thr` and `mdot_cyl` outputs are gone: read `air.throttle.mdot` and `air.cylinders.port.mdot`. The atmosphere is a part, `atmosphere`. The manifold starts at the atmosphere, so drop an old `initial air.manifold.p` statement that set 101325 Pa; give another start at the declaration, `AirPath(manifold(p = initial 33e3))`. |
+| `Vehicle.Engine.ThrottleEndStops` | `Powertrain.Engine.ThrottleEndStops` | |
+| `Vehicle.Engine.LimpHomeSpring` | `Powertrain.Engine.LimpHomeSpring` | |
+| `Vehicle.Engine.ThrottlePositionSensor` | `Powertrain.Engine.ThrottlePositionSensor` | The `phi` input is now the shaft `spline`, whose angle the sensor reads. |
+| `Vehicle.Engine.ElectronicThrottle` | `Powertrain.Engine.ElectronicThrottle` | Split into its plant, `Powertrain.Engine.ThrottleBody` (part `body`: motor, gearbox, plate, springs, stops and position sensor), and its ECU loop, `Powertrain.Engine.ThrottleController` (part `controller`); the H-bridge and its ground stay in `ElectronicThrottle`. The parameters moved to the parts: `ElectronicThrottle(body(R_wiper1 = 200.0), controller(k = 30.0))`. The outputs `phi`, `V1`, `V2` and `i_motor` are gone: read `body.plate.phi`, `body.V1`, `body.V2` and `body.armature_R.i`. `phi_0` is gone: the plate starts at limp home, so give another start at the declaration, `ElectronicThrottle(body(plate(phi = initial 0.6)))`. |
+| `Vehicle.Engine.Solenoid` | `Powertrain.Engine.Solenoid` | The flux linkage starts at 0 on the solenoid itself. The terminals `p`, `n` sit on top. |
+| `Vehicle.Engine.FuelInjector` | `Powertrain.Engine.FuelInjector` | The `lift` output is gone: the needle lift is `needle.s`. |
+| `Vehicle.Engine.SpeedLoadMap` | `Powertrain.Engine.SpeedLoadMap` | The tables come from a file: `rpm_axis`, `kpa_axis` and `data` are now `file` and `quantity`, the grid CSV and its column header (see `assets/data/engine/README.md`). New `cut` input, the fuel-cut fraction that scales the output to zero: wire a constant 0 for the old behavior. |
+| `Vehicle.Engine.CutMap` | `Powertrain.Engine.SpeedLoadMap` | `rpm_axis`, `kpa_axis` and `data` are now `file` and `quantity`, as for `Vehicle.Engine.SpeedLoadMap`. |
+| `Vehicle.Engine.SpeedCurve` | not in the library | `TorqueMap` reads its speed curves itself. A curve of its own is a `BlockComponents.Tables.Interpolation` with constant extrapolation. |
+| `Vehicle.Engine.CutBlend` | not in the library | The blend is inside `Powertrain.Engine.TorqueMap`. |
+| `Vehicle.Engine.EngineMapData` | `assets/data/engine/*.csv` | The tables are data files, read by the maps' `file` parameters. They hold 6 significant digits, as the course's `data/engine` CSVs do, where `EngineMapData` held 9: map readings move in the sixth digit. |
+| `Vehicle.Engine.TorqueMap` | `Powertrain.Engine.TorqueMap` | New `cut` input, as on `CutTorqueMap`: wire a constant 0 for the old behavior. The tables come from `map_file`, `full_load_file` and `closed_throttle_file` instead of `EngineMapData`'s parameters. The motored torque fades to zero below `w_drag` (2 rad/s). |
+| `Vehicle.Engine.CutTorqueMap` | `Powertrain.Engine.TorqueMap` | The motored torque fades to zero below `w_drag` (2 rad/s), which `MappedEngine` applied only with `fuel_controlled`. |
+| `Vehicle.Engine.FuelMap` | `Powertrain.Engine.FuelMap` | New `cut` input, as on `CutFuelMap`: wire a constant 0 for the old behavior. |
+| `Vehicle.Engine.CutFuelMap` | `Powertrain.Engine.FuelMap` | |
+| `Vehicle.Engine.HysteresisLatch` | `Powertrain.Engine.FuelCutLogic` | Its two latches are states of `FuelCutLogic`, `decel` and `rev`. |
+| `Vehicle.Engine.FuelCutLogic` | `Powertrain.Engine.FuelCutLogic` | New `enable` input, the fuel permission `MappedEngine` applied: wire a constant 1 for the old behavior. The latch parts `decel` and `rev` are now variables of the same names. |
+| `Vehicle.Engine.PedalMap` | `Powertrain.Engine.PedalMap` | The first-order actuator is gone, and with it `throttle_time`: `Powertrain.Engine.Mapped` places it as its part `throttle`. |
+| `Vehicle.Engine.MappedEngine` | `Powertrain.Engine.Mapped` | `fuel_controlled` is gone, and `fuel_enable` is always an input: wire a constant 1 where nothing supervises the fuel. The motored torque always fades to zero below 2 rad/s. The throttle actuator is the part `throttle` (was `pedal_map.actuator`); `cut_signal`, `motored_signal`, `closed_throttle` and `torque_blend` are gone into `TorqueMap` and `FuelCutLogic`, and with them `cut_fraction` and `N`. `w_drag`, `pedal_closed`, the fuel-cut speeds and `latch_time` are set on the parts: `Mapped(cut_logic(fuel_cut_rpm = 1500.0), torque_map(w_drag = 1.0))`. The crankshaft starts at rest and the manifold at the atmosphere by default, so drop old `initial` statements for them; give another start at the declaration, `Mapped(crankshaft(w = initial 83.776), air(manifold(p = initial 32955.7)))`. |
+| `Vehicle.IdealEngine` | `Powertrain.Engine.Ideal` | The lag starts at 0 by default. |
+| `HandsOn.Engine` | `Powertrain.Engine.Ideal` | Same equations as `Vehicle.IdealEngine`. |
+| `Vehicle.TorqueToPedal` | `Powertrain.Engine.TorqueToPedal` | |
+| `HandsOn05.TorqueToPedal` | `Powertrain.Engine.TorqueToPedal` | Same equations as `Vehicle.TorqueToPedal`. |
+| `Vehicle.GasMassFlowSource` | not in the library | A bench source for the engine's test models. A rig pushes air into a hose through a real part, a `Chassis.Brakes.VacuumBooster`, or the test fixture `Gas.Tests.Leak`. |
+| `Vehicle.Engine.TestAirPath`, `Vehicle.Engine.TestMappedEngine` | `Powertrain.Engine.Tests.AirPath`, `Powertrain.Engine.Tests.Mapped` | Tests, not parts. |
 | `Vehicle.BrakeSplit` | `Chassis.Brakes.Split` | The `input` mode and the `BrakeInput` enum are gone, and with them the conditional `brake` and `ratio` inputs: `u` is always a magnitude, max(u, 0) `gain`. For `SignedDriver` and `FixedEngine`, feed `u` through a `BlockComponents.Math.Gain(k = -1.0)`. For `FixedElectric`, feed `u` the product of brake and ratio from a `BlockComponents.Math.Product` and set `gain = 2.0`. |
 | `Driver` | `Driver.Interface` | |
 | `ClockedDriver` | not yet in the library | Needs `DiscreteComponents`; FD-CVUT/VehicleComponents#29. |
@@ -101,6 +130,8 @@ pushes a rod toward +s and builds pressure; a chain of the library's own parts b
 | `dyad://VehicleSystemsComponents/drivers/coast_down.csv` | `dyad://VehicleComponents/data/drivers/coast_down.csv` |
 | `dyad://VehicleSystemsComponents/drivers/hard_stop.csv` | `dyad://VehicleComponents/data/drivers/hard_stop.csv` |
 | `dyad://VehicleSystemsComponents/roads/<file>` | `dyad://VehicleComponents/data/roads/<file>` |
+| `data/engine/<file>.csv` (course repo root, not a `dyad://` path) | `dyad://VehicleComponents/data/engine/<file>.csv` |
+| `dyad://VehicleSystemsComponents/data/engine/torque_to_pedal.csv` | `dyad://VehicleComponents/data/engine/torque_to_pedal.csv` |
 
 ## Julia functions
 

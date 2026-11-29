@@ -1,0 +1,82 @@
+"""
+One default `ThrottleBody` with 14 V held across its motor, from a `VoltageSource`: the motor
+drives the plate open against its springs onto the wide-open stop and stalls there.
+
+Stalled, the motor turns no back-EMF, so it carries i = 14/1.5 = 9.333333 A and gives the plate
+n_gear k_m i = 20 · 0.01 · 9.333333 = 1.866667 N m. The plate settles past the stop where that
+equals the limp-home spring, 0.25 + 0.1 (phi - 0.10472) (tanh = 1 that far above limp home), plus
+the stop, 100 (phi - 1.448623): phi = (1.866667 - 0.25 + 0.010472 + 144.8623)/100.1 =
+1.463431 rad. Past the full travel both wipers sit at the end of their tracks, r = 1: track 1 is
+4.5 V behind 250 · 2250/2500 = 225 ohm and track 2 0.5 V behind the same, read through 10 ohm
+into 100 kohm, so V1 = 4.5 · 1e5/100235 = 4.489450 V and V2 = 0.5 · 1e5/100235 = 0.498828 V.
+"""
+test component ThrottleBody
+  supply_voltage = BlockComponents.Sources.Constant(k = 14.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}}
+  }
+  supply = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400, "rot": 270}}
+    }
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300, "rot": 270}}
+    }
+  }
+  body = VehicleComponents.Powertrain.Engine.ThrottleBody() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550, "rot": 180}}
+    }
+  }
+relations
+  connect(supply_voltage.y, supply.V) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(supply.p, body.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 500, "y": 600}, {"x": 850, "y": 600}, {"x": 850, "y": 520}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(body.n, supply.n) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 850, "y": 480},
+            {"x": 850, "y": 400},
+            {"x": 600, "y": 400},
+            {"x": 600, "y": 250},
+            {"x": 500, "y": 250}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(supply.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 250}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "stall_open": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"body.plate.phi": 1e-6, "body.V1": 1e-6, "body.V2": 1e-6},
+        "expect": {
+          "initial": {"body.plate.phi": 0.10472},
+          "final": {"body.plate.phi": 1.463431, "body.V1": 4.489450, "body.V2": 0.498828}
+        }
+      }
+    }
+  }
+}
+end

@@ -2,7 +2,7 @@
 
 julia_version = "1.13.2"
 manifest_format = "2.1"
-project_hash = "2c35801891b71b4209bff5387808fb6a01d76069"
+project_hash = "472ce48bb891b14319fefaa2fbf76ede470e8b47"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -2112,7 +2112,7 @@ version = "0.3.2"
     LLVM = "929cbde3-209d-540e-8aea-75f648917ca0"
 
 [[deps.VehicleComponents]]
-deps = ["BlockComponents", "DyadData", "DyadInterface", "ForwardDiff", "HydraulicComponents", "JSON", "LinearAlgebra", "Markdown", "ModelingToolkit", "MultibodyComponents", "OpenCRG", "OrdinaryDiffEqDefault", "PrecompileTools", "RotationalComponents", "RuntimeGeneratedFunctions", "TOML", "TranslationalComponents"]
+deps = ["BlockComponents", "DyadData", "DyadInterface", "ElectricalComponents", "ForwardDiff", "HydraulicComponents", "JSON", "LinearAlgebra", "Markdown", "ModelingToolkit", "MultibodyComponents", "OpenCRG", "OrdinaryDiffEqDefault", "PrecompileTools", "RotationalComponents", "RuntimeGeneratedFunctions", "TOML", "ThermalComponents", "TranslationalComponents"]
 path = "."
 uuid = "8c616c4b-ea35-4d9d-a47e-f6124bcac953"
 version = "0.1.0"

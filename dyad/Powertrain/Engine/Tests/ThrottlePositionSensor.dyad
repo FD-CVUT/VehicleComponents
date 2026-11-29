@@ -1,0 +1,56 @@
+"""
+One `ThrottlePositionSensor` (R_track = 2000 ohm, R_end = 250 ohm, R_in = 100 kohm, 5 V) on a shaft
+held a quarter of the way open, 0.25 phi_span = 0.362156 rad, by an exact
+`RotationalComponents.Sources.Position`, so each wiper sits at r = 0.25.
+
+Seen from its wiper, track 1 is a divider of 250 + 2000 · 0.75 = 1750 ohm to the supply and
+2000 · 0.25 + 250 = 750 ohm to ground: 5 · 750/2500 = 1.5 V behind 1750 · 750/2500 = 525 ohm.
+Track 2 runs the other way: 3.5 V behind the same 525 ohm. Each wiper resistance and its ECU input
+divide that down by R_in/(525 + R_wiper + R_in).
+
+- `healthy`, both wipers 10 ohm: V1 = 1.5 · 1e5/100535 = 1.492018 V and V2 = 3.5 · 1e5/100535 =
+  3.481375 V.
+- `worn_track1`, wiper 1 at 200 ohm: V1 = 1.5 · 1e5/100725 = 1.489203 V, and V2 is unchanged.
+"""
+test component ThrottlePositionSensor
+  "A quarter of the plate's travel"
+  angle = BlockComponents.Sources.Constant(k = 0.25 * 1.448623) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  shaft = RotationalComponents.Sources.Position(ref_type = RotationalComponents.Sources.ReferenceType.Exact()) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+  housing = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+  tps = VehicleComponents.Powertrain.Engine.ThrottlePositionSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
+  }
+relations
+  connect(angle.y, shaft.phi_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(shaft.support, housing.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(shaft.spline, tps.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "healthy": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "atol": {"tps.V1": 1e-6, "tps.V2": 1e-6},
+        "expect": {"final": {"tps.V1": 1.492018, "tps.V2": 3.481375}}
+      },
+      "worn_track1": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "params": {"tps.R_wiper1": 200.0},
+        "atol": {"tps.V1": 1e-6, "tps.V2": 1e-6},
+        "expect": {"final": {"tps.V1": 1.489203, "tps.V2": 3.481375}}
+      }
+    }
+  }
+}
+end

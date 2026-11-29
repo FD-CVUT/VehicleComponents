@@ -1,0 +1,79 @@
+"""
+One default `Throttle` between the standard atmosphere and a manifold held at a fixed absolute
+pressure, both `Gas.PressureSource`s, at a constant plate position per case. The flow through the
+throttle is what the manifold side receives, `manifold.port.mdot`.
+
+With gamma = 1.4 the critical ratio is Pi_cr = (2/2.4)^3.5 = 0.528282 and the flow function there
+Psi(Pi_cr) = sqrt(7 (Pi_cr^(1/0.7) - Pi_cr^(2.4/1.4))) = 0.684731; at Pi_lin = 0.95,
+Psi_lin = 0.307641. sqrt(R T_a) = sqrt(287.05 · 298.15) = 292.548.
+
+- `choked_closed`, plate closed (u_thr = 0) against a 30 kPa manifold: alpha = alpha_0, so the
+  open area is A_idle = 7.4e-6 m²; 30000/101325 = 0.296 lies below Pi_cr, so the throttle chokes
+  and mdot = 0.8 · 7.4e-6 · 101325/292.548 · 0.684731 = 1.403985e-3 kg/s.
+- `open_subsonic`, plate wide open (u_thr = 1) against 99 kPa: alpha = pi/2, so A_thr = A_idle +
+  pi 0.05²/4 = 1.970895e-3 m²; Pi = 99000/101325 = 0.977054 lies above Pi_lin, on the line
+  Psi = 0.307641 (1 - 0.977054)/0.05 = 0.141182, so mdot = 0.8 · 1.970895e-3 · 101325/292.548 ·
+  0.141182 = 0.07710006 kg/s.
+"""
+test component Throttle
+  "Plate position, overridden per case"
+  position = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+  "Standard atmosphere"
+  atmosphere_pressure = BlockComponents.Sources.Constant(k = 101325.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  atmosphere = VehicleComponents.Gas.PressureSource() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+  throttle = VehicleComponents.Powertrain.Engine.Throttle() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 300, "y2": 400}}}
+  }
+  "Manifold absolute pressure, overridden per case"
+  manifold_pressure = BlockComponents.Sources.Constant(k = 30e3) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 550, "y2": 650}}}
+  }
+  manifold = VehicleComponents.Gas.PressureSource() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 550, "y2": 650}}}
+  }
+relations
+  connect(atmosphere_pressure.y, atmosphere.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(atmosphere.port, throttle.port_a) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 500}, {"x": 650, "y": 350}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(position.y, throttle.u_thr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 250}], "E": 2}], "path": {}}}
+  connect(throttle.port_b, manifold.port) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1100, "y": 350}, {"x": 1100, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(manifold_pressure.y, manifold.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "choked_closed": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-12,
+        "reltol": 1e-10,
+        "atol": {"manifold.port.mdot": 1e-9},
+        "expect": {"final": {"manifold.port.mdot": 1.403985e-3}}
+      },
+      "open_subsonic": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-12,
+        "reltol": 1e-10,
+        "params": {"position.k": 1.0, "manifold_pressure.k": 99e3},
+        "atol": {"manifold.port.mdot": 1e-8},
+        "expect": {"final": {"manifold.port.mdot": 0.07710006}}
+      }
+    }
+  }
+}
+end
