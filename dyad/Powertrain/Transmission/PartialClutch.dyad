@@ -1,0 +1,30 @@
+"""
+Dry friction clutch between two shafts, for any torque capacity `tau_capacity`, which an extending
+component binds.
+
+With phi_rel the angle of `spline_b` relative to `spline_a` and s = d(phi_rel)/dt their slip,
+`tau` = tau_capacity sign(s) is the torque flowing into `spline_b` and -tau the one into
+`spline_a` (the `PartialCompliant` convention), so the friction always drags the faster shaft
+toward the slower one and never passes more than `tau_capacity`. While `spline_a` drives, tau is
+negative.
+
+Ports: `spline_a` the engine-side shaft, `spline_b` the transmission-side shaft.
+
+Assumptions: below a slip of `w0` the direction sign(s) is replaced by the sine ramp
+sin(pi/2 s / w0), the friction law of `Chassis.Brakes.PartialFrictionBrake`. That is not
+stiction: once the torque the shafts demand is below the capacity, they turn together at the
+slip within `w0` that carries that torque. The clutch has no inertia; the plates' inertia
+belongs to the shafts. The default `tau_max` is 230 N m, about 1.5 times the 150 N m peak torque
+of a small petrol engine, rounded up (assumed).
+"""
+partial component PartialClutch
+  extends RotationalComponents.Interfaces.PartialCompliant
+  "Fully engaged torque capacity"
+  parameter tau_max::Torque(min = 0.0) = 230.0
+  "Slip speed below which the friction direction is ramped"
+  parameter w0::AngularVelocity(min = eps(Float64))
+  "Available friction torque"
+  variable tau_capacity::Torque
+relations
+  tau = tau_capacity * ifelse(abs(der(phi_rel)) >= w0, sign(der(phi_rel)), sin(π / 2 * der(phi_rel) / w0))
+end

@@ -1,0 +1,146 @@
+"""
+Two `Variator`s with their defaults (i_launch = 2.5, i_overdrive = 2.8 / 4.8 = 0.58333).
+
+The first has its input held at 300 rad/s and a constant 60 N m load torque on its output; its
+ratio is a constant, set per case, so each case holds its values from the start. The pulleys'
+stops hold the ratio to i = min(max(ratio, 0.58333), 2.5); the output turns at 300 / i and the
+input carries 60 / i.
+
+- `mid`, ratio 1.5: the output turns at 200 rad/s and the input carries 40 N m.
+- `overdrive_stop`, ratio 0.2, held at 0.58333: the output turns at 300 * 4.8 / 2.8 =
+  514.28571 rad/s and the input carries 60 * 4.8 / 2.8 = 102.85714 N m.
+- `launch_stop`, ratio 5, held at 2.5: the output turns at 120 rad/s and the input carries
+  24 N m.
+
+The second has inertia on both shafts, as a parallel hybrid's rotor and driveline: a constant
+10 N m drives a J_a = 0.1 kg m² rotor on its input, at ratio 2, into a J_b = 1 kg m² load, both
+from rest. The load adds J_b / i² = 0.25 kg m² at the input, so the rotor spins up at
+10 / 0.35 = 28.571429 rad/s²; after the 0.1 s of `mid` it turns at 2.85714 rad/s and the load at
+1.42857 rad/s.
+"""
+test component Variator
+  "Ratio, set per case"
+  command = BlockComponents.Sources.Constant(k = 1.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 200, "y2": 300}}}
+  }
+  "Input shaft speed"
+  drive = RotationalComponents.Sources.ConstantVelocity(w_fixed = 300.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 450, "y2": 550}}}
+  }
+  "Input torque"
+  torque = RotationalComponents.Sensors.TorqueSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 450, "y2": 550}}}
+  }
+  variator = VehicleComponents.Powertrain.Transmission.Variator() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
+  }
+  "Load torque against the output's rotation"
+  load = RotationalComponents.Sources.ConstantTorque(tau_constant = -60.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 700, "y1": 450, "y2": 550}}}
+  }
+  housing = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 700, "y2": 800}}}
+  }
+  "Ratio of the second variator"
+  ratio_p2 = BlockComponents.Sources.Constant(k = 2.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 850, "y2": 950}}}
+  }
+  "Torque on the rotor"
+  torque_p2 = RotationalComponents.Sources.ConstantTorque(tau_constant = 10.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 1100, "y2": 1200}}}
+  }
+  "Rotor on the input shaft"
+  rotor = RotationalComponents.Components.Inertia(J = 0.1, phi = initial 0.0, w = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1100, "y2": 1200}}}
+  }
+  variator_p2 = VehicleComponents.Powertrain.Transmission.Variator() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 1100, "y2": 1200}}}
+  }
+  "Load on the output shaft"
+  wheel = RotationalComponents.Components.Inertia(J = 1.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 1100, "y2": 1200}}}
+  }
+  housing_p2 = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 1350, "y2": 1450}}}
+  }
+relations
+  connect(command.y, variator.ratio) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 550, "y": 250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(drive.spline, torque.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque.spline_b, variator.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(variator.spline_b, load.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(drive.support, housing.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 650}, {"x": 550, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(variator.support, housing.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(load.support, housing.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 750, "y": 650}, {"x": 550, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(ratio_p2.y, variator_p2.ratio) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 550, "y": 900}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(torque_p2.spline, rotor.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(rotor.spline_b, variator_p2.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(variator_p2.spline_b, wheel.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque_p2.support, housing_p2.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 1300}, {"x": 550, "y": 1300}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(variator_p2.support, housing_p2.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "mid": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"variator.w_b": 0.0001, "torque.tau": 0.0001, "rotor.w": 0.0001, "wheel.w": 0.0001},
+        "expect": {
+          "initial": {"variator.w_b": 200.0, "torque.tau": 40.0, "rotor.w": 0.0, "wheel.w": 0.0},
+          "final": {"variator.w_b": 200.0, "torque.tau": 40.0, "rotor.w": 2.85714, "wheel.w": 1.42857}
+        }
+      },
+      "overdrive_stop": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"command.k": 0.2},
+        "atol": {"variator.w_b": 0.0001, "torque.tau": 0.0001},
+        "expect": {
+          "initial": {"variator.w_b": 514.28571, "torque.tau": 102.85714},
+          "final": {"variator.w_b": 514.28571, "torque.tau": 102.85714}
+        }
+      },
+      "launch_stop": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"command.k": 5.0},
+        "atol": {"variator.w_b": 0.0001, "torque.tau": 0.0001},
+        "expect": {
+          "initial": {"variator.w_b": 120.0, "torque.tau": 24.0},
+          "final": {"variator.w_b": 120.0, "torque.tau": 24.0}
+        }
+      }
+    }
+  }
+}
+end

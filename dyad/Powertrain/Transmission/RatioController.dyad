@@ -1,0 +1,99 @@
+"""
+Ratio controller of a CVT: requests the belt ratio that turns the input shaft at a target speed,
+held to the variator's stops.
+
+The request is omega_target / omega_b, with omega_b = sqrt(omega² + w_floor²) the output shaft's
+speed floored so the request stays finite at standstill, clamped to [`i_overdrive`, `i_launch`]
+so the ratio actuator's lag never winds up past the stops.
+
+Ports:
+- `omega_target` the target input speed.
+- `omega` the variator's output shaft speed, ahead of the final drive, from a speed sensor.
+- `ratio_cmd` the requested ratio, to the variator's ratio actuator.
+
+Assumptions: the floor reads the output speed high, so the request holds the input below the
+target by omega / sqrt(omega² + w_floor²): negligible at cruise, large near standstill, where the
+launch stop caps the ratio anyway. Defaults: a 50 rpm floor and the `Variator`'s stops (assumed).
+"""
+component RatioController
+  "Target input speed"
+  omega_target = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250},
+        "diagram": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}
+      }
+    }
+  }
+  "Output shaft speed"
+  omega = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850},
+        "diagram": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}
+      }
+    }
+  }
+  "Requested ratio"
+  ratio_cmd = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Output speed floor"
+  parameter w_floor::AngularVelocity(min = eps(Float64)) = 50 * π / 30
+  "Largest ratio, for launch"
+  parameter i_launch::Real = 2.5
+  "Smallest ratio, for overdrive"
+  parameter i_overdrive::Real = 2.8 / 4.8
+  floor = BlockComponents.Sources.Constant(k = w_floor) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 850, "y2": 950}}}
+  }
+  "Floored output speed, sqrt(omega² + w_floor²)"
+  floored = BlockComponents.Math.Pythagoras() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 750, "y2": 850}}}
+  }
+  "Unclamped request, omega_target over the floored output speed"
+  request = BlockComponents.Math.Division() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 450, "y2": 550}}}
+  }
+  "Request held to the stops"
+  limit = BlockComponents.Nonlinear.Limiter(y_max = i_launch, y_min = i_overdrive) {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(omega, floored.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 800}, {"x": 300, "y": 770}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(floor.y, floored.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 350, "y": 900}, {"x": 350, "y": 830}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(omega_target, request.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 550, "y": 200}, {"x": 550, "y": 470}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(floored.y, request.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 530, "y": 800}, {"x": 530, "y": 530}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(request.y, limit.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(limit.y, ratio_cmd) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/RatioController.svg"}
+  }
+}
+end

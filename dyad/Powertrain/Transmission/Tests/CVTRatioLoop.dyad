@@ -1,0 +1,132 @@
+"""
+A CVT with its ratio control wired: a free J = 0.15 kg m² flywheel drives a `CentrifugalClutch`,
+a `Variator` and a 4.8 final drive whose output is held at 40 rad/s, so the variator's output
+turns at 192 rad/s. The pedal is 0.5, and the flywheel starts at 2.5 * 192 = 480 rad/s, the
+speed the actuator's start ratio of 2.5 gives it.
+
+The schedule targets 1800 + 0.5 * 4200 = 3900 rpm = 408.40704 rad/s, and the floored output
+speed is sqrt(192² + 5.235988²) = 192.07138 rad/s, so the request is 408.40704 / 192.07138 =
+2.12633 from the start, inside the stops. The ratio falls as i = 2.12633 + 0.37367 e^(-t / 0.5),
+and the clutch keeps the flywheel with the variator's input: slowing it takes at most
+0.15 * 192 * 0.37367 / 0.5 = 21.5 N m of its nearly 230. After 10 s the step leaves
+0.37367 e^(-20) ≈ 8e-10, so the ratio is 2.12633 and the flywheel turns at 192 * 2.12633 =
+408.25526 rad/s.
+"""
+test component CVTRatioLoop
+  "Accelerator pedal"
+  pedal = BlockComponents.Sources.Constant(k = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 50, "y2": 150}}}
+  }
+  "Closed-pedal target, 1800 rpm"
+  idle_target = BlockComponents.Sources.Constant(k = 1800 * π / 30) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 200, "y2": 300}}}
+  }
+  "Pedal schedule: 1800 rpm plus 4200 rpm per unit pedal"
+  schedule = BlockComponents.Math.Add(k1 = 4200 * π / 30, k2 = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 80, "y2": 180}}}
+  }
+  controller = VehicleComponents.Powertrain.Transmission.RatioController() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 110, "y2": 210}}}
+  }
+  "Ratio actuator"
+  actuator = BlockComponents.Continuous.FirstOrder(T = 0.5, x = initial 2.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 110, "y2": 210}}}
+  }
+  "Engine flywheel"
+  engine = RotationalComponents.Components.Inertia(J = 0.15, phi = initial 0.0, w = initial 480.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 650, "y2": 750}}}
+  }
+  clutch = VehicleComponents.Powertrain.Transmission.CentrifugalClutch() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 650, "y2": 750}}}
+  }
+  "Start angle of the shaft between the clutch and the variator"
+  shaft_start = RotationalComponents.Components.PrescribeInitialPosition(phi0 = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 450, "y2": 550}}}
+  }
+  variator = VehicleComponents.Powertrain.Transmission.Variator() {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 650, "y2": 750}}}
+  }
+  "Variator output speed"
+  speed = RotationalComponents.Sensors.VelocitySensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 400, "y2": 500}}}
+  }
+  "Final drive"
+  final_drive = RotationalComponents.Components.IdealGear(ratio = 4.8) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750}}}
+  }
+  "Wheel shaft held at 40 rad/s"
+  wheel_shaft = RotationalComponents.Sources.ConstantVelocity(w_fixed = 40.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1250, "x2": 1150, "y1": 650, "y2": 750}}}
+  }
+  housing = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 850, "y2": 950}}}
+  }
+relations
+  connect(pedal.y, schedule.u1) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(idle_target.y, schedule.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 275, "y": 250}, {"x": 275, "y": 160}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(schedule.y, controller.omega_target) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(controller.ratio_cmd, actuator.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(actuator.y, variator.ratio) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 160}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(engine.spline_b, clutch.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(clutch.spline_b, variator.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(clutch.spline_b, shaft_start.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 630, "y": 700}, {"x": 630, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(variator.spline_b, final_drive.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(variator.spline_b, speed.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 925, "y": 700}, {"x": 925, "y": 450}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.w, controller.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1100, "y": 450}, {"x": 1100, "y": 300}, {"x": 470, "y": 300}, {"x": 470, "y": 190}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(final_drive.spline_b, wheel_shaft.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(variator.support, housing.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(final_drive.support, housing.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1000, "y": 800}, {"x": 850, "y": 800}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_shaft.support, housing.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1200, "y": 800}, {"x": 850, "y": 800}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "settle": {
+        "stop": 10.0,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"controller.ratio_cmd": 0.0001, "actuator.y": 0.0001, "engine.w": 0.001},
+        "expect": {
+          "initial": {"controller.ratio_cmd": 2.12633, "actuator.y": 2.5, "engine.w": 480.0},
+          "final": {"controller.ratio_cmd": 2.12633, "actuator.y": 2.12633, "engine.w": 408.25526}
+        }
+      }
+    }
+  }
+}
+end

@@ -1,0 +1,79 @@
+"""
+A `DisconnectClutch` (defaults: tau_max = 230 N m, w0 = 0.5 rad/s) between an input shaft held at
+100 rad/s and a J = 1.5 kg m² load at rest. The engagement `position` is a constant, set per
+case.
+
+The capacity is C = 230 min(max(p, 0), 1). While the slip x = 100 - w_load exceeds w0 the clutch
+passes all of C, so the load spins up at C / J.
+
+- `open`, p = -0.5, clamped to 0: C = 0, so the load stays at rest.
+- `half`, p = 0.5: C = 115 N m, so after 0.5 s the load turns at 115 * 0.5 / 1.5 =
+  38.33333 rad/s.
+- `locked`, p = 1 over 1 s: C = 230 N m and C / J = 153.33333 rad/s², so x reaches w0 at
+  (100 - 0.5) / 153.33333 = 0.64891 s. Below w0, J dx/dt = -C sin(pi/2 x / w0), whose solution is
+  tan(pi/4 x / w0) = e^(-pi/2 C t' / (J w0)) = e^(-481.7 t'), t' counted from 0.64891 s. By 1 s,
+  t' = 0.35109 and x = (4 w0 / pi) atan(e^(-169.1)), below 1e-73, so the load turns with the
+  input, 100 rad/s.
+"""
+test component DisconnectClutch
+  "Engagement position, set per case"
+  position = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  }
+  "Input shaft speed"
+  drive = RotationalComponents.Sources.ConstantVelocity(w_fixed = 100.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 450, "y2": 550}}}
+  }
+  clutch = VehicleComponents.Powertrain.Transmission.DisconnectClutch() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 450, "y2": 550}}}
+  }
+  "Driven inertia"
+  load = RotationalComponents.Components.Inertia(J = 1.5, phi = initial 0.0, w = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+  }
+  housing = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 700, "y2": 800}}}
+  }
+relations
+  connect(position.y, clutch.position) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(drive.spline, clutch.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(clutch.spline_b, load.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(drive.support, housing.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "open": {
+        "stop": 0.5,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"position.k": -0.5},
+        "atol": {"load.w": 0.0001},
+        "expect": {"initial": {"load.w": 0.0}, "final": {"load.w": 0.0}}
+      },
+      "half": {
+        "stop": 0.5,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"position.k": 0.5},
+        "atol": {"load.w": 0.0001},
+        "expect": {"initial": {"load.w": 0.0}, "final": {"load.w": 38.33333}}
+      },
+      "locked": {
+        "stop": 1.0,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"load.w": 0.0001},
+        "expect": {"initial": {"load.w": 0.0}, "final": {"load.w": 100.0}}
+      }
+    }
+  }
+}
+end

@@ -1,0 +1,24 @@
+"""
+Commanded disconnect clutch (the K0 clutch of a parallel hybrid): a `PartialClutch` whose capacity
+is `tau_max` times the engagement `position`, clamped to [0, 1].
+
+Ports: those of `PartialClutch`, and `position` the engagement, 0 open to 1 closed.
+
+Assumptions: those of `PartialClutch`. `position` is the plates' engagement, the output of the
+clutch actuator, which the model places: an electrohydraulic K0 actuator is about a first-order
+lag of 0.15 s.
+"""
+component DisconnectClutch
+  extends VehicleComponents.Powertrain.Transmission.PartialClutch(w0 = 0.5)
+  "Engagement, 0 open to 1 closed"
+  position = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}}}
+  }
+relations
+  tau_capacity = tau_max * min(max(position, 0.0), 1.0)
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://RotationalComponents/Clutch.svg"}
+  }
+}
+end

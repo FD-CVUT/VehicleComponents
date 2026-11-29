@@ -1,0 +1,48 @@
+"""
+Continuously variable transmission (belt variator) at the ratio its actuator sets.
+
+The ratio i is the belt's input speed over its output speed, both relative to `support`: the
+input `ratio` held to the pulleys' stops, i = min(max(ratio, i_overdrive), i_launch), with
+0 < `i_overdrive` <= `i_launch`, which the variator asserts. i tau_a + tau_b = 0, with tau_a,
+tau_b the torques entering `spline_a` and `spline_b`; the housing takes the difference. A final
+drive is an `IdealGear` the model places after `spline_b`.
+
+Ports:
+- `spline_a` the input shaft, `spline_b` the output shaft, `support` the housing; `support` must
+  be connected, to the gearbox mount or a `Fixed`.
+- `ratio` the pulleys' actual ratio, from the ratio actuator the model places, fed by a
+  `RatioController`.
+
+Assumptions: the variator is lossless and has no inertia, and its belt does not slip. The speed
+constraint is on the shafts' speeds, not their angles, so the ratio's history does not tie the
+two shafts' angles together: with no inertia on `spline_a`, the model places a
+`RotationalComponents.Components.PrescribeInitialPosition` on that shaft, or initialization fails
+missing its angle. Defaults are a small car's belt CVT (assumed; belt CVTs span about 2.5 to 0.4).
+"""
+component Variator
+  extends RotationalComponents.Interfaces.PartialElementaryTwoSplinesAndSupport
+  "Actual ratio"
+  ratio = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}}}
+  }
+  "Largest ratio, for launch"
+  parameter i_launch::Real(min = eps(Float64)) = 2.5
+  "Smallest ratio, for overdrive"
+  parameter i_overdrive::Real(min = eps(Float64)) = 2.8 / 4.8
+  "Input speed relative to the housing"
+  variable w_a::AngularVelocity
+  "Output speed relative to the housing"
+  variable w_b::AngularVelocity
+  "Ratio held to the pulleys' stops"
+  variable i::Real
+relations
+  assert(i_overdrive <= i_launch, "the overdrive stop must not exceed the launch stop")
+  i = min(max(ratio, i_overdrive), i_launch)
+  der(spline_a.phi) - der(phi_support) = i * (der(spline_b.phi) - der(phi_support))
+  w_a = der(spline_a.phi) - der(phi_support)
+  w_b = der(spline_b.phi) - der(phi_support)
+  0 = i * spline_a.tau + spline_b.tau
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/Variator.svg"}}
+}
+end

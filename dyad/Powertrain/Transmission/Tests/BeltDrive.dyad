@@ -1,0 +1,82 @@
+"""
+A `BeltDrive` (defaults: ratio 2.5, eta = 0.96, P_reg = 10 W) whose crank side is held at
+40 rad/s while a constant torque, set per case, acts on the machine pulley; the housing is
+fixed. A torque sensor between the belt and the crank reads the torque the belt passes to the
+crank.
+
+The machine pulley turns at 2.5 * 40 = 100 rad/s from the start and takes the whole torque
+tau_a, so P_a = 100 tau_a. At |P_a| = 4000 W, tanh(P_a / P_reg) = tanh(±400) is ±1 to machine
+precision.
+
+- `motoring`, 40 N m: power flows to the crank, which gets 2.5 * 40 * 0.96 = 96 N m, 3840 W, so
+  the belt dissipates 4000 - 3840 = 160 W.
+- `generating`, -40 N m: power flows from the crank, which must supply 2.5 * 40 / 0.96 =
+  104.16667 N m, 4166.667 W, so the sensor reads -104.16667 N m and the belt dissipates
+  4166.667 - 4000 = 166.667 W.
+"""
+test component BeltDrive
+  "Machine torque, set per case"
+  drive = RotationalComponents.Sources.ConstantTorque(tau_constant = 40.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 450, "y2": 550}}}
+  }
+  belt = VehicleComponents.Powertrain.Transmission.BeltDrive() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
+  }
+  "Torque the belt passes to the crank"
+  crank_torque = RotationalComponents.Sensors.TorqueSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 450, "y2": 550}}}
+  }
+  "Crankshaft speed"
+  crank = RotationalComponents.Sources.ConstantVelocity(w_fixed = 40.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 850, "y1": 450, "y2": 550}}}
+  }
+  housing = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 700, "y2": 800}}}
+  }
+relations
+  connect(drive.spline, belt.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(belt.spline_b, crank_torque.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(crank_torque.spline_b, crank.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(drive.support, housing.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 650}, {"x": 550, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(belt.support, housing.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(crank.support, housing.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 650}, {"x": 550, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "motoring": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"crank_torque.tau": 0.0001, "belt.P_loss": 0.001, "belt.w_a": 0.0001},
+        "expect": {
+          "initial": {"crank_torque.tau": 96.0, "belt.P_loss": 160.0, "belt.w_a": 100.0},
+          "final": {"crank_torque.tau": 96.0, "belt.P_loss": 160.0, "belt.w_a": 100.0}
+        }
+      },
+      "generating": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"drive.tau_constant": -40.0},
+        "atol": {"crank_torque.tau": 0.0001, "belt.P_loss": 0.001, "belt.w_a": 0.0001},
+        "expect": {
+          "initial": {"crank_torque.tau": -104.16667, "belt.P_loss": 166.667, "belt.w_a": 100.0},
+          "final": {"crank_torque.tau": -104.16667, "belt.P_loss": 166.667, "belt.w_a": 100.0}
+        }
+      }
+    }
+  }
+}
+end
