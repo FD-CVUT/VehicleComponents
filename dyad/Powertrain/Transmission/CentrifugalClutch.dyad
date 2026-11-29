@@ -2,26 +2,23 @@
 Centrifugal launch clutch: a `PartialClutch` whose capacity rises with the input shaft's speed, so
 it stays open at idle and couples the engine as it revs up.
 
-The capacity is tau_max (1 + tanh((N_a - engage_rpm) / engage_width_rpm)) / 2, with N_a the
-speed of `spline_a` in rpm: half the capacity at `engage_rpm`, nearly all of it two widths
-above.
+The capacity is tau_max (1 + tanh((omega_a - w_engage) / w_engage_width)) / 2, with omega_a the
+speed of `spline_a`: half the capacity at `w_engage`, nearly all of it two widths above.
 
 Ports: those of `PartialClutch`.
 
 Assumptions: those of `PartialClutch`; the shoes' speed is the input shaft's absolute speed, so
-the housing does not rotate. Defaults are a small petrol car's launch clutch (assumed).
+the housing does not rotate. Defaults are a small petrol car's launch clutch, engaging at
+1300 rpm over 120 rpm (assumed).
 """
 component CentrifugalClutch
-  extends VehicleComponents.Powertrain.Transmission.PartialClutch(w_regularization = 1.0)
-  "Input speed at half capacity [rpm]"
-  parameter engage_rpm::Real = 1300.0
-  "Width of the engagement ramp [rpm]"
-  parameter engage_width_rpm::Real(min = eps(Float64)) = 120.0
-  "Input speed [rpm]"
-  variable N_a::Real
+  extends VehicleComponents.Powertrain.Transmission.PartialClutch(w0 = 1.0)
+  "Input speed at half capacity"
+  parameter w_engage::AngularVelocity = 1300 * π / 30
+  "Width of the engagement ramp"
+  parameter w_engage_width::AngularVelocity(min = eps(Float64)) = 120 * π / 30
 relations
-  N_a = der(spline_a.phi) * 30 / π
-  tau_capacity = tau_max * 0.5 * (1 + tanh((N_a - engage_rpm) / engage_width_rpm))
+  tau_capacity = tau_max * 0.5 * (1 + tanh((der(spline_a.phi) - w_engage) / w_engage_width))
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/CentrifugalClutch.svg"}

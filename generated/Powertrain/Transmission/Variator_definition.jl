@@ -9,27 +9,23 @@
 
 Continuously variable transmission (belt variator) at the ratio its actuator sets.
 
-The ratio i is the input speed over the output speed, both relative to the `support` housing,
-the belt's alone: the model places the final drive, an `IdealGear`, after `spline_b`. It is the
+The ratio i is the belt's input speed over its output speed, both relative to `support`: the
 input `ratio` held to the pulleys' stops, i = min(max(ratio, i_overdrive), i_launch), with
-0 < `i_overdrive` <= `i_launch`, which the variator asserts. The torque follows the speed:
-i tau_a + tau_b = 0, with tau_a, tau_b the torques entering `spline_a` and `spline_b`, and the
-housing takes the difference.
+0 < `i_overdrive` <= `i_launch`, which the variator asserts. i tau_a + tau_b = 0, with tau_a,
+tau_b the torques entering `spline_a` and `spline_b`; the housing takes the difference. A final
+drive is an `IdealGear` the model places after `spline_b`.
 
 Ports:
 - `spline_a` the input shaft, `spline_b` the output shaft, `support` the housing; `support` must
   be connected, to the gearbox mount or a `Fixed`.
-- `ratio` the pulleys' actual ratio, from the ratio actuator the model places. Clamp the request
-  to the stops before the actuator's lag: a request past the stops, such as a ratio controller's
-  at standstill, winds the lag up, and the ratio then sits at the stop until the lag unwinds.
+- `ratio` the pulleys' actual ratio, from the ratio actuator the model places, fed by a
+  `RatioController`.
 
 Assumptions: the variator is lossless and has no inertia, and its belt does not slip. The speed
 constraint is on the shafts' speeds, not their angles, so the ratio's history does not tie the
-two shafts' angles together. `spline_a` must carry no inertia: put the input side's inertia
-ahead of a clutch. With inertia on both shafts the speed constraint forces index reduction and
-the solver takes many times more steps. Defaults are a small car's belt CVT, launch 2.5 and
-overdrive 2.8 / 4.8 = 0.58333 (assumed; belt CVTs span about 2.5 to 0.4), which with a 4.8 final
-drive gives the overall 12 to 2.8.
+two shafts' angles together: with no inertia on `spline_a`, the model places a
+`RotationalComponents.Components.PrescribeInitialPosition` on that shaft, or initialization fails
+missing its angle. Defaults are a small car's belt CVT (assumed; belt CVTs span about 2.5 to 0.4).
 
 ## Parameters:
 
@@ -142,7 +138,7 @@ drive gives the overall 12 to 2.8.
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (i_overdrive <= i_launch => "the overdrive stop must not exceed the launch stop (at Variator.dyad:43:3)"))
+  push!(__assertions, (i_overdrive <= i_launch => "the overdrive stop must not exceed the launch stop (at Variator.dyad:39:3)"))
 
   ### Equations
   push!(__eqs, support.phi ~ phi_support)

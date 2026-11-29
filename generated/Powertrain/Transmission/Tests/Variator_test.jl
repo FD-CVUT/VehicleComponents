@@ -18,12 +18,16 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.speed.w, "speed.w", 200, 0.0001, 1e-7),
+    (m -> m.variator.w_b, "variator.w_b", 200, 0.0001, 1e-7),
     (m -> m.torque.tau, "torque.tau", 40, 0.0001, 1e-7),
+    (m -> m.rotor.w, "rotor.w", 0, 0.0001, 1e-7),
+    (m -> m.wheel.w, "wheel.w", 0, 0.0001, 1e-7),
   ],
   expected_final=Tuple[
-    (m -> m.speed.w, "speed.w", 200, 0.0001, 1e-7),
+    (m -> m.variator.w_b, "variator.w_b", 200, 0.0001, 1e-7),
     (m -> m.torque.tau, "torque.tau", 40, 0.0001, 1e-7),
+    (m -> m.rotor.w, "rotor.w", 2.85714, 0.0001, 1e-7),
+    (m -> m.wheel.w, "wheel.w", 1.42857, 0.0001, 1e-7),
   ],
   signals=Tuple[],
 )
@@ -41,11 +45,11 @@ __dyad_run_test_case!(
   params=Dict{String, Any}("command.k" => 0.2),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.speed.w, "speed.w", 514.28571, 0.0001, 1e-7),
+    (m -> m.variator.w_b, "variator.w_b", 514.28571, 0.0001, 1e-7),
     (m -> m.torque.tau, "torque.tau", 102.85714, 0.0001, 1e-7),
   ],
   expected_final=Tuple[
-    (m -> m.speed.w, "speed.w", 514.28571, 0.0001, 1e-7),
+    (m -> m.variator.w_b, "variator.w_b", 514.28571, 0.0001, 1e-7),
     (m -> m.torque.tau, "torque.tau", 102.85714, 0.0001, 1e-7),
   ],
   signals=Tuple[],
@@ -64,11 +68,11 @@ __dyad_run_test_case!(
   params=Dict{String, Any}("command.k" => 5.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.speed.w, "speed.w", 120, 0.0001, 1e-7),
+    (m -> m.variator.w_b, "variator.w_b", 120, 0.0001, 1e-7),
     (m -> m.torque.tau, "torque.tau", 24, 0.0001, 1e-7),
   ],
   expected_final=Tuple[
-    (m -> m.speed.w, "speed.w", 120, 0.0001, 1e-7),
+    (m -> m.variator.w_b, "variator.w_b", 120, 0.0001, 1e-7),
     (m -> m.torque.tau, "torque.tau", 24, 0.0001, 1e-7),
   ],
   signals=Tuple[],

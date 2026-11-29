@@ -7,13 +7,12 @@
 @doc Markdown.doc"""
    CentrifugalClutch(; name, __overrides)
 
-A `CentrifugalClutch` (defaults: tau_max = 230 N m, engage_rpm = 1300, engage_width_rpm = 120,
-w_regularization = 1 rad/s) between an input shaft held at a constant speed and a J = 1.5 kg m²
-load at rest. The input speed is set per case.
+A `CentrifugalClutch` (defaults: tau_max = 230 N m, w_engage = 1300 rpm, w_engage_width =
+120 rpm, w0 = 1 rad/s) between an input shaft held at a constant speed and a J = 1.5 kg m² load
+at rest. The input speed is set per case.
 
-At a constant input speed the capacity C is constant, and the slip x = w_in - w_load obeys
-J dx/dt = -C tanh(x / w_r), whose solution is sinh(x / w_r) = sinh(x0 / w_r) e^(-C t / (J w_r)).
-While x is many w_r, that is x = x0 - C t / J: the load spins up at C / J.
+At a constant input speed the capacity C is constant, and while the slip exceeds w0 the clutch
+passes all of it, so the load spins up at C / J. Both cases end with the slip far above w0.
 
 - `idle`, 900 rpm = 94.24778 rad/s: C = 115 (1 + tanh(-400 / 120)) = 0.292334 N m, so after
   1 s the load turns at 0.292334 / 1.5 = 0.194889 rad/s; the clutch is open.

@@ -9,7 +9,7 @@ clutch actuator, which the model places: an electrohydraulic K0 actuator is abou
 lag of 0.15 s.
 """
 component DisconnectClutch
-  extends VehicleComponents.Powertrain.Transmission.PartialClutch(w_regularization = 0.5)
+  extends VehicleComponents.Powertrain.Transmission.PartialClutch(w0 = 0.5)
   "Engagement, 0 open to 1 closed"
   position = RealInput() {
     "Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}}}
@@ -18,7 +18,7 @@ relations
   tau_capacity = tau_max * min(max(position, 0.0), 1.0)
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/DisconnectClutch.svg"}
+    "icons": {"default": "dyad://RotationalComponents/Clutch.svg"}
   }
 }
 end

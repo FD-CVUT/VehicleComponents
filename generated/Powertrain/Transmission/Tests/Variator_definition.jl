@@ -7,18 +7,24 @@
 @doc Markdown.doc"""
    Variator(; name, __overrides)
 
-A `Variator` (defaults: i_launch = 2.5, i_overdrive = 0.58333) with its input held at 300 rad/s and
-a constant 60 N m load torque on its output; the housing is fixed. The ratio is a constant, set
-per case, so each case holds its values from the start.
+Two `Variator`s with their defaults (i_launch = 2.5, i_overdrive = 2.8 / 4.8 = 0.58333).
 
-The pulleys' stops hold the ratio to i = min(max(ratio, 0.58333), 2.5). The output turns at
-300 / i, and the input carries the load torque divided by the ratio, 60 / i.
+The first has its input held at 300 rad/s and a constant 60 N m load torque on its output; its
+ratio is a constant, set per case, so each case holds its values from the start. The pulleys'
+stops hold the ratio to i = min(max(ratio, 0.58333), 2.5); the output turns at 300 / i and the
+input carries 60 / i.
 
 - `mid`, ratio 1.5: the output turns at 200 rad/s and the input carries 40 N m.
-- `overdrive_stop`, ratio 0.2, held at 2.8 / 4.8 = 0.58333: the output turns at
-  300 * 4.8 / 2.8 = 514.28571 rad/s and the input carries 60 * 4.8 / 2.8 = 102.85714 N m.
+- `overdrive_stop`, ratio 0.2, held at 0.58333: the output turns at 300 * 4.8 / 2.8 =
+  514.28571 rad/s and the input carries 60 * 4.8 / 2.8 = 102.85714 N m.
 - `launch_stop`, ratio 5, held at 2.5: the output turns at 120 rad/s and the input carries
   24 N m.
+
+The second has inertia on both shafts, as a parallel hybrid's rotor and driveline: a constant
+10 N m drives a J_a = 0.1 kg m² rotor on its input, at ratio 2, into a J_b = 1 kg m² load, both
+from rest. The load adds J_b / i² = 0.25 kg m² at the input, so the rotor spins up at
+10 / 0.35 = 28.571429 rad/s²; after the 0.1 s of `mid` it turns at 2.85714 rad/s and the load at
+1.42857 rad/s.
 """
 @component function Variator(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -79,9 +85,6 @@ The pulleys' stops hold the ratio to i = min(max(ratio, 0.58333), 2.5). The outp
   # Subcomponent variator of type VehicleComponents.Powertrain.Transmission.Variator
   variator_overrides = __pop_subcomponent_overrides!(__overrides, "variator")
   push!(__systems, @named variator = VehicleComponents.Powertrain.Transmission.Variator(; __overrides = variator_overrides))
-  # Subcomponent speed of type RotationalComponents.Sensors.VelocitySensor
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = RotationalComponents.Sensors.VelocitySensor(; __overrides = speed_overrides))
   # Subcomponent load of type RotationalComponents.Sources.ConstantTorque
   load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
   load_dict = Dict{String, Any}()
@@ -91,6 +94,31 @@ The pulleys' stops hold the ratio to i = min(max(ratio, 0.58333), 2.5). The outp
   # Subcomponent housing of type RotationalComponents.Components.Fixed
   housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
   push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  # Subcomponent ratio_p2 of type BlockComponents.Sources.Constant
+  ratio_p2_overrides = __pop_subcomponent_overrides!(__overrides, "ratio_p2")
+  push!(__systems, @named ratio_p2 = BlockComponents.Sources.Constant(; k=Float64(2.0), __overrides = ratio_p2_overrides))
+  # Subcomponent torque_p2 of type RotationalComponents.Sources.ConstantTorque
+  torque_p2_overrides = __pop_subcomponent_overrides!(__overrides, "torque_p2")
+  push!(__systems, @named torque_p2 = RotationalComponents.Sources.ConstantTorque(; tau_constant=Float64(10.0), __overrides = torque_p2_overrides))
+  # Subcomponent rotor of type RotationalComponents.Components.Inertia
+  rotor_overrides = __pop_subcomponent_overrides!(__overrides, "rotor")
+  rotor_dict = Dict{String, Any}()
+  rotor_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  rotor_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(rotor_dict, rotor_overrides)
+  push!(__systems, @named rotor = RotationalComponents.Components.Inertia(; J=0.1, __overrides = rotor_dict))
+  # Subcomponent variator_p2 of type VehicleComponents.Powertrain.Transmission.Variator
+  variator_p2_overrides = __pop_subcomponent_overrides!(__overrides, "variator_p2")
+  push!(__systems, @named variator_p2 = VehicleComponents.Powertrain.Transmission.Variator(; __overrides = variator_p2_overrides))
+  # Subcomponent wheel of type RotationalComponents.Components.Inertia
+  wheel_overrides = __pop_subcomponent_overrides!(__overrides, "wheel")
+  wheel_dict = Dict{String, Any}()
+  wheel_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(wheel_dict, wheel_overrides)
+  push!(__systems, @named wheel = RotationalComponents.Components.Inertia(; J=Float64(1.0), __overrides = wheel_dict))
+  # Subcomponent housing_p2 of type RotationalComponents.Components.Fixed
+  housing_p2_overrides = __pop_subcomponent_overrides!(__overrides, "housing_p2")
+  push!(__systems, @named housing_p2 = RotationalComponents.Components.Fixed(; __overrides = housing_p2_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -107,10 +135,15 @@ The pulleys' stops hold the ratio to i = min(max(ratio, 0.58333), 2.5). The outp
   push!(__eqs, connect(drive.spline, torque.spline_a))
   push!(__eqs, connect(torque.spline_b, variator.spline_a))
   push!(__eqs, connect(variator.spline_b, load.spline))
-  push!(__eqs, connect(variator.spline_b, speed.spline))
   push!(__eqs, connect(drive.support, housing.spline))
   push!(__eqs, connect(variator.support, housing.spline))
   push!(__eqs, connect(load.support, housing.spline))
+  push!(__eqs, connect(ratio_p2.y, variator_p2.ratio))
+  push!(__eqs, connect(torque_p2.spline, rotor.spline_a))
+  push!(__eqs, connect(rotor.spline_b, variator_p2.spline_a))
+  push!(__eqs, connect(variator_p2.spline_b, wheel.spline_a))
+  push!(__eqs, connect(torque_p2.support, housing_p2.spline))
+  push!(__eqs, connect(variator_p2.support, housing_p2.spline))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

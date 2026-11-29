@@ -15,7 +15,7 @@ __dyad_run_test_case!(
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("position.k" => 0.0),
+  params=Dict{String, Any}("position.k" => -0.5),
   initial_conditions=Tuple[],
   expected_initial=Tuple[(m -> m.load.w, "load.w", 0, 0.0001, 1e-7)],
   expected_final=Tuple[(m -> m.load.w, "load.w", 0, 0.0001, 1e-7)],

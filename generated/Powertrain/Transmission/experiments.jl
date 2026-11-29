@@ -12,5 +12,5 @@ end
 include("BeltDrive_experiment.jl")
 include("CentrifugalClutch_experiment.jl")
 include("DisconnectClutch_experiment.jl")
-include("RatioControl_experiment.jl")
+include("RatioController_experiment.jl")
 include("Variator_experiment.jl")

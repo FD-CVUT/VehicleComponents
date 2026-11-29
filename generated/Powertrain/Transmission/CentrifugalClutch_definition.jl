@@ -5,28 +5,28 @@
 
 
 @doc Markdown.doc"""
-   CentrifugalClutch(; name, tau_max, w_regularization, engage_rpm, engage_width_rpm, __overrides)
+   CentrifugalClutch(; name, tau_max, w0, w_engage, w_engage_width, __overrides)
 
 Centrifugal launch clutch: a `PartialClutch` whose capacity rises with the input shaft's speed, so
 it stays open at idle and couples the engine as it revs up.
 
-The capacity is tau_max (1 + tanh((N_a - engage_rpm) / engage_width_rpm)) / 2, with N_a the
-speed of `spline_a` in rpm: half the capacity at `engage_rpm`, nearly all of it two widths
-above.
+The capacity is tau_max (1 + tanh((omega_a - w_engage) / w_engage_width)) / 2, with omega_a the
+speed of `spline_a`: half the capacity at `w_engage`, nearly all of it two widths above.
 
 Ports: those of `PartialClutch`.
 
 Assumptions: those of `PartialClutch`; the shoes' speed is the input shaft's absolute speed, so
-the housing does not rotate. Defaults are a small petrol car's launch clutch (assumed).
+the housing does not rotate. Defaults are a small petrol car's launch clutch, engaging at
+1300 rpm over 120 rpm (assumed).
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `tau_max`         | Fully engaged torque capacity                         | N.m  |   230.0 |
-| `w_regularization`         | Slip speed over which the friction torque rises to its capacity                         | rad/s  |   1.0 |
-| `engage_rpm`         | Input speed at half capacity [rpm]                         | --  |   1300.0 |
-| `engage_width_rpm`         | Width of the engagement ramp [rpm]                         | --  |   120.0 |
+| `w0`         | Slip speed below which the friction direction is ramped                         | rad/s  |   1.0 |
+| `w_engage`         | Input speed at half capacity                         | rad/s  |   1300 * π / 30 |
+| `w_engage_width`         | Width of the engagement ramp                         | rad/s  |   120 * π / 30 |
 
 ## Connectors
 
@@ -40,9 +40,8 @@ the housing does not rotate. Defaults are a small petrol car's launch clutch (as
 | `phi_rel`         | Relative rotation angle between spline_b and spline_a                         | rad  |
 | `tau`         | Torque transmitted between the splines                         | N.m  |
 | `tau_capacity`         | Available friction torque                         | N.m  |
-| `N_a`         | Input speed [rpm]                         | --  |
 """
-@component function CentrifugalClutch(; name = nothing, var"tau_max"=Float64(230.0), var"w_regularization"=Float64(1.0), var"engage_rpm"=Float64(1300.0), var"engage_width_rpm"=Float64(120.0), __overrides = Dict{String, Any}())
+@component function CentrifugalClutch(; name = nothing, var"tau_max"=Float64(230.0), var"w0"=Float64(1.0), var"w_engage"=1300 * π / 30, var"w_engage_width"=120 * π / 30, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -62,9 +61,9 @@ the housing does not rotate. Defaults are a small petrol car's launch clutch (as
 
   ### Keyword argument overrides
   haskey(__overrides, "tau_max") && (tau_max = pop!(__overrides, "tau_max"))
-  haskey(__overrides, "w_regularization") && (w_regularization = pop!(__overrides, "w_regularization"))
-  haskey(__overrides, "engage_rpm") && (engage_rpm = pop!(__overrides, "engage_rpm"))
-  haskey(__overrides, "engage_width_rpm") && (engage_width_rpm = pop!(__overrides, "engage_width_rpm"))
+  haskey(__overrides, "w0") && (w0 = pop!(__overrides, "w0"))
+  haskey(__overrides, "w_engage") && (w_engage = pop!(__overrides, "w_engage"))
+  haskey(__overrides, "w_engage_width") && (w_engage_width = pop!(__overrides, "w_engage_width"))
 
   ### Structural Parameters (functions)
 
@@ -82,15 +81,15 @@ the housing does not rotate. Defaults are a small petrol car's launch clutch (as
   __local__tau_max = tau_max
   append!(__params, @parameters (tau_max::Real), [description = "Fully engaged torque capacity", bounds = (0.0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, tau_max, __local__tau_max)
-  __local__w_regularization = w_regularization
-  append!(__params, @parameters (w_regularization::Real), [description = "Slip speed over which the friction torque rises to its capacity", bounds = (eps(Float64), Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, w_regularization, __local__w_regularization)
-  __local__engage_rpm = engage_rpm
-  append!(__params, @parameters (engage_rpm::Real), [description = "Input speed at half capacity [rpm]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, engage_rpm, __local__engage_rpm)
-  __local__engage_width_rpm = engage_width_rpm
-  append!(__params, @parameters (engage_width_rpm::Real), [description = "Width of the engagement ramp [rpm]", bounds = (eps(Float64), Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, engage_width_rpm, __local__engage_width_rpm)
+  __local__w0 = w0
+  append!(__params, @parameters (w0::Real), [description = "Slip speed below which the friction direction is ramped", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, w0, __local__w0)
+  __local__w_engage = w_engage
+  append!(__params, @parameters (w_engage::Real), [description = "Input speed at half capacity"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, w_engage, __local__w_engage)
+  __local__w_engage_width = w_engage_width
+  append!(__params, @parameters (w_engage_width::Real), [description = "Width of the engagement ramp", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, w_engage_width, __local__w_engage_width)
 
   ### Final Parameters (assignments)
 
@@ -100,7 +99,6 @@ the housing does not rotate. Defaults are a small petrol car's launch clutch (as
   append!(__vars, @variables (phi_rel(t)::Real), [description = "Relative rotation angle between spline_b and spline_a"])
   append!(__vars, @variables (tau(t)::Real), [description = "Torque transmitted between the splines"])
   append!(__vars, @variables (tau_capacity(t)::Real), [description = "Available friction torque"])
-  append!(__vars, @variables (N_a(t)::Real), [description = "Input speed [rpm]"])
 
   ### Variables (assignments)
   __ovr_phi_rel = pop!(__overrides, "phi_rel", nothing); isnothing(__ovr_phi_rel) || push!(__eqs, phi_rel ~ __ovr_phi_rel)
@@ -112,9 +110,6 @@ the housing does not rotate. Defaults are a small petrol car's launch clutch (as
   __ovr_tau_capacity = pop!(__overrides, "tau_capacity", nothing); isnothing(__ovr_tau_capacity) || push!(__eqs, tau_capacity ~ __ovr_tau_capacity)
   __ovr_tau_capacity__initial = pop!(__overrides, "tau_capacity.initial", nothing); isnothing(__ovr_tau_capacity__initial) || (__initial_conditions[tau_capacity] = __ovr_tau_capacity__initial)
   __ovr_tau_capacity__guess = pop!(__overrides, "tau_capacity.guess", nothing)
-  __ovr_N_a = pop!(__overrides, "N_a", nothing); isnothing(__ovr_N_a) || push!(__eqs, N_a ~ __ovr_N_a)
-  __ovr_N_a__initial = pop!(__overrides, "N_a.initial", nothing); isnothing(__ovr_N_a__initial) || (__initial_conditions[N_a] = __ovr_N_a__initial)
-  __ovr_N_a__guess = pop!(__overrides, "N_a.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -130,7 +125,6 @@ the housing does not rotate. Defaults are a small petrol car's launch clutch (as
   isnothing(__ovr_phi_rel__guess) || (__guesses[phi_rel] = __ovr_phi_rel__guess)
   isnothing(__ovr_tau__guess) || (__guesses[tau] = __ovr_tau__guess)
   isnothing(__ovr_tau_capacity__guess) || (__guesses[tau_capacity] = __ovr_tau_capacity__guess)
-  isnothing(__ovr_N_a__guess) || (__guesses[N_a] = __ovr_N_a__guess)
 
   ### Initialization Equations
 
@@ -141,9 +135,8 @@ the housing does not rotate. Defaults are a small petrol car's launch clutch (as
   push!(__eqs, phi_rel ~ spline_b.phi - spline_a.phi)
   push!(__eqs, spline_b.tau ~ tau)
   push!(__eqs, spline_a.tau ~ -tau)
-  push!(__eqs, tau ~ tau_capacity * tanh(ModelingToolkit.D_nounits(phi_rel) / w_regularization))
-  push!(__eqs, N_a ~ ModelingToolkit.D_nounits(spline_a.phi) * 30 / π)
-  push!(__eqs, tau_capacity ~ tau_max * 0.5 * (1 + tanh((N_a - engage_rpm) / engage_width_rpm)))
+  push!(__eqs, tau ~ tau_capacity * ifelse(abs(ModelingToolkit.D_nounits(phi_rel)) >= w0, sign(ModelingToolkit.D_nounits(phi_rel)), sin(π / 2 * ModelingToolkit.D_nounits(phi_rel) / w0)))
+  push!(__eqs, tau_capacity ~ tau_max * 0.5 * (1 + tanh((ModelingToolkit.D_nounits(spline_a.phi) - w_engage) / w_engage_width)))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   DisconnectClutch(; name, tau_max, w_regularization, __overrides)
+   DisconnectClutch(; name, tau_max, w0, __overrides)
 
 Commanded disconnect clutch (the K0 clutch of a parallel hybrid): a `PartialClutch` whose capacity
 is `tau_max` times the engagement `position`, clamped to [0, 1].
@@ -21,7 +21,7 @@ lag of 0.15 s.
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `tau_max`         | Fully engaged torque capacity                         | N.m  |   230.0 |
-| `w_regularization`         | Slip speed over which the friction torque rises to its capacity                         | rad/s  |   0.5 |
+| `w0`         | Slip speed below which the friction direction is ramped                         | rad/s  |   0.5 |
 
 ## Connectors
 
@@ -37,7 +37,7 @@ lag of 0.15 s.
 | `tau`         | Torque transmitted between the splines                         | N.m  |
 | `tau_capacity`         | Available friction torque                         | N.m  |
 """
-@component function DisconnectClutch(; name = nothing, var"tau_max"=Float64(230.0), var"w_regularization"=0.5, __overrides = Dict{String, Any}())
+@component function DisconnectClutch(; name = nothing, var"tau_max"=Float64(230.0), var"w0"=0.5, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -57,7 +57,7 @@ lag of 0.15 s.
 
   ### Keyword argument overrides
   haskey(__overrides, "tau_max") && (tau_max = pop!(__overrides, "tau_max"))
-  haskey(__overrides, "w_regularization") && (w_regularization = pop!(__overrides, "w_regularization"))
+  haskey(__overrides, "w0") && (w0 = pop!(__overrides, "w0"))
 
   ### Structural Parameters (functions)
 
@@ -75,9 +75,9 @@ lag of 0.15 s.
   __local__tau_max = tau_max
   append!(__params, @parameters (tau_max::Real), [description = "Fully engaged torque capacity", bounds = (0.0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, tau_max, __local__tau_max)
-  __local__w_regularization = w_regularization
-  append!(__params, @parameters (w_regularization::Real), [description = "Slip speed over which the friction torque rises to its capacity", bounds = (eps(Float64), Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, w_regularization, __local__w_regularization)
+  __local__w0 = w0
+  append!(__params, @parameters (w0::Real), [description = "Slip speed below which the friction direction is ramped", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, w0, __local__w0)
 
   ### Final Parameters (assignments)
 
@@ -124,7 +124,7 @@ lag of 0.15 s.
   push!(__eqs, phi_rel ~ spline_b.phi - spline_a.phi)
   push!(__eqs, spline_b.tau ~ tau)
   push!(__eqs, spline_a.tau ~ -tau)
-  push!(__eqs, tau ~ tau_capacity * tanh(ModelingToolkit.D_nounits(phi_rel) / w_regularization))
+  push!(__eqs, tau ~ tau_capacity * ifelse(abs(ModelingToolkit.D_nounits(phi_rel)) >= w0, sign(ModelingToolkit.D_nounits(phi_rel)), sin(π / 2 * ModelingToolkit.D_nounits(phi_rel) / w0)))
   push!(__eqs, tau_capacity ~ tau_max * min(max(position, 0.0), 1.0))
 
   # Return completely constructed System

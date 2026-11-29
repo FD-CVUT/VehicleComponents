@@ -1,0 +1,58 @@
+"""
+A `RatioController` with its defaults (w_floor = 50 rpm = 5.235988 rad/s, stops 2.8 / 4.8 to 2.5)
+fed a constant target input speed, 3900 rpm = 408.40704 rad/s, and a constant output shaft speed
+`omega`, set per case. The inputs are constant, so each case holds its request from the start.
+
+The floored output speed is sqrt(omega² + 5.235988²), and the request is 408.40704 over it,
+held to [0.58333, 2.5].
+
+- `cruise`, omega = 200 rad/s: the floored speed is sqrt(40000 + 27.41557) = 200.06853 rad/s,
+  so the request is 408.40704 / 200.06853 = 2.04134, inside the stops.
+- `standstill`, omega = 0: the floored speed is the floor, so the unclamped request is
+  408.40704 / 5.235988 = 78, held to the launch stop, 2.5.
+"""
+test component RatioController
+  "Target input speed"
+  target = BlockComponents.Sources.Constant(k = 3900 * π / 30) {
+    "Dyad": {"placement": {"diagram": {"x1": 240, "x2": 300, "y1": 440, "y2": 500}}}
+  }
+  "Output shaft speed, set per case"
+  speed = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 240, "x2": 300, "y1": 500, "y2": 560}}}
+  }
+  controller = VehicleComponents.Powertrain.Transmission.RatioController() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(target.y, controller.omega_target) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(speed.y, controller.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "cruise": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"controller.ratio_cmd": 0.0001},
+        "expect": {
+          "initial": {"controller.ratio_cmd": 2.04134},
+          "final": {"controller.ratio_cmd": 2.04134}
+        }
+      },
+      "standstill": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"speed.k": 0.0},
+        "atol": {"controller.ratio_cmd": 0.0001},
+        "expect": {
+          "initial": {"controller.ratio_cmd": 2.5},
+          "final": {"controller.ratio_cmd": 2.5}
+        }
+      }
+    }
+  }
+}
+end

@@ -5,25 +5,26 @@
 
 
 @doc Markdown.doc"""
-   RatioControl(; name, __overrides)
+   RatioController(; name, __overrides)
 
-A `RatioControl` (w_floor = 50 rpm = 5.235988 rad/s) fed a constant target input speed
-`w_target`, 3900 rpm = 408.40704 rad/s, and a constant output shaft speed `w`, set per case. The
-inputs are constant, so each case holds its request from the start.
+A `RatioController` with its defaults (w_floor = 50 rpm = 5.235988 rad/s, stops 2.8 / 4.8 to 2.5)
+fed a constant target input speed, 3900 rpm = 408.40704 rad/s, and a constant output shaft speed
+`omega`, set per case. The inputs are constant, so each case holds its request from the start.
 
-The floored output speed is w_b = sqrt(w² + 5.235988²) and the request is 408.40704 / w_b.
+The floored output speed is sqrt(omega² + 5.235988²), and the request is 408.40704 over it,
+held to [0.58333, 2.5].
 
-- `cruise`, w = 30 rad/s: w_b = sqrt(900 + 27.41557) = 30.45350 rad/s, so the request is
-  408.40704 / 30.45350 = 13.41084.
-- `standstill`, w = 0: w_b is the floor, so the request is 408.40704 / 5.235988 = 78, far past
-  the launch stop.
+- `cruise`, omega = 200 rad/s: the floored speed is sqrt(40000 + 27.41557) = 200.06853 rad/s,
+  so the request is 408.40704 / 200.06853 = 2.04134, inside the stops.
+- `standstill`, omega = 0: the floored speed is the floor, so the unclamped request is
+  408.40704 / 5.235988 = 78, held to the launch stop, 2.5.
 """
-@component function RatioControl(; name = nothing, __overrides = Dict{String, Any}())
+@component function RatioController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = RatioControl()
+    @named model = RatioController()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -64,13 +65,13 @@ The floored output speed is w_b = sqrt(w² + 5.235988²) and the request is 408.
   ### Components
   # Subcomponent target of type BlockComponents.Sources.Constant
   target_overrides = __pop_subcomponent_overrides!(__overrides, "target")
-  push!(__systems, @named target = BlockComponents.Sources.Constant(; k=408.40704496667314, __overrides = target_overrides))
+  push!(__systems, @named target = BlockComponents.Sources.Constant(; k=3900 * π / 30, __overrides = target_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
   speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(30.0), __overrides = speed_overrides))
-  # Subcomponent control of type VehicleComponents.Powertrain.Transmission.RatioControl
-  control_overrides = __pop_subcomponent_overrides!(__overrides, "control")
-  push!(__systems, @named control = VehicleComponents.Powertrain.Transmission.RatioControl(; __overrides = control_overrides))
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = speed_overrides))
+  # Subcomponent controller of type VehicleComponents.Powertrain.Transmission.RatioController
+  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Transmission.RatioController(; __overrides = controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -83,10 +84,10 @@ The floored output speed is w_b = sqrt(w² + 5.235988²) and the request is 408.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(target.y, control.w_target))
-  push!(__eqs, connect(speed.y, control.w))
+  push!(__eqs, connect(target.y, controller.omega_target))
+  push!(__eqs, connect(speed.y, controller.omega))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export RatioControl
+export RatioController

@@ -5,44 +5,44 @@
 
 
 @doc Markdown.doc"""
-   RatioControl(; name, w_floor, __overrides)
+   RatioController(; name, w_floor, i_launch, i_overdrive, __overrides)
 
-Ratio controller of a CVT: requests the belt ratio that turns the input shaft at a target speed.
+Ratio controller of a CVT: requests the belt ratio that turns the input shaft at a target speed,
+held to the variator's stops.
 
-The request is ratio_cmd = w_target / w_b, with w_b = sqrt(w² + w_floor²) the output shaft's
-speed floored so the request stays finite at standstill, built from stdlib blocks: a
-`Pythagoras` floors the speed and a `Division` forms the request.
+The request is omega_target / omega_b, with omega_b = sqrt(omega² + w_floor²) the output shaft's
+speed floored so the request stays finite at standstill, clamped to [`i_overdrive`, `i_launch`]
+so the ratio actuator's lag never winds up past the stops.
 
 Ports:
-- `w_target` the target input speed: an engine operating line's speed, or the driver's pedal
-  through a schedule; `Tests.CVTRatioLoop` wires a pedal schedule. To choose the source by a
-  parameter, feed both through a `Blocks.ParameterSwitch`.
-- `w` the variator's output shaft speed, ahead of the final drive, from a speed sensor.
-- `ratio_cmd` the requested ratio, unclamped; the `Variator` says why to clamp it.
+- `omega_target` the target input speed.
+- `omega` the variator's output shaft speed, ahead of the final drive, from a speed sensor.
+- `ratio_cmd` the requested ratio, to the variator's ratio actuator.
 
 Assumptions: the floor reads the output speed high, so the request holds the input below the
-target by the factor w_b' / w_b, with w_b' the true output speed: negligible at cruise, large
-near standstill, where the variator's launch stop caps the ratio anyway. The default floor is
-50 rpm (assumed).
+target by omega / sqrt(omega² + w_floor²): negligible at cruise, large near standstill, where the
+launch stop caps the ratio anyway. Defaults: a 50 rpm floor and the `Variator`'s stops (assumed).
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `w_floor`         | Output speed floor                         | rad/s  |   50 * π / 30 |
+| `i_launch`         | Largest ratio, for launch                         | --  |   2.5 |
+| `i_overdrive`         | Smallest ratio, for overdrive                         | --  |   2.8 / 4.8 |
 
 ## Connectors
 
- * `w_target` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `w` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `omega_target` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `omega` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `ratio_cmd` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function RatioControl(; name = nothing, var"w_floor"=50 * π / 30, __overrides = Dict{String, Any}())
+@component function RatioController(; name = nothing, var"w_floor"=50 * π / 30, var"i_launch"=2.5, var"i_overdrive"=2.8 / 4.8, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = RatioControl()
+    @named model = RatioController()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -57,6 +57,8 @@ near standstill, where the variator's launch stop caps the ratio anyway. The def
 
   ### Keyword argument overrides
   haskey(__overrides, "w_floor") && (w_floor = pop!(__overrides, "w_floor"))
+  haskey(__overrides, "i_launch") && (i_launch = pop!(__overrides, "i_launch"))
+  haskey(__overrides, "i_overdrive") && (i_overdrive = pop!(__overrides, "i_overdrive"))
 
   ### Structural Parameters (functions)
 
@@ -74,12 +76,18 @@ near standstill, where the variator's launch stop caps the ratio anyway. The def
   __local__w_floor = w_floor
   append!(__params, @parameters (w_floor::Real), [description = "Output speed floor", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, w_floor, __local__w_floor)
+  __local__i_launch = i_launch
+  append!(__params, @parameters (i_launch::Real), [description = "Largest ratio, for launch"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, i_launch, __local__i_launch)
+  __local__i_overdrive = i_overdrive
+  append!(__params, @parameters (i_overdrive::Real), [description = "Smallest ratio, for overdrive"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, i_overdrive, __local__i_overdrive)
 
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (w_target(t)::Real), [input = true])
-  append!(__vars, @variables (w(t)::Real), [input = true])
+  append!(__vars, @variables (omega_target(t)::Real), [input = true])
+  append!(__vars, @variables (omega(t)::Real), [input = true])
   append!(__vars, @variables (ratio_cmd(t)::Real), [output = true])
 
   ### Variables (declarations)
@@ -99,6 +107,9 @@ near standstill, where the variator's launch stop caps the ratio anyway. The def
   # Subcomponent request of type BlockComponents.Math.Division
   request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
   push!(__systems, @named request = BlockComponents.Math.Division(; __overrides = request_overrides))
+  # Subcomponent limit of type BlockComponents.Nonlinear.Limiter
+  limit_overrides = __pop_subcomponent_overrides!(__overrides, "limit")
+  push!(__systems, @named limit = BlockComponents.Nonlinear.Limiter(; y_max=i_launch, y_min=i_overdrive, __overrides = limit_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -111,13 +122,14 @@ near standstill, where the variator's launch stop caps the ratio anyway. The def
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(w, floored.u1))
+  push!(__eqs, connect(omega, floored.u1))
   push!(__eqs, connect(floor.y, floored.u2))
-  push!(__eqs, connect(w_target, request.u1))
+  push!(__eqs, connect(omega_target, request.u1))
   push!(__eqs, connect(floored.y, request.u2))
-  push!(__eqs, connect(request.y, ratio_cmd))
+  push!(__eqs, connect(request.y, limit.u))
+  push!(__eqs, connect(limit.y, ratio_cmd))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export RatioControl
+export RatioController

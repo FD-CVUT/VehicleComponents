@@ -203,5 +203,5 @@ end
 include("BeltDrive_definition.jl")
 include("CentrifugalClutch_definition.jl")
 include("DisconnectClutch_definition.jl")
-include("RatioControl_definition.jl")
+include("RatioController_definition.jl")
 include("Variator_definition.jl")

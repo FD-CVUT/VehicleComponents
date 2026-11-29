@@ -13,13 +13,11 @@ efficiency in either power direction.
 The speed ratio is `ratio` = w_a / w_b, both relative to the `support` housing. With tau_a, tau_b
 the torques entering `spline_a` and `spline_b` and P_a = tau_a w_a the power entering at the
 machine, tau_b = -ratio tau_a eta^tanh(P_a / P_reg): eta from machine to crank, 1 / eta from crank
-to machine, so the belt dissipates power `P_loss` = P_a + tau_b w_b in either direction. The
+to machine, so the power the belt dissipates, `P_loss` = P_a + tau_b w_b, is never negative. The
 housing takes the difference of the two torques.
 
 Ports: `spline_a` the machine's pulley, `spline_b` the crank pulley, `support` the housing; the
 housing must be connected, to the engine block or a `Fixed`.
-
-Documented variable: `P_loss`, the power the belt dissipates, never negative.
 
 Assumptions: the belt is rigid and does not slip, and has no preload loss, no torque limit and no
 drag at standstill. The power direction switches smoothly over about `P_reg`. Defaults are an

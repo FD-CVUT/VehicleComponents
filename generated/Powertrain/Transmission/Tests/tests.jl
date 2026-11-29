@@ -20,6 +20,6 @@ include("BeltDrive_test.jl")
 include("CVTRatioLoop_test.jl")
 include("CentrifugalClutch_test.jl")
 include("DisconnectClutch_test.jl")
-include("RatioControl_test.jl")
+include("RatioController_test.jl")
 include("Variator_test.jl")
 end

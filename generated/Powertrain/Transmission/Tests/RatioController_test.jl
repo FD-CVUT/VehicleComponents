@@ -5,10 +5,10 @@
 
 
 __dyad_run_test_case!(
-  VehicleComponents.Powertrain.Transmission.Tests.RatioControl,
-  "cruise for VehicleComponents.Powertrain.Transmission.Tests.RatioControl";
+  VehicleComponents.Powertrain.Transmission.Tests.RatioController,
+  "cruise for VehicleComponents.Powertrain.Transmission.Tests.RatioController";
   case_name="cruise",
-  component_stem="RatioControl",
+  component_stem="RatioController",
   module_path=String["Powertrain", "Transmission", "Tests"],
   start=0e+0,
   stop=1e-1,
@@ -17,15 +17,15 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.control.ratio_cmd, "control.ratio_cmd", 13.41084, 0.0001, 1e-7)],
-  expected_final=Tuple[(m -> m.control.ratio_cmd, "control.ratio_cmd", 13.41084, 0.0001, 1e-7)],
+  expected_initial=Tuple[(m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.04134, 0.0001, 1e-7)],
+  expected_final=Tuple[(m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.04134, 0.0001, 1e-7)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
-  VehicleComponents.Powertrain.Transmission.Tests.RatioControl,
-  "standstill for VehicleComponents.Powertrain.Transmission.Tests.RatioControl";
+  VehicleComponents.Powertrain.Transmission.Tests.RatioController,
+  "standstill for VehicleComponents.Powertrain.Transmission.Tests.RatioController";
   case_name="standstill",
-  component_stem="RatioControl",
+  component_stem="RatioController",
   module_path=String["Powertrain", "Transmission", "Tests"],
   start=0e+0,
   stop=1e-1,
@@ -34,7 +34,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("speed.k" => 0.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.control.ratio_cmd, "control.ratio_cmd", 78, 0.0001, 1e-7)],
-  expected_final=Tuple[(m -> m.control.ratio_cmd, "control.ratio_cmd", 78, 0.0001, 1e-7)],
+  expected_initial=Tuple[(m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.5, 0.0001, 1e-7)],
+  expected_final=Tuple[(m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.5, 0.0001, 1e-7)],
   signals=Tuple[],
 )
