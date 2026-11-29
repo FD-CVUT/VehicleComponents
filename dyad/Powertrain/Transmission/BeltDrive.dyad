@@ -1,0 +1,46 @@
+"""
+Fixed-ratio belt drive between a crank-coupled machine and the crankshaft, with a constant
+efficiency in either power direction.
+
+The speed ratio is `ratio` = w_a / w_b, both relative to the `support` housing. With tau_a, tau_b
+the torques entering `spline_a` and `spline_b` and P_a = tau_a w_a the power entering at the
+machine, tau_b = -ratio tau_a eta^tanh(P_a / P_reg): eta from machine to crank, 1 / eta from crank
+to machine, so the belt dissipates power `P_loss` = P_a + tau_b w_b in either direction. The
+housing takes the difference of the two torques.
+
+Ports: `spline_a` the machine's pulley, `spline_b` the crank pulley, `support` the housing; the
+housing must be connected, to the engine block or a `Fixed`.
+
+Documented variable: `P_loss`, the power the belt dissipates, never negative.
+
+Assumptions: the belt is rigid and does not slip, and has no preload loss, no torque limit and no
+drag at standstill. The power direction switches smoothly over about `P_reg`. Defaults are an
+illustrative P0 belt starter-generator drive (assumed).
+"""
+component BeltDrive
+  extends RotationalComponents.Interfaces.PartialElementaryTwoSplinesAndSupport
+  "Machine speed over crank speed"
+  parameter ratio::Real(min = eps(Float64)) = 2.5
+  "Efficiency in either power direction"
+  parameter eta::Real(min = eps(Float64), max = 1.0) = 0.96
+  "Power over which the efficiency switches direction"
+  parameter P_reg::Power(min = eps(Float64)) = 10.0
+  "Machine speed relative to the housing"
+  variable w_a::AngularVelocity
+  "Crank speed relative to the housing"
+  variable w_b::AngularVelocity
+  "Power entering at the machine's pulley"
+  variable P_a::Power
+  "Power the belt dissipates"
+  variable P_loss::Power
+relations
+  spline_a.phi - phi_support = ratio * (spline_b.phi - phi_support)
+  w_a = der(spline_a.phi) - der(phi_support)
+  w_b = der(spline_b.phi) - der(phi_support)
+  P_a = spline_a.tau * w_a
+  spline_b.tau = -ratio * spline_a.tau * eta^tanh(P_a / P_reg)
+  P_loss = P_a + spline_b.tau * w_b
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/BeltDrive.svg"}}
+}
+end

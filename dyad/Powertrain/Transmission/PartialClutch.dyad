@@ -1,0 +1,32 @@
+"""
+Dry friction clutch between two shafts, for any torque capacity `tau_capacity`, which an extending
+component binds.
+
+The clutch passes tau = tau_capacity tanh(w_slip / w_regularization) from `spline_a` to
+`spline_b`, where w_slip is the speed of `spline_a` minus that of `spline_b`, so the friction
+always drags the faster shaft toward the slower one and never passes more than `tau_capacity`.
+
+Ports: `spline_a` the engine-side shaft, `spline_b` the transmission-side shaft.
+
+Assumptions: the regularized Coulomb law has no stick-slip event: once the torque the shafts
+demand is below the capacity, they turn together up to a slip of a few `w_regularization`, which
+carries that torque. The clutch has no inertia; the plates' inertia belongs to the shafts.
+"""
+partial component PartialClutch
+  extends RotationalComponents.Interfaces.PartialTwoSplines
+  "Fully engaged torque capacity"
+  parameter tau_max::Torque = 230.0
+  "Slip speed over which the friction torque rises to its capacity"
+  parameter w_regularization::AngularVelocity(min = eps(Float64))
+  "Slip speed, spline_a minus spline_b"
+  variable w_slip::AngularVelocity
+  "Available friction torque"
+  variable tau_capacity::Torque
+  "Torque passed from spline_a to spline_b"
+  variable tau::Torque
+relations
+  w_slip = der(spline_a.phi) - der(spline_b.phi)
+  tau = tau_capacity * tanh(w_slip / w_regularization)
+  spline_a.tau = tau
+  spline_b.tau = -tau
+end

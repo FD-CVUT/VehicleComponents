@@ -1,0 +1,68 @@
+"""
+Ratio controller of a CVT: requests the ratio that turns the input shaft at a target speed.
+
+The request is ratio_cmd = N_target / N_b, with N_b = sqrt((30 w / pi)² + output_rpm_floor²) the
+output shaft's speed in rpm, floored so the request stays finite at standstill. The target
+N_target comes from one of two sources, chosen by the structural parameter `speed_commanded`:
+- `false`, the pedal schedule: N_target = target_rpm_min + p (target_rpm_max - target_rpm_min),
+  with p the pedal clamped to [0, 1], so a closed pedal holds the engine at `target_rpm_min` and a
+  wide-open one at `target_rpm_max`.
+- `true`, the speed command: N_target = `N_ref`, such as an engine operating line's speed.
+
+Ports:
+- `pedal` the driver's accelerator pedal, 0 closed to 1 wide open.
+- `N_ref` the commanded input speed [rpm].
+- `w` the output shaft's speed, from a speed sensor.
+- `ratio_cmd` the requested ratio, to a `Variator`, which clamps it to its range.
+
+Both inputs are always wired; the one the chosen source does not read takes a constant, 0.
+
+Assumptions: the floor reads the output speed high, so the request holds the input below the
+target by the factor N_b' / N_b, with N_b' the true output speed in rpm: negligible at cruise,
+large near standstill, where the variator's launch ratio caps the request anyway. Defaults are a
+small petrol car's CVT schedule, the closed-pedal target above the launch clutch's engagement and
+the wide-open one 500 rpm below the rev limiter (assumed).
+"""
+component RatioControl
+  "Accelerator pedal, 0 closed to 1 wide open"
+  pedal = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}}}
+  }
+  "Commanded input speed [rpm]"
+  N_ref = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}
+  }
+  "Output shaft speed"
+  w = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}}}
+  }
+  "Requested ratio"
+  ratio_cmd = RealOutput() {
+    "Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
+  }
+  "Follow N_ref instead of the pedal schedule"
+  structural parameter speed_commanded::Boolean = false
+  "Input speed target at a closed pedal [rpm]"
+  parameter target_rpm_min::Real = 1800.0
+  "Input speed target at a wide-open pedal [rpm]"
+  parameter target_rpm_max::Real = 6000.0
+  "Output speed floor [rpm]"
+  parameter output_rpm_floor::Real(min = eps(Float64)) = 50.0
+  "Input speed target [rpm]"
+  variable N_target::Real
+  "Floored output speed [rpm]"
+  variable N_b::Real
+relations
+  N_b = sqrt((w * 30 / π)^2 + output_rpm_floor^2)
+  if speed_commanded
+    N_target = N_ref
+  else
+    N_target = target_rpm_min + min(max(pedal, 0.0), 1.0) * (target_rpm_max - target_rpm_min)
+  end
+  ratio_cmd = N_target / N_b
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/RatioControl.svg"}
+  }
+}
+end

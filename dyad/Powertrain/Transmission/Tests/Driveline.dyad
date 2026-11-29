@@ -1,0 +1,60 @@
+"""
+A `Driveline` (i = 4, r = 0.31 m) pushes a 1400 kg mass from rest with a constant 100 N m on its
+engine shaft; the housing and the road are fixed.
+
+The force on the mass is T i / r = 100 * 4 / 0.31 = 1290.32258 N, so it accelerates at
+1290.32258 / 1400 = 0.921659 m/s². After 10 s it moves at 9.21659 m/s and has covered
+0.921659 * 10² / 2 = 46.0829 m.
+"""
+test component Driveline
+  "Engine torque"
+  torque = RotationalComponents.Sources.ConstantTorque(tau_constant = 100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 450, "y2": 550}}}
+  }
+  driveline = VehicleComponents.Powertrain.Transmission.Driveline(i = 4.0, r = 0.31) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 450, "y2": 550}}}
+  }
+  housing = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 260, "x2": 360, "y1": 700, "y2": 800}}}
+  }
+  "Vehicle body"
+  body = TranslationalComponents.Components.Mass(m = 1400.0, s = initial 0.0, v = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+  }
+  road = TranslationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 420, "x2": 520, "y1": 700, "y2": 800}}}
+  }
+relations
+  connect(torque.spline, driveline.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque.support, housing.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 650}, {"x": 310, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(driveline.support_r, housing.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 430, "y": 650}, {"x": 310, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(driveline.flange, body.flange_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(driveline.support_t, road.flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "launch": {
+        "stop": 10.0,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"body.v": 0.0001, "body.s": 0.0001},
+        "expect": {
+          "initial": {"body.v": 0.0, "body.s": 0.0},
+          "final": {"body.v": 9.21659, "body.s": 46.0829}
+        }
+      }
+    }
+  }
+}
+end

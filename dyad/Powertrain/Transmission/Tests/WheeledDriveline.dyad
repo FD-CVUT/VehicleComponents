@@ -1,0 +1,61 @@
+"""
+A `WheeledDriveline` (i = 4, r = 0.31 m, J_w = 1 kg m²) pushes a 1400 kg mass from rest with a
+constant 100 N m on its engine shaft; the housing and the road are fixed.
+
+The wheel's inertia adds J_w / r² = 1 / 0.31² = 10.40583 kg to the mass, so the force
+T i / r = 1290.32258 N accelerates 1410.40583 kg at 0.914859 m/s². After 10 s the mass moves at
+9.14859 m/s and has covered 0.914859 * 10² / 2 = 45.7430 m, short of `Driveline`'s 9.21659 m/s
+and 46.0829 m by the wheel's share.
+"""
+test component WheeledDriveline
+  "Engine torque"
+  torque = RotationalComponents.Sources.ConstantTorque(tau_constant = 100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 450, "y2": 550}}}
+  }
+  driveline = VehicleComponents.Powertrain.Transmission.WheeledDriveline(i = 4.0, r = 0.31, J_w = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 450, "y2": 550}}}
+  }
+  housing = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 260, "x2": 360, "y1": 700, "y2": 800}}}
+  }
+  "Vehicle body"
+  body = TranslationalComponents.Components.Mass(m = 1400.0, s = initial 0.0, v = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+  }
+  road = TranslationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 420, "x2": 520, "y1": 700, "y2": 800}}}
+  }
+relations
+  connect(torque.spline, driveline.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque.support, housing.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 650}, {"x": 310, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(driveline.support_r, housing.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 430, "y": 650}, {"x": 310, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(driveline.flange, body.flange_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(driveline.support_t, road.flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "launch": {
+        "stop": 10.0,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"body.v": 0.0001, "body.s": 0.0001},
+        "expect": {
+          "initial": {"body.v": 0.0, "body.s": 0.0},
+          "final": {"body.v": 9.14859, "body.s": 45.7430}
+        }
+      }
+    }
+  }
+}
+end

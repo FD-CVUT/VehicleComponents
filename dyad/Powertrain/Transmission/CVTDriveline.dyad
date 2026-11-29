@@ -1,0 +1,139 @@
+"""
+CVT driveline of a longitudinal car: a centrifugal launch clutch, a belt variator and a rolling
+road wheel, from the engine shaft to the force on the body.
+
+The clutch stays open at idle and couples the engine as it revs up; the variator's ratio, which
+includes the final drive, follows `ratio_cmd`; the wheel turns the output shaft's torque into the
+force on the body.
+
+Ports:
+- `spline` the engine shaft.
+- `support_r` the housing of the clutch and the variator and the wheel hub; connect it to a
+  `Fixed` or the body's mount.
+- `flange` pushes the vehicle body.
+- `support_t` the road.
+- `ratio_cmd` the requested ratio, from a ratio controller such as `RatioControl`.
+- `w` the wheel shaft's speed, which a ratio controller reads; a speed sensor on the shaft fills
+  it.
+
+Assumptions: those of `CentrifugalClutch` and `Variator`. The wheel rolls without slip and has no
+inertia. The variator starts at its launch ratio, and the shaft between the clutch and the
+variator, whose angle neither shaft end ties to the others, at angle `phi_c` = 0; give another
+start at the declaration, `CVTDriveline(variator(i = initial 4.0))`. Defaults are the course's
+small car (assumed).
+"""
+component CVTDriveline
+  "Engine shaft"
+  spline = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Housing and wheel hub"
+  support_r = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "support", "x1": 250, "x2": 350, "y1": 950, "y2": 1050},
+        "diagram": {"iconName": "support", "x1": 250, "x2": 350, "y1": 950, "y2": 1050}
+      }
+    }
+  }
+  "Longitudinal connection to the vehicle body"
+  flange = Flange() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Road"
+  support_t = Flange() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "support", "x1": 750, "x2": 850, "y1": 950, "y2": 1050},
+        "diagram": {"iconName": "support", "x1": 750, "x2": 850, "y1": 950, "y2": 1050}
+      }
+    }
+  }
+  "Requested ratio"
+  ratio_cmd = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90},
+        "diagram": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}
+      }
+    }
+  }
+  "Wheel shaft speed"
+  w = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 750, "x2": 850, "y1": -50, "y2": 50, "rot": 270},
+        "diagram": {"x1": 750, "x2": 850, "y1": -50, "y2": 50, "rot": 270}
+      }
+    }
+  }
+  "Wheel rolling radius"
+  parameter r::Length = 0.31
+  "Angle of the shaft between the clutch and the variator"
+  variable phi_c::Angle = initial 0.0
+  clutch = VehicleComponents.Powertrain.Transmission.CentrifugalClutch() {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 450, "y2": 550}}}
+  }
+  variator = VehicleComponents.Powertrain.Transmission.Variator() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+  wheel = RotationalComponents.Components.IdealRollingWheel(radius = r) {
+    "Dyad": {"placement": {"diagram": {"x1": 715, "x2": 815, "y1": 450, "y2": 550}}}
+  }
+  speed = RotationalComponents.Sensors.VelocitySensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 200, "y2": 300}}}
+  }
+relations
+  connect(spline, clutch.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(clutch.spline_b, variator.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(variator.spline_b, wheel.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(variator.spline_b, speed.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 580, "y": 500}, {"x": 580, "y": 250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel.flange, flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(ratio_cmd, variator.ratio_cmd) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(speed.w, w) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(clutch.support, support_r) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 200, "y": 750}, {"x": 300, "y": 750}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(variator.support, support_r) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 500, "y": 750}, {"x": 300, "y": 750}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel.support_r, support_r) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 730, "y": 750}, {"x": 300, "y": 750}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel.support_t, support_t) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  phi_c = clutch.spline_b.phi
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/CVTDriveline.svg"}
+  }
+}
+end

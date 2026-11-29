@@ -1,0 +1,38 @@
+"""
+Centrifugal launch clutch: a `PartialClutch` whose capacity rises with the input shaft's speed, so
+it stays open at idle and couples the engine as it revs up.
+
+The capacity is tau_max (1 + tanh((N_a - engage_rpm) / engage_width_rpm)) / 2, with N_a the
+speed of `spline_a` relative to the `support` housing in rpm: half the capacity at `engage_rpm`,
+nearly all of it two widths above.
+
+Ports: those of `PartialClutch`, and `support` the housing the shoes' speed is measured against.
+`support` takes no torque but must be connected, to the gearbox housing or a `Fixed`.
+
+Assumptions: those of `PartialClutch`. Defaults are a small petrol car's launch clutch, with a
+capacity of about 1.5 times its peak engine torque (assumed).
+"""
+component CentrifugalClutch
+  extends VehicleComponents.Powertrain.Transmission.PartialClutch(w_regularization = 1.0)
+  "Clutch housing"
+  support = Spline() {
+    "Dyad": {
+      "placement": {"icon": {"iconName": "support", "x1": 450, "x2": 550, "y1": 950, "y2": 1050}}
+    }
+  }
+  "Input speed at half capacity [rpm]"
+  parameter engage_rpm::Real = 1300.0
+  "Width of the engagement ramp [rpm]"
+  parameter engage_width_rpm::Real(min = eps(Float64)) = 120.0
+  "Input speed relative to the housing [rpm]"
+  variable N_a::Real
+relations
+  N_a = (der(spline_a.phi) - der(support.phi)) * 30 / π
+  tau_capacity = tau_max * 0.5 * (1 + tanh((N_a - engage_rpm) / engage_width_rpm))
+  support.tau = 0
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/CentrifugalClutch.svg"}
+  }
+}
+end

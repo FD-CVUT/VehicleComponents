@@ -1,0 +1,32 @@
+"""
+Commanded disconnect clutch (the K0 clutch of a parallel hybrid): a `PartialClutch` whose capacity
+follows the engagement `position`, 0 open to 1 closed.
+
+The capacity is tau_max times the position clamped to [0, 1] by the smooth clamp
+(1 + sqrt(x² + c²) - sqrt((x - 1)² + c²)) / 2 with c = `clamp_width`, so it has no corner at
+either end: about (1 - c / 2) tau_max at position 1 and c tau_max / 2 at position 0.
+
+Ports: those of `PartialClutch`, and `position` the engagement. The clutch has no housing port:
+its friction acts only between the two shafts.
+
+Assumptions: those of `PartialClutch`. `position` is the plates' engagement, the output of the
+clutch actuator, which the model places: an electrohydraulic K0 actuator is about a first-order
+lag of 0.15 s. The default `tau_max` covers 1.5 times the 150.2 N m peak of the course's mapped
+engine, rounded up (assumed).
+"""
+component DisconnectClutch
+  extends VehicleComponents.Powertrain.Transmission.PartialClutch(w_regularization = 0.5)
+  "Engagement, 0 open to 1 closed"
+  position = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}}}
+  }
+  "Corner width of the engagement clamp"
+  parameter clamp_width::Real(min = eps(Float64)) = 0.001
+relations
+  tau_capacity = tau_max * 0.5 * (1 + sqrt(position^2 + clamp_width^2) - sqrt((position - 1)^2 + clamp_width^2))
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/DisconnectClutch.svg"}
+  }
+}
+end

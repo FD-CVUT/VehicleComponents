@@ -1,0 +1,29 @@
+"""
+Shaft end that is either held fixed or left free, chosen by the structural parameter `held`: a
+lock that takes any torque at angle 0, or an open end that takes none.
+
+It lets a model choose by a parameter whether a shaft is held, such as the engine shaft of a
+hybrid run in electric-only mode, without a conditional part. Free, it adds nothing to the shaft.
+
+Ports: `spline` the shaft.
+
+Assumptions: a held shaft sits at angle 0 throughout, so whatever it holds must start at rest at
+angle 0.
+"""
+component ShaftHold
+  "Shaft"
+  spline = Spline() {
+    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}
+  }
+  "Hold the shaft fixed instead of leaving it free"
+  structural parameter held::Boolean = false
+relations
+  if held
+    spline.phi = 0.0
+  else
+    spline.tau = 0.0
+  end
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/ShaftHold.svg"}}
+}
+end

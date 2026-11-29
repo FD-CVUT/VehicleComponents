@@ -1,0 +1,56 @@
+"""
+Continuously variable transmission (belt variator) whose ratio follows a command through its
+hydraulic ratio actuator.
+
+The ratio i is the input speed over the output speed, both relative to the `support` housing,
+and includes the final drive. The actuator moves it toward the command clamped to the pulleys'
+range [`i_overdrive`, `i_launch`] with the time constant `ratio_time`:
+ratio_time di/dt = min(max(ratio_cmd, i_overdrive), i_launch) - i. The torque follows the speed:
+i tau_a + tau_b = 0, with tau_a, tau_b the torques entering `spline_a` and `spline_b`, and the
+housing takes the difference.
+
+Ports:
+- `spline_a` the input shaft, `spline_b` the output shaft, `support` the housing; `support` must
+  be connected, to the gearbox mount or a `Fixed`.
+- `ratio_cmd` the requested ratio, from a ratio controller such as `RatioControl`.
+- `ratio` the actual ratio i.
+
+Assumptions: the variator is lossless and has no inertia, and its belt does not slip. The speed
+constraint is on the shafts' speeds, not their angles, so the ratio's history does not tie the
+two shafts' angles together. It starts at `i_launch`; give another start at the declaration,
+`Variator(i = initial 2.8)`. Defaults are a small car's belt CVT with its final drive
+(assumed).
+"""
+component Variator
+  extends RotationalComponents.Interfaces.PartialElementaryTwoSplinesAndSupport
+  "Requested ratio"
+  ratio_cmd = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}}}
+  }
+  "Actual ratio"
+  ratio = RealOutput() {
+    "Dyad": {"placement": {"icon": {"x1": 750, "x2": 850, "y1": -50, "y2": 50, "rot": 270}}}
+  }
+  "Largest ratio, for launch, including the final drive"
+  parameter i_launch::Real = 12.0
+  "Smallest ratio, for overdrive, including the final drive"
+  parameter i_overdrive::Real = 2.8
+  "Ratio actuator time constant"
+  parameter ratio_time::Time(min = eps(Float64)) = 0.5
+  "Input speed relative to the housing"
+  variable w_a::AngularVelocity
+  "Output speed relative to the housing"
+  variable w_b::AngularVelocity
+  "Actual ratio, the actuator's state"
+  variable i::Real = initial i_launch
+relations
+  w_a = der(spline_a.phi) - der(phi_support)
+  w_b = der(spline_b.phi) - der(phi_support)
+  ratio_time * der(i) = min(max(ratio_cmd, i_overdrive), i_launch) - i
+  w_a = i * w_b
+  0 = i * spline_a.tau + spline_b.tau
+  ratio = i
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/Variator.svg"}}
+}
+end

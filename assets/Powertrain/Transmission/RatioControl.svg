@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" d="M4 4h992v992H4z"/>
+  <path fill="#84bfed" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
+  <g fill="none" stroke="#bf0000" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 200 H250 M0 500 H250 M250 200 L400 350 M250 500 L380 430"/>
+    <path d="M400 350 H560"/>
+    <path d="M0 800 H560 V560"/>
+    <path d="M560 350 V440"/>
+    <path d="M520 500 H600"/>
+    <path d="M600 500 H1000"/>
+  </g>
+  <circle cx="250" cy="200" r="14" fill="#bf0000"/>
+  <circle cx="250" cy="500" r="14" fill="#bf0000"/>
+  <circle cx="560" cy="460" r="14" fill="#bf0000"/>
+  <circle cx="560" cy="540" r="14" fill="#bf0000"/>
+  <g fill="#939598" font-family="sans-serif" font-size="70">
+    <text x="60" y="170">pedal</text>
+    <text x="60" y="470">N_ref</text>
+    <text x="60" y="770">w</text>
+    <text x="700" y="470">ratio</text>
+  </g>
+</svg>

@@ -1,0 +1,87 @@
+"""
+Fixed-ratio driveline of a longitudinal car: a lossless gear and a rolling road wheel, from the
+engine shaft to the force on the body.
+
+The gear supplies the ratio `i`, the wheel the rolling radius `r`, so an engine torque T pushes
+the body with T i / r, and the engine turns i v / r at body speed v.
+
+Ports:
+- `spline` the engine shaft.
+- `support_r` the gearbox housing and wheel hub; connect it to a `Fixed` or the body's mount.
+- `flange` pushes the vehicle body.
+- `support_t` the road.
+
+Assumptions: the gear has no losses and no inertia, and the wheel rolls without slip and has no
+inertia; `WheeledDriveline` adds the wheel's inertia. Defaults are the course's small car
+(assumed).
+"""
+component Driveline
+  "Engine shaft"
+  spline = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Gearbox housing and wheel hub"
+  support_r = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "support", "x1": 250, "x2": 350, "y1": 950, "y2": 1050},
+        "diagram": {"iconName": "support", "x1": 250, "x2": 350, "y1": 950, "y2": 1050}
+      }
+    }
+  }
+  "Longitudinal connection to the vehicle body"
+  flange = Flange() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Road"
+  support_t = Flange() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "support", "x1": 650, "x2": 750, "y1": 950, "y2": 1050},
+        "diagram": {"iconName": "support", "x1": 650, "x2": 750, "y1": 950, "y2": 1050}
+      }
+    }
+  }
+  "Gear ratio, engine revolutions per wheel revolution"
+  parameter i::Real = 4.0
+  "Wheel rolling radius"
+  parameter r::Length = 0.31
+  gear = RotationalComponents.Components.IdealGear(ratio = i) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 450, "y2": 550}}}
+  }
+  wheel = RotationalComponents.Components.IdealRollingWheel(radius = r) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(spline, gear.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(gear.spline_b, wheel.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(wheel.flange, flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(gear.support, support_r) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(wheel.support_r, support_r) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 515, "y": 600}, {"x": 300, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel.support_t, support_t) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 585, "y": 600}, {"x": 700, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/Driveline.svg"}
+  }
+}
+end
