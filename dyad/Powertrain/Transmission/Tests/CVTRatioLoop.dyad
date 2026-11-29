@@ -7,11 +7,11 @@ actuator's start ratio of 2.5 gives it.
 
 The schedule targets 1800 + 0.5 * 4200 = 3900 rpm = 408.40704 rad/s. The floored output speed is
 sqrt(192² + 5.235988²) = 192.07138 rad/s, so the request is 408.40704 / 192.07138 = 2.12633 from
-the start, inside the stops [0.58, 2.5]. The ratio falls as i = 2.12633 + 0.37367 e^(-t / 0.5),
+the start, inside the stops [0.58333, 2.5]. The ratio falls as i = 2.12633 + 0.37367 e^(-t / 0.5),
 and the clutch, at nearly its full 230 N m above 3800 rpm, keeps the flywheel with the variator's
-input: slowing it takes at most 0.15 * 192 * 0.37367 / 0.5 = 21.5 N m. After 10 s, e^(-20)
-leaves 8e-10 of the step, so the ratio is 2.12633 and the flywheel turns at 192 * 2.12633 =
-408.25526 rad/s.
+input: slowing it takes at most 0.15 * 192 * 0.37367 / 0.5 = 21.5 N m. After 10 s the step
+leaves 0.37367 e^(-20) ≈ 8e-10, so the ratio is 2.12633 and the flywheel turns at
+192 * 2.12633 = 408.25526 rad/s.
 """
 test component CVTRatioLoop
   "Accelerator pedal"
@@ -38,7 +38,7 @@ test component CVTRatioLoop
     "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 110, "y2": 210}}}
   }
   "Request clamped to the variator's stops"
-  ratio_limit = BlockComponents.Nonlinear.Limiter(y_max = 2.5, y_min = 0.58) {
+  ratio_limit = BlockComponents.Nonlinear.Limiter(y_max = 2.5, y_min = 2.8 / 4.8) {
     "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 110, "y2": 210}}}
   }
   "Ratio actuator"

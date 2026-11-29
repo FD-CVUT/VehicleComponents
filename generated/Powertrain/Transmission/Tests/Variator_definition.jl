@@ -7,16 +7,16 @@
 @doc Markdown.doc"""
    Variator(; name, __overrides)
 
-A `Variator` (defaults: i_launch = 2.5, i_overdrive = 0.58) with its input held at 300 rad/s and
+A `Variator` (defaults: i_launch = 2.5, i_overdrive = 0.58333) with its input held at 300 rad/s and
 a constant 60 N m load torque on its output; the housing is fixed. The ratio is a constant, set
 per case, so each case holds its values from the start.
 
-The pulleys' stops hold the ratio to i = min(max(ratio, 0.58), 2.5). The output turns at
+The pulleys' stops hold the ratio to i = min(max(ratio, 0.58333), 2.5). The output turns at
 300 / i, and the input carries the load torque divided by the ratio, 60 / i.
 
 - `mid`, ratio 1.5: the output turns at 200 rad/s and the input carries 40 N m.
-- `overdrive_stop`, ratio 0.2, held at 0.58: the output turns at 517.24138 rad/s and the input
-  carries 103.44828 N m.
+- `overdrive_stop`, ratio 0.2, held at 2.8 / 4.8 = 0.58333: the output turns at
+  300 * 4.8 / 2.8 = 514.28571 rad/s and the input carries 60 * 4.8 / 2.8 = 102.85714 N m.
 - `launch_stop`, ratio 5, held at 2.5: the output turns at 120 rad/s and the input carries
   24 N m.
 """

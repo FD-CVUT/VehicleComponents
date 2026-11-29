@@ -15,11 +15,11 @@ actuator's start ratio of 2.5 gives it.
 
 The schedule targets 1800 + 0.5 * 4200 = 3900 rpm = 408.40704 rad/s. The floored output speed is
 sqrt(192² + 5.235988²) = 192.07138 rad/s, so the request is 408.40704 / 192.07138 = 2.12633 from
-the start, inside the stops [0.58, 2.5]. The ratio falls as i = 2.12633 + 0.37367 e^(-t / 0.5),
+the start, inside the stops [0.58333, 2.5]. The ratio falls as i = 2.12633 + 0.37367 e^(-t / 0.5),
 and the clutch, at nearly its full 230 N m above 3800 rpm, keeps the flywheel with the variator's
-input: slowing it takes at most 0.15 * 192 * 0.37367 / 0.5 = 21.5 N m. After 10 s, e^(-20)
-leaves 8e-10 of the step, so the ratio is 2.12633 and the flywheel turns at 192 * 2.12633 =
-408.25526 rad/s.
+input: slowing it takes at most 0.15 * 192 * 0.37367 / 0.5 = 21.5 N m. After 10 s the step
+leaves 0.37367 e^(-20) ≈ 8e-10, so the ratio is 2.12633 and the flywheel turns at
+192 * 2.12633 = 408.25526 rad/s.
 """
 @component function CVTRatioLoop(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -85,7 +85,7 @@ leaves 8e-10 of the step, so the ratio is 2.12633 and the flywheel turns at 192 
   push!(__systems, @named control = VehicleComponents.Powertrain.Transmission.RatioControl(; __overrides = control_overrides))
   # Subcomponent ratio_limit of type BlockComponents.Nonlinear.Limiter
   ratio_limit_overrides = __pop_subcomponent_overrides!(__overrides, "ratio_limit")
-  push!(__systems, @named ratio_limit = BlockComponents.Nonlinear.Limiter(; y_max=2.5, y_min=0.58, __overrides = ratio_limit_overrides))
+  push!(__systems, @named ratio_limit = BlockComponents.Nonlinear.Limiter(; y_max=2.5, y_min=2.8 / 4.8, __overrides = ratio_limit_overrides))
   # Subcomponent actuator of type BlockComponents.Continuous.FirstOrder
   actuator_overrides = __pop_subcomponent_overrides!(__overrides, "actuator")
   actuator_dict = Dict{String, Any}()

@@ -12,6 +12,6 @@
   <g fill="#939598" font-family="sans-serif" font-size="70">
     <text x="60" y="170">w_target</text>
     <text x="60" y="770">w</text>
-    <text x="700" y="470">ratio</text>
+    <text x="640" y="470">ratio_cmd</text>
   </g>
 </svg>

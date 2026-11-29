@@ -41,12 +41,12 @@ __dyad_run_test_case!(
   params=Dict{String, Any}("command.k" => 0.2),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.speed.w, "speed.w", 517.24138, 0.0001, 1e-7),
-    (m -> m.torque.tau, "torque.tau", 103.44828, 0.0001, 1e-7),
+    (m -> m.speed.w, "speed.w", 514.28571, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 102.85714, 0.0001, 1e-7),
   ],
   expected_final=Tuple[
-    (m -> m.speed.w, "speed.w", 517.24138, 0.0001, 1e-7),
-    (m -> m.torque.tau, "torque.tau", 103.44828, 0.0001, 1e-7),
+    (m -> m.speed.w, "speed.w", 514.28571, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 102.85714, 0.0001, 1e-7),
   ],
   signals=Tuple[],
 )

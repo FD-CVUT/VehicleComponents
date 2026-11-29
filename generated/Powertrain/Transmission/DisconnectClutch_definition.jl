@@ -73,7 +73,7 @@ lag of 0.15 s.
 
   ### Symbolic Parameters
   __local__tau_max = tau_max
-  append!(__params, @parameters (tau_max::Real), [description = "Fully engaged torque capacity"])
+  append!(__params, @parameters (tau_max::Real), [description = "Fully engaged torque capacity", bounds = (0.0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, tau_max, __local__tau_max)
   __local__w_regularization = w_regularization
   append!(__params, @parameters (w_regularization::Real), [description = "Slip speed over which the friction torque rises to its capacity", bounds = (eps(Float64), Inf)])
