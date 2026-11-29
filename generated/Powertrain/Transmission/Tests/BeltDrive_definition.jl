@@ -8,13 +8,13 @@
    BeltDrive(; name, __overrides)
 
 A `BeltDrive` (defaults: ratio 2.5, eta = 0.96, P_reg = 10 W) whose crank side is held at
-40 rad/s while a constant torque, set per case, acts on the machine side through a
-J = 0.1 kg m² inertia; the housing is fixed. A torque sensor between the belt and the crank reads
-the torque the belt passes to the crank.
+40 rad/s while a constant torque, set per case, acts on the machine pulley; the housing is
+fixed. A torque sensor between the belt and the crank reads the torque the belt passes to the
+crank.
 
-The machine turns at 2.5 * 40 = 100 rad/s from the start, steadily, so its inertia takes no torque and the belt
-takes the whole torque tau_a at the machine pulley, P_a = 100 tau_a. At |P_a| = 4000 W,
-tanh(P_a / P_reg) = tanh(±400) is ±1 to machine precision.
+The machine pulley turns at 2.5 * 40 = 100 rad/s from the start and takes the whole torque
+tau_a, so P_a = 100 tau_a. At |P_a| = 4000 W, tanh(P_a / P_reg) = tanh(±400) is ±1 to machine
+precision.
 
 - `motoring`, 40 N m: power flows to the crank, which gets 2.5 * 40 * 0.96 = 96 N m, 3840 W, so
   the belt dissipates 4000 - 3840 = 160 W.
@@ -68,13 +68,10 @@ tanh(P_a / P_reg) = tanh(±400) is ±1 to machine precision.
   ### Components
   # Subcomponent drive of type RotationalComponents.Sources.ConstantTorque
   drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
-  push!(__systems, @named drive = RotationalComponents.Sources.ConstantTorque(; tau_constant=Float64(40.0), __overrides = drive_overrides))
-  # Subcomponent rotor of type RotationalComponents.Components.Inertia
-  rotor_overrides = __pop_subcomponent_overrides!(__overrides, "rotor")
-  rotor_dict = Dict{String, Any}()
-  rotor_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(rotor_dict, rotor_overrides)
-  push!(__systems, @named rotor = RotationalComponents.Components.Inertia(; J=0.1, __overrides = rotor_dict))
+  drive_dict = Dict{String, Any}()
+  drive_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(drive_dict, drive_overrides)
+  push!(__systems, @named drive = RotationalComponents.Sources.ConstantTorque(; tau_constant=Float64(40.0), __overrides = drive_dict))
   # Subcomponent belt of type VehicleComponents.Powertrain.Transmission.BeltDrive
   belt_overrides = __pop_subcomponent_overrides!(__overrides, "belt")
   push!(__systems, @named belt = VehicleComponents.Powertrain.Transmission.BeltDrive(; __overrides = belt_overrides))
@@ -99,8 +96,7 @@ tanh(P_a / P_reg) = tanh(±400) is ±1 to machine precision.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(drive.spline, rotor.spline_a))
-  push!(__eqs, connect(rotor.spline_b, belt.spline_a))
+  push!(__eqs, connect(drive.spline, belt.spline_a))
   push!(__eqs, connect(belt.spline_b, crank_torque.spline_a))
   push!(__eqs, connect(crank_torque.spline_b, crank.spline))
   push!(__eqs, connect(drive.support, housing.spline))

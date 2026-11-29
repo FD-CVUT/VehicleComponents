@@ -7,21 +7,19 @@
 @doc Markdown.doc"""
    CVTRatioLoop(; name, __overrides)
 
-A `CVTDriveline` under closed-loop ratio control, wired as the `RatioControl` docstring describes:
-the pedal schedule (a `Limiter`, an `Add` and a constant) feeds the controller its target, a
-velocity sensor on the body through a gain of 1 / r feeds it the wheel shaft's speed, and its
-request runs through a `Limiter` at the variator's stops into the ratio actuator, a first-order
-lag (T = 0.5 s, starting at 12), whose output is the driveline's `ratio`. The body is held at
-12.4 m/s, so the wheel shaft turns at 12.4 / 0.31 = 40 rad/s, and the engine is a free
-J = 0.15 kg m² flywheel that starts at 12 * 40 = 480 rad/s, the speed the start ratio gives it.
+A CVT under closed-loop ratio control: a free J = 0.15 kg m² flywheel drives a
+`CentrifugalClutch`, a `Variator`, a 4.8 final drive and a rolling wheel (r = 0.31 m) on a body
+held at 12.4 m/s, so the wheel turns at 40 rad/s and the variator's output at 4.8 * 40 =
+192 rad/s. The pedal is 0.5, and the flywheel starts at 2.5 * 192 = 480 rad/s, the speed the
+actuator's start ratio of 2.5 gives it.
 
-The pedal is 0.5, so the target is 1800 + 0.5 * 4200 = 3900 rpm. The output speed reads
-N_b = sqrt((40 * 30 / pi)² + 50²) = sqrt(381.97186² + 50²) = 385.23046 rpm, so the request is
-3900 / 385.23046 = 10.12381 from the start, inside the stops [2.8, 12]. The ratio falls as
-i = 10.12381 + 1.87619 e^(-t / 0.5), and the clutch, at nearly its full 230 N m above
-3800 rpm, keeps the flywheel with the variator's input: slowing it takes at most
-0.15 * 40 * 1.87619 / 0.5 = 22.5 N m. After 10 s, e^(-20) leaves 4e-9 of the step, so the ratio
-is 10.12381 and the flywheel turns at 40 * 10.12381 = 404.95241 rad/s.
+The schedule targets 1800 + 0.5 * 4200 = 3900 rpm = 408.40704 rad/s. The floored output speed is
+sqrt(192² + 5.235988²) = 192.07138 rad/s, so the request is 408.40704 / 192.07138 = 2.12633 from
+the start, inside the stops [0.58, 2.5]. The ratio falls as i = 2.12633 + 0.37367 e^(-t / 0.5),
+and the clutch, at nearly its full 230 N m above 3800 rpm, keeps the flywheel with the variator's
+input: slowing it takes at most 0.15 * 192 * 0.37367 / 0.5 = 21.5 N m. After 10 s, e^(-20)
+leaves 8e-10 of the step, so the ratio is 2.12633 and the flywheel turns at 192 * 2.12633 =
+408.25526 rad/s.
 """
 @component function CVTRatioLoop(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -79,16 +77,19 @@ is 10.12381 and the flywheel turns at 40 * 10.12381 = 404.95241 rad/s.
   # Subcomponent schedule of type BlockComponents.Math.Add
   schedule_overrides = __pop_subcomponent_overrides!(__overrides, "schedule")
   push!(__systems, @named schedule = BlockComponents.Math.Add(; k1=Float64(4200.0), k2=Float64(1.0), __overrides = schedule_overrides))
+  # Subcomponent to_rad of type BlockComponents.Math.Gain
+  to_rad_overrides = __pop_subcomponent_overrides!(__overrides, "to_rad")
+  push!(__systems, @named to_rad = BlockComponents.Math.Gain(; k=π / 30, __overrides = to_rad_overrides))
   # Subcomponent control of type VehicleComponents.Powertrain.Transmission.RatioControl
   control_overrides = __pop_subcomponent_overrides!(__overrides, "control")
   push!(__systems, @named control = VehicleComponents.Powertrain.Transmission.RatioControl(; __overrides = control_overrides))
   # Subcomponent ratio_limit of type BlockComponents.Nonlinear.Limiter
   ratio_limit_overrides = __pop_subcomponent_overrides!(__overrides, "ratio_limit")
-  push!(__systems, @named ratio_limit = BlockComponents.Nonlinear.Limiter(; y_max=Float64(12.0), y_min=2.8, __overrides = ratio_limit_overrides))
+  push!(__systems, @named ratio_limit = BlockComponents.Nonlinear.Limiter(; y_max=2.5, y_min=0.58, __overrides = ratio_limit_overrides))
   # Subcomponent actuator of type BlockComponents.Continuous.FirstOrder
   actuator_overrides = __pop_subcomponent_overrides!(__overrides, "actuator")
   actuator_dict = Dict{String, Any}()
-  actuator_dict["x.initial"] = ModelingToolkit.default_to_parentscope(12.0)
+  actuator_dict["x.initial"] = ModelingToolkit.default_to_parentscope(2.5)
   merge!(actuator_dict, actuator_overrides)
   push!(__systems, @named actuator = BlockComponents.Continuous.FirstOrder(; T=0.5, __overrides = actuator_dict))
   # Subcomponent engine of type RotationalComponents.Components.Inertia
@@ -98,27 +99,36 @@ is 10.12381 and the flywheel turns at 40 * 10.12381 = 404.95241 rad/s.
   engine_dict["w.initial"] = ModelingToolkit.default_to_parentscope(480.0)
   merge!(engine_dict, engine_overrides)
   push!(__systems, @named engine = RotationalComponents.Components.Inertia(; J=0.15, __overrides = engine_dict))
-  # Subcomponent driveline of type VehicleComponents.Powertrain.Transmission.CVTDriveline
-  driveline_overrides = __pop_subcomponent_overrides!(__overrides, "driveline")
-  push!(__systems, @named driveline = VehicleComponents.Powertrain.Transmission.CVTDriveline(; __overrides = driveline_overrides))
-  # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  # Subcomponent clutch of type VehicleComponents.Powertrain.Transmission.CentrifugalClutch
+  clutch_overrides = __pop_subcomponent_overrides!(__overrides, "clutch")
+  push!(__systems, @named clutch = VehicleComponents.Powertrain.Transmission.CentrifugalClutch(; __overrides = clutch_overrides))
+  # Subcomponent shaft_start of type RotationalComponents.Components.PrescribeInitialPosition
+  shaft_start_overrides = __pop_subcomponent_overrides!(__overrides, "shaft_start")
+  push!(__systems, @named shaft_start = RotationalComponents.Components.PrescribeInitialPosition(; phi0=Float64(0.0), __overrides = shaft_start_overrides))
+  # Subcomponent variator of type VehicleComponents.Powertrain.Transmission.Variator
+  variator_overrides = __pop_subcomponent_overrides!(__overrides, "variator")
+  push!(__systems, @named variator = VehicleComponents.Powertrain.Transmission.Variator(; __overrides = variator_overrides))
+  # Subcomponent speed of type RotationalComponents.Sensors.VelocitySensor
+  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = RotationalComponents.Sensors.VelocitySensor(; __overrides = speed_overrides))
+  # Subcomponent final_drive of type RotationalComponents.Components.IdealGear
+  final_drive_overrides = __pop_subcomponent_overrides!(__overrides, "final_drive")
+  push!(__systems, @named final_drive = RotationalComponents.Components.IdealGear(; ratio=4.8, __overrides = final_drive_overrides))
+  # Subcomponent wheel of type RotationalComponents.Components.IdealRollingWheel
+  wheel_overrides = __pop_subcomponent_overrides!(__overrides, "wheel")
+  push!(__systems, @named wheel = RotationalComponents.Components.IdealRollingWheel(; radius=0.31, __overrides = wheel_overrides))
   # Subcomponent body of type TranslationalComponents.Sources.ConstantVelocity
   body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
   body_dict = Dict{String, Any}()
   body_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
   merge!(body_dict, body_overrides)
   push!(__systems, @named body = TranslationalComponents.Sources.ConstantVelocity(; v_fixed=12.4, __overrides = body_dict))
+  # Subcomponent housing of type RotationalComponents.Components.Fixed
+  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
   # Subcomponent road of type TranslationalComponents.Components.Fixed
   road_overrides = __pop_subcomponent_overrides!(__overrides, "road")
   push!(__systems, @named road = TranslationalComponents.Components.Fixed(; __overrides = road_overrides))
-  # Subcomponent speedometer of type TranslationalComponents.Sensors.VelocitySensor
-  speedometer_overrides = __pop_subcomponent_overrides!(__overrides, "speedometer")
-  push!(__systems, @named speedometer = TranslationalComponents.Sensors.VelocitySensor(; __overrides = speedometer_overrides))
-  # Subcomponent wheel_speed of type BlockComponents.Math.Gain
-  wheel_speed_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_speed")
-  push!(__systems, @named wheel_speed = BlockComponents.Math.Gain(; k=1 / 0.31, __overrides = wheel_speed_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -134,18 +144,24 @@ is 10.12381 and the flywheel turns at 40 * 10.12381 = 404.95241 rad/s.
   push!(__eqs, connect(pedal.y, pedal_limit.u))
   push!(__eqs, connect(pedal_limit.y, schedule.u1))
   push!(__eqs, connect(idle_target.y, schedule.u2))
-  push!(__eqs, connect(schedule.y, control.N_target))
+  push!(__eqs, connect(schedule.y, to_rad.u))
+  push!(__eqs, connect(to_rad.y, control.w_target))
   push!(__eqs, connect(control.ratio_cmd, ratio_limit.u))
   push!(__eqs, connect(ratio_limit.y, actuator.u))
-  push!(__eqs, connect(actuator.y, driveline.ratio))
-  push!(__eqs, connect(engine.spline_b, driveline.spline))
-  push!(__eqs, connect(driveline.support_r, housing.spline))
-  push!(__eqs, connect(driveline.flange, body.flange))
-  push!(__eqs, connect(driveline.flange, speedometer.flange))
+  push!(__eqs, connect(actuator.y, variator.ratio))
+  push!(__eqs, connect(engine.spline_b, clutch.spline_a))
+  push!(__eqs, connect(clutch.spline_b, variator.spline_a))
+  push!(__eqs, connect(clutch.spline_b, shaft_start.spline))
+  push!(__eqs, connect(variator.spline_b, final_drive.spline_a))
+  push!(__eqs, connect(final_drive.spline_b, wheel.spline))
+  push!(__eqs, connect(final_drive.support, housing.spline))
+  push!(__eqs, connect(variator.spline_b, speed.spline))
+  push!(__eqs, connect(speed.w, control.w))
+  push!(__eqs, connect(wheel.flange, body.flange))
+  push!(__eqs, connect(variator.support, housing.spline))
+  push!(__eqs, connect(wheel.support_r, housing.spline))
+  push!(__eqs, connect(wheel.support_t, road.flange))
   push!(__eqs, connect(body.support, road.flange))
-  push!(__eqs, connect(driveline.support_t, road.flange))
-  push!(__eqs, connect(speedometer.v, wheel_speed.u))
-  push!(__eqs, connect(wheel_speed.y, control.w))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

@@ -20,12 +20,12 @@ __dyad_run_test_case!(
   expected_initial=Tuple[
     (m -> m.crank_torque.tau, "crank_torque.tau", 96, 0.0001, 1e-7),
     (m -> m.belt.P_loss, "belt.P_loss", 160, 0.001, 1e-7),
-    (m -> m.rotor.w, "rotor.w", 100, 0.0001, 1e-7),
+    (m -> m.belt.w_a, "belt.w_a", 100, 0.0001, 1e-7),
   ],
   expected_final=Tuple[
     (m -> m.crank_torque.tau, "crank_torque.tau", 96, 0.0001, 1e-7),
     (m -> m.belt.P_loss, "belt.P_loss", 160, 0.001, 1e-7),
-    (m -> m.rotor.w, "rotor.w", 100, 0.0001, 1e-7),
+    (m -> m.belt.w_a, "belt.w_a", 100, 0.0001, 1e-7),
   ],
   signals=Tuple[],
 )
@@ -45,12 +45,12 @@ __dyad_run_test_case!(
   expected_initial=Tuple[
     (m -> m.crank_torque.tau, "crank_torque.tau", -104.16667, 0.0001, 1e-7),
     (m -> m.belt.P_loss, "belt.P_loss", 166.667, 0.001, 1e-7),
-    (m -> m.rotor.w, "rotor.w", 100, 0.0001, 1e-7),
+    (m -> m.belt.w_a, "belt.w_a", 100, 0.0001, 1e-7),
   ],
   expected_final=Tuple[
     (m -> m.crank_torque.tau, "crank_torque.tau", -104.16667, 0.0001, 1e-7),
     (m -> m.belt.P_loss, "belt.P_loss", 166.667, 0.001, 1e-7),
-    (m -> m.rotor.w, "rotor.w", 100, 0.0001, 1e-7),
+    (m -> m.belt.w_a, "belt.w_a", 100, 0.0001, 1e-7),
   ],
   signals=Tuple[],
 )

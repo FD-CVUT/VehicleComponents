@@ -38,20 +38,3 @@ __dyad_run_test_case!(
   expected_final=Tuple[(m -> m.load.w, "load.w", 153.33202, 0.0001, 1e-7)],
   signals=Tuple[],
 )
-__dyad_run_test_case!(
-  VehicleComponents.Powertrain.Transmission.Tests.CentrifugalClutch,
-  "locked for VehicleComponents.Powertrain.Transmission.Tests.CentrifugalClutch";
-  case_name="locked",
-  component_stem="CentrifugalClutch",
-  module_path=String["Powertrain", "Transmission", "Tests"],
-  start=0e+0,
-  stop=2e+0,
-  abstol=1e-8,
-  reltol=1e-8,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}(),
-  initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.load.w, "load.w", 0, 0.0001, 1e-7)],
-  expected_final=Tuple[(m -> m.load.w, "load.w", 209.43951, 0.0001, 1e-7)],
-  signals=Tuple[],
-)

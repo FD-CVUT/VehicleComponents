@@ -9,7 +9,7 @@
 
 A `DisconnectClutch` (defaults: tau_max = 230 N m, w_regularization = 0.5 rad/s) between an
 input shaft held at 100 rad/s and a J = 1.5 kg m² load at rest. The engagement `position` is a
-constant, set per case; the inputs are constant, so every case starts with the load at rest.
+constant, set per case.
 
 The capacity is C = 230 min(max(p, 0), 1). As for `CentrifugalClutch`, the slip
 x = 100 - w_load obeys sinh(x / w_r) = sinh(x0 / w_r) e^(-C t / (J w_r)), which is
@@ -18,10 +18,9 @@ x = x0 - C t / J while x is many w_r: the load spins up at C / J.
 - `open`, p = 0: C = 0, so the load stays at rest.
 - `half`, p = 0.5: C = 115 N m, so after 0.5 s the load turns at 115 * 0.5 / 1.5 =
   38.33333 rad/s.
-- `closed`, p = 1: C = 230 N m, so after 0.5 s the load turns at 230 * 0.5 / 1.5 =
-  76.66667 rad/s.
-- `locked`, p = 1 over 1 s: the slip would reach 0 at 100 / 153.33333 = 0.6522 s; past it x
-  decays as e^(-306.7 t), so by 1 s the load turns with the input, 100 rad/s.
+- `locked`, p = 1 over 1 s: C = 230 N m, so the slip would reach 0 at 100 / 153.33333 =
+  0.6522 s; past it x decays as e^(-306.7 t), so by 1 s the load turns with the input,
+  100 rad/s.
 """
 @component function DisconnectClutch(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

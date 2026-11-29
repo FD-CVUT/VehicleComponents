@@ -6,12 +6,10 @@ The capacity is tau_max (1 + tanh((N_a - engage_rpm) / engage_width_rpm)) / 2, w
 speed of `spline_a` in rpm: half the capacity at `engage_rpm`, nearly all of it two widths
 above.
 
-Ports: those of `PartialClutch`. The clutch has no housing port: its friction acts only between
-the two shafts.
+Ports: those of `PartialClutch`.
 
 Assumptions: those of `PartialClutch`; the shoes' speed is the input shaft's absolute speed, so
-the housing does not rotate. Defaults are a small petrol car's launch clutch, with a capacity of
-about 1.5 times its peak engine torque (assumed).
+the housing does not rotate. Defaults are a small petrol car's launch clutch (assumed).
 """
 component CentrifugalClutch
   extends VehicleComponents.Powertrain.Transmission.PartialClutch(w_regularization = 1.0)

@@ -10,7 +10,7 @@
 Continuously variable transmission (belt variator) at the ratio its actuator sets.
 
 The ratio i is the input speed over the output speed, both relative to the `support` housing,
-and includes the final drive. It is the input `ratio` held to the pulleys' stops,
+the belt's alone: the model places the final drive, an `IdealGear`, after `spline_b`. It is the input `ratio` held to the pulleys' stops,
 i = min(max(ratio, i_overdrive), i_launch). The torque follows the speed: i tau_a + tau_b = 0,
 with tau_a, tau_b the torques entering `spline_a` and `spline_b`, and the housing takes the
 difference.
@@ -18,22 +18,24 @@ difference.
 Ports:
 - `spline_a` the input shaft, `spline_b` the output shaft, `support` the housing; `support` must
   be connected, to the gearbox mount or a `Fixed`.
-- `ratio` the pulleys' actual ratio, the output of the ratio actuator, which the model places: a
-  small car's hydraulic actuator is about a first-order lag of 0.5 s,
-  `BlockComponents.Continuous.FirstOrder(T = 0.5, x = initial 12.0)`. Clamp the request before
-  the lag, with a `BlockComponents.Nonlinear.Limiter` or in the controller, so the lag does not
-  wind up past the stops.
+- `ratio` the pulleys' actual ratio, from the ratio actuator the model places. Clamp the request
+  to the stops before the actuator's lag: a request past the stops, such as a ratio controller's
+  at standstill, winds the lag up, and the ratio then sits at the stop until the lag unwinds.
 
 Assumptions: the variator is lossless and has no inertia, and its belt does not slip. The speed
 constraint is on the shafts' speeds, not their angles, so the ratio's history does not tie the
-two shafts' angles together. Defaults are a small car's belt CVT with its final drive (assumed).
+two shafts' angles together. `spline_a` must carry no inertia: put the input side's inertia
+ahead of a clutch. With inertia on both shafts the speed constraint forces index reduction and
+the solver takes many times more steps. Defaults are a small car's belt CVT, launch 2.5 and
+overdrive 0.58 (assumed; belt CVTs span about 2.5 to 0.4), which with a 4.8 final drive gives
+the overall 12 to 2.8.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `i_launch`         | Largest ratio, for launch, including the final drive                         | --  |   12.0 |
-| `i_overdrive`         | Smallest ratio, for overdrive, including the final drive                         | --  |   2.8 |
+| `i_launch`         | Largest ratio, for launch                         | --  |   2.5 |
+| `i_overdrive`         | Smallest ratio, for overdrive                         | --  |   0.58 |
 
 ## Connectors
 
@@ -51,7 +53,7 @@ two shafts' angles together. Defaults are a small car's belt CVT with its final 
 | `w_b`         | Output speed relative to the housing                         | rad/s  |
 | `i`         | Ratio held to the pulleys' stops                         | --  |
 """
-@component function Variator(; name = nothing, var"i_launch"=Float64(12.0), var"i_overdrive"=2.8, __overrides = Dict{String, Any}())
+@component function Variator(; name = nothing, var"i_launch"=2.5, var"i_overdrive"=0.58, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -87,10 +89,10 @@ two shafts' angles together. Defaults are a small car's belt CVT with its final 
 
   ### Symbolic Parameters
   __local__i_launch = i_launch
-  append!(__params, @parameters (i_launch::Real), [description = "Largest ratio, for launch, including the final drive"])
+  append!(__params, @parameters (i_launch::Real), [description = "Largest ratio, for launch"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, i_launch, __local__i_launch)
   __local__i_overdrive = i_overdrive
-  append!(__params, @parameters (i_overdrive::Real), [description = "Smallest ratio, for overdrive, including the final drive"])
+  append!(__params, @parameters (i_overdrive::Real), [description = "Smallest ratio, for overdrive"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, i_overdrive, __local__i_overdrive)
 
   ### Final Parameters (assignments)
@@ -143,10 +145,10 @@ two shafts' angles together. Defaults are a small car's belt CVT with its final 
   ### Equations
   push!(__eqs, support.phi ~ phi_support)
   push!(__eqs, support.tau ~ -spline_a.tau - spline_b.tau)
+  push!(__eqs, i ~ min(max(ratio, i_overdrive), i_launch))
+  push!(__eqs, ModelingToolkit.D_nounits(spline_a.phi) - ModelingToolkit.D_nounits(phi_support) ~ i * (ModelingToolkit.D_nounits(spline_b.phi) - ModelingToolkit.D_nounits(phi_support)))
   push!(__eqs, w_a ~ ModelingToolkit.D_nounits(spline_a.phi) - ModelingToolkit.D_nounits(phi_support))
   push!(__eqs, w_b ~ ModelingToolkit.D_nounits(spline_b.phi) - ModelingToolkit.D_nounits(phi_support))
-  push!(__eqs, i ~ min(max(ratio, i_overdrive), i_launch))
-  push!(__eqs, w_a ~ i * w_b)
   push!(__eqs, 0 ~ i * spline_a.tau + spline_b.tau)
 
   # Return completely constructed System

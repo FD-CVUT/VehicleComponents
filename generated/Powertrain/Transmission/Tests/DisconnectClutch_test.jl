@@ -40,23 +40,6 @@ __dyad_run_test_case!(
 )
 __dyad_run_test_case!(
   VehicleComponents.Powertrain.Transmission.Tests.DisconnectClutch,
-  "closed for VehicleComponents.Powertrain.Transmission.Tests.DisconnectClutch";
-  case_name="closed",
-  component_stem="DisconnectClutch",
-  module_path=String["Powertrain", "Transmission", "Tests"],
-  start=0e+0,
-  stop=5e-1,
-  abstol=1e-8,
-  reltol=1e-8,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}(),
-  initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.load.w, "load.w", 0, 0.0001, 1e-7)],
-  expected_final=Tuple[(m -> m.load.w, "load.w", 76.66667, 0.0001, 1e-7)],
-  signals=Tuple[],
-)
-__dyad_run_test_case!(
-  VehicleComponents.Powertrain.Transmission.Tests.DisconnectClutch,
   "locked for VehicleComponents.Powertrain.Transmission.Tests.DisconnectClutch";
   case_name="locked",
   component_stem="DisconnectClutch",

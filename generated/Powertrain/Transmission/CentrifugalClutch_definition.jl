@@ -14,12 +14,10 @@ The capacity is tau_max (1 + tanh((N_a - engage_rpm) / engage_width_rpm)) / 2, w
 speed of `spline_a` in rpm: half the capacity at `engage_rpm`, nearly all of it two widths
 above.
 
-Ports: those of `PartialClutch`. The clutch has no housing port: its friction acts only between
-the two shafts.
+Ports: those of `PartialClutch`.
 
 Assumptions: those of `PartialClutch`; the shoes' speed is the input shaft's absolute speed, so
-the housing does not rotate. Defaults are a small petrol car's launch clutch, with a capacity of
-about 1.5 times its peak engine torque (assumed).
+the housing does not rotate. Defaults are a small petrol car's launch clutch (assumed).
 
 ## Parameters:
 
@@ -39,9 +37,9 @@ about 1.5 times its peak engine torque (assumed).
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `w_slip`         | Slip speed, spline_a minus spline_b                         | rad/s  |
+| `phi_rel`         | Relative rotation angle between spline_b and spline_a                         | rad  |
+| `tau`         | Torque transmitted between the splines                         | N.m  |
 | `tau_capacity`         | Available friction torque                         | N.m  |
-| `tau`         | Torque passed from spline_a to spline_b                         | N.m  |
 | `N_a`         | Input speed [rpm]                         | --  |
 """
 @component function CentrifugalClutch(; name = nothing, var"tau_max"=Float64(230.0), var"w_regularization"=Float64(1.0), var"engage_rpm"=Float64(1300.0), var"engage_width_rpm"=Float64(120.0), __overrides = Dict{String, Any}())
@@ -99,21 +97,21 @@ about 1.5 times its peak engine torque (assumed).
   ### Final Path Parameters
 
   ### Variables (declarations)
-  append!(__vars, @variables (w_slip(t)::Real), [description = "Slip speed, spline_a minus spline_b"])
+  append!(__vars, @variables (phi_rel(t)::Real), [description = "Relative rotation angle between spline_b and spline_a"])
+  append!(__vars, @variables (tau(t)::Real), [description = "Torque transmitted between the splines"])
   append!(__vars, @variables (tau_capacity(t)::Real), [description = "Available friction torque"])
-  append!(__vars, @variables (tau(t)::Real), [description = "Torque passed from spline_a to spline_b"])
   append!(__vars, @variables (N_a(t)::Real), [description = "Input speed [rpm]"])
 
   ### Variables (assignments)
-  __ovr_w_slip = pop!(__overrides, "w_slip", nothing); isnothing(__ovr_w_slip) || push!(__eqs, w_slip ~ __ovr_w_slip)
-  __ovr_w_slip__initial = pop!(__overrides, "w_slip.initial", nothing); isnothing(__ovr_w_slip__initial) || (__initial_conditions[w_slip] = __ovr_w_slip__initial)
-  __ovr_w_slip__guess = pop!(__overrides, "w_slip.guess", nothing)
-  __ovr_tau_capacity = pop!(__overrides, "tau_capacity", nothing); isnothing(__ovr_tau_capacity) || push!(__eqs, tau_capacity ~ __ovr_tau_capacity)
-  __ovr_tau_capacity__initial = pop!(__overrides, "tau_capacity.initial", nothing); isnothing(__ovr_tau_capacity__initial) || (__initial_conditions[tau_capacity] = __ovr_tau_capacity__initial)
-  __ovr_tau_capacity__guess = pop!(__overrides, "tau_capacity.guess", nothing)
+  __ovr_phi_rel = pop!(__overrides, "phi_rel", nothing); isnothing(__ovr_phi_rel) || push!(__eqs, phi_rel ~ __ovr_phi_rel)
+  __ovr_phi_rel__initial = pop!(__overrides, "phi_rel.initial", nothing); isnothing(__ovr_phi_rel__initial) || (__initial_conditions[phi_rel] = __ovr_phi_rel__initial)
+  __ovr_phi_rel__guess = pop!(__overrides, "phi_rel.guess", nothing)
   __ovr_tau = pop!(__overrides, "tau", nothing); isnothing(__ovr_tau) || push!(__eqs, tau ~ __ovr_tau)
   __ovr_tau__initial = pop!(__overrides, "tau.initial", nothing); isnothing(__ovr_tau__initial) || (__initial_conditions[tau] = __ovr_tau__initial)
   __ovr_tau__guess = pop!(__overrides, "tau.guess", nothing)
+  __ovr_tau_capacity = pop!(__overrides, "tau_capacity", nothing); isnothing(__ovr_tau_capacity) || push!(__eqs, tau_capacity ~ __ovr_tau_capacity)
+  __ovr_tau_capacity__initial = pop!(__overrides, "tau_capacity.initial", nothing); isnothing(__ovr_tau_capacity__initial) || (__initial_conditions[tau_capacity] = __ovr_tau_capacity__initial)
+  __ovr_tau_capacity__guess = pop!(__overrides, "tau_capacity.guess", nothing)
   __ovr_N_a = pop!(__overrides, "N_a", nothing); isnothing(__ovr_N_a) || push!(__eqs, N_a ~ __ovr_N_a)
   __ovr_N_a__initial = pop!(__overrides, "N_a.initial", nothing); isnothing(__ovr_N_a__initial) || (__initial_conditions[N_a] = __ovr_N_a__initial)
   __ovr_N_a__guess = pop!(__overrides, "N_a.guess", nothing)
@@ -129,9 +127,9 @@ about 1.5 times its peak engine torque (assumed).
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  isnothing(__ovr_w_slip__guess) || (__guesses[w_slip] = __ovr_w_slip__guess)
-  isnothing(__ovr_tau_capacity__guess) || (__guesses[tau_capacity] = __ovr_tau_capacity__guess)
+  isnothing(__ovr_phi_rel__guess) || (__guesses[phi_rel] = __ovr_phi_rel__guess)
   isnothing(__ovr_tau__guess) || (__guesses[tau] = __ovr_tau__guess)
+  isnothing(__ovr_tau_capacity__guess) || (__guesses[tau_capacity] = __ovr_tau_capacity__guess)
   isnothing(__ovr_N_a__guess) || (__guesses[N_a] = __ovr_N_a__guess)
 
   ### Initialization Equations
@@ -140,10 +138,10 @@ about 1.5 times its peak engine torque (assumed).
   __assertions = []
 
   ### Equations
-  push!(__eqs, w_slip ~ ModelingToolkit.D_nounits(spline_a.phi) - ModelingToolkit.D_nounits(spline_b.phi))
-  push!(__eqs, tau ~ tau_capacity * tanh(w_slip / w_regularization))
-  push!(__eqs, spline_a.tau ~ tau)
-  push!(__eqs, spline_b.tau ~ -tau)
+  push!(__eqs, phi_rel ~ spline_b.phi - spline_a.phi)
+  push!(__eqs, spline_b.tau ~ tau)
+  push!(__eqs, spline_a.tau ~ -tau)
+  push!(__eqs, tau ~ tau_capacity * tanh(ModelingToolkit.D_nounits(phi_rel) / w_regularization))
   push!(__eqs, N_a ~ ModelingToolkit.D_nounits(spline_a.phi) * 30 / π)
   push!(__eqs, tau_capacity ~ tau_max * 0.5 * (1 + tanh((N_a - engage_rpm) / engage_width_rpm)))
 

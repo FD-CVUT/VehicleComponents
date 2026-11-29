@@ -2,7 +2,7 @@
 Continuously variable transmission (belt variator) at the ratio its actuator sets.
 
 The ratio i is the input speed over the output speed, both relative to the `support` housing,
-and includes the final drive. It is the input `ratio` held to the pulleys' stops,
+the belt's alone: the model places the final drive, an `IdealGear`, after `spline_b`. It is the input `ratio` held to the pulleys' stops,
 i = min(max(ratio, i_overdrive), i_launch). The torque follows the speed: i tau_a + tau_b = 0,
 with tau_a, tau_b the torques entering `spline_a` and `spline_b`, and the housing takes the
 difference.
@@ -10,15 +10,17 @@ difference.
 Ports:
 - `spline_a` the input shaft, `spline_b` the output shaft, `support` the housing; `support` must
   be connected, to the gearbox mount or a `Fixed`.
-- `ratio` the pulleys' actual ratio, the output of the ratio actuator, which the model places: a
-  small car's hydraulic actuator is about a first-order lag of 0.5 s,
-  `BlockComponents.Continuous.FirstOrder(T = 0.5, x = initial 12.0)`. Clamp the request before
-  the lag, with a `BlockComponents.Nonlinear.Limiter` or in the controller, so the lag does not
-  wind up past the stops.
+- `ratio` the pulleys' actual ratio, from the ratio actuator the model places. Clamp the request
+  to the stops before the actuator's lag: a request past the stops, such as a ratio controller's
+  at standstill, winds the lag up, and the ratio then sits at the stop until the lag unwinds.
 
 Assumptions: the variator is lossless and has no inertia, and its belt does not slip. The speed
 constraint is on the shafts' speeds, not their angles, so the ratio's history does not tie the
-two shafts' angles together. Defaults are a small car's belt CVT with its final drive (assumed).
+two shafts' angles together. `spline_a` must carry no inertia: put the input side's inertia
+ahead of a clutch. With inertia on both shafts the speed constraint forces index reduction and
+the solver takes many times more steps. Defaults are a small car's belt CVT, launch 2.5 and
+overdrive 0.58 (assumed; belt CVTs span about 2.5 to 0.4), which with a 4.8 final drive gives
+the overall 12 to 2.8.
 """
 component Variator
   extends RotationalComponents.Interfaces.PartialElementaryTwoSplinesAndSupport
@@ -26,10 +28,10 @@ component Variator
   ratio = RealInput() {
     "Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}}}
   }
-  "Largest ratio, for launch, including the final drive"
-  parameter i_launch::Real = 12.0
-  "Smallest ratio, for overdrive, including the final drive"
-  parameter i_overdrive::Real = 2.8
+  "Largest ratio, for launch"
+  parameter i_launch::Real = 2.5
+  "Smallest ratio, for overdrive"
+  parameter i_overdrive::Real = 0.58
   "Input speed relative to the housing"
   variable w_a::AngularVelocity
   "Output speed relative to the housing"
@@ -37,10 +39,10 @@ component Variator
   "Ratio held to the pulleys' stops"
   variable i::Real
 relations
+  i = min(max(ratio, i_overdrive), i_launch)
+  der(spline_a.phi) - der(phi_support) = i * (der(spline_b.phi) - der(phi_support))
   w_a = der(spline_a.phi) - der(phi_support)
   w_b = der(spline_b.phi) - der(phi_support)
-  i = min(max(ratio, i_overdrive), i_launch)
-  w_a = i * w_b
   0 = i * spline_a.tau + spline_b.tau
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/Variator.svg"}}

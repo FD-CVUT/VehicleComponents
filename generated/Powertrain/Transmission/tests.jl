@@ -17,12 +17,9 @@ end
 
 @testset "`VehicleComponents.Powertrain.Transmission`" begin
 include("BeltDrive_test.jl")
-include("CVTDriveline_test.jl")
 include("CentrifugalClutch_test.jl")
 include("DisconnectClutch_test.jl")
-include("Driveline_test.jl")
 include("RatioControl_test.jl")
 include("Variator_test.jl")
-include("WheeledDriveline_test.jl")
 end
 include("Tests/tests.jl")

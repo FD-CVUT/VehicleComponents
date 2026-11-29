@@ -7,17 +7,18 @@
 @doc Markdown.doc"""
    Variator(; name, __overrides)
 
-A `Variator` (defaults: i_launch = 12, i_overdrive = 2.8) with its input held at 300 rad/s and a
-constant 60 N m load torque on its output; the housing is fixed. The ratio is a constant, set per
-case, so each case holds its values from the start.
+A `Variator` (defaults: i_launch = 2.5, i_overdrive = 0.58) with its input held at 300 rad/s and
+a constant 60 N m load torque on its output; the housing is fixed. The ratio is a constant, set
+per case, so each case holds its values from the start.
 
-The pulleys' stops hold the ratio to i = min(max(ratio, 2.8), 12). The output turns at 300 / i,
-and the input carries the load torque divided by the ratio, 60 / i.
+The pulleys' stops hold the ratio to i = min(max(ratio, 0.58), 2.5). The output turns at
+300 / i, and the input carries the load torque divided by the ratio, 60 / i.
 
-- `mid`, ratio 5: the output turns at 60 rad/s and the input carries 12 N m.
-- `overdrive_stop`, ratio 1, held at 2.8: the output turns at 107.14286 rad/s and the input
-  carries 21.42857 N m.
-- `launch_stop`, ratio 20, held at 12: the output turns at 25 rad/s and the input carries 5 N m.
+- `mid`, ratio 1.5: the output turns at 200 rad/s and the input carries 40 N m.
+- `overdrive_stop`, ratio 0.2, held at 0.58: the output turns at 517.24138 rad/s and the input
+  carries 103.44828 N m.
+- `launch_stop`, ratio 5, held at 2.5: the output turns at 120 rad/s and the input carries
+  24 N m.
 """
 @component function Variator(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -65,7 +66,7 @@ and the input carries the load torque divided by the ratio, 60 / i.
   ### Components
   # Subcomponent command of type BlockComponents.Sources.Constant
   command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=Float64(5.0), __overrides = command_overrides))
+  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=1.5, __overrides = command_overrides))
   # Subcomponent drive of type RotationalComponents.Sources.ConstantVelocity
   drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
   drive_dict = Dict{String, Any}()

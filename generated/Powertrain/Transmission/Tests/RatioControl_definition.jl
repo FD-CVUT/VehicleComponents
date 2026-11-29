@@ -7,17 +7,16 @@
 @doc Markdown.doc"""
    RatioControl(; name, __overrides)
 
-A `RatioControl` (output_rpm_floor 50 rpm) fed a constant target input speed `N_target` and a
-constant output shaft speed `w`, both set per case.
+A `RatioControl` (w_floor = 50 rpm = 5.235988 rad/s) fed a constant target input speed
+`w_target`, 3900 rpm = 408.40704 rad/s, and a constant output shaft speed `w`, set per case. The
+inputs are constant, so each case holds its request from the start.
 
-The floored output speed is N_b = sqrt((30 w / pi)² + 50²) and the request is N_target / N_b.
-The inputs are constant, so each case holds its request from the start.
+The floored output speed is w_b = sqrt(w² + 5.235988²) and the request is 408.40704 / w_b.
 
-- `cruise`, 3900 rpm (the course's pedal schedule at half pedal) and w = 30 rad/s:
-  N_b = sqrt(286.47890² + 50²) = 290.80949 rpm, so the request is 3900 / 290.80949 = 13.41084.
-- `operating_line`, 2500 rpm and w = 30 rad/s: 2500 / 290.80949 = 8.59669.
-- `standstill`, 3900 rpm and w = 0: N_b is the floor, 50 rpm, so the request is
-  3900 / 50 = 78, far past the launch stop.
+- `cruise`, w = 30 rad/s: w_b = sqrt(900 + 27.41557) = 30.45350 rad/s, so the request is
+  408.40704 / 30.45350 = 13.41084.
+- `standstill`, w = 0: w_b is the floor, so the request is 408.40704 / 5.235988 = 78, far past
+  the launch stop.
 """
 @component function RatioControl(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -65,7 +64,7 @@ The inputs are constant, so each case holds its request from the start.
   ### Components
   # Subcomponent target of type BlockComponents.Sources.Constant
   target_overrides = __pop_subcomponent_overrides!(__overrides, "target")
-  push!(__systems, @named target = BlockComponents.Sources.Constant(; k=Float64(3900.0), __overrides = target_overrides))
+  push!(__systems, @named target = BlockComponents.Sources.Constant(; k=408.40704496667314, __overrides = target_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
   speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
   push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(30.0), __overrides = speed_overrides))
@@ -84,7 +83,7 @@ The inputs are constant, so each case holds its request from the start.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(target.y, control.N_target))
+  push!(__eqs, connect(target.y, control.w_target))
   push!(__eqs, connect(speed.y, control.w))
 
   # Return completely constructed System

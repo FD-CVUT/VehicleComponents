@@ -1,48 +1,89 @@
 """
-Ratio controller of a CVT: requests the ratio that turns the input shaft at a target speed.
+Ratio controller of a CVT: requests the belt ratio that turns the input shaft at a target speed.
 
-The request is ratio_cmd = N_target / N_b, with N_b = sqrt((30 w / pi)² + output_rpm_floor²) the
-output shaft's speed in rpm, floored so the request stays finite at standstill.
+The request is ratio_cmd = w_target / w_b, with w_b = sqrt(w² + w_floor²) the output shaft's
+speed floored so the request stays finite at standstill, built from stdlib blocks: a
+`Pythagoras` floors the speed and a `Division` forms the request.
 
 Ports:
-- `N_target` the target input speed [rpm]: an engine operating line's speed, or the driver's
-  pedal through a schedule. A small petrol car's pedal schedule, 1800 + 4200 p rpm with p the
-  pedal clamped to [0, 1] (above the launch clutch's engagement closed, 500 rpm below the rev
-  limiter wide open), is a `BlockComponents.Nonlinear.Limiter` (0 to 1) into a
-  `BlockComponents.Math.Add(k1 = 4200.0, k2 = 1.0)` whose `u2` takes a
-  `BlockComponents.Sources.Constant(k = 1800.0)`. To choose the source by a parameter, feed both
-  through a `Blocks.ParameterSwitch`. `Tests.CVTRatioLoop` wires the whole loop.
-- `w` the output shaft's speed, from a speed sensor; on a longitudinal car with rolling wheels,
-  the body's speed through a gain of 1 / r.
-- `ratio_cmd` the requested ratio, unclamped. Clamp it to the `Variator`'s stops with a
-  `BlockComponents.Nonlinear.Limiter` before the ratio actuator, or the standstill request
-  (N_target / output_rpm_floor) winds the actuator's lag up past the stops.
+- `w_target` the target input speed: an engine operating line's speed, or the driver's pedal
+  through a schedule; `Tests.CVTRatioLoop` wires a pedal schedule. To choose the source by a
+  parameter, feed both through a `Blocks.ParameterSwitch`.
+- `w` the variator's output shaft speed, ahead of the final drive, from a speed sensor.
+- `ratio_cmd` the requested ratio, unclamped; the `Variator` says why to clamp it.
 
 Assumptions: the floor reads the output speed high, so the request holds the input below the
-target by the factor N_b' / N_b, with N_b' the true output speed in rpm: negligible at cruise,
-large near standstill, where the variator's launch stop caps the ratio anyway. The default floor
-is the course's (assumed).
+target by the factor w_b' / w_b, with w_b' the true output speed: negligible at cruise, large
+near standstill, where the variator's launch stop caps the ratio anyway. The default floor is
+50 rpm (assumed).
 """
 component RatioControl
-  "Target input speed [rpm]"
-  N_target = RealInput() {
-    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}}}
+  "Target input speed"
+  w_target = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250},
+        "diagram": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}
+      }
+    }
   }
   "Output shaft speed"
   w = RealInput() {
-    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}}}
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850},
+        "diagram": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}
+      }
+    }
   }
   "Requested ratio"
   ratio_cmd = RealOutput() {
-    "Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}
+      }
+    }
   }
-  "Output speed floor [rpm]"
-  parameter output_rpm_floor::Real(min = eps(Float64)) = 50.0
-  "Floored output speed [rpm]"
-  variable N_b::Real
+  "Output speed floor"
+  parameter w_floor::AngularVelocity(min = eps(Float64)) = 50 * π / 30
+  floor = BlockComponents.Sources.Constant(k = w_floor) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 850, "y2": 950}}}
+  }
+  "Floored output speed, sqrt(w² + w_floor²)"
+  floored = BlockComponents.Math.Pythagoras() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 750, "y2": 850}}}
+  }
+  "Request, w_target over the floored output speed"
+  request = BlockComponents.Math.Division() {
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 450, "y2": 550}}}
+  }
 relations
-  N_b = sqrt((w * 30 / π)^2 + output_rpm_floor^2)
-  ratio_cmd = N_target / N_b
+  connect(w, floored.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 800}, {"x": 300, "y": 770}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(floor.y, floored.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 350, "y": 900}, {"x": 350, "y": 830}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(w_target, request.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 200}, {"x": 600, "y": 470}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(floored.y, request.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 580, "y": 800}, {"x": 580, "y": 530}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(request.y, ratio_cmd) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://VehicleComponents/Powertrain/Transmission/RatioControl.svg"}

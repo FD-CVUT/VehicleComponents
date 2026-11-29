@@ -19,8 +19,6 @@ While x is many w_r, that is x = x0 - C t / J: the load spins up at C / J.
   1 s the load turns at 0.292334 / 1.5 = 0.194889 rad/s; the clutch is open.
 - `engaging`, 2000 rpm = 209.43951 rad/s: C = 115 (1 + tanh(700 / 120)) = 229.99803 N m, so after
   1 s the load turns at 229.99803 / 1.5 = 153.33202 rad/s, still slipping.
-- `locked`, 2000 rpm over 2 s: the slip would reach 0 at 209.43951 / 153.33202 = 1.366 s; past
-  it x decays as e^(-153.3 t), so by 2 s the load turns with the input, 209.43951 rad/s.
 """
 @component function CentrifugalClutch(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

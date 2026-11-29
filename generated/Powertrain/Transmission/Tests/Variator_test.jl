@@ -18,12 +18,12 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.speed.w, "speed.w", 60, 0.0001, 1e-7),
-    (m -> m.torque.tau, "torque.tau", 12, 0.0001, 1e-7),
+    (m -> m.speed.w, "speed.w", 200, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 40, 0.0001, 1e-7),
   ],
   expected_final=Tuple[
-    (m -> m.speed.w, "speed.w", 60, 0.0001, 1e-7),
-    (m -> m.torque.tau, "torque.tau", 12, 0.0001, 1e-7),
+    (m -> m.speed.w, "speed.w", 200, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 40, 0.0001, 1e-7),
   ],
   signals=Tuple[],
 )
@@ -38,15 +38,15 @@ __dyad_run_test_case!(
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("command.k" => 1.0),
+  params=Dict{String, Any}("command.k" => 0.2),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.speed.w, "speed.w", 107.14286, 0.0001, 1e-7),
-    (m -> m.torque.tau, "torque.tau", 21.42857, 0.0001, 1e-7),
+    (m -> m.speed.w, "speed.w", 517.24138, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 103.44828, 0.0001, 1e-7),
   ],
   expected_final=Tuple[
-    (m -> m.speed.w, "speed.w", 107.14286, 0.0001, 1e-7),
-    (m -> m.torque.tau, "torque.tau", 21.42857, 0.0001, 1e-7),
+    (m -> m.speed.w, "speed.w", 517.24138, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 103.44828, 0.0001, 1e-7),
   ],
   signals=Tuple[],
 )
@@ -61,15 +61,15 @@ __dyad_run_test_case!(
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("command.k" => 20.0),
+  params=Dict{String, Any}("command.k" => 5.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.speed.w, "speed.w", 25, 0.0001, 1e-7),
-    (m -> m.torque.tau, "torque.tau", 5, 0.0001, 1e-7),
+    (m -> m.speed.w, "speed.w", 120, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 24, 0.0001, 1e-7),
   ],
   expected_final=Tuple[
-    (m -> m.speed.w, "speed.w", 25, 0.0001, 1e-7),
-    (m -> m.torque.tau, "torque.tau", 5, 0.0001, 1e-7),
+    (m -> m.speed.w, "speed.w", 120, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 24, 0.0001, 1e-7),
   ],
   signals=Tuple[],
 )

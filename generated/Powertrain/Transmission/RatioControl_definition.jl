@@ -5,51 +5,39 @@
 
 
 @doc Markdown.doc"""
-   RatioControl(; name, output_rpm_floor, __overrides)
+   RatioControl(; name, w_floor, __overrides)
 
-Ratio controller of a CVT: requests the ratio that turns the input shaft at a target speed.
+Ratio controller of a CVT: requests the belt ratio that turns the input shaft at a target speed.
 
-The request is ratio_cmd = N_target / N_b, with N_b = sqrt((30 w / pi)² + output_rpm_floor²) the
-output shaft's speed in rpm, floored so the request stays finite at standstill.
+The request is ratio_cmd = w_target / w_b, with w_b = sqrt(w² + w_floor²) the output shaft's
+speed floored so the request stays finite at standstill, built from stdlib blocks: a
+`Pythagoras` floors the speed and a `Division` forms the request.
 
 Ports:
-- `N_target` the target input speed [rpm]: an engine operating line's speed, or the driver's
-  pedal through a schedule. A small petrol car's pedal schedule, 1800 + 4200 p rpm with p the
-  pedal clamped to [0, 1] (above the launch clutch's engagement closed, 500 rpm below the rev
-  limiter wide open), is a `BlockComponents.Nonlinear.Limiter` (0 to 1) into a
-  `BlockComponents.Math.Add(k1 = 4200.0, k2 = 1.0)` whose `u2` takes a
-  `BlockComponents.Sources.Constant(k = 1800.0)`. To choose the source by a parameter, feed both
-  through a `Blocks.ParameterSwitch`. `Tests.CVTRatioLoop` wires the whole loop.
-- `w` the output shaft's speed, from a speed sensor; on a longitudinal car with rolling wheels,
-  the body's speed through a gain of 1 / r.
-- `ratio_cmd` the requested ratio, unclamped. Clamp it to the `Variator`'s stops with a
-  `BlockComponents.Nonlinear.Limiter` before the ratio actuator, or the standstill request
-  (N_target / output_rpm_floor) winds the actuator's lag up past the stops.
+- `w_target` the target input speed: an engine operating line's speed, or the driver's pedal
+  through a schedule; `Tests.CVTRatioLoop` wires a pedal schedule. To choose the source by a
+  parameter, feed both through a `Blocks.ParameterSwitch`.
+- `w` the variator's output shaft speed, ahead of the final drive, from a speed sensor.
+- `ratio_cmd` the requested ratio, unclamped; the `Variator` says why to clamp it.
 
 Assumptions: the floor reads the output speed high, so the request holds the input below the
-target by the factor N_b' / N_b, with N_b' the true output speed in rpm: negligible at cruise,
-large near standstill, where the variator's launch stop caps the ratio anyway. The default floor
-is the course's (assumed).
+target by the factor w_b' / w_b, with w_b' the true output speed: negligible at cruise, large
+near standstill, where the variator's launch stop caps the ratio anyway. The default floor is
+50 rpm (assumed).
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `output_rpm_floor`         | Output speed floor [rpm]                         | --  |   50.0 |
+| `w_floor`         | Output speed floor                         | rad/s  |   50 * π / 30 |
 
 ## Connectors
 
- * `N_target` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `w_target` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `w` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `ratio_cmd` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
-
-## Variables
-
-| Name         | Description                         | Units  | 
-| ------------ | ----------------------------------- | ------ |
-| `N_b`         | Floored output speed [rpm]                         | --  |
 """
-@component function RatioControl(; name = nothing, var"output_rpm_floor"=Float64(50.0), __overrides = Dict{String, Any}())
+@component function RatioControl(; name = nothing, var"w_floor"=50 * π / 30, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -68,7 +56,7 @@ is the course's (assumed).
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "output_rpm_floor") && (output_rpm_floor = pop!(__overrides, "output_rpm_floor"))
+  haskey(__overrides, "w_floor") && (w_floor = pop!(__overrides, "w_floor"))
 
   ### Structural Parameters (functions)
 
@@ -83,35 +71,39 @@ is the course's (assumed).
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__output_rpm_floor = output_rpm_floor
-  append!(__params, @parameters (output_rpm_floor::Real), [description = "Output speed floor [rpm]", bounds = (eps(Float64), Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, output_rpm_floor, __local__output_rpm_floor)
+  __local__w_floor = w_floor
+  append!(__params, @parameters (w_floor::Real), [description = "Output speed floor", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, w_floor, __local__w_floor)
 
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (N_target(t)::Real), [input = true])
+  append!(__vars, @variables (w_target(t)::Real), [input = true])
   append!(__vars, @variables (w(t)::Real), [input = true])
   append!(__vars, @variables (ratio_cmd(t)::Real), [output = true])
 
   ### Variables (declarations)
-  append!(__vars, @variables (N_b(t)::Real), [description = "Floored output speed [rpm]"])
 
   ### Variables (assignments)
-  __ovr_N_b = pop!(__overrides, "N_b", nothing); isnothing(__ovr_N_b) || push!(__eqs, N_b ~ __ovr_N_b)
-  __ovr_N_b__initial = pop!(__overrides, "N_b.initial", nothing); isnothing(__ovr_N_b__initial) || (__initial_conditions[N_b] = __ovr_N_b__initial)
-  __ovr_N_b__guess = pop!(__overrides, "N_b.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
+  # Subcomponent floor of type BlockComponents.Sources.Constant
+  floor_overrides = __pop_subcomponent_overrides!(__overrides, "floor")
+  push!(__systems, @named floor = BlockComponents.Sources.Constant(; k=w_floor, __overrides = floor_overrides))
+  # Subcomponent floored of type BlockComponents.Math.Pythagoras
+  floored_overrides = __pop_subcomponent_overrides!(__overrides, "floored")
+  push!(__systems, @named floored = BlockComponents.Math.Pythagoras(; __overrides = floored_overrides))
+  # Subcomponent request of type BlockComponents.Math.Division
+  request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
+  push!(__systems, @named request = BlockComponents.Math.Division(; __overrides = request_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  isnothing(__ovr_N_b__guess) || (__guesses[N_b] = __ovr_N_b__guess)
 
   ### Initialization Equations
 
@@ -119,8 +111,11 @@ is the course's (assumed).
   __assertions = []
 
   ### Equations
-  push!(__eqs, N_b ~ sqrt((w * 30 / π) ^ 2 + output_rpm_floor ^ 2))
-  push!(__eqs, ratio_cmd ~ N_target / N_b)
+  push!(__eqs, connect(w, floored.u1))
+  push!(__eqs, connect(floor.y, floored.u2))
+  push!(__eqs, connect(w_target, request.u1))
+  push!(__eqs, connect(floored.y, request.u2))
+  push!(__eqs, connect(request.y, ratio_cmd))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
