@@ -7,22 +7,21 @@
 @doc Markdown.doc"""
    DisconnectClutch(; name, __overrides)
 
-A `DisconnectClutch` (defaults: tau_max = 230 N m, clamp_width c = 0.001, w_regularization =
-0.5 rad/s) between an input shaft held at 100 rad/s and a J = 1.5 kg m² load at rest. The
-engagement `position` is a constant, set per case.
+A `DisconnectClutch` (defaults: tau_max = 230 N m, w_regularization = 0.5 rad/s) between an
+input shaft held at 100 rad/s and a J = 1.5 kg m² load at rest. The engagement `position` is a
+constant, set per case; the inputs are constant, so every case starts with the load at rest.
 
-The capacity is C = 230 (1 + sqrt(p² + c²) - sqrt((p - 1)² + c²)) / 2. As for
-`CentrifugalClutch`, the slip x = 100 - w_load obeys sinh(x / w_r) = sinh(x0 / w_r)
-e^(-C t / (J w_r)), which is x = x0 - C t / J while x is many w_r: the load spins up at C / J.
+The capacity is C = 230 min(max(p, 0), 1). As for `CentrifugalClutch`, the slip
+x = 100 - w_load obeys sinh(x / w_r) = sinh(x0 / w_r) e^(-C t / (J w_r)), which is
+x = x0 - C t / J while x is many w_r: the load spins up at C / J.
 
-- `open`, p = 0: C = 115 (1 + 0.001 - 1.0000005) = 0.114943 N m, so after 0.5 s the load turns
-  at 0.114943 * 0.5 / 1.5 = 0.0383142 rad/s.
-- `half`, p = 0.5: the two roots cancel, C = 115 N m, so after 0.5 s the load turns at
-  115 * 0.5 / 1.5 = 38.33333 rad/s.
-- `closed`, p = 1: C = 115 (1 + 1.0000005 - 0.001) = 229.88506 N m, so after 0.5 s the load turns
-  at 229.88506 * 0.5 / 1.5 = 76.62835 rad/s.
-- `locked`, p = 1 over 1 s: the slip would reach 0 at 100 / 153.25670 = 0.6525 s; past it x
-  decays as e^(-306.5 t), so by 1 s the load turns with the input, 100 rad/s.
+- `open`, p = 0: C = 0, so the load stays at rest.
+- `half`, p = 0.5: C = 115 N m, so after 0.5 s the load turns at 115 * 0.5 / 1.5 =
+  38.33333 rad/s.
+- `closed`, p = 1: C = 230 N m, so after 0.5 s the load turns at 230 * 0.5 / 1.5 =
+  76.66667 rad/s.
+- `locked`, p = 1 over 1 s: the slip would reach 0 at 100 / 153.33333 = 0.6522 s; past it x
+  decays as e^(-306.7 t), so by 1 s the load turns with the input, 100 rad/s.
 """
 @component function DisconnectClutch(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

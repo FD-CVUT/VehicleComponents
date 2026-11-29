@@ -11,14 +11,15 @@ Centrifugal launch clutch: a `PartialClutch` whose capacity rises with the input
 it stays open at idle and couples the engine as it revs up.
 
 The capacity is tau_max (1 + tanh((N_a - engage_rpm) / engage_width_rpm)) / 2, with N_a the
-speed of `spline_a` relative to the `support` housing in rpm: half the capacity at `engage_rpm`,
-nearly all of it two widths above.
+speed of `spline_a` in rpm: half the capacity at `engage_rpm`, nearly all of it two widths
+above.
 
-Ports: those of `PartialClutch`, and `support` the housing the shoes' speed is measured against.
-`support` takes no torque but must be connected, to the gearbox housing or a `Fixed`.
+Ports: those of `PartialClutch`. The clutch has no housing port: its friction acts only between
+the two shafts.
 
-Assumptions: those of `PartialClutch`. Defaults are a small petrol car's launch clutch, with a
-capacity of about 1.5 times its peak engine torque (assumed).
+Assumptions: those of `PartialClutch`; the shoes' speed is the input shaft's absolute speed, so
+the housing does not rotate. Defaults are a small petrol car's launch clutch, with a capacity of
+about 1.5 times its peak engine torque (assumed).
 
 ## Parameters:
 
@@ -33,7 +34,6 @@ capacity of about 1.5 times its peak engine torque (assumed).
 
  * `spline_a` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `spline_b` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
- * `support` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
 
 ## Variables
 
@@ -42,7 +42,7 @@ capacity of about 1.5 times its peak engine torque (assumed).
 | `w_slip`         | Slip speed, spline_a minus spline_b                         | rad/s  |
 | `tau_capacity`         | Available friction torque                         | N.m  |
 | `tau`         | Torque passed from spline_a to spline_b                         | N.m  |
-| `N_a`         | Input speed relative to the housing [rpm]                         | --  |
+| `N_a`         | Input speed [rpm]                         | --  |
 """
 @component function CentrifugalClutch(; name = nothing, var"tau_max"=Float64(230.0), var"w_regularization"=Float64(1.0), var"engage_rpm"=Float64(1300.0), var"engage_width_rpm"=Float64(120.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -102,7 +102,7 @@ capacity of about 1.5 times its peak engine torque (assumed).
   append!(__vars, @variables (w_slip(t)::Real), [description = "Slip speed, spline_a minus spline_b"])
   append!(__vars, @variables (tau_capacity(t)::Real), [description = "Available friction torque"])
   append!(__vars, @variables (tau(t)::Real), [description = "Torque passed from spline_a to spline_b"])
-  append!(__vars, @variables (N_a(t)::Real), [description = "Input speed relative to the housing [rpm]"])
+  append!(__vars, @variables (N_a(t)::Real), [description = "Input speed [rpm]"])
 
   ### Variables (assignments)
   __ovr_w_slip = pop!(__overrides, "w_slip", nothing); isnothing(__ovr_w_slip) || push!(__eqs, w_slip ~ __ovr_w_slip)
@@ -124,7 +124,6 @@ capacity of about 1.5 times its peak engine torque (assumed).
   ### Components
   push!(__systems, @named spline_a = __Dyad__Spline())
   push!(__systems, @named spline_b = __Dyad__Spline())
-  push!(__systems, @named support = __Dyad__Spline())
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -145,9 +144,8 @@ capacity of about 1.5 times its peak engine torque (assumed).
   push!(__eqs, tau ~ tau_capacity * tanh(w_slip / w_regularization))
   push!(__eqs, spline_a.tau ~ tau)
   push!(__eqs, spline_b.tau ~ -tau)
-  push!(__eqs, N_a ~ (ModelingToolkit.D_nounits(spline_a.phi) - ModelingToolkit.D_nounits(support.phi)) * 30 / π)
+  push!(__eqs, N_a ~ ModelingToolkit.D_nounits(spline_a.phi) * 30 / π)
   push!(__eqs, tau_capacity ~ tau_max * 0.5 * (1 + tanh((N_a - engage_rpm) / engage_width_rpm)))
-  push!(__eqs, support.tau ~ 0)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

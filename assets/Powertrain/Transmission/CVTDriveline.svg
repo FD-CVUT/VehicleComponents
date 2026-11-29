@@ -13,9 +13,8 @@
     <path d="M900 500 H1000"/>
     <path d="M720 568 H960"/><path stroke-width="11" d="M770 576 l-30 30M830 576 l-30 30M890 576 l-30 30M950 576 l-30 30"/>
     <path d="M800 576 V1000"/>
-    <path d="M260 580 V800 H560 V620 M300 800 V1000"/>
+    <path d="M560 620 V800 H300 V1000"/>
     <path d="M500 0 V380" stroke="#5757db"/>
-    <path d="M800 0 V447 M760 120 L800 70 L840 120" stroke="#5757db"/>
   </g>
   <text x="560" y="532" text-anchor="middle" font-family="sans-serif" font-size="92">CVT</text>
 </svg>

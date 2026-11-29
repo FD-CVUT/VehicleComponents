@@ -19,11 +19,11 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[
     (m -> m.body.v, "body.v", 0, 0.0001, 1e-7),
-    (m -> m.driveline.w, "driveline.w", 0, 0.0001, 1e-7),
+    (m -> m.body.s, "body.s", 0, 0.0001, 1e-7),
   ],
   expected_final=Tuple[
     (m -> m.body.v, "body.v", 3.1797, 0.0001, 1e-7),
-    (m -> m.driveline.w, "driveline.w", 10.25708, 0.0001, 1e-7),
+    (m -> m.body.s, "body.s", 0.794924, 0.0001, 1e-7),
   ],
   signals=Tuple[],
 )
@@ -40,10 +40,13 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("command.k" => 4.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.body.v, "body.v", 0, 0.0001, 1e-7),
+    (m -> m.body.s, "body.s", 0, 0.0001, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.body.v, "body.v", 2.39987, 0.0001, 1e-7),
-    (m -> m.driveline.w, "driveline.w", 7.7415, 0.0001, 1e-7),
+    (m -> m.body.s, "body.s", 0.65489, 0.0001, 1e-7),
   ],
   signals=Tuple[],
 )

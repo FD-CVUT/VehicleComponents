@@ -7,20 +7,17 @@
 @doc Markdown.doc"""
    Variator(; name, __overrides)
 
-A `Variator` (defaults: i_launch = 12, i_overdrive = 2.8, ratio_time T = 0.5 s, starting at 12)
-with its input held at 300 rad/s and a constant 60 N m load torque on its output; the housing is
-fixed. The ratio command is a constant, set per case.
+A `Variator` (defaults: i_launch = 12, i_overdrive = 2.8) with its input held at 300 rad/s and a
+constant 60 N m load torque on its output; the housing is fixed. The ratio is a constant, set per
+case, so each case holds its values from the start.
 
-The ratio moves toward the clamped command i_c as i(t) = i_c + (12 - i_c) e^(-t / T), so after
-1 s it has covered all but e^(-2) = 0.135335 of the step. The output turns at 300 / i, and the
-input carries the load torque divided by the ratio, 60 / i.
+The pulleys' stops hold the ratio to i = min(max(ratio, 2.8), 12). The output turns at 300 / i,
+and the input carries the load torque divided by the ratio, 60 / i.
 
-- `shift`, command 5: i = 5 + 7 * 0.135335 = 5.94735, the output turns at 50.44266 rad/s and the
-  input carries 10.08853 N m.
-- `overdrive_limit`, command 1, clamped to 2.8: i = 2.8 + 9.2 * 0.135335 = 4.04508, the output
-  turns at 74.16409 rad/s and the input carries 14.83282 N m.
-- `launch_limit`, command 20, clamped to 12: the ratio stays 12, the output turns at 25 rad/s
-  and the input carries 5 N m.
+- `mid`, ratio 5: the output turns at 60 rad/s and the input carries 12 N m.
+- `overdrive_stop`, ratio 1, held at 2.8: the output turns at 107.14286 rad/s and the input
+  carries 21.42857 N m.
+- `launch_stop`, ratio 20, held at 12: the output turns at 25 rad/s and the input carries 5 N m.
 """
 @component function Variator(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -105,7 +102,7 @@ input carries the load torque divided by the ratio, 60 / i.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(command.y, variator.ratio_cmd))
+  push!(__eqs, connect(command.y, variator.ratio))
   push!(__eqs, connect(drive.spline, torque.spline_a))
   push!(__eqs, connect(torque.spline_b, variator.spline_a))
   push!(__eqs, connect(variator.spline_b, load.spline))

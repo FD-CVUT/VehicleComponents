@@ -4,7 +4,7 @@ A `BeltDrive` (defaults: ratio 2.5, eta = 0.96, P_reg = 10 W) whose crank side i
 J = 0.1 kg m² inertia; the housing is fixed. A torque sensor between the belt and the crank reads
 the torque the belt passes to the crank.
 
-The machine turns at 2.5 * 40 = 100 rad/s, steadily, so its inertia takes no torque and the belt
+The machine turns at 2.5 * 40 = 100 rad/s from the start, steadily, so its inertia takes no torque and the belt
 takes the whole torque tau_a at the machine pulley, P_a = 100 tau_a. At |P_a| = 4000 W,
 tanh(P_a / P_reg) = tanh(±400) is ±1 to machine precision.
 
@@ -64,7 +64,10 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "atol": {"crank_torque.tau": 0.0001, "belt.P_loss": 0.001, "rotor.w": 0.0001},
-        "expect": {"final": {"crank_torque.tau": 96.0, "belt.P_loss": 160.0, "rotor.w": 100.0}}
+        "expect": {
+          "initial": {"crank_torque.tau": 96.0, "belt.P_loss": 160.0, "rotor.w": 100.0},
+          "final": {"crank_torque.tau": 96.0, "belt.P_loss": 160.0, "rotor.w": 100.0}
+        }
       },
       "generating": {
         "stop": 0.1,
@@ -74,6 +77,7 @@ metadata {
         "params": {"drive.tau_constant": -40.0},
         "atol": {"crank_torque.tau": 0.0001, "belt.P_loss": 0.001, "rotor.w": 0.0001},
         "expect": {
+          "initial": {"crank_torque.tau": -104.16667, "belt.P_loss": 166.667, "rotor.w": 100.0},
           "final": {"crank_torque.tau": -104.16667, "belt.P_loss": 166.667, "rotor.w": 100.0}
         }
       }

@@ -18,7 +18,7 @@ __dyad_run_test_case!(
   params=Dict{String, Any}("position.k" => 0.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[(m -> m.load.w, "load.w", 0, 0.0001, 1e-7)],
-  expected_final=Tuple[(m -> m.load.w, "load.w", 0.0383142, 0.0001, 1e-7)],
+  expected_final=Tuple[(m -> m.load.w, "load.w", 0, 0.0001, 1e-7)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -34,7 +34,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("position.k" => 0.5),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.load.w, "load.w", 0, 0.0001, 1e-7)],
   expected_final=Tuple[(m -> m.load.w, "load.w", 38.33333, 0.0001, 1e-7)],
   signals=Tuple[],
 )
@@ -51,8 +51,8 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.load.w, "load.w", 76.62835, 0.0001, 1e-7)],
+  expected_initial=Tuple[(m -> m.load.w, "load.w", 0, 0.0001, 1e-7)],
+  expected_final=Tuple[(m -> m.load.w, "load.w", 76.66667, 0.0001, 1e-7)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -68,7 +68,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.load.w, "load.w", 0, 0.0001, 1e-7)],
   expected_final=Tuple[(m -> m.load.w, "load.w", 100, 0.0001, 1e-7)],
   signals=Tuple[],
 )

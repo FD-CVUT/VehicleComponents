@@ -5,14 +5,12 @@
 
 
 @doc Markdown.doc"""
-   DisconnectClutch(; name, tau_max, w_regularization, clamp_width, __overrides)
+   DisconnectClutch(; name, tau_max, w_regularization, __overrides)
 
 Commanded disconnect clutch (the K0 clutch of a parallel hybrid): a `PartialClutch` whose capacity
 follows the engagement `position`, 0 open to 1 closed.
 
-The capacity is tau_max times the position clamped to [0, 1] by the smooth clamp
-(1 + sqrt(x² + c²) - sqrt((x - 1)² + c²)) / 2 with c = `clamp_width`, so it has no corner at
-either end: about (1 - c / 2) tau_max at position 1 and c tau_max / 2 at position 0.
+The capacity is tau_max min(max(position, 0), 1): none when open, `tau_max` when closed.
 
 Ports: those of `PartialClutch`, and `position` the engagement. The clutch has no housing port:
 its friction acts only between the two shafts.
@@ -28,7 +26,6 @@ engine, rounded up (assumed).
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `tau_max`         | Fully engaged torque capacity                         | N.m  |   230.0 |
 | `w_regularization`         | Slip speed over which the friction torque rises to its capacity                         | rad/s  |   0.5 |
-| `clamp_width`         | Corner width of the engagement clamp                         | --  |   0.001 |
 
 ## Connectors
 
@@ -44,7 +41,7 @@ engine, rounded up (assumed).
 | `tau_capacity`         | Available friction torque                         | N.m  |
 | `tau`         | Torque passed from spline_a to spline_b                         | N.m  |
 """
-@component function DisconnectClutch(; name = nothing, var"tau_max"=Float64(230.0), var"w_regularization"=0.5, var"clamp_width"=0.001, __overrides = Dict{String, Any}())
+@component function DisconnectClutch(; name = nothing, var"tau_max"=Float64(230.0), var"w_regularization"=0.5, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -65,7 +62,6 @@ engine, rounded up (assumed).
   ### Keyword argument overrides
   haskey(__overrides, "tau_max") && (tau_max = pop!(__overrides, "tau_max"))
   haskey(__overrides, "w_regularization") && (w_regularization = pop!(__overrides, "w_regularization"))
-  haskey(__overrides, "clamp_width") && (clamp_width = pop!(__overrides, "clamp_width"))
 
   ### Structural Parameters (functions)
 
@@ -86,9 +82,6 @@ engine, rounded up (assumed).
   __local__w_regularization = w_regularization
   append!(__params, @parameters (w_regularization::Real), [description = "Slip speed over which the friction torque rises to its capacity", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, w_regularization, __local__w_regularization)
-  __local__clamp_width = clamp_width
-  append!(__params, @parameters (clamp_width::Real), [description = "Corner width of the engagement clamp", bounds = (eps(Float64), Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, clamp_width, __local__clamp_width)
 
   ### Final Parameters (assignments)
 
@@ -136,7 +129,7 @@ engine, rounded up (assumed).
   push!(__eqs, tau ~ tau_capacity * tanh(w_slip / w_regularization))
   push!(__eqs, spline_a.tau ~ tau)
   push!(__eqs, spline_b.tau ~ -tau)
-  push!(__eqs, tau_capacity ~ tau_max * 0.5 * (1 + sqrt(position ^ 2 + clamp_width ^ 2) - sqrt((position - 1) ^ 2 + clamp_width ^ 2)))
+  push!(__eqs, tau_capacity ~ tau_max * min(max(position, 0.0), 1.0))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

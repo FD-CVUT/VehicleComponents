@@ -5,29 +5,28 @@
 
 
 @doc Markdown.doc"""
-   Variator(; name, i_launch, i_overdrive, ratio_time, __overrides)
+   Variator(; name, i_launch, i_overdrive, __overrides)
 
-Continuously variable transmission (belt variator) whose ratio follows a command through its
-hydraulic ratio actuator.
+Continuously variable transmission (belt variator) at the ratio its actuator sets.
 
 The ratio i is the input speed over the output speed, both relative to the `support` housing,
-and includes the final drive. The actuator moves it toward the command clamped to the pulleys'
-range [`i_overdrive`, `i_launch`] with the time constant `ratio_time`:
-ratio_time di/dt = min(max(ratio_cmd, i_overdrive), i_launch) - i. The torque follows the speed:
-i tau_a + tau_b = 0, with tau_a, tau_b the torques entering `spline_a` and `spline_b`, and the
-housing takes the difference.
+and includes the final drive. It is the input `ratio` held to the pulleys' stops,
+i = min(max(ratio, i_overdrive), i_launch). The torque follows the speed: i tau_a + tau_b = 0,
+with tau_a, tau_b the torques entering `spline_a` and `spline_b`, and the housing takes the
+difference.
 
 Ports:
 - `spline_a` the input shaft, `spline_b` the output shaft, `support` the housing; `support` must
   be connected, to the gearbox mount or a `Fixed`.
-- `ratio_cmd` the requested ratio, from a ratio controller such as `RatioControl`.
-- `ratio` the actual ratio i.
+- `ratio` the pulleys' actual ratio, the output of the ratio actuator, which the model places: a
+  small car's hydraulic actuator is about a first-order lag of 0.5 s,
+  `BlockComponents.Continuous.FirstOrder(T = 0.5, x = initial 12.0)`. Clamp the request before
+  the lag, with a `BlockComponents.Nonlinear.Limiter` or in the controller, so the lag does not
+  wind up past the stops.
 
 Assumptions: the variator is lossless and has no inertia, and its belt does not slip. The speed
 constraint is on the shafts' speeds, not their angles, so the ratio's history does not tie the
-two shafts' angles together. It starts at `i_launch`; give another start at the declaration,
-`Variator(i = initial 2.8)`. Defaults are a small car's belt CVT with its final drive
-(assumed).
+two shafts' angles together. Defaults are a small car's belt CVT with its final drive (assumed).
 
 ## Parameters:
 
@@ -35,15 +34,13 @@ two shafts' angles together. It starts at `i_launch`; give another start at the 
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `i_launch`         | Largest ratio, for launch, including the final drive                         | --  |   12.0 |
 | `i_overdrive`         | Smallest ratio, for overdrive, including the final drive                         | --  |   2.8 |
-| `ratio_time`         | Ratio actuator time constant                         | s  |   0.5 |
 
 ## Connectors
 
  * `spline_a` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `spline_b` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `support` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
- * `ratio_cmd` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `ratio` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `ratio` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
 
 ## Variables
 
@@ -52,9 +49,9 @@ two shafts' angles together. It starts at `i_launch`; give another start at the 
 | `phi_support`         | Variable for the absolute angle of the support spline                         | rad  |
 | `w_a`         | Input speed relative to the housing                         | rad/s  |
 | `w_b`         | Output speed relative to the housing                         | rad/s  |
-| `i`         | Actual ratio, the actuator's state                         | --  |
+| `i`         | Ratio held to the pulleys' stops                         | --  |
 """
-@component function Variator(; name = nothing, var"i_launch"=Float64(12.0), var"i_overdrive"=2.8, var"ratio_time"=0.5, __overrides = Dict{String, Any}())
+@component function Variator(; name = nothing, var"i_launch"=Float64(12.0), var"i_overdrive"=2.8, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -75,7 +72,6 @@ two shafts' angles together. It starts at `i_launch`; give another start at the 
   ### Keyword argument overrides
   haskey(__overrides, "i_launch") && (i_launch = pop!(__overrides, "i_launch"))
   haskey(__overrides, "i_overdrive") && (i_overdrive = pop!(__overrides, "i_overdrive"))
-  haskey(__overrides, "ratio_time") && (ratio_time = pop!(__overrides, "ratio_time"))
 
   ### Structural Parameters (functions)
 
@@ -96,21 +92,17 @@ two shafts' angles together. It starts at `i_launch`; give another start at the 
   __local__i_overdrive = i_overdrive
   append!(__params, @parameters (i_overdrive::Real), [description = "Smallest ratio, for overdrive, including the final drive"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, i_overdrive, __local__i_overdrive)
-  __local__ratio_time = ratio_time
-  append!(__params, @parameters (ratio_time::Real), [description = "Ratio actuator time constant", bounds = (eps(Float64), Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, ratio_time, __local__ratio_time)
 
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (ratio_cmd(t)::Real), [input = true])
-  append!(__vars, @variables (ratio(t)::Real), [output = true])
+  append!(__vars, @variables (ratio(t)::Real), [input = true])
 
   ### Variables (declarations)
   append!(__vars, @variables (phi_support(t)::Real), [description = "Variable for the absolute angle of the support spline"])
   append!(__vars, @variables (w_a(t)::Real), [description = "Input speed relative to the housing"])
   append!(__vars, @variables (w_b(t)::Real), [description = "Output speed relative to the housing"])
-  append!(__vars, @variables (i(t)::Real), [description = "Actual ratio, the actuator's state"])
+  append!(__vars, @variables (i(t)::Real), [description = "Ratio held to the pulleys' stops"])
 
   ### Variables (assignments)
   __ovr_phi_support = pop!(__overrides, "phi_support", nothing); isnothing(__ovr_phi_support) || push!(__eqs, phi_support ~ __ovr_phi_support)
@@ -123,8 +115,7 @@ two shafts' angles together. It starts at `i_launch`; give another start at the 
   __ovr_w_b__initial = pop!(__overrides, "w_b.initial", nothing); isnothing(__ovr_w_b__initial) || (__initial_conditions[w_b] = __ovr_w_b__initial)
   __ovr_w_b__guess = pop!(__overrides, "w_b.guess", nothing)
   __ovr_i = pop!(__overrides, "i", nothing); isnothing(__ovr_i) || push!(__eqs, i ~ __ovr_i)
-  __ovr_i__initial = pop!(__overrides, "i.initial", nothing); __ic_i = @something(__ovr_i__initial, i_launch)
-  ismissing(__ic_i) || (__initial_conditions[i] = __ic_i)
+  __ovr_i__initial = pop!(__overrides, "i.initial", nothing); isnothing(__ovr_i__initial) || (__initial_conditions[i] = __ovr_i__initial)
   __ovr_i__guess = pop!(__overrides, "i.guess", nothing)
 
   ### Constants
@@ -154,10 +145,9 @@ two shafts' angles together. It starts at `i_launch`; give another start at the 
   push!(__eqs, support.tau ~ -spline_a.tau - spline_b.tau)
   push!(__eqs, w_a ~ ModelingToolkit.D_nounits(spline_a.phi) - ModelingToolkit.D_nounits(phi_support))
   push!(__eqs, w_b ~ ModelingToolkit.D_nounits(spline_b.phi) - ModelingToolkit.D_nounits(phi_support))
-  push!(__eqs, ratio_time * ModelingToolkit.D_nounits(i) ~ min(max(ratio_cmd, i_overdrive), i_launch) - i)
+  push!(__eqs, i ~ min(max(ratio, i_overdrive), i_launch))
   push!(__eqs, w_a ~ i * w_b)
   push!(__eqs, 0 ~ i * spline_a.tau + spline_b.tau)
-  push!(__eqs, ratio ~ i)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

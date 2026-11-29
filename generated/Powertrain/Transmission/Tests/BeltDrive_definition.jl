@@ -12,7 +12,7 @@ A `BeltDrive` (defaults: ratio 2.5, eta = 0.96, P_reg = 10 W) whose crank side i
 J = 0.1 kg m² inertia; the housing is fixed. A torque sensor between the belt and the crank reads
 the torque the belt passes to the crank.
 
-The machine turns at 2.5 * 40 = 100 rad/s, steadily, so its inertia takes no torque and the belt
+The machine turns at 2.5 * 40 = 100 rad/s from the start, steadily, so its inertia takes no torque and the belt
 takes the whole torque tau_a at the machine pulley, P_a = 100 tau_a. At |P_a| = 4000 W,
 tanh(P_a / P_reg) = tanh(±400) is ±1 to machine precision.
 

@@ -63,7 +63,10 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "atol": {"scheduled.ratio_cmd": 0.0001, "commanded.ratio_cmd": 0.0001},
-        "expect": {"final": {"scheduled.ratio_cmd": 13.41084, "commanded.ratio_cmd": 8.59669}}
+        "expect": {
+          "initial": {"scheduled.ratio_cmd": 13.41084, "commanded.ratio_cmd": 8.59669},
+          "final": {"scheduled.ratio_cmd": 13.41084, "commanded.ratio_cmd": 8.59669}
+        }
       },
       "wide_open": {
         "stop": 0.1,
@@ -72,7 +75,10 @@ metadata {
         "reltol": 1e-8,
         "params": {"pedal_s.k": 1.5, "pedal_c.k": 1.5},
         "atol": {"scheduled.ratio_cmd": 0.0001, "commanded.ratio_cmd": 0.0001},
-        "expect": {"final": {"scheduled.ratio_cmd": 20.63206, "commanded.ratio_cmd": 8.59669}}
+        "expect": {
+          "initial": {"scheduled.ratio_cmd": 20.63206, "commanded.ratio_cmd": 8.59669},
+          "final": {"scheduled.ratio_cmd": 20.63206, "commanded.ratio_cmd": 8.59669}
+        }
       },
       "standstill": {
         "stop": 0.1,
@@ -81,7 +87,10 @@ metadata {
         "reltol": 1e-8,
         "params": {"w_s.k": 0.0, "w_c.k": 0.0},
         "atol": {"scheduled.ratio_cmd": 0.0001, "commanded.ratio_cmd": 0.0001},
-        "expect": {"final": {"scheduled.ratio_cmd": 78.0, "commanded.ratio_cmd": 50.0}}
+        "expect": {
+          "initial": {"scheduled.ratio_cmd": 78.0, "commanded.ratio_cmd": 50.0},
+          "final": {"scheduled.ratio_cmd": 78.0, "commanded.ratio_cmd": 50.0}
+        }
       }
     }
   }

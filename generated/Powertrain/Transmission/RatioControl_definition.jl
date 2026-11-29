@@ -21,13 +21,14 @@ Ports:
 - `pedal` the driver's accelerator pedal, 0 closed to 1 wide open.
 - `N_ref` the commanded input speed [rpm].
 - `w` the output shaft's speed, from a speed sensor.
-- `ratio_cmd` the requested ratio, to a `Variator`, which clamps it to its range.
+- `ratio_cmd` the requested ratio, unclamped; clamp it to the `Variator`'s stops before its ratio
+  actuator.
 
 Both inputs are always wired; the one the chosen source does not read takes a constant, 0.
 
 Assumptions: the floor reads the output speed high, so the request holds the input below the
 target by the factor N_b' / N_b, with N_b' the true output speed in rpm: negligible at cruise,
-large near standstill, where the variator's launch ratio caps the request anyway. Defaults are a
+large near standstill, where the variator's launch stop caps the ratio anyway. Defaults are a
 small petrol car's CVT schedule, the closed-pedal target above the launch clutch's engagement and
 the wide-open one 500 rpm below the rev limiter (assumed).
 

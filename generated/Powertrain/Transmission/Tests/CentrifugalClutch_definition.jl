@@ -9,7 +9,7 @@
 
 A `CentrifugalClutch` (defaults: tau_max = 230 N m, engage_rpm = 1300, engage_width_rpm = 120,
 w_regularization = 1 rad/s) between an input shaft held at a constant speed and a J = 1.5 kg m²
-load at rest; the housing is fixed. The input speed is set per case.
+load at rest. The input speed is set per case.
 
 At a constant input speed the capacity C is constant, and the slip x = w_in - w_load obeys
 J dx/dt = -C tanh(x / w_r), whose solution is sinh(x / w_r) = sinh(x0 / w_r) e^(-C t / (J w_r)).
@@ -100,7 +100,6 @@ While x is many w_r, that is x = x0 - C t / J: the load spins up at C / J.
   push!(__eqs, connect(drive.spline, clutch.spline_a))
   push!(__eqs, connect(clutch.spline_b, load.spline_a))
   push!(__eqs, connect(drive.support, housing.spline))
-  push!(__eqs, connect(clutch.support, housing.spline))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

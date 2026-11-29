@@ -9,18 +9,21 @@
 
 A `CVTDriveline` (defaults: r = 0.31 m, the clutch's and the variator's defaults) launches a
 1400 kg mass from rest with its engine shaft held at 2000 rpm = 209.43951 rad/s; the housing and
-the road are fixed. The ratio command is a constant, set per case.
+the road are fixed. A first-order ratio actuator (T = 0.5 s, starting at 12) sets the ratio from
+a constant command, set per case.
 
 At 2000 rpm the clutch's capacity is C = 115 (1 + tanh(700 / 120)) = 229.99803 N m, and while it
 slips by many w_regularization it passes all of it, so the variator's output carries C i and the
 mass accelerates at C i / (r m) = 0.529949 i m/s².
 
 - `launch`, command 12, the start ratio: i stays 12, the mass accelerates at 6.35939 m/s² and
-  after 0.5 s moves at 3.17970 m/s, the wheel shaft turning at 3.17970 / 0.31 = 10.25708 rad/s.
-  The variator's input then turns at 123.08 rad/s, so the clutch still slips by 86.35 rad/s.
-- `shift`, command 4: i = 4 + 8 e^(-2t), so v = 0.529949 (4t + 4 (1 - e^(-2t))) and after 0.5 s
-  the mass moves at 0.529949 * 4.528482 = 2.39987 m/s, the wheel shaft turning at
-  7.74150 rad/s. The ratio is then 6.94304, so the clutch still slips by 155.69 rad/s.
+  after 0.5 s moves at 3.17970 m/s and has covered 6.35939 * 0.5² / 2 = 0.794924 m. The
+  variator's input then turns at 12 * 3.17970 / 0.31 = 123.08 rad/s, so the clutch still slips by
+  86.35 rad/s.
+- `shift`, command 4: i = 4 + 8 e^(-2t), so v = 0.529949 (4t + 4 (1 - e^(-2t))) and
+  s = 0.529949 (2t² + 4t - 2 (1 - e^(-2t))). After 0.5 s the mass moves at
+  0.529949 * 4.528482 = 2.39987 m/s and has covered 0.529949 * 1.235759 = 0.654890 m. The ratio
+  is then 6.94304, so the clutch still slips by 155.69 rad/s.
 """
 @component function CVTDriveline(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -69,6 +72,12 @@ mass accelerates at C i / (r m) = 0.529949 i m/s².
   # Subcomponent command of type BlockComponents.Sources.Constant
   command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
   push!(__systems, @named command = BlockComponents.Sources.Constant(; k=Float64(12.0), __overrides = command_overrides))
+  # Subcomponent actuator of type BlockComponents.Continuous.FirstOrder
+  actuator_overrides = __pop_subcomponent_overrides!(__overrides, "actuator")
+  actuator_dict = Dict{String, Any}()
+  actuator_dict["x.initial"] = ModelingToolkit.default_to_parentscope(12.0)
+  merge!(actuator_dict, actuator_overrides)
+  push!(__systems, @named actuator = BlockComponents.Continuous.FirstOrder(; T=0.5, __overrides = actuator_dict))
   # Subcomponent engine of type RotationalComponents.Sources.ConstantVelocity
   engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
   engine_dict = Dict{String, Any}()
@@ -103,7 +112,8 @@ mass accelerates at C i / (r m) = 0.529949 i m/s².
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(command.y, driveline.ratio_cmd))
+  push!(__eqs, connect(command.y, actuator.u))
+  push!(__eqs, connect(actuator.y, driveline.ratio))
   push!(__eqs, connect(engine.spline, driveline.spline))
   push!(__eqs, connect(engine.support, housing.spline))
   push!(__eqs, connect(driveline.support_r, housing.spline))

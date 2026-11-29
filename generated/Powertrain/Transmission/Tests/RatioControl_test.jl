@@ -17,7 +17,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 13.41084, 0.0001, 1e-7),
+    (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 8.59669, 0.0001, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 13.41084, 0.0001, 1e-7),
     (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 8.59669, 0.0001, 1e-7),
@@ -37,7 +40,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("pedal_s.k" => 1.5, "pedal_c.k" => 1.5),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 20.63206, 0.0001, 1e-7),
+    (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 8.59669, 0.0001, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 20.63206, 0.0001, 1e-7),
     (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 8.59669, 0.0001, 1e-7),
@@ -57,7 +63,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("w_s.k" => 0.0, "w_c.k" => 0.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 78, 0.0001, 1e-7),
+    (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 50, 0.0001, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.scheduled.ratio_cmd, "scheduled.ratio_cmd", 78, 0.0001, 1e-7),
     (m -> m.commanded.ratio_cmd, "commanded.ratio_cmd", 50, 0.0001, 1e-7),

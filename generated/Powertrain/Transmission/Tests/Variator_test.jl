@@ -6,66 +6,68 @@
 
 __dyad_run_test_case!(
   VehicleComponents.Powertrain.Transmission.Tests.Variator,
-  "shift for VehicleComponents.Powertrain.Transmission.Tests.Variator";
-  case_name="shift",
+  "mid for VehicleComponents.Powertrain.Transmission.Tests.Variator";
+  case_name="mid",
   component_stem="Variator",
   module_path=String["Powertrain", "Transmission", "Tests"],
   start=0e+0,
-  stop=1e+0,
+  stop=1e-1,
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.variator.ratio, "variator.ratio", 12, 0.0001, 1e-7),
-    (m -> m.speed.w, "speed.w", 25, 0.0001, 1e-7),
-    (m -> m.torque.tau, "torque.tau", 5, 0.0001, 1e-7),
+    (m -> m.speed.w, "speed.w", 60, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 12, 0.0001, 1e-7),
   ],
   expected_final=Tuple[
-    (m -> m.variator.ratio, "variator.ratio", 5.94735, 0.0001, 1e-7),
-    (m -> m.speed.w, "speed.w", 50.44266, 0.0001, 1e-7),
-    (m -> m.torque.tau, "torque.tau", 10.08853, 0.0001, 1e-7),
+    (m -> m.speed.w, "speed.w", 60, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 12, 0.0001, 1e-7),
   ],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
   VehicleComponents.Powertrain.Transmission.Tests.Variator,
-  "overdrive_limit for VehicleComponents.Powertrain.Transmission.Tests.Variator";
-  case_name="overdrive_limit",
+  "overdrive_stop for VehicleComponents.Powertrain.Transmission.Tests.Variator";
+  case_name="overdrive_stop",
   component_stem="Variator",
   module_path=String["Powertrain", "Transmission", "Tests"],
   start=0e+0,
-  stop=1e+0,
+  stop=1e-1,
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("command.k" => 1.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.speed.w, "speed.w", 107.14286, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 21.42857, 0.0001, 1e-7),
+  ],
   expected_final=Tuple[
-    (m -> m.variator.ratio, "variator.ratio", 4.04508, 0.0001, 1e-7),
-    (m -> m.speed.w, "speed.w", 74.16409, 0.0001, 1e-7),
-    (m -> m.torque.tau, "torque.tau", 14.83282, 0.0001, 1e-7),
+    (m -> m.speed.w, "speed.w", 107.14286, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 21.42857, 0.0001, 1e-7),
   ],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
   VehicleComponents.Powertrain.Transmission.Tests.Variator,
-  "launch_limit for VehicleComponents.Powertrain.Transmission.Tests.Variator";
-  case_name="launch_limit",
+  "launch_stop for VehicleComponents.Powertrain.Transmission.Tests.Variator";
+  case_name="launch_stop",
   component_stem="Variator",
   module_path=String["Powertrain", "Transmission", "Tests"],
   start=0e+0,
-  stop=1e+0,
+  stop=1e-1,
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("command.k" => 20.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.speed.w, "speed.w", 25, 0.0001, 1e-7),
+    (m -> m.torque.tau, "torque.tau", 5, 0.0001, 1e-7),
+  ],
   expected_final=Tuple[
-    (m -> m.variator.ratio, "variator.ratio", 12, 0.0001, 1e-7),
     (m -> m.speed.w, "speed.w", 25, 0.0001, 1e-7),
     (m -> m.torque.tau, "torque.tau", 5, 0.0001, 1e-7),
   ],

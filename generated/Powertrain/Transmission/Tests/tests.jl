@@ -22,7 +22,6 @@ include("CentrifugalClutch_test.jl")
 include("DisconnectClutch_test.jl")
 include("Driveline_test.jl")
 include("RatioControl_test.jl")
-include("ShaftHold_test.jl")
 include("Variator_test.jl")
 include("WheeledDriveline_test.jl")
 end

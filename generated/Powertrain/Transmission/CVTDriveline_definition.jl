@@ -10,25 +10,23 @@
 CVT driveline of a longitudinal car: a centrifugal launch clutch, a belt variator and a rolling
 road wheel, from the engine shaft to the force on the body.
 
-The clutch stays open at idle and couples the engine as it revs up; the variator's ratio, which
-includes the final drive, follows `ratio_cmd`; the wheel turns the output shaft's torque into the
-force on the body.
+The clutch stays open at idle and couples the engine as it revs up; the variator runs at the
+ratio on `ratio`, which includes the final drive; the wheel turns the output shaft's torque into
+the force on the body.
 
 Ports:
 - `spline` the engine shaft.
-- `support_r` the housing of the clutch and the variator and the wheel hub; connect it to a
-  `Fixed` or the body's mount.
+- `support_r` the housing of the variator and the wheel hub; connect it to a `Fixed` or the body's
+  mount.
 - `flange` pushes the vehicle body.
 - `support_t` the road.
-- `ratio_cmd` the requested ratio, from a ratio controller such as `RatioControl`.
-- `w` the wheel shaft's speed, which a ratio controller reads; a speed sensor on the shaft fills
-  it.
+- `ratio` the variator's actual ratio, from the ratio actuator the model places (see `Variator`).
 
 Assumptions: those of `CentrifugalClutch` and `Variator`. The wheel rolls without slip and has no
-inertia. The variator starts at its launch ratio, and the shaft between the clutch and the
-variator, whose angle neither shaft end ties to the others, at angle `phi_c` = 0; give another
-start at the declaration, `CVTDriveline(variator(i = initial 4.0))`. Defaults are the course's
-small car (assumed).
+inertia. The shaft between the clutch and the variator, whose angle neither shaft end ties to the
+others, starts at angle `phi_c` = 0. A ratio controller that needs the wheel shaft's speed reads
+it from a sensor the model places, on the body's speed through a gain of 1 / `r`. Defaults are
+the course's small car (assumed).
 
 ## Parameters:
 
@@ -42,8 +40,7 @@ small car (assumed).
  * `support_r` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `flange` - This connector represents a mechanical flange with position and force as the potential and flow variables, respectively. ([`Flange`](@ref))
  * `support_t` - This connector represents a mechanical flange with position and force as the potential and flow variables, respectively. ([`Flange`](@ref))
- * `ratio_cmd` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `w` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `ratio` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
 
 ## Variables
 
@@ -92,8 +89,7 @@ small car (assumed).
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (ratio_cmd(t)::Real), [input = true])
-  append!(__vars, @variables (w(t)::Real), [output = true])
+  append!(__vars, @variables (ratio(t)::Real), [input = true])
 
   ### Variables (declarations)
   append!(__vars, @variables (phi_c(t)::Real), [description = "Angle of the shaft between the clutch and the variator"])
@@ -121,9 +117,6 @@ small car (assumed).
   # Subcomponent wheel of type RotationalComponents.Components.IdealRollingWheel
   wheel_overrides = __pop_subcomponent_overrides!(__overrides, "wheel")
   push!(__systems, @named wheel = RotationalComponents.Components.IdealRollingWheel(; radius=r, __overrides = wheel_overrides))
-  # Subcomponent speed of type RotationalComponents.Sensors.VelocitySensor
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = RotationalComponents.Sensors.VelocitySensor(; __overrides = speed_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -141,11 +134,8 @@ small car (assumed).
   push!(__eqs, connect(spline, clutch.spline_a))
   push!(__eqs, connect(clutch.spline_b, variator.spline_a))
   push!(__eqs, connect(variator.spline_b, wheel.spline))
-  push!(__eqs, connect(variator.spline_b, speed.spline))
   push!(__eqs, connect(wheel.flange, flange))
-  push!(__eqs, connect(ratio_cmd, variator.ratio_cmd))
-  push!(__eqs, connect(speed.w, w))
-  push!(__eqs, connect(clutch.support, support_r))
+  push!(__eqs, connect(ratio, variator.ratio))
   push!(__eqs, connect(variator.support, support_r))
   push!(__eqs, connect(wheel.support_r, support_r))
   push!(__eqs, connect(wheel.support_t, support_t))
