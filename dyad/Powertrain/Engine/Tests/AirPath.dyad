@@ -1,11 +1,11 @@
 """
-One default `AirPath` with the throttle closed at a constant engine speed per case, its vacuum
-take-off feeding a default `Chassis.Brakes.VacuumBooster` at rest, output rod held still. The
-manifold starts at the atmosphere, the booster's chambers at 33 kPa. The slower of the two modes
-of the manifold, C_m = V_m/(R T) = 1.1684e-8 kg/Pa, coupled through the check valve to the
-booster's joined chambers, C_b = (V_f0 + V_r0)/(R T) = 3.3067e-8 kg/Pa, has a time constant of
-0.81 s at idle and 0.50 s on overrun, so the 15 s run settles to well under the 0.01 Pa
-tolerance.
+One default `AirPath` with the throttle closed at a constant engine speed per case, its intake held
+at the standard atmosphere, p_atm = 101325 Pa, by a `Gas.PressureSource`, and its vacuum take-off
+feeding a default `Chassis.Brakes.VacuumBooster` at rest, output rod held still. The manifold starts
+at the atmosphere, the booster's chambers at 33 kPa. The slower of the two modes of the manifold,
+C_m = V_m/(R T) = 1.1684e-8 kg/Pa, coupled through the check valve to the booster's joined chambers,
+C_b = (V_f0 + V_r0)/(R T) = 3.3067e-8 kg/Pa, has a time constant of 0.81 s at idle and 0.50 s on
+overrun, so the 15 s run settles to well under the 0.01 Pa tolerance.
 
 Closed, the throttle chokes (the manifold stays below Pi_cr p_atm = 53.5 kPa), so it passes the
 constant m_c = C_d A_idle p_atm/sqrt(R T) Psi(Pi_cr) = 0.8 · 7.4e-6 · 101325/292.548 · 0.684731 =
@@ -17,47 +17,82 @@ the manifold: m_b = G (p_atm - p) with G = C_vm C_leak/(C_vm + C_leak) = 1.26e-7
 
     B p² + (A + G) p - (m_c + G p_atm) = 0,   A = K (1 - k),  B = K k/p_ref
 
-and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak).
+and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak). The booster's leak draws from
+its own `p_atm`, so the rig sets it from the same `p_atm` as the intake source: with the two apart,
+the booster would leak from a different atmosphere than the engine breathes.
 
-- `idle`, 800 rpm: eta_fl = 0.777026 + 0.148753 · 0.8 - 0.020452 · 0.64 = 0.882939, K =
-  1.031664e-7, A = 1.043250e-8, B = 9.761466e-13, so p_m = 33083.16 Pa and p_vac = 33158.90 Pa.
-  Without the booster the same root gives 32955.74 Pa: its leak lifts the idle vacuum by 127 Pa.
-- `overrun`, 3000 rpm: eta_fl = 1.039217, K = 4.553498e-7, A = 4.604634e-8, B = 4.308457e-12,
-  so p_m = 13557.90 Pa and p_vac = 13655.32 Pa.
+- `idle`, 800 rpm: eta_fl = 0.777026 + 0.148753 · 0.8 - 0.020452 · 0.64 = 0.882939, K = 1.031664e-7,
+  A = 1.043250e-8, B = 9.761466e-13, so p_m = 33083.16 Pa and p_vac = 33158.90 Pa. Without the
+  booster the same root gives 32955.74 Pa: its leak lifts the idle vacuum by 127 Pa.
+- `overrun`, 3000 rpm: eta_fl = 1.039217, K = 4.553498e-7, A = 4.604634e-8, B = 4.308457e-12, so p_m
+  = 13557.90 Pa and p_vac = 13655.32 Pa.
 """
 test component AirPath
+  "Atmospheric pressure, at the intake and around the booster: the two must agree"
+  parameter p_atm::Pressure = 101325.0
   "Throttle closed"
   position = BlockComponents.Sources.Constant(k = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
   }
   "Engine speed, overridden per case"
   speed = BlockComponents.Sources.Constant(k = 800 * pi / 30) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+  "Standard atmosphere at the intake"
+  atmosphere_pressure = BlockComponents.Sources.Constant(k = p_atm) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
+  }
+  atmosphere = VehicleComponents.Gas.PressureSource() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 700, "y2": 800}}}
   }
   air = VehicleComponents.Powertrain.Engine.AirPath() {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 350, "y2": 450}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 400, "y2": 500}}}
   }
-  booster = VehicleComponents.Chassis.Brakes.VacuumBooster() {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 600, "y2": 700}}}
+  booster = VehicleComponents.Chassis.Brakes.VacuumBooster(p_atm = p_atm) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 650, "y2": 750}}}
   }
   "Output rod held still"
   rod = TranslationalComponents.Components.Fixed() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 600, "y2": 700}}}
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750}}}
   }
   housing = TranslationalComponents.Components.Fixed() {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 850, "y2": 950}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 950, "y2": 1050}}}
   }
 relations
-  connect(position.y, air.u_thr) {
+  connect(atmosphere_pressure.y, atmosphere.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(atmosphere.port, air.intake) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 370}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 750}, {"x": 650, "y": 438}], "E": 2}],
       "path": {}
     }
   }
-  connect(speed.y, air.omega) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 530, "y": 500}], "E": 2}], "path": {}}}
+  connect(position.y, air.u_thr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 250}, {"x": 650, "y": 420}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, air.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 600, "y": 500},
+            {"x": 600, "y": 350},
+            {"x": 850, "y": 350},
+            {"x": 850, "y": 550},
+            {"x": 780, "y": 550}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
   connect(air.vacuum, booster.vacuum) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 500, "y": 550}, {"x": 475, "y": 550}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 750, "y": 600}, {"x": 725, "y": 600}], "E": 2}],
       "path": {}
     }
   }
@@ -66,7 +101,7 @@ relations
       "edges": [
         {
           "S": 1,
-          "M": [{"x": 650, "y": 650}, {"x": 650, "y": 550}, {"x": 750, "y": 550}],
+          "M": [{"x": 900, "y": 700}, {"x": 900, "y": 600}, {"x": 1000, "y": 600}],
           "E": 2
         }
       ],

@@ -8,19 +8,20 @@
    Mapped(; name, __overrides)
 
 Dyno rig: one default `Mapped` engine held at 3000 rpm by an exact `VelocitySource`, at a constant
-pedal per case, with its fuel permitted and its vacuum take-off capped. It starts with the
-throttle closed and the manifold at the atmosphere, and settles within the 3 s run.
+pedal per case, with its fuel permitted, its intake held at the standard atmosphere, 101325 Pa, by a
+`Gas.PressureSource`, and its vacuum take-off capped. It starts with the throttle closed and the
+manifold at the atmosphere, and settles within the 3 s run.
 
 - `overrun`, pedal 0. The closed pedal above 1300 rpm sets the deceleration fuel cut from the start,
-  so the torque is the motored curve, between 2800.01 rpm (-17.9391 N m) and 3699.89 rpm
-  (-21.4764 N m): -17.9391 - 3.5373 · 199.99/899.88 = -18.725232 N m (tanh(314.16/2) = 1), and
-  no fuel or NOx flows (`core.nox.y`). The closed throttle chokes and the cylinders draw
-  K ((1 - k) p + k p²/p_ref) with K = 4.553498e-7 kg/(s Pa) (`Tests.AirPath` has the numbers), so
-  without a booster on the take-off the manifold settles at the root of
-  4.308457e-12 p² + 4.604634e-8 p - 1.403985e-3 = 0: p_m = 13482.40 Pa. The lambda grid holds 1
-  everywhere below 80 kPa at 3000 rpm, so the map's lambda, `core.lambda_map.y`, is 1.
-- `wide_open`, pedal 1. Full-load torque at 3000 rpm, between 2899.43 rpm (147.775 N m) and
-  3199.77 rpm (149.592 N m), is 148.383429 N m. The map reaches it at 92.5 + 2.5 (148.383429 -
+  so the torque is the motored curve, between 2800.01 rpm (-17.9391 N m) and 3699.89 rpm (-21.4764 N
+  m): -17.9391 - 3.5373 · 199.99/899.88 = -18.725232 N m (tanh(314.16/2) = 1), and no fuel or NOx
+  flows (`core.nox.y`). The closed throttle chokes and the cylinders draw K ((1 - k) p + k p²/p_ref)
+  with K = 4.553498e-7 kg/(s Pa) (`Tests.AirPath` has the numbers), so without a booster on the
+  take-off the manifold settles at the root of 4.308457e-12 p² + 4.604634e-8 p - 1.403985e-3 = 0:
+  p_m = 13482.40 Pa. The lambda grid holds 1 everywhere below 80 kPa at 3000 rpm, so the map's
+  lambda, `core.lambda_map.y`, is 1.
+- `wide_open`, pedal 1. Full-load torque at 3000 rpm, between 2899.43 rpm (147.775 N m) and 3199.77
+  rpm (149.592 N m), is 148.383429 N m. The map reaches it at 92.5 + 2.5 (148.383429 -
   141.482)/(149.876 - 141.482) = 94.556 kPa and exceeds it above. At that pressure the wide-open
   throttle (A_thr = 1.970895e-3 m², Pi = 0.93319, Psi = 0.35222) passes 0.1923 kg/s while the
   cylinders draw only 0.0429 kg/s, so the manifold settles above 94.556 kPa, and the torque is
@@ -76,6 +77,12 @@ throttle closed and the manifold at the atmosphere, and settles within the 3 s r
   # Subcomponent enable of type BlockComponents.Sources.Constant
   enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
   push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = enable_overrides))
+  # Subcomponent atmosphere_pressure of type BlockComponents.Sources.Constant
+  atmosphere_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere_pressure")
+  push!(__systems, @named atmosphere_pressure = BlockComponents.Sources.Constant(; k=Float64(101325.0), __overrides = atmosphere_pressure_overrides))
+  # Subcomponent atmosphere of type VehicleComponents.Gas.PressureSource
+  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.PressureSource(; __overrides = atmosphere_overrides))
   # Subcomponent engine of type VehicleComponents.Powertrain.Engine.Mapped
   engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
   push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Mapped(; __overrides = engine_overrides))
@@ -100,6 +107,8 @@ throttle closed and the manifold at the atmosphere, and settles within the 3 s r
   __assertions = []
 
   ### Equations
+  push!(__eqs, connect(atmosphere_pressure.y, atmosphere.p))
+  push!(__eqs, connect(atmosphere.port, engine.intake))
   push!(__eqs, connect(pedal.y, engine.pedal))
   push!(__eqs, connect(enable.y, engine.fuel_enable))
   push!(__eqs, connect(engine.spline, dyno.spline))

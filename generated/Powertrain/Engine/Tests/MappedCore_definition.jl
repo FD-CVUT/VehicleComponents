@@ -7,21 +7,22 @@
 @doc Markdown.doc"""
    MappedCore(; name, __overrides)
 
-One default `MappedCore` with its throttle closed, its fuel on (cut 0), its crankshaft free and
-its mounts fixed, so it runs at whatever speed its own torque settles it at.
+One default `MappedCore` with its throttle closed, its fuel on (cut 0), its crankshaft free, its
+mounts fixed and its intake held at the standard atmosphere, 101325 Pa, by a `Gas.PressureSource`,
+so it runs at whatever speed its own torque settles it at.
 
-- `at_rest`, the default start (at rest, manifold at the atmosphere): at standstill the fired
-  flows and torque fade to zero and the motored drag is tanh(0) = 0, so nothing moves and no fuel
-  flows: engine_speed = 0, mdot_fuel = 0.
-- `free_idle`, starting at 800 rpm with the manifold at 33 kPa: the engine settles at its free
-  idle, where the fired torque is zero. Closed, the throttle chokes and passes m_c = 1.403985e-3
-  kg/s (`Tests.Throttle`), and the cylinders draw K ((1 - k) p + k p²/p_ref) with
-  K = eta_fl(N) V_d N/(120 R T), so at each speed the manifold sits at the root p(N) of
-  K k/p_ref p² + K (1 - k) p - m_c = 0. The torque grid on the cell 750..1000 rpm by 32.5..35 kPa
-  holds -2.03588, 1.67373 (750 rpm) and 1.79727, 5.84622 N m (1000 rpm); its bilinear torque is
-  zero along p(N) at N = 775.98 rpm, where eta_fl = 0.880141, K = 9.975195e-8 kg/(s Pa) and
-  p = 33593.16 Pa (cell fractions 0.103929 and 0.437266). So engine_speed = 81.2607 rad/s and
-  p_m = 33593.16 Pa. The speed is above the 500 rpm where the fade ends, so the fade is 1.
+- `at_rest`, the default start (at rest, manifold at the atmosphere): at standstill the fired flows
+  and torque fade to zero and the motored drag is tanh(0) = 0, so nothing moves and no fuel flows:
+  engine_speed = 0, mdot_fuel = 0.
+- `free_idle`, starting at 800 rpm with the manifold at 33 kPa: the engine settles at its free idle,
+  where the fired torque is zero. Closed, the throttle chokes and passes m_c = 1.403985e-3 kg/s
+  (`Tests.Throttle`), and the cylinders draw K ((1 - k) p + k p²/p_ref) with K = eta_fl(N) V_d
+  N/(120 R T), so at each speed the manifold sits at the root p(N) of K k/p_ref p² + K (1 - k) p -
+  m_c = 0. The torque grid on the cell 750..1000 rpm by 32.5..35 kPa holds -2.03588, 1.67373 (750
+  rpm) and 1.79727, 5.84622 N m (1000 rpm); its bilinear torque is zero along p(N) at N = 775.98
+  rpm, where eta_fl = 0.880141, K = 9.975195e-8 kg/(s Pa) and p = 33593.16 Pa (cell fractions
+  0.103929 and 0.437266). So engine_speed = 81.2607 rad/s and p_m = 33593.16 Pa. The speed is above
+  the 500 rpm where the fade ends, so the fade is 1.
 """
 @component function MappedCore(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -73,6 +74,12 @@ its mounts fixed, so it runs at whatever speed its own torque settles it at.
   # Subcomponent cut of type BlockComponents.Sources.Constant
   cut_overrides = __pop_subcomponent_overrides!(__overrides, "cut")
   push!(__systems, @named cut = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = cut_overrides))
+  # Subcomponent atmosphere_pressure of type BlockComponents.Sources.Constant
+  atmosphere_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere_pressure")
+  push!(__systems, @named atmosphere_pressure = BlockComponents.Sources.Constant(; k=Float64(101325.0), __overrides = atmosphere_pressure_overrides))
+  # Subcomponent atmosphere of type VehicleComponents.Gas.PressureSource
+  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.PressureSource(; __overrides = atmosphere_overrides))
   # Subcomponent engine of type VehicleComponents.Powertrain.Engine.MappedCore
   engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
   push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.MappedCore(; __overrides = engine_overrides))
@@ -91,6 +98,8 @@ its mounts fixed, so it runs at whatever speed its own torque settles it at.
   __assertions = []
 
   ### Equations
+  push!(__eqs, connect(atmosphere_pressure.y, atmosphere.p))
+  push!(__eqs, connect(atmosphere.port, engine.intake))
   push!(__eqs, connect(throttle.y, engine.u_thr))
   push!(__eqs, connect(cut.y, engine.cut))
   push!(__eqs, connect(engine.support, mounts.spline))

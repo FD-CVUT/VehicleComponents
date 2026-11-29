@@ -7,21 +7,24 @@
 @doc Markdown.doc"""
    AirPath(; name, D_thr, A_idle, C_d, V_m, V_d, T_m, __overrides)
 
-Mean-value air path of a throttled petrol engine: the atmosphere, the `Throttle`, the
-`IntakeManifold` and the `CylinderAirflow`, in the order the air flows.
+Mean-value air path of a throttled petrol engine: the `Throttle`, the `IntakeManifold` and the
+`CylinderAirflow`, in the order the air flows from the intake.
 
 Throttle position and engine speed set the manifold pressure `p_m`, the load the engine maps are
 read at and the vacuum the brake booster draws on.
 
-Ports: `u_thr` the throttle plate position, 0 closed to 1 wide open; `omega` the engine speed, from
-below; `vacuum` the manifold's take-off to the brake booster,
-`Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m` the manifold absolute pressure.
+Ports: `intake` the air the throttle draws, from the atmosphere or an air filter: the model that
+places the air path holds it at the ambient pressure, a `Gas.PressureSource` at 101325 Pa for the
+standard atmosphere, as it places a multibody `World`; `u_thr` the throttle plate position, 0 closed
+to 1 wide open; `omega` the engine speed, from below; `vacuum` the manifold's take-off to the brake
+booster, `Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m` the manifold absolute
+pressure.
 
-Assumptions: the throttle draws from the standard atmosphere, 101325 Pa, at `T_m`, with no air
-filter loss. The manifold starts at the atmosphere (`IntakeManifold`). With the defaults the
-manifold settles near 33 kPa with the throttle closed at 800 rpm, near 13.5 kPa on overrun at
-3000 rpm and near 100 kPa wide open, with a time constant of about 0.15 s at 800 rpm. The
-`MappedCore` engine idles freely at 775.98 rpm, where the manifold sits at 33.59 kPa.
+Assumptions: the intake air is at `T_m`. The manifold starts at the atmosphere (`IntakeManifold`).
+With the defaults and the intake at 101325 Pa the manifold settles near 33 kPa with the throttle
+closed at 800 rpm, near 13.5 kPa on overrun at 3000 rpm and near 100 kPa wide open, with a time
+constant of about 0.15 s at 800 rpm. The `MappedCore` engine idles freely at 775.98 rpm, where the
+manifold sits at 33.59 kPa.
 
 ## Parameters:
 
@@ -38,6 +41,23 @@ manifold settles near 33 kPa with the throttle closed at 800 rpm, near 13.5 kPa 
 
  * `u_thr` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `omega` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `intake` - One end of an air hose: absolute pressure across it, air mass flow through it.
+
+Connected ports share `p`, and their `mdot` sum to zero, so the air one end gives up is the air
+the other end receives. `mdot` is positive into the component that owns the port. A port left
+unconnected carries no flow: a capped hose.
+
+The air side's conventions, which every part with a `Gas.Port` follows:
+- `p` is absolute.
+- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
+  states.
+
+The brake fluid's reference pressure, 100325 Pa (`VehicleComponents.DOT4`), is a different number
+for a different job: it is where the fluid has its tabulated density, and 1 kPa there is 0.01 % of
+a 10 MPa apply. The air side's ambient is what a booster's assist and a pump's work are measured
+against, where 1 kPa is 1.5 % of a booster's 68 kPa working difference, so it is the real
+atmosphere. ([`Port`](@ref))
  * `vacuum` - One end of an air hose: absolute pressure across it, air mass flow through it.
 
 Connected ports share `p`, and their `mdot` sum to zero, so the air one end gives up is the air
@@ -130,13 +150,8 @@ atmosphere. ([`Port`](@ref))
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named intake = VehicleComponents.Gas.Port())
   push!(__systems, @named vacuum = VehicleComponents.Gas.Port())
-  # Subcomponent atmosphere_pressure of type BlockComponents.Sources.Constant
-  atmosphere_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere_pressure")
-  push!(__systems, @named atmosphere_pressure = BlockComponents.Sources.Constant(; k=Float64(101325.0), __overrides = atmosphere_pressure_overrides))
-  # Subcomponent atmosphere of type VehicleComponents.Gas.PressureSource
-  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
-  push!(__systems, @named atmosphere = VehicleComponents.Gas.PressureSource(; __overrides = atmosphere_overrides))
   # Subcomponent throttle of type VehicleComponents.Powertrain.Engine.Throttle
   throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
   push!(__systems, @named throttle = VehicleComponents.Powertrain.Engine.Throttle(; D_thr=D_thr, A_idle=A_idle, C_d=C_d, T_a=T_m, __overrides = throttle_overrides))
@@ -158,8 +173,7 @@ atmosphere. ([`Port`](@ref))
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(atmosphere_pressure.y, atmosphere.p))
-  push!(__eqs, connect(atmosphere.port, throttle.port_a))
+  push!(__eqs, connect(intake, throttle.port_a))
   push!(__eqs, connect(u_thr, throttle.u_thr))
   push!(__eqs, connect(throttle.port_b, manifold.inlet))
   push!(__eqs, connect(manifold.runners, cylinders.port))

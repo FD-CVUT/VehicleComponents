@@ -5,15 +5,15 @@
 
 
 @doc Markdown.doc"""
-   AirPath(; name, __overrides)
+   AirPath(; name, p_atm, __overrides)
 
-One default `AirPath` with the throttle closed at a constant engine speed per case, its vacuum
-take-off feeding a default `Chassis.Brakes.VacuumBooster` at rest, output rod held still. The
-manifold starts at the atmosphere, the booster's chambers at 33 kPa. The slower of the two modes
-of the manifold, C_m = V_m/(R T) = 1.1684e-8 kg/Pa, coupled through the check valve to the
-booster's joined chambers, C_b = (V_f0 + V_r0)/(R T) = 3.3067e-8 kg/Pa, has a time constant of
-0.81 s at idle and 0.50 s on overrun, so the 15 s run settles to well under the 0.01 Pa
-tolerance.
+One default `AirPath` with the throttle closed at a constant engine speed per case, its intake held
+at the standard atmosphere, p_atm = 101325 Pa, by a `Gas.PressureSource`, and its vacuum take-off
+feeding a default `Chassis.Brakes.VacuumBooster` at rest, output rod held still. The manifold starts
+at the atmosphere, the booster's chambers at 33 kPa. The slower of the two modes of the manifold,
+C_m = V_m/(R T) = 1.1684e-8 kg/Pa, coupled through the check valve to the booster's joined chambers,
+C_b = (V_f0 + V_r0)/(R T) = 3.3067e-8 kg/Pa, has a time constant of 0.81 s at idle and 0.50 s on
+overrun, so the 15 s run settles to well under the 0.01 Pa tolerance.
 
 Closed, the throttle chokes (the manifold stays below Pi_cr p_atm = 53.5 kPa), so it passes the
 constant m_c = C_d A_idle p_atm/sqrt(R T) Psi(Pi_cr) = 0.8 · 7.4e-6 · 101325/292.548 · 0.684731 =
@@ -25,15 +25,23 @@ the manifold: m_b = G (p_atm - p) with G = C_vm C_leak/(C_vm + C_leak) = 1.26e-7
 
     B p² + (A + G) p - (m_c + G p_atm) = 0,   A = K (1 - k),  B = K k/p_ref
 
-and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak).
+and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak). The booster's leak draws from
+its own `p_atm`, so the rig sets it from the same `p_atm` as the intake source: with the two apart,
+the booster would leak from a different atmosphere than the engine breathes.
 
-- `idle`, 800 rpm: eta_fl = 0.777026 + 0.148753 · 0.8 - 0.020452 · 0.64 = 0.882939, K =
-  1.031664e-7, A = 1.043250e-8, B = 9.761466e-13, so p_m = 33083.16 Pa and p_vac = 33158.90 Pa.
-  Without the booster the same root gives 32955.74 Pa: its leak lifts the idle vacuum by 127 Pa.
-- `overrun`, 3000 rpm: eta_fl = 1.039217, K = 4.553498e-7, A = 4.604634e-8, B = 4.308457e-12,
-  so p_m = 13557.90 Pa and p_vac = 13655.32 Pa.
+- `idle`, 800 rpm: eta_fl = 0.777026 + 0.148753 · 0.8 - 0.020452 · 0.64 = 0.882939, K = 1.031664e-7,
+  A = 1.043250e-8, B = 9.761466e-13, so p_m = 33083.16 Pa and p_vac = 33158.90 Pa. Without the
+  booster the same root gives 32955.74 Pa: its leak lifts the idle vacuum by 127 Pa.
+- `overrun`, 3000 rpm: eta_fl = 1.039217, K = 4.553498e-7, A = 4.604634e-8, B = 4.308457e-12, so p_m
+  = 13557.90 Pa and p_vac = 13655.32 Pa.
+
+## Parameters:
+
+| Name         | Description                         | Units  |   Default value |
+| ------------ | ----------------------------------- | ------ | --------------- |
+| `p_atm`         | Atmospheric pressure, at the intake and around the booster: the two must agree                         | Pa  |   101325.0 |
 """
-@component function AirPath(; name = nothing, __overrides = Dict{String, Any}())
+@component function AirPath(; name = nothing, var"p_atm"=Float64(101325.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -51,6 +59,9 @@ and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak).
   __eqs = Equation[]
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
+  ### Keyword argument overrides
+  haskey(__overrides, "p_atm") && (p_atm = pop!(__overrides, "p_atm"))
+
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
@@ -64,6 +75,9 @@ and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak).
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
+  __local__p_atm = p_atm
+  append!(__params, @parameters (p_atm::Real), [description = "Atmospheric pressure, at the intake and around the booster: the two must agree"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, p_atm, __local__p_atm)
 
   ### Final Parameters (assignments)
 
@@ -83,12 +97,18 @@ and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak).
   # Subcomponent speed of type BlockComponents.Sources.Constant
   speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
   push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=800 * pi / 30, __overrides = speed_overrides))
+  # Subcomponent atmosphere_pressure of type BlockComponents.Sources.Constant
+  atmosphere_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere_pressure")
+  push!(__systems, @named atmosphere_pressure = BlockComponents.Sources.Constant(; k=p_atm, __overrides = atmosphere_pressure_overrides))
+  # Subcomponent atmosphere of type VehicleComponents.Gas.PressureSource
+  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.PressureSource(; __overrides = atmosphere_overrides))
   # Subcomponent air of type VehicleComponents.Powertrain.Engine.AirPath
   air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
   push!(__systems, @named air = VehicleComponents.Powertrain.Engine.AirPath(; __overrides = air_overrides))
   # Subcomponent booster of type VehicleComponents.Chassis.Brakes.VacuumBooster
   booster_overrides = __pop_subcomponent_overrides!(__overrides, "booster")
-  push!(__systems, @named booster = VehicleComponents.Chassis.Brakes.VacuumBooster(; __overrides = booster_overrides))
+  push!(__systems, @named booster = VehicleComponents.Chassis.Brakes.VacuumBooster(; p_atm=p_atm, __overrides = booster_overrides))
   # Subcomponent rod of type TranslationalComponents.Components.Fixed
   rod_overrides = __pop_subcomponent_overrides!(__overrides, "rod")
   push!(__systems, @named rod = TranslationalComponents.Components.Fixed(; __overrides = rod_overrides))
@@ -107,6 +127,8 @@ and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak).
   __assertions = []
 
   ### Equations
+  push!(__eqs, connect(atmosphere_pressure.y, atmosphere.p))
+  push!(__eqs, connect(atmosphere.port, air.intake))
   push!(__eqs, connect(position.y, air.u_thr))
   push!(__eqs, connect(speed.y, air.omega))
   push!(__eqs, connect(air.vacuum, booster.vacuum))

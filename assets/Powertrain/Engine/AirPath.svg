@@ -2,7 +2,7 @@
   <path fill="#fff" d="M4 4h992v992H4z"/>
   <path fill="#00897b" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
   <g fill="none" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="#00897b" stroke-width="30" d="M100 380 H900 M500 480 V1000"/>
+    <path stroke="#00897b" stroke-width="30" d="M0 380 H900 M500 480 V1000"/>
     <path stroke-width="24" d="M190 460 L290 300"/>
     <circle cx="240" cy="380" r="20" fill="#000"/>
     <rect x="400" y="280" width="200" height="200" rx="30" fill="#c4c6f5"/>

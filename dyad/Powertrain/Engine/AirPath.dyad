@@ -1,19 +1,22 @@
 """
-Mean-value air path of a throttled petrol engine: the atmosphere, the `Throttle`, the
-`IntakeManifold` and the `CylinderAirflow`, in the order the air flows.
+Mean-value air path of a throttled petrol engine: the `Throttle`, the `IntakeManifold` and the
+`CylinderAirflow`, in the order the air flows from the intake.
 
 Throttle position and engine speed set the manifold pressure `p_m`, the load the engine maps are
 read at and the vacuum the brake booster draws on.
 
-Ports: `u_thr` the throttle plate position, 0 closed to 1 wide open; `omega` the engine speed, from
-below; `vacuum` the manifold's take-off to the brake booster,
-`Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m` the manifold absolute pressure.
+Ports: `intake` the air the throttle draws, from the atmosphere or an air filter: the model that
+places the air path holds it at the ambient pressure, a `Gas.PressureSource` at 101325 Pa for the
+standard atmosphere, as it places a multibody `World`; `u_thr` the throttle plate position, 0 closed
+to 1 wide open; `omega` the engine speed, from below; `vacuum` the manifold's take-off to the brake
+booster, `Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m` the manifold absolute
+pressure.
 
-Assumptions: the throttle draws from the standard atmosphere, 101325 Pa, at `T_m`, with no air
-filter loss. The manifold starts at the atmosphere (`IntakeManifold`). With the defaults the
-manifold settles near 33 kPa with the throttle closed at 800 rpm, near 13.5 kPa on overrun at
-3000 rpm and near 100 kPa wide open, with a time constant of about 0.15 s at 800 rpm. The
-`MappedCore` engine idles freely at 775.98 rpm, where the manifold sits at 33.59 kPa.
+Assumptions: the intake air is at `T_m`. The manifold starts at the atmosphere (`IntakeManifold`).
+With the defaults and the intake at 101325 Pa the manifold settles near 33 kPa with the throttle
+closed at 800 rpm, near 13.5 kPa on overrun at 3000 rpm and near 100 kPa wide open, with a time
+constant of about 0.15 s at 800 rpm. The `MappedCore` engine idles freely at 775.98 rpm, where the
+manifold sits at 33.59 kPa.
 """
 component AirPath
   "Throttle plate position: 0 closed against its stop, 1 wide open"
@@ -23,7 +26,16 @@ component AirPath
     "Dyad": {
       "placement": {
         "icon": {"x1": 750, "x2": 850, "y1": 950, "y2": 1050, "rot": 270},
-        "diagram": {"x1": 900, "x2": 1000, "y1": 1050, "y2": 1150, "rot": 270}
+        "diagram": {"x1": 600, "x2": 700, "y1": 850, "y2": 950, "rot": 270}
+      }
+    }
+  }
+  "Air the throttle draws"
+  intake = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "gas_port_a", "x1": -50, "x2": 50, "y1": 330, "y2": 430},
+        "diagram": {"iconName": "gas_port_a", "x1": -50, "x2": 50, "y1": 400, "y2": 500}
       }
     }
   }
@@ -32,7 +44,7 @@ component AirPath
     "Dyad": {
       "placement": {
         "icon": {"iconName": "gas_port_a", "x1": 450, "x2": 550, "y1": 950, "y2": 1050},
-        "diagram": {"x1": 700, "x2": 800, "y1": 1050, "y2": 1150}
+        "diagram": {"x1": 400, "x2": 500, "y1": 850, "y2": 950}
       }
     }
   }
@@ -41,25 +53,18 @@ component AirPath
     "Dyad": {
       "placement": {
         "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
-        "diagram": {"x1": 1050, "x2": 1150, "y1": 150, "y2": 250}
+        "diagram": {"x1": 850, "x2": 950, "y1": 150, "y2": 250}
       }
     }
   }
-  "Standard atmosphere"
-  atmosphere_pressure = BlockComponents.Sources.Constant(k = 101325.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 400, "y2": 500}}}
-  }
-  atmosphere = VehicleComponents.Gas.PressureSource() {
-    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 400, "y2": 500}}}
-  }
   throttle = VehicleComponents.Powertrain.Engine.Throttle(D_thr = D_thr, A_idle = A_idle, C_d = C_d, T_a = T_m) {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 400, "y2": 500}}}
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 400, "y2": 500}}}
   }
   manifold = VehicleComponents.Powertrain.Engine.IntakeManifold(V_m = V_m, T_m = T_m) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 400, "y2": 500}}}
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 400, "y2": 500}}}
   }
   cylinders = VehicleComponents.Powertrain.Engine.CylinderAirflow(V_d = V_d, T_m = T_m) {
-    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 400, "y2": 500}}}
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 400, "y2": 500}}}
   }
   "Throttle bore diameter (MathWorks)"
   parameter D_thr::Length = 0.05
@@ -74,14 +79,13 @@ component AirPath
   "Intake air temperature (MathWorks)"
   parameter T_m::Temperature = 298.15
 relations
-  connect(atmosphere_pressure.y, atmosphere.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(atmosphere.port, throttle.port_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(u_thr, throttle.u_thr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 550, "y": 200}], "E": 2}], "path": {}}}
+  connect(intake, throttle.port_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(u_thr, throttle.u_thr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 250, "y": 200}], "E": 2}], "path": {}}}
   connect(throttle.port_b, manifold.inlet) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(manifold.runners, cylinders.port) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(omega, cylinders.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(manifold.vacuum, vacuum) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(manifold.p_m, p_m) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 200}], "E": 2}], "path": {}}}
+  connect(manifold.p_m, p_m) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 450, "y": 200}], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/AirPath.svg"}}
 }

@@ -1,31 +1,34 @@
 """
-The mapped 1.5 L petrol engine without its ECU functions: air path, maps and crankshaft, driven by
-a throttle opening and a fuel-cut fraction.
+The mapped 1.5 L petrol engine without its ECU functions: air path, maps and crankshaft, driven by a
+throttle opening and a fuel-cut fraction.
 
-    u_thr -> AirPath -> p_m -> TorqueMap -> torque source -> crankshaft -> spline
+    intake, u_thr -> AirPath -> p_m -> TorqueMap -> torque source -> crankshaft -> spline
                             -> FuelMap, emission maps -> gated by the fuel cut and the fade
     cut -> TorqueMap, gate
 
 The manifold pressure the air path settles at, with the crankshaft speed, is the load the maps are
-read at. The fuel cut takes the torque to the motored curve and the fuel and emission flows to
-zero: each fired flow is its map times `(1 - cut) fade`, where `fade` rises linearly from 0 at
-standstill to 1 at the maps' first speed `N_fade`, below which the maps hold their lowest row.
-`TorqueMap` fades its fired torque the same way. A stopped engine therefore burns nothing and
-makes no torque. `lambda_map.y` is the map's lambda; `co2.y`, `hc.y`, `co.y` and `nox.y` are the
-CO2 (`co2_per_fuel` times the fuel) and engine-out flows.
+read at. The fuel cut takes the torque to the motored curve and the fuel and emission flows to zero:
+each fired flow is its map times `(1 - cut) fade`, where `fade` rises linearly from 0 at standstill
+to 1 at the maps' first speed `N_fade`, below which the maps hold their lowest row. `TorqueMap`
+fades its fired torque the same way. A stopped engine therefore burns nothing and makes no torque.
+`lambda_map.y` is the map's lambda; `co2.y`, `hc.y`, `co.y` and `nox.y` are the CO2 (`co2_per_fuel`
+times the fuel) and engine-out flows.
 
-Ports: `u_thr` the throttle opening, 0 closed to 1 wide open; `cut` the fuel-cut fraction, 0 fired
-to 1 cut; `vacuum` the intake manifold's take-off to the brake booster, capped when left open;
-`spline` the crankshaft; `support` the engine mounts, which take the reaction; `tau_e` the brake
-torque the maps give; `available_torque` the full-load torque at the present speed;
-`engine_speed` the crankshaft speed; `p_m` the manifold absolute pressure; `mdot_fuel` the fuel
-mass flow.
+Ports: `intake` the air the engine draws, which the model that places the engine holds at the
+ambient pressure, a `Gas.PressureSource` at 101325 Pa for the standard atmosphere, as it places a
+multibody `World`; `u_thr` the throttle opening, 0 closed to 1 wide open; `cut` the fuel-cut
+fraction, 0 fired to 1 cut; `vacuum` the intake manifold's take-off to the brake booster, capped
+when left open; `spline` the crankshaft; `support` the engine mounts, which take the reaction;
+`tau_e` the brake torque the maps give; `available_torque` the full-load torque at the present
+speed; `engine_speed` the crankshaft speed; `p_m` the manifold absolute pressure; `mdot_fuel` the
+fuel mass flow.
 
 Assumptions: the maps are EPA ALPHA's 2014 Mazda 2.0 L Skyactiv scaled to 1.5 L, under
-`data/engine/`; the HC, CO and NOx maps are assumed trends, not measurements. The crankshaft
-starts at rest and the manifold at the atmosphere, and the engine stays at rest: it needs cranking.
-Its free idle, throttle closed and fuel on, is 775.98 rpm at 33.59 kPa (`Tests.MappedCore`); start
-it there with `MappedCore(crankshaft(w = initial 81.26), air(manifold(p = initial 33593.0)))`.
+`data/engine/`; the HC, CO and NOx maps are assumed trends, not measurements. The crankshaft starts
+at rest and the manifold at the atmosphere, and the engine stays at rest: it needs cranking. Its
+free idle, throttle closed, fuel on and the intake at 101325 Pa, is 775.98 rpm at 33.59 kPa
+(`Tests.MappedCore`); start it there with `MappedCore(crankshaft(w = initial 81.26), air(manifold(p
+= initial 33593.0)))`.
 """
 component MappedCore
   "Throttle opening, 0 closed to 1 wide open"
@@ -33,7 +36,7 @@ component MappedCore
     "Dyad": {
       "placement": {
         "icon": {"x1": -50, "x2": 50, "y1": 250, "y2": 350},
-        "diagram": {"x1": -50, "x2": 50, "y1": 350, "y2": 450}
+        "diagram": {"x1": -50, "x2": 50, "y1": 250, "y2": 350}
       }
     }
   }
@@ -43,6 +46,15 @@ component MappedCore
       "placement": {
         "icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750},
         "diagram": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}
+      }
+    }
+  }
+  "Air the engine draws"
+  intake = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "gas_port_a", "x1": -50, "x2": 50, "y1": 450, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 350, "y2": 450}
       }
     }
   }
@@ -197,7 +209,13 @@ component MappedCore
 relations
   connect(u_thr, air.u_thr) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 150, "y": 400}, {"x": 150, "y": 370}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 300}, {"x": 150, "y": 370}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(intake, air.intake) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 400}, {"x": 150, "y": 388}], "E": 2}],
       "path": {}
     }
   }
@@ -280,10 +298,10 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 350, "y": 400},
-            {"x": 350, "y": 300},
-            {"x": 100, "y": 300},
-            {"x": 100, "y": 1500},
+            {"x": 500, "y": 400},
+            {"x": 500, "y": 750},
+            {"x": 1000, "y": 750},
+            {"x": 1000, "y": 1500},
             {"x": 1100, "y": 1500},
             {"x": 1100, "y": 1520}
           ],
@@ -299,10 +317,10 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 350, "y": 400},
-            {"x": 350, "y": 300},
-            {"x": 100, "y": 300},
-            {"x": 100, "y": 1800},
+            {"x": 500, "y": 400},
+            {"x": 500, "y": 750},
+            {"x": 1000, "y": 750},
+            {"x": 1000, "y": 1800},
             {"x": 1100, "y": 1800},
             {"x": 1100, "y": 1820}
           ],
@@ -318,10 +336,10 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 350, "y": 400},
-            {"x": 350, "y": 300},
-            {"x": 100, "y": 300},
-            {"x": 100, "y": 2100},
+            {"x": 500, "y": 400},
+            {"x": 500, "y": 750},
+            {"x": 1000, "y": 750},
+            {"x": 1000, "y": 2100},
             {"x": 1100, "y": 2100},
             {"x": 1100, "y": 2120}
           ],

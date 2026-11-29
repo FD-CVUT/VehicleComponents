@@ -7,33 +7,36 @@
 @doc Markdown.doc"""
    MappedCore(; name, J_e, co2_per_fuel, N_fade, __overrides)
 
-The mapped 1.5 L petrol engine without its ECU functions: air path, maps and crankshaft, driven by
-a throttle opening and a fuel-cut fraction.
+The mapped 1.5 L petrol engine without its ECU functions: air path, maps and crankshaft, driven by a
+throttle opening and a fuel-cut fraction.
 
-    u_thr -> AirPath -> p_m -> TorqueMap -> torque source -> crankshaft -> spline
+    intake, u_thr -> AirPath -> p_m -> TorqueMap -> torque source -> crankshaft -> spline
                             -> FuelMap, emission maps -> gated by the fuel cut and the fade
     cut -> TorqueMap, gate
 
 The manifold pressure the air path settles at, with the crankshaft speed, is the load the maps are
-read at. The fuel cut takes the torque to the motored curve and the fuel and emission flows to
-zero: each fired flow is its map times `(1 - cut) fade`, where `fade` rises linearly from 0 at
-standstill to 1 at the maps' first speed `N_fade`, below which the maps hold their lowest row.
-`TorqueMap` fades its fired torque the same way. A stopped engine therefore burns nothing and
-makes no torque. `lambda_map.y` is the map's lambda; `co2.y`, `hc.y`, `co.y` and `nox.y` are the
-CO2 (`co2_per_fuel` times the fuel) and engine-out flows.
+read at. The fuel cut takes the torque to the motored curve and the fuel and emission flows to zero:
+each fired flow is its map times `(1 - cut) fade`, where `fade` rises linearly from 0 at standstill
+to 1 at the maps' first speed `N_fade`, below which the maps hold their lowest row. `TorqueMap`
+fades its fired torque the same way. A stopped engine therefore burns nothing and makes no torque.
+`lambda_map.y` is the map's lambda; `co2.y`, `hc.y`, `co.y` and `nox.y` are the CO2 (`co2_per_fuel`
+times the fuel) and engine-out flows.
 
-Ports: `u_thr` the throttle opening, 0 closed to 1 wide open; `cut` the fuel-cut fraction, 0 fired
-to 1 cut; `vacuum` the intake manifold's take-off to the brake booster, capped when left open;
-`spline` the crankshaft; `support` the engine mounts, which take the reaction; `tau_e` the brake
-torque the maps give; `available_torque` the full-load torque at the present speed;
-`engine_speed` the crankshaft speed; `p_m` the manifold absolute pressure; `mdot_fuel` the fuel
-mass flow.
+Ports: `intake` the air the engine draws, which the model that places the engine holds at the
+ambient pressure, a `Gas.PressureSource` at 101325 Pa for the standard atmosphere, as it places a
+multibody `World`; `u_thr` the throttle opening, 0 closed to 1 wide open; `cut` the fuel-cut
+fraction, 0 fired to 1 cut; `vacuum` the intake manifold's take-off to the brake booster, capped
+when left open; `spline` the crankshaft; `support` the engine mounts, which take the reaction;
+`tau_e` the brake torque the maps give; `available_torque` the full-load torque at the present
+speed; `engine_speed` the crankshaft speed; `p_m` the manifold absolute pressure; `mdot_fuel` the
+fuel mass flow.
 
 Assumptions: the maps are EPA ALPHA's 2014 Mazda 2.0 L Skyactiv scaled to 1.5 L, under
-`data/engine/`; the HC, CO and NOx maps are assumed trends, not measurements. The crankshaft
-starts at rest and the manifold at the atmosphere, and the engine stays at rest: it needs cranking.
-Its free idle, throttle closed and fuel on, is 775.98 rpm at 33.59 kPa (`Tests.MappedCore`); start
-it there with `MappedCore(crankshaft(w = initial 81.26), air(manifold(p = initial 33593.0)))`.
+`data/engine/`; the HC, CO and NOx maps are assumed trends, not measurements. The crankshaft starts
+at rest and the manifold at the atmosphere, and the engine stays at rest: it needs cranking. Its
+free idle, throttle closed, fuel on and the intake at 101325 Pa, is 775.98 rpm at 33.59 kPa
+(`Tests.MappedCore`); start it there with `MappedCore(crankshaft(w = initial 81.26), air(manifold(p
+= initial 33593.0)))`.
 
 ## Parameters:
 
@@ -47,6 +50,23 @@ it there with `MappedCore(crankshaft(w = initial 81.26), air(manifold(p = initia
 
  * `u_thr` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `cut` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `intake` - One end of an air hose: absolute pressure across it, air mass flow through it.
+
+Connected ports share `p`, and their `mdot` sum to zero, so the air one end gives up is the air
+the other end receives. `mdot` is positive into the component that owns the port. A port left
+unconnected carries no flow: a capped hose.
+
+The air side's conventions, which every part with a `Gas.Port` follows:
+- `p` is absolute.
+- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
+  states.
+
+The brake fluid's reference pressure, 100325 Pa (`VehicleComponents.DOT4`), is a different number
+for a different job: it is where the fluid has its tabulated density, and 1 kPa there is 0.01 % of
+a 10 MPa apply. The air side's ambient is what a booster's assist and a pump's work are measured
+against, where 1 kPa is 1.5 % of a booster's 68 kPa working difference, so it is the real
+atmosphere. ([`Port`](@ref))
  * `vacuum` - One end of an air hose: absolute pressure across it, air mass flow through it.
 
 Connected ports share `p`, and their `mdot` sum to zero, so the air one end gives up is the air
@@ -137,6 +157,7 @@ atmosphere. ([`Port`](@ref))
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named intake = VehicleComponents.Gas.Port())
   push!(__systems, @named vacuum = VehicleComponents.Gas.Port())
   push!(__systems, @named spline = __Dyad__Spline())
   push!(__systems, @named support = __Dyad__Spline())
@@ -217,6 +238,7 @@ atmosphere. ([`Port`](@ref))
 
   ### Equations
   push!(__eqs, connect(u_thr, air.u_thr))
+  push!(__eqs, connect(intake, air.intake))
   push!(__eqs, connect(air.vacuum, vacuum))
   push!(__eqs, connect(air.p_m, p_m))
   push!(__eqs, connect(air.p_m, torque_map.p_m))

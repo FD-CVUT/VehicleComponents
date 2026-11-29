@@ -1,45 +1,61 @@
 """
-One default `MappedCore` with its throttle closed, its fuel on (cut 0), its crankshaft free and
-its mounts fixed, so it runs at whatever speed its own torque settles it at.
+One default `MappedCore` with its throttle closed, its fuel on (cut 0), its crankshaft free, its
+mounts fixed and its intake held at the standard atmosphere, 101325 Pa, by a `Gas.PressureSource`,
+so it runs at whatever speed its own torque settles it at.
 
-- `at_rest`, the default start (at rest, manifold at the atmosphere): at standstill the fired
-  flows and torque fade to zero and the motored drag is tanh(0) = 0, so nothing moves and no fuel
-  flows: engine_speed = 0, mdot_fuel = 0.
-- `free_idle`, starting at 800 rpm with the manifold at 33 kPa: the engine settles at its free
-  idle, where the fired torque is zero. Closed, the throttle chokes and passes m_c = 1.403985e-3
-  kg/s (`Tests.Throttle`), and the cylinders draw K ((1 - k) p + k p²/p_ref) with
-  K = eta_fl(N) V_d N/(120 R T), so at each speed the manifold sits at the root p(N) of
-  K k/p_ref p² + K (1 - k) p - m_c = 0. The torque grid on the cell 750..1000 rpm by 32.5..35 kPa
-  holds -2.03588, 1.67373 (750 rpm) and 1.79727, 5.84622 N m (1000 rpm); its bilinear torque is
-  zero along p(N) at N = 775.98 rpm, where eta_fl = 0.880141, K = 9.975195e-8 kg/(s Pa) and
-  p = 33593.16 Pa (cell fractions 0.103929 and 0.437266). So engine_speed = 81.2607 rad/s and
-  p_m = 33593.16 Pa. The speed is above the 500 rpm where the fade ends, so the fade is 1.
+- `at_rest`, the default start (at rest, manifold at the atmosphere): at standstill the fired flows
+  and torque fade to zero and the motored drag is tanh(0) = 0, so nothing moves and no fuel flows:
+  engine_speed = 0, mdot_fuel = 0.
+- `free_idle`, starting at 800 rpm with the manifold at 33 kPa: the engine settles at its free idle,
+  where the fired torque is zero. Closed, the throttle chokes and passes m_c = 1.403985e-3 kg/s
+  (`Tests.Throttle`), and the cylinders draw K ((1 - k) p + k p²/p_ref) with K = eta_fl(N) V_d
+  N/(120 R T), so at each speed the manifold sits at the root p(N) of K k/p_ref p² + K (1 - k) p -
+  m_c = 0. The torque grid on the cell 750..1000 rpm by 32.5..35 kPa holds -2.03588, 1.67373 (750
+  rpm) and 1.79727, 5.84622 N m (1000 rpm); its bilinear torque is zero along p(N) at N = 775.98
+  rpm, where eta_fl = 0.880141, K = 9.975195e-8 kg/(s Pa) and p = 33593.16 Pa (cell fractions
+  0.103929 and 0.437266). So engine_speed = 81.2607 rad/s and p_m = 33593.16 Pa. The speed is above
+  the 500 rpm where the fade ends, so the fade is 1.
 """
 test component MappedCore
   "Throttle closed"
   throttle = BlockComponents.Sources.Constant(k = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 250, "y2": 350}}}
   }
   "Fuel on"
   cut = BlockComponents.Sources.Constant(k = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 650, "y2": 750}}}
+  }
+  "Standard atmosphere at the intake"
+  atmosphere_pressure = BlockComponents.Sources.Constant(k = 101325.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 450, "y2": 550}}}
+  }
+  atmosphere = VehicleComponents.Gas.PressureSource() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 450, "y2": 550}}}
   }
   engine = VehicleComponents.Powertrain.Engine.MappedCore() {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 800, "y1": 350, "y2": 650}}}
   }
   mounts = RotationalComponents.Components.Fixed() {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 800, "y2": 900}}}
   }
 relations
+  connect(atmosphere_pressure.y, atmosphere.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(atmosphere.port, engine.intake) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(throttle.y, engine.u_thr) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 330}], "E": 2}],
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 450, "y": 300}, {"x": 450, "y": 440.00000000000006}],
+          "E": 2
+        }
+      ],
       "path": {}
     }
   }
   connect(cut.y, engine.cut) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 370}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 700}, {"x": 450, "y": 560}], "E": 2}],
       "path": {}
     }
   }

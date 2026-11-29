@@ -12,23 +12,25 @@ throttle lag and the fuel-cut logic.
 
     pedal -> PedalMap -> throttle lag -> core.u_thr
     pedal, speed, fuel_enable -> FuelCutLogic -> core.cut
-    core -> spline
+    intake -> core -> spline
 
 Build an engine with another throttle actuator (an `ElectronicThrottle`) or another cut strategy
 from a `MappedCore` and those parts.
 
-Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
+Ports: `intake` the air the engine draws, which the model that places the engine holds at the
+ambient pressure, a `Gas.PressureSource` at 101325 Pa for the standard atmosphere, as it places a
+multibody `World`; `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
 permission, 1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); `vacuum` the
 intake manifold's take-off to the brake booster, capped when left open; `spline` the crankshaft;
 `support` the engine mounts, which take the reaction; `tau_e` the brake torque; `available_torque`
 the full-load torque at the present speed; `engine_speed` the crankshaft speed; `p_m` the manifold
-absolute pressure; `mdot_fuel` the fuel mass flow. The map's lambda and the CO2 and engine-out
-flows are `core.lambda_map.y`, `core.co2.y`, `core.hc.y`, `core.co.y` and `core.nox.y`.
+absolute pressure; `mdot_fuel` the fuel mass flow. The map's lambda and the CO2 and engine-out flows
+are `core.lambda_map.y`, `core.co2.y`, `core.hc.y`, `core.co.y` and `core.nox.y`.
 
 Assumptions: those of `MappedCore`. The throttle actuator is a first-order lag of `throttle_time`
-starting closed. The engine starts at rest and needs cranking; its free idle is 775.98 rpm at
-33.59 kPa, below the fuel-resume speed, so the deceleration cut does not act there. Start it at
-its idle with `Mapped(core(crankshaft(w = initial 81.26), air(manifold(p = initial 33593.0))))`.
+starting closed. The engine starts at rest and needs cranking; its free idle is 775.98 rpm at 33.59
+kPa, below the fuel-resume speed, so the deceleration cut does not act there. Start it at its idle
+with `Mapped(core(crankshaft(w = initial 81.26), air(manifold(p = initial 33593.0))))`.
 
 ## Parameters:
 
@@ -41,6 +43,23 @@ its idle with `Mapped(core(crankshaft(w = initial 81.26), air(manifold(p = initi
 
  * `pedal` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `fuel_enable` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `intake` - One end of an air hose: absolute pressure across it, air mass flow through it.
+
+Connected ports share `p`, and their `mdot` sum to zero, so the air one end gives up is the air
+the other end receives. `mdot` is positive into the component that owns the port. A port left
+unconnected carries no flow: a capped hose.
+
+The air side's conventions, which every part with a `Gas.Port` follows:
+- `p` is absolute.
+- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
+  states.
+
+The brake fluid's reference pressure, 100325 Pa (`VehicleComponents.DOT4`), is a different number
+for a different job: it is where the fluid has its tabulated density, and 1 kPa there is 0.01 % of
+a 10 MPa apply. The air side's ambient is what a booster's assist and a pump's work are measured
+against, where 1 kPa is 1.5 % of a booster's 68 kPa working difference, so it is the real
+atmosphere. ([`Port`](@ref))
  * `vacuum` - One end of an air hose: absolute pressure across it, air mass flow through it.
 
 Connected ports share `p`, and their `mdot` sum to zero, so the air one end gives up is the air
@@ -127,6 +146,7 @@ atmosphere. ([`Port`](@ref))
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named intake = VehicleComponents.Gas.Port())
   push!(__systems, @named vacuum = VehicleComponents.Gas.Port())
   push!(__systems, @named spline = __Dyad__Spline())
   push!(__systems, @named support = __Dyad__Spline())
@@ -164,6 +184,7 @@ atmosphere. ([`Port`](@ref))
   push!(__eqs, connect(throttle.y, core.u_thr))
   push!(__eqs, connect(cut_logic.cut, core.cut))
   push!(__eqs, connect(core.engine_speed, cut_logic.omega))
+  push!(__eqs, connect(intake, core.intake))
   push!(__eqs, connect(core.vacuum, vacuum))
   push!(__eqs, connect(core.spline, spline))
   push!(__eqs, connect(core.support, support))

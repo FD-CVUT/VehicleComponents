@@ -4,23 +4,25 @@ throttle lag and the fuel-cut logic.
 
     pedal -> PedalMap -> throttle lag -> core.u_thr
     pedal, speed, fuel_enable -> FuelCutLogic -> core.cut
-    core -> spline
+    intake -> core -> spline
 
 Build an engine with another throttle actuator (an `ElectronicThrottle`) or another cut strategy
 from a `MappedCore` and those parts.
 
-Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
+Ports: `intake` the air the engine draws, which the model that places the engine holds at the
+ambient pressure, a `Gas.PressureSource` at 101325 Pa for the standard atmosphere, as it places a
+multibody `World`; `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
 permission, 1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); `vacuum` the
 intake manifold's take-off to the brake booster, capped when left open; `spline` the crankshaft;
 `support` the engine mounts, which take the reaction; `tau_e` the brake torque; `available_torque`
 the full-load torque at the present speed; `engine_speed` the crankshaft speed; `p_m` the manifold
-absolute pressure; `mdot_fuel` the fuel mass flow. The map's lambda and the CO2 and engine-out
-flows are `core.lambda_map.y`, `core.co2.y`, `core.hc.y`, `core.co.y` and `core.nox.y`.
+absolute pressure; `mdot_fuel` the fuel mass flow. The map's lambda and the CO2 and engine-out flows
+are `core.lambda_map.y`, `core.co2.y`, `core.hc.y`, `core.co.y` and `core.nox.y`.
 
 Assumptions: those of `MappedCore`. The throttle actuator is a first-order lag of `throttle_time`
-starting closed. The engine starts at rest and needs cranking; its free idle is 775.98 rpm at
-33.59 kPa, below the fuel-resume speed, so the deceleration cut does not act there. Start it at
-its idle with `Mapped(core(crankshaft(w = initial 81.26), air(manifold(p = initial 33593.0))))`.
+starting closed. The engine starts at rest and needs cranking; its free idle is 775.98 rpm at 33.59
+kPa, below the fuel-resume speed, so the deceleration cut does not act there. Start it at its idle
+with `Mapped(core(crankshaft(w = initial 81.26), air(manifold(p = initial 33593.0))))`.
 """
 component Mapped
   "Driver pedal, 0 released to 1 fully pressed"
@@ -28,7 +30,7 @@ component Mapped
     "Dyad": {
       "placement": {
         "icon": {"x1": -50, "x2": 50, "y1": 250, "y2": 350},
-        "diagram": {"x1": -50, "x2": 50, "y1": 500, "y2": 600}
+        "diagram": {"x1": -50, "x2": 50, "y1": 400, "y2": 500}
       }
     }
   }
@@ -38,6 +40,15 @@ component Mapped
       "placement": {
         "icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750},
         "diagram": {"x1": -50, "x2": 50, "y1": 850, "y2": 950}
+      }
+    }
+  }
+  "Air the engine draws"
+  intake = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "gas_port_a", "x1": -50, "x2": 50, "y1": 450, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 550, "y2": 650}
       }
     }
   }
@@ -114,11 +125,11 @@ component Mapped
     }
   }
   pedal_map = VehicleComponents.Powertrain.Engine.PedalMap(pedal_exponent = pedal_exponent) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 500, "y2": 600}}}
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 400, "y2": 500}}}
   }
   "Drive-by-wire throttle actuator"
   throttle = BlockComponents.Continuous.FirstOrder(T = throttle_time, x = initial 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 500, "y2": 600}}}
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 400, "y2": 500}}}
   }
   cut_logic = VehicleComponents.Powertrain.Engine.FuelCutLogic() {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 800, "y2": 900}}}
@@ -138,7 +149,7 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 100, "y": 550},
+            {"x": 100, "y": 450},
             {"x": 100, "y": 800},
             {"x": 400, "y": 800},
             {"x": 400, "y": 825}
@@ -158,7 +169,7 @@ relations
   connect(pedal_map.u_thr, throttle.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(throttle.y, core.u_thr) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 700, "y": 550}, {"x": 700, "y": 540}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 450}, {"x": 700, "y": 540}], "E": 2}],
       "path": {}
     }
   }
@@ -175,8 +186,8 @@ relations
           "S": 1,
           "M": [
             {"x": 1250, "y": 552},
-            {"x": 1250, "y": 350},
-            {"x": 50, "y": 350},
+            {"x": 1250, "y": 250},
+            {"x": 50, "y": 250},
             {"x": 50, "y": 850}
           ],
           "E": 2
@@ -185,6 +196,7 @@ relations
       "path": {}
     }
   }
+  connect(intake, core.intake) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(core.vacuum, vacuum) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 810, "y": 800}, {"x": 800, "y": 800}], "E": 2}],
