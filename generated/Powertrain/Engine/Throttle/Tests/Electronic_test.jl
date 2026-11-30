@@ -19,7 +19,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.etc.u_thr, "etc.u_thr", 0.5, 0.000001, 1e-8),
+    (m -> m.etc.body.tps.opening.y, "etc.body.tps.opening.y", 0.5, 0.000001, 1e-8),
     (m -> m.etc.body.plate.phi, "etc.body.plate.phi", 0.724312, 0.000001, 1e-8),
   ],
   signals=Tuple[],
@@ -39,7 +39,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.etc.u_thr, "etc.u_thr", 0.249253, 0.000001, 1e-8),
+    (m -> m.etc.body.tps.opening.y, "etc.body.tps.opening.y", 0.249253, 0.000001, 1e-8),
     (m -> m.etc.controller.u_est, "etc.controller.u_est", 0.25, 0.000001, 1e-8),
   ],
   signals=Tuple[],
@@ -59,7 +59,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.etc.u_thr, "etc.u_thr", 0, 0.000001, 1e-8),
+    (m -> m.etc.body.tps.opening.y, "etc.body.tps.opening.y", 0, 0.000001, 1e-8),
     (m -> m.etc.body.armature_R.i, "etc.body.armature_R.i", -1.30236, 0.00001, 1e-8),
   ],
   signals=Tuple[],
@@ -79,7 +79,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.etc.u_thr, "etc.u_thr", 0.990077, 0.000001, 1e-8),
+    (m -> m.etc.body.tps.opening.y, "etc.body.tps.opening.y", 0.990077, 0.000001, 1e-8),
     (m -> m.etc.body.armature_R.i, "etc.body.armature_R.i", 1.914764, 0.00001, 1e-8),
   ],
   signals=Tuple[],

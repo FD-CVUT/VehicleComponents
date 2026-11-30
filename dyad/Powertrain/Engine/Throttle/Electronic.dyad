@@ -3,13 +3,14 @@ Electronic throttle (drive by wire): a `Throttle.Body`, the ECU's `Throttle.Driv
 drives its motor and reads its position sensor, and the ECU's `Throttle.Controller` that closes the
 loop.
 
-    u_cmd -> controller -> driver -> body (motor, gearbox, plate) -> u_thr
+    u_cmd -> controller -> driver -> body (motor, gearbox, plate) -> plate
                  ^           ^          | sensor
                  +- r1, r2 --+----------+
 
-Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `u_thr`
-the plate's true opening, in the meaning of `Air.ThrottleValve.u_thr`, so it can drive an
-`Air.AirPath`. What the ECU believes is `controller.u_est`; on a worn track the two differ.
+Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `plate`
+the plate shaft, its angle from the closed stop, as `Air.ThrottleValve.plate`, so it can turn an
+`Air.AirPath`'s throttle. The plate's true opening is `body.tps.opening.y`; what the ECU believes is
+`controller.u_est`; on a worn track the two differ.
 
 Assumptions: the driver reads the tracks with its calibration for a healthy sensor. Set a part's own
 values on it: `Electronic(body(tps(R_wiper1 = 200.0)))` for a worn track,
@@ -25,8 +26,8 @@ component Electronic
       }
     }
   }
-  "True plate opening"
-  u_thr = RealOutput() {
+  "Plate shaft, its angle from the closed stop"
+  plate = Spline() {
     "Dyad": {
       "placement": {
         "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
@@ -192,7 +193,7 @@ relations
       "path": {}
     }
   }
-  connect(body.u_thr, u_thr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(body.plate, plate) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Throttle/Electronic.svg"}

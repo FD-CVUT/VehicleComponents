@@ -1,28 +1,35 @@
 """
-Dual-track throttle position sensor: two potentiometers whose wipers the throttle shaft turns,
-each between the supply and ground through an end resistor at either end.
+Dual-track throttle position sensor: two potentiometers whose wipers the throttle shaft turns, each
+between the supply and ground through an end resistor at either end.
+
+    shaft angle / phi_span = r, the wipers' position along their tracks
 
     supply -> R_end -> track 1 -> R_end -> ground       wiper 1 rises with the opening
     supply -> R_end -> track 2 -> R_end -> ground       wiper 2 falls: the track runs the other way
 
 The end resistors keep a wiper from reaching the supply or ground, so a reading outside the window
-they leave means a fault, not a position. Each wiper reaches its pin through its contact
-resistance; raising `R_wiper1` simulates a worn track 1.
+they leave means a fault, not a position. Each wiper reaches its pin through its contact resistance;
+raising `R_wiper1` simulates a worn track 1.
 
-Ports: `r` the wiper position, the plate's opening from the closed stop (0) to wide open (1),
-clamped to the track; `supply` and `ground` the ECU's sensor supply and its return; `wiper1`,
-`wiper2` the wiper outputs, which the ECU reads against `ground`.
+The sensor sits on the plate shaft: its rotor (`angle`) reads the shaft's angle from the closed
+stop, and the wipers sweep their tracks over `phi_span`, so `opening.y` is the plate's opening, 0 at
+the closed stop and 1 at `phi_span`, clamped to the track by the potentiometers.
 
-Assumptions: the wipers put no torque on the shaft. All resistances are assumed: no supplier
-publishes those of a throttle-body sensor.
+Ports: `shaft` the throttle plate shaft, its angle from the closed stop; `supply` and `ground` the
+ECU's sensor supply and its return; `wiper1`, `wiper2` the wiper outputs, which the ECU reads
+against `ground`.
+
+Assumptions: the wipers put no torque on the shaft, and the sensor's housing is fixed, so it reads
+the shaft's absolute angle. All resistances are assumed: no supplier publishes those of a
+throttle-body sensor.
 """
 component PositionSensor
-  "Wiper position, 0 at the closed stop and 1 wide open"
-  r = RealInput() {
+  "Throttle plate shaft, its angle from the closed stop"
+  shaft = Spline() {
     "Dyad": {
       "placement": {
         "icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550},
-        "diagram": {"x1": -50, "x2": 50, "y1": 600, "y2": 700}
+        "diagram": {"x1": -50, "x2": 50, "y1": 650, "y2": 750}
       }
     }
   }
@@ -62,6 +69,14 @@ component PositionSensor
       }
     }
   }
+  "Sensor rotor on the shaft"
+  angle = RotationalComponents.Sensors.AngleSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 50, "x2": 150, "y1": 650, "y2": 750}}}
+  }
+  "Wiper position: the shaft angle over the swept angle"
+  opening = BlockComponents.Math.Gain(k = 1 / phi_span) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 650, "y2": 750}}}
+  }
   track1 = ElectricalComponents.Analog.Basic.Potentiometer(R = R_track) {
     "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 200, "y2": 300}}}
   }
@@ -96,6 +111,8 @@ component PositionSensor
   ambient2 = ThermalComponents.Sources.FixedTemperature(T = 293.15) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 1100, "y2": 1200}}}
   }
+  "Shaft angle over which the wipers sweep their tracks, the throttle's travel, 83 deg"
+  parameter phi_span::Angle = 1.448623
   "Resistance of one track (assumed)"
   parameter R_track::Resistance = 2000.0
   "End resistor at each end of a track, sets the 0.5-4.5 V window (assumed)"
@@ -105,24 +122,26 @@ component PositionSensor
   "Wiper 2 contact resistance, healthy (assumed)"
   parameter R_wiper2::Resistance = 10.0
 relations
-  connect(r, track1.r) {
+  connect(shaft, angle.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(angle.phi, opening.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(opening.y, track1.r) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
-          "M": [{"x": 400, "y": 650}, {"x": 400, "y": 350}, {"x": 650, "y": 350}],
+          "M": [{"x": 400, "y": 700}, {"x": 400, "y": 350}, {"x": 650, "y": 350}],
           "E": 2
         }
       ],
       "path": {}
     }
   }
-  connect(r, track2.r) {
+  connect(opening.y, track2.r) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
-          "M": [{"x": 600, "y": 650}, {"x": 600, "y": 1000}, {"x": 650, "y": 1000}],
+          "M": [{"x": 600, "y": 700}, {"x": 600, "y": 1000}, {"x": 650, "y": 1000}],
           "E": 2
         }
       ],

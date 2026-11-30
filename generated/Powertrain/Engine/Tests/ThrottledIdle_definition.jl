@@ -7,17 +7,17 @@
 @doc Markdown.doc"""
    ThrottledIdle(; name, __overrides)
 
-A default `MappedCore` with its throttle opened by a default `Throttle.Electronic` and its fuel cut
-by a default `Helpers.FuelCutController`, the pedal released and the fuel permitted: the engine
-idles on the electronic throttle as it does on a closed mechanical one. The crankshaft is free, the
-mounts fixed, the intake on a `Gas.Atmosphere` at 101325 Pa; the engine starts at 800 rpm with its
-manifold at 33 kPa, the plate at limp home.
+A default `MappedCore` with its throttle plate turned by a default `Throttle.Electronic` through its
+shaft and its fuel cut by a default `Helpers.FuelCutController`, the pedal released and the fuel
+permitted: the engine idles on the electronic throttle as it does on a closed mechanical one. The
+crankshaft is free, the mounts fixed, the intake on a `Gas.Atmosphere` at 101325 Pa; the engine
+starts at 800 rpm with its manifold at 33 kPa, the plate at limp home.
 
-With the pedal at 0 the throttle settles with the plate on its closed stop, u_thr = 0
-(`Throttle.Tests.Electronic`, `released`), so the air path sees the closed plate it is calibrated
-for, and the engine settles at the free idle of `Tests.MappedCore`: omega = 81.2607 rad/s (775.98
-rpm), air.p_m = 33593.16 Pa. That is below the 1000 rpm fuel-resume speed, so at the end the
-deceleration cut is reset and the cut is 0.
+With the pedal at 0 the throttle settles with the plate on its closed stop, opening 0
+(`etc.body.tps.opening.y`, as in `Throttle.Tests.Electronic`, `released`), so the air path sees the
+closed plate it is calibrated for, and the engine settles at the free idle of `Tests.MappedCore`:
+omega = 81.2607 rad/s (775.98 rpm), air.p_m = 33593.16 Pa. That is below the 1000 rpm fuel-resume
+speed, so at the end the deceleration cut is reset and the cut is 0.
 """
 @component function ThrottledIdle(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -104,7 +104,7 @@ deceleration cut is reset and the cut is 0.
   push!(__eqs, connect(pedal.y, cut_controller.pedal))
   push!(__eqs, connect(enable.y, cut_controller.enable))
   push!(__eqs, connect(engine.omega, cut_controller.omega))
-  push!(__eqs, connect(etc.u_thr, engine.u_thr))
+  push!(__eqs, connect(etc.plate, engine.plate))
   push!(__eqs, connect(cut_controller.cut, engine.cut))
   push!(__eqs, connect(atmosphere.port, engine.intake))
   push!(__eqs, connect(engine.support, mounts.spline))

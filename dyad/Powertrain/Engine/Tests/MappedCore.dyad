@@ -1,7 +1,7 @@
 """
-One default `MappedCore` with its throttle closed, its fuel on (cut 0), its crankshaft free, its
-mounts fixed and its intake held at the standard atmosphere, 101325 Pa, by a `Gas.Atmosphere`, so it
-runs at whatever speed its own torque settles it at.
+One default `MappedCore` with its throttle plate held at the closed stop by a `Fixed`, its fuel on
+(cut 0), its crankshaft free, its mounts fixed and its intake held at the standard atmosphere,
+101325 Pa, by a `Gas.Atmosphere`, so it runs at whatever speed its own torque settles it at.
 
 - `at_rest`, the default start (at rest, manifold at the atmosphere): at standstill the fired flows
   and torque fade to zero and the motored drag is tanh(0) = 0, so nothing moves and no fuel flows:
@@ -22,8 +22,8 @@ runs at whatever speed its own torque settles it at.
   500 rpm where the fade ends, so the fade is 1.
 """
 test component MappedCore
-  "Throttle closed"
-  throttle = BlockComponents.Sources.Constant(k = 0.0) {
+  "Plate held at the closed stop"
+  throttle = RotationalComponents.Components.Fixed() {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
   }
   "Fuel on"
@@ -58,9 +58,9 @@ relations
       "path": {}
     }
   }
-  connect(throttle.y, engine.u_thr) {
+  connect(throttle.spline, engine.plate) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 290}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 250, "y": 180}, {"x": 400, "y": 180}, {"x": 400, "y": 290}], "E": 2}],
       "path": {}
     }
   }

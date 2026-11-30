@@ -2,7 +2,7 @@
 Throttle plate of a petrol engine as a compressible orifice between the air filter and the intake
 manifold.
 
-    alpha = alpha_0 + clamp(u_thr, 0, 1) (pi/2 - alpha_0)
+    alpha = alpha_0 + clamp(plate.phi, 0, pi/2 - alpha_0)
     A_thr = A_idle + (pi D_thr^2 / 4) (1 - cos(alpha) / cos(alpha_0))
     mdot  = C_d A_thr / sqrt(R T_a) * f
     f     = port_a.p Psi(max(port_b.p / port_a.p, Pi_cr))   for port_b.p < Pi_lin port_a.p
@@ -14,17 +14,23 @@ pressure is set by `A_idle` alone. Above `Pi_lin` = 0.95 the model uses a linear
 the exact `Psi` has an infinite slope at equal pressures, and the linear law also represents
 backflow when manifold pressure exceeds filter pressure.
 
-Ports: `u_thr` the plate position, a fraction of its travel from the closed stop (0) to wide open
-(1); `port_a` the upstream hose, from the air filter; `port_b` the downstream hose, into the
-manifold. `mdot` flows from `port_a` to `port_b`, what a mass-airflow sensor upstream reads.
+The plate angle is `plate.phi`, measured from the closed stop, where the plate stands at `alpha_0`
+from the bore's cross-section; it is wide open at pi/2 - alpha_0 (83 deg by default), parallel to
+the flow, and the area holds there for any angle beyond.
+
+Ports: `plate` the plate shaft, its angle from the closed stop; `port_a` the upstream hose, from the
+air filter; `port_b` the downstream hose, into the manifold. `mdot` flows from `port_a` to `port_b`,
+what a mass-airflow sensor upstream reads.
 
 Assumptions: the air upstream is at the fixed temperature `T_a`; `A_idle` is the closed-throttle
 leakage plus the idle bypass, calibrated so the closed `Air.AirPath` holds about 33 kPa at 800 rpm.
-The air side follows `Gas.Port`'s conventions.
+The air side follows `Gas.Port`'s conventions. The plate takes no torque from the air,
+`plate.tau = 0`: the airflow torque on a throttle plate is left out, and the housing the angle is
+read against is fixed.
 """
 component ThrottleValve
-  "Plate position: 0 closed against its stop, 1 wide open"
-  u_thr = RealInput() {^u_thr}
+  "Plate shaft, its angle from the closed stop"
+  plate = Spline() {^plate}
   "Upstream hose, from the air filter"
   port_a = VehicleComponents.Gas.Port() {^port_a}
   "Downstream hose, into the intake manifold"
@@ -62,7 +68,8 @@ component ThrottleValve
 relations
   assert(Pi_cr < Pi_lin, "ThrottleValve: Pi_lin must be above the critical ratio")
   assert(Pi_lin < 1, "ThrottleValve: Pi_lin must be below 1")
-  alpha = alpha_0 + clamp(u_thr, 0, 1) * (pi / 2 - alpha_0)
+  plate.tau = 0
+  alpha = alpha_0 + clamp(plate.phi, 0, pi / 2 - alpha_0)
   A_thr = A_idle + (pi * D_thr^2 / 4) * (1 - cos(alpha) / cos(alpha_0))
   # The inactive orifice branch must also stay finite at zero upstream pressure.
   Pi = ifelse(port_b.p >= Pi_lin * port_a.p, Pi_lin, clamp(port_b.p / ifelse(port_a.p > 0, port_a.p, 1.0), Pi_cr, Pi_lin))
@@ -73,7 +80,7 @@ relations
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Air/ThrottleValve.svg"}},
   "_links": {
-    "u_thr": {"Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}}}},
+    "plate": {"Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}}}},
     "port_a": {
       "Dyad": {"placement": {"icon": {"iconName": "gas_port_a", "x1": -50, "x2": 50, "y1": 450, "y2": 550}}}
     },

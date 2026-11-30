@@ -4,22 +4,23 @@ and position sensor, from the motor terminals to the plate.
 
     p, n -> armature R, L -> EMF -> rotor -> gearbox -> plate <- LimpHomeSpring, EndStops,
                                                                bearing friction
-                                                         plate -> PositionSensor
+                                                         plate -> PositionSensor, plate port
 
 The motor is a `RotationalEMF` behind its armature resistance and inductance, with its rotor
 inertia. The gearbox multiplies its torque onto the plate shaft, where the plate inertia, the
-`Throttle.LimpHomeSpring`, the `Throttle.EndStops` and the bearing friction act. One angle sensor
-reads the plate; its opening is `u_thr` and drives the `Throttle.PositionSensor`'s wipers, whose
-supply, return and wipers come out to the ECU connector.
+`Throttle.LimpHomeSpring`, the `Throttle.EndStops` and the bearing friction act. The
+`Throttle.PositionSensor` sits on the plate shaft, and its supply, return and wipers come out to the
+ECU connector. The plate shaft itself comes out as `plate`, to turn an `Air.ThrottleValve`.
+`phi_span`, the plate's travel from the closed stop to the open stop, is set here once and passed to
+the stops and the sensor.
 
 Ports: `p`, `n` the motor terminals, positive `p` turning the plate open; `supply`, `ground`,
-`wiper1`, `wiper2` the position sensor's pins; `u_thr` the plate's true opening, its angle from the
-closed stop over `phi_span`, in the meaning of `Air.ThrottleValve.u_thr`, so it can drive an
-`Air.AirPath`.
+`wiper1`, `wiper2` the position sensor's pins; `plate` the plate shaft, its angle from the closed
+stop, as `Air.ThrottleValve.plate`. The plate's opening is `tps.opening.y`.
 
 Assumptions: the housing is fixed; each part that reacts on it has its own mount. The plate starts
 at rest at limp home with no armature current, the unpowered equilibrium; give another start at the
-declaration, `Body(plate(phi = initial 0.0))`. Set a part's own values on it,
+declaration, `Body(shaft(phi = initial 0.0))`. Set a part's own values on it,
 `Body(return_spring(T_pre = 0.3), tps(R_wiper1 = 200.0))`; a stiffer spring needs a
 `Throttle.Controller` whose `U_close` exceeds R_a (T_pre + c phi_lh)/(n_gear k_m), the voltage that
 holds the plate closed. Every value is assumed, at the scale of a passenger-car throttle body with a
@@ -74,8 +75,8 @@ component Body
       }
     }
   }
-  "True plate opening, 0 at the closed stop and 1 wide open"
-  u_thr = RealOutput() {
+  "Plate shaft, its angle from the closed stop"
+  plate = Spline() {
     "Dyad": {
       "placement": {
         "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
@@ -98,7 +99,8 @@ component Body
   gearbox = RotationalComponents.Components.IdealGear(ratio = n_gear) {
     "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 250, "y2": 350}}}
   }
-  plate = RotationalComponents.Components.Inertia(J = J_p, phi = initial phi_lh, w = initial 0.0) {
+  "Plate, shaft and sector gear"
+  shaft = RotationalComponents.Components.Inertia(J = J_p, phi = initial phi_lh, w = initial 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 250, "y2": 350}}}
   }
   return_spring = VehicleComponents.Powertrain.Engine.Throttle.LimpHomeSpring(phi_lh = phi_lh) {
@@ -130,15 +132,8 @@ component Body
   bearing_mount = RotationalComponents.Components.Fixed() {
     "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1350, "y2": 1450}}}
   }
-  tps = VehicleComponents.Powertrain.Engine.Throttle.PositionSensor() {
+  tps = VehicleComponents.Powertrain.Engine.Throttle.PositionSensor(phi_span = phi_span) {
     "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1550, "y1": 950, "y2": 1050}}}
-  }
-  angle = RotationalComponents.Sensors.AngleSensor() {
-    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1400, "y1": 250, "y2": 350}}}
-  }
-  "Opening: the angle over the plate's travel"
-  opening = BlockComponents.Math.Gain(k = 1 / phi_span) {
-    "Dyad": {"placement": {"diagram": {"x1": 1500, "x2": 1600, "y1": 250, "y2": 350}}}
   }
   "Plate travel from the closed stop to wide open, 83 deg"
   parameter phi_span::Angle = 1.448623
@@ -176,20 +171,20 @@ relations
   connect(emf.n, n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 600, "y": 700}], "E": 2}], "path": {}}}
   connect(emf.rotor, rotor.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(rotor.spline_b, gearbox.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(gearbox.spline_b, plate.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(plate.spline_b, return_spring.spline_b) {
+  connect(gearbox.spline_b, shaft.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(shaft.spline_b, return_spring.spline_b) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 1250, "y": 300}, {"x": 1250, "y": 650}], "E": 2}],
       "path": {}
     }
   }
-  connect(plate.spline_b, stops.spline_b) {
+  connect(shaft.spline_b, stops.spline_b) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 1250, "y": 300}, {"x": 1250, "y": 950}], "E": 2}],
       "path": {}
     }
   }
-  connect(plate.spline_b, bearing.spline_b) {
+  connect(shaft.spline_b, bearing.spline_b) {
     "Dyad": {
       "edges": [
         {
@@ -206,7 +201,7 @@ relations
       "path": {}
     }
   }
-  connect(plate.spline_b, angle.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(shaft.spline_b, plate) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(emf.housing, motor_mount.spline) {
     "Dyad": {
       "edges": [
@@ -269,9 +264,7 @@ relations
       "path": {}
     }
   }
-  connect(angle.phi, opening.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(opening.y, u_thr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(opening.y, tps.r) {
+  connect(shaft.spline_b, tps.shaft) {
     "Dyad": {
       "edges": [
         {

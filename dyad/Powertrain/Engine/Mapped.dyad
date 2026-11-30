@@ -2,20 +2,23 @@
 Map-based 1.5 L petrol engine with its ECU functions: a `MappedCore` driven by a progressive pedal
 map, a throttle actuator lag and the fuel-cut controller.
 
-    pedal -> clamp to 0..1 -> ^1.5 (the commanded opening u_cmd) -> throttle lag -> core.u_thr
+    pedal -> clamp to 0..1 -> ^1.5 (the commanded opening u_cmd) -> throttle lag x phi_span
+          -> Position source -> core.plate
     pedal, core.omega, fuel_enable -> FuelCutController -> core.cut
 
-The pedal map's exponent above 1 gives fine control at small openings, where a little throttle
-area changes the manifold pressure the most. Build an engine with another throttle actuator (an
+The pedal map's exponent above 1 gives fine control at small openings, where a little throttle area
+changes the manifold pressure the most. Build an engine with another throttle actuator (an
 `Throttle.Electronic`) or another cut strategy from a `MappedCore` and those parts.
 
-Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
-permission, 1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); the rest are
+Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel permission,
+1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); the rest are
 `MappedCore`'s, `intake` a capped inlet when left unconnected.
 
 Assumptions: those of `MappedCore`, which starts at rest and needs cranking; a coupling that
 prescribes the crankshaft speed overrides `core.crankshaft.w`'s start. The throttle lag is a
-first-order lag starting closed. Set a part's own values on it:
+first-order lag starting closed, whose gain `phi_span` turns the opening into the plate angle; an
+exact `Position` source sets the plate shaft to it, against the engine mounts. The default
+`phi_span` is the default valve's wide-open angle, pi/2 - alpha_0. Set a part's own values on it:
 `Mapped(pedal_curve(exponent = 2.0), throttle_lag(T = 0.1))`.
 """
 component Mapped
@@ -117,9 +120,13 @@ component Mapped
   pedal_curve = BlockComponents.Math.Exponentiation(exponent = 1.5) {
     "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 400, "y2": 500}}}
   }
-  "Drive-by-wire throttle actuator (assumed time constant)"
-  throttle_lag = BlockComponents.Continuous.FirstOrder(T = 0.05, x = initial 0.0) {
+  "Drive-by-wire throttle actuator (assumed time constant), from opening to plate angle"
+  throttle_lag = BlockComponents.Continuous.FirstOrder(T = 0.05, k = phi_span, x = initial 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 400, "y2": 500}}}
+  }
+  "Sets the plate shaft to the actuator's angle"
+  plate_drive = RotationalComponents.Sources.Position(ref_type = RotationalComponents.Sources.ReferenceType.Exact()) {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 400, "y2": 500}}}
   }
   cut_controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController() {
     "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 850, "y2": 950}}}
@@ -127,6 +134,8 @@ component Mapped
   core = VehicleComponents.Powertrain.Engine.MappedCore() {
     "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1250, "y1": 450, "y2": 750}}}
   }
+  "Plate angle at full pedal, wide open for the default valve"
+  parameter phi_span::Angle = 1.4486233267948966
 relations
   connect(pedal, pedal_clamp.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(pedal, cut_controller.pedal) {
@@ -154,9 +163,16 @@ relations
   }
   connect(pedal_clamp.y, pedal_curve.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(pedal_curve.y, throttle_lag.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(throttle_lag.y, core.u_thr) {
+  connect(throttle_lag.y, plate_drive.phi_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(plate_drive.spline, core.plate) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 900, "y": 450}, {"x": 900, "y": 540}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(plate_drive.support, support) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 1550}, {"x": 1000, "y": 1550}], "E": 2}],
       "path": {}
     }
   }

@@ -21,6 +21,7 @@ __dyad_run_test_case!(
   expected_final=Tuple[
     (m -> m.driver.sense1.v, "driver.sense1.v", 1.489203, 0.000001, 1e-9),
     (m -> m.driver.sense2.v, "driver.sense2.v", 3.481375, 0.000001, 1e-9),
+    (m -> m.tps.opening.y, "tps.opening.y", 0.25, 1e-12, 1e-9),
   ],
   signals=Tuple[],
 )

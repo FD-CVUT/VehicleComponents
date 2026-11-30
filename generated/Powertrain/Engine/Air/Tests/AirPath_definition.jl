@@ -7,22 +7,23 @@
 @doc Markdown.doc"""
    AirPath(; name, __overrides)
 
-One default `Air.AirPath` with the throttle closed at a constant engine speed per case, its intake
-held at the standard atmosphere, p_atm = 101325 Pa, by a `Gas.Atmosphere`, and its vacuum take-off
-feeding a default `Chassis.Brakes.VacuumBooster` at rest whose atmosphere port draws from the same
-`Gas.Atmosphere`, output rod held still. The manifold starts at the atmosphere, the booster's
-chambers at 33 kPa. The slower of the two modes of the manifold, C_m = V_m/(R T) = 1.1684e-8 kg/Pa,
-coupled through the check valve to the booster's joined chambers, C_b = (V_f0 + V_r0)/(R T) =
-3.3067e-8 kg/Pa, has a time constant of 0.81 s at idle and 0.50 s on overrun, so the 15 s run
-settles to well under the 0.01 Pa tolerance.
+One default `Air.AirPath` with its plate shaft held at the closed stop by a `Fixed`, at a constant
+engine speed per case, its intake held at the standard atmosphere, p_atm = 101325 Pa, by a
+`Gas.Atmosphere`, and its vacuum take-off feeding a default `Chassis.Brakes.VacuumBooster` at rest
+whose atmosphere port draws from the same `Gas.Atmosphere`, output rod held still. The manifold
+starts at the atmosphere, the booster's chambers at 33 kPa. The slower of the two modes of the
+manifold, C_m = V_m/(R T) = 1.1684e-8 kg/Pa, coupled through the check valve to the booster's joined
+chambers, C_b = (V_f0 + V_r0)/(R T) = 3.3067e-8 kg/Pa, has a time constant of 0.81 s at idle and
+0.50 s on overrun, so the 15 s run settles to well under the 0.01 Pa tolerance.
 
-The throttle starts at equal pressures and zero flow. Once the manifold falls below
-Pi_cr p_atm = 53.5 kPa, the closed throttle chokes and passes the constant m_c = C_d A_idle p_atm/sqrt(R T) Psi(Pi_cr) = 0.8 · 7.4e-6 · 101325/292.548 · 0.684731 =
-1.403985e-3 kg/s (`Air.Tests.ThrottleValve` has the numbers). The cylinders draw K ((1 - k) p + k
-p²/p_ref) with K = eta_fl V_d N/(120 R T). The booster at rest has its vacuum valve open and its
-atmospheric valve shut, so its leak C_leak (p_atm - p_f) passes through the check valve, C_vm (p_f -
-p), into the manifold: m_b = G (p_atm - p) with G = C_vm C_leak/(C_vm + C_leak) = 1.26e-7 · 1.4e-10/
-1.2614e-7 = 1.398446e-10 kg/(s Pa). The manifold settles where
+The throttle starts at equal pressures and zero flow. Once the manifold falls below Pi_cr p_atm =
+53.5 kPa, the closed throttle chokes and passes the constant m_c = C_d A_idle p_atm/sqrt(R T)
+Psi(Pi_cr) = 0.8 · 7.4e-6 · 101325/292.548 · 0.684731 = 1.403985e-3 kg/s (`Air.Tests.ThrottleValve`
+has the numbers). The cylinders draw K ((1 - k) p + k p²/p_ref) with K = eta_fl V_d N/(120 R T). The
+booster at rest has its vacuum valve open and its atmospheric valve shut, so its leak C_leak (p_atm
+- p_f) passes through the check valve, C_vm (p_f - p), into the manifold: m_b = G (p_atm - p) with G
+= C_vm C_leak/(C_vm + C_leak) = 1.26e-7 · 1.4e-10/ 1.2614e-7 = 1.398446e-10 kg/(s Pa). The manifold
+settles where
 
     B p² + (A + G) p - (m_c + G p_atm) = 0,   A = K (1 - k),  B = K k/p_ref
 
@@ -78,9 +79,9 @@ and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak).
   __constants = Any[]
 
   ### Components
-  # Subcomponent position of type BlockComponents.Sources.Constant
-  position_overrides = __pop_subcomponent_overrides!(__overrides, "position")
-  push!(__systems, @named position = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = position_overrides))
+  # Subcomponent plate_hold of type RotationalComponents.Components.Fixed
+  plate_hold_overrides = __pop_subcomponent_overrides!(__overrides, "plate_hold")
+  push!(__systems, @named plate_hold = RotationalComponents.Components.Fixed(; __overrides = plate_hold_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
   speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
   push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=800 * pi / 30, __overrides = speed_overrides))
@@ -113,7 +114,7 @@ and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak).
   ### Equations
   push!(__eqs, connect(atmosphere.port, booster.atmosphere))
   push!(__eqs, connect(atmosphere.port, air.intake))
-  push!(__eqs, connect(position.y, air.u_thr))
+  push!(__eqs, connect(plate_hold.spline, air.plate))
   push!(__eqs, connect(speed.y, air.omega))
   push!(__eqs, connect(air.vacuum, booster.vacuum))
   push!(__eqs, connect(booster.rod_out, rod.flange))

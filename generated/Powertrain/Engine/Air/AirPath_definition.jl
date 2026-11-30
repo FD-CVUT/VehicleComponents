@@ -10,13 +10,13 @@
 Mean-value air path of a throttled petrol engine: the `Air.ThrottleValve`, the `Air.IntakeManifold`
 and the `Air.CylinderAirflow`, in the order the air flows from the intake.
 
-Throttle position and engine speed set the manifold pressure `p_m`, the load the engine maps are
+Throttle plate angle and engine speed set the manifold pressure `p_m`, the load the engine maps are
 read at and the vacuum the brake booster draws on.
 
 Ports: `intake` the air the throttle draws, from the open air or an air filter; the model that
 places the air path connects it to a `Gas.Atmosphere` or to the filter (left unconnected it is a
-capped inlet and the engine draws no air); `u_thr` the throttle plate
-position, 0 closed to 1 wide open; `omega` the engine speed, from below; `vacuum` the manifold's
+capped inlet and the engine draws no air); `plate` the throttle plate shaft, its angle from the
+closed stop (`Air.ThrottleValve`); `omega` the engine speed, from below; `vacuum` the manifold's
 take-off to the brake booster, `Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m`
 the manifold absolute pressure.
 
@@ -34,7 +34,7 @@ open, with a time constant of about 0.15 s at 800 rpm. Set a part's own values o
 
 ## Connectors
 
- * `u_thr` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `plate` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `omega` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `intake` - One end of an air hose: absolute pressure across it, air mass flow through it.
 
@@ -115,7 +115,6 @@ atmosphere. ([`Port`](@ref))
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (u_thr(t)::Real), [input = true])
   append!(__vars, @variables (omega(t)::Real), [input = true])
   append!(__vars, @variables (p_m(t)::Real), [output = true])
 
@@ -127,6 +126,7 @@ atmosphere. ([`Port`](@ref))
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named plate = __Dyad__Spline())
   push!(__systems, @named intake = VehicleComponents.Gas.Port())
   push!(__systems, @named vacuum = VehicleComponents.Gas.Port())
   # Subcomponent throttle of type VehicleComponents.Powertrain.Engine.Air.ThrottleValve
@@ -151,7 +151,7 @@ atmosphere. ([`Port`](@ref))
 
   ### Equations
   push!(__eqs, connect(intake, throttle.port_a))
-  push!(__eqs, connect(u_thr, throttle.u_thr))
+  push!(__eqs, connect(plate, throttle.plate))
   push!(__eqs, connect(throttle.port_b, manifold.inlet))
   push!(__eqs, connect(manifold.runners, cylinders.port))
   push!(__eqs, connect(omega, cylinders.omega))

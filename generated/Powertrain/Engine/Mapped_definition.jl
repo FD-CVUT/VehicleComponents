@@ -5,26 +5,35 @@
 
 
 @doc Markdown.doc"""
-   Mapped(; name, __overrides)
+   Mapped(; name, phi_span, __overrides)
 
 Map-based 1.5 L petrol engine with its ECU functions: a `MappedCore` driven by a progressive pedal
 map, a throttle actuator lag and the fuel-cut controller.
 
-    pedal -> clamp to 0..1 -> ^1.5 (the commanded opening u_cmd) -> throttle lag -> core.u_thr
+    pedal -> clamp to 0..1 -> ^1.5 (the commanded opening u_cmd) -> throttle lag x phi_span
+          -> Position source -> core.plate
     pedal, core.omega, fuel_enable -> FuelCutController -> core.cut
 
-The pedal map's exponent above 1 gives fine control at small openings, where a little throttle
-area changes the manifold pressure the most. Build an engine with another throttle actuator (an
+The pedal map's exponent above 1 gives fine control at small openings, where a little throttle area
+changes the manifold pressure the most. Build an engine with another throttle actuator (an
 `Throttle.Electronic`) or another cut strategy from a `MappedCore` and those parts.
 
-Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
-permission, 1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); the rest are
+Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel permission,
+1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); the rest are
 `MappedCore`'s, `intake` a capped inlet when left unconnected.
 
 Assumptions: those of `MappedCore`, which starts at rest and needs cranking; a coupling that
 prescribes the crankshaft speed overrides `core.crankshaft.w`'s start. The throttle lag is a
-first-order lag starting closed. Set a part's own values on it:
+first-order lag starting closed, whose gain `phi_span` turns the opening into the plate angle; an
+exact `Position` source sets the plate shaft to it, against the engine mounts. The default
+`phi_span` is the default valve's wide-open angle, pi/2 - alpha_0. Set a part's own values on it:
 `Mapped(pedal_curve(exponent = 2.0), throttle_lag(T = 0.1))`.
+
+## Parameters:
+
+| Name         | Description                         | Units  |   Default value |
+| ------------ | ----------------------------------- | ------ | --------------- |
+| `phi_span`         | Plate angle at full pedal, wide open for the default valve                         | rad  |   1.4486233267948966 |
 
 ## Connectors
 
@@ -73,7 +82,7 @@ atmosphere. ([`Port`](@ref))
  * `omega` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `mdot_fuel` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function Mapped(; name = nothing, __overrides = Dict{String, Any}())
+@component function Mapped(; name = nothing, var"phi_span"=1.4486233267948967, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -91,6 +100,9 @@ atmosphere. ([`Port`](@ref))
   __eqs = Equation[]
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
+  ### Keyword argument overrides
+  haskey(__overrides, "phi_span") && (phi_span = pop!(__overrides, "phi_span"))
+
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
@@ -104,6 +116,9 @@ atmosphere. ([`Port`](@ref))
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
+  __local__phi_span = phi_span
+  append!(__params, @parameters (phi_span::Real), [description = "Plate angle at full pedal, wide open for the default valve"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, phi_span, __local__phi_span)
 
   ### Final Parameters (assignments)
 
@@ -138,7 +153,10 @@ atmosphere. ([`Port`](@ref))
   throttle_lag_dict = Dict{String, Any}()
   throttle_lag_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
   merge!(throttle_lag_dict, throttle_lag_overrides)
-  push!(__systems, @named throttle_lag = BlockComponents.Continuous.FirstOrder(; T=0.05, __overrides = throttle_lag_dict))
+  push!(__systems, @named throttle_lag = BlockComponents.Continuous.FirstOrder(; T=0.05, k=phi_span, __overrides = throttle_lag_dict))
+  # Subcomponent plate_drive of type RotationalComponents.Sources.Position
+  plate_drive_overrides = __pop_subcomponent_overrides!(__overrides, "plate_drive")
+  push!(__systems, @named plate_drive = RotationalComponents.Sources.Position(; ref_type=RotationalComponents.Sources.ReferenceType.Exact(), __overrides = plate_drive_overrides))
   # Subcomponent cut_controller of type VehicleComponents.Powertrain.Engine.Helpers.FuelCutController
   cut_controller_overrides = __pop_subcomponent_overrides!(__overrides, "cut_controller")
   push!(__systems, @named cut_controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController(; __overrides = cut_controller_overrides))
@@ -162,7 +180,9 @@ atmosphere. ([`Port`](@ref))
   push!(__eqs, connect(fuel_enable, cut_controller.enable))
   push!(__eqs, connect(pedal_clamp.y, pedal_curve.u))
   push!(__eqs, connect(pedal_curve.y, throttle_lag.u))
-  push!(__eqs, connect(throttle_lag.y, core.u_thr))
+  push!(__eqs, connect(throttle_lag.y, plate_drive.phi_ref))
+  push!(__eqs, connect(plate_drive.spline, core.plate))
+  push!(__eqs, connect(plate_drive.support, support))
   push!(__eqs, connect(cut_controller.cut, core.cut))
   push!(__eqs, connect(core.omega, cut_controller.omega))
   push!(__eqs, connect(intake, core.intake))

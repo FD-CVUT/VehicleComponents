@@ -17,7 +17,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.body.u_thr, "body.u_thr", 0.072289, 0.000001, 1e-8)],
-  expected_final=Tuple[(m -> m.body.u_thr, "body.u_thr", 1.010222, 0.000001, 1e-8)],
+  expected_initial=Tuple[(m -> m.body.tps.opening.y, "body.tps.opening.y", 0.072289, 0.000001, 1e-8)],
+  expected_final=Tuple[(m -> m.body.tps.opening.y, "body.tps.opening.y", 1.010222, 0.000001, 1e-8)],
   signals=Tuple[],
 )

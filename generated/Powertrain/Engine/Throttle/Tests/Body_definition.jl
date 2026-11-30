@@ -8,14 +8,15 @@
    Body(; name, __overrides)
 
 One default `Throttle.Body` driven by a default `Throttle.Driver` holding 14 V across the motor: the
-motor drives the plate open from limp home, u_thr = 0.10472/1.448623 = 0.072289, against its
-springs onto the wide-open stop and stalls there.
+motor drives the plate open from limp home, its opening `tps.opening.y` = 0.10472/1.448623 =
+0.072289, against its springs onto the wide-open stop and stalls there.
 
 Stalled, the motor turns no back-EMF, so it carries i = 14/1.5 = 9.333333 A and gives the plate
 n_gear k_m i = 20 · 0.01 · 9.333333 = 1.866667 N m. The plate settles past the stop where that
 equals the limp-home spring, 0.25 + 0.1 (phi - 0.10472) (tanh = 1 that far above limp home), plus
-the stop, 100 (phi - 1.448623): phi = (1.866667 - 0.25 + 0.010472 + 144.8623)/100.1 =
-1.463431 rad, so the true opening is u_thr = 1.463431/1.448623 = 1.010222.
+the stop, 100 (phi - 1.448623): phi = (1.866667 - 0.25 + 0.010472 + 144.8623)/100.1 = 1.463431 rad,
+so the true opening is 1.463431/1.448623 = 1.010222. The plate shaft, `plate`, is left free: the
+valve it would turn takes no torque.
 """
 @component function Body(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

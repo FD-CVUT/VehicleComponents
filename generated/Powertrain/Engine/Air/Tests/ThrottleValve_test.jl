@@ -32,10 +32,13 @@ __dyad_run_test_case!(
   abstol=1e-12,
   reltol=1e-10,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("position.k" => 1.0, "manifold_pressure.k" => 99000.0),
+  params=Dict{String, Any}("plate_hold.phi0" => 1.4486233267948967, "manifold_pressure.k" => 99000.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.manifold.port.mdot, "manifold.port.mdot", 0.07710006, 1e-8, 1e-9)],
+  expected_final=Tuple[
+    (m -> m.manifold.port.mdot, "manifold.port.mdot", 0.07710006, 1e-8, 1e-9),
+    (m -> m.throttle.alpha, "throttle.alpha", 1.5707963267948966, 1e-12, 1e-9),
+  ],
   signals=Tuple[],
 )
 __dyad_run_test_case!(

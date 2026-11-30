@@ -8,9 +8,9 @@
    MappedCore(; name, J_e, __overrides)
 
 The mapped 1.5 L petrol engine without its ECU functions: air path, maps and crankshaft, driven by a
-throttle opening and a fuel-cut fraction.
+throttle plate shaft and a fuel-cut fraction.
 
-    intake, u_thr -> AirPath -> p_m -> TorqueMap -> torque source -> crankshaft -> spline
+    intake, plate -> AirPath -> p_m -> TorqueMap -> torque source -> crankshaft -> spline
                                     -> FuelMap x fired fraction -> mdot_fuel
                                     -> Emissions
     cut -> TorqueMap
@@ -21,11 +21,11 @@ fired fraction, which scales the fuel and the engine-out flows, so a cut or stop
 nothing. The engine-out flows are `emissions`' outputs.
 
 Ports: `intake` the air the engine draws, as `Air.AirPath.intake`, a capped inlet when left
-unconnected; `u_thr` the throttle opening, 0 closed to 1 wide open; `cut` the fuel-cut fraction, 0
-fired to 1 cut; `vacuum` the intake manifold's take-off to the brake booster, capped when left open;
-`spline` the crankshaft; `support` the engine mounts, which take the reaction; `tau_e` the brake
-torque the maps give; `available_torque` the full-load torque at the present speed; `omega` the
-crankshaft speed; `mdot_fuel` the fuel mass flow.
+unconnected; `plate` the throttle plate shaft, as `Air.AirPath.plate`; `cut` the fuel-cut fraction,
+0 fired to 1 cut; `vacuum` the intake manifold's take-off to the brake booster, capped when left
+open; `spline` the crankshaft; `support` the engine mounts, which take the reaction; `tau_e` the
+brake torque the maps give; `available_torque` the full-load torque at the present speed; `omega`
+the crankshaft speed; `mdot_fuel` the fuel mass flow.
 
 Assumptions: the maps are EPA ALPHA's 2014 Mazda 2.0 L Skyactiv scaled to 1.5 L, under
 `data/engine/`. The crankshaft starts at rest and the manifold at the atmosphere, and the engine
@@ -63,7 +63,7 @@ for a different job: it is where the fluid has its tabulated density, and 1 kPa 
 a 10 MPa apply. The air side's ambient is what a booster's assist and a pump's work are measured
 against, where 1 kPa is 1.5 % of a booster's 68 kPa working difference, so it is the real
 atmosphere. ([`Port`](@ref))
- * `u_thr` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `plate` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `cut` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `vacuum` - One end of an air hose: absolute pressure across it, air mass flow through it.
 
@@ -131,7 +131,6 @@ atmosphere. ([`Port`](@ref))
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (u_thr(t)::Real), [input = true])
   append!(__vars, @variables (cut(t)::Real), [input = true])
   append!(__vars, @variables (tau_e(t)::Real), [output = true])
   append!(__vars, @variables (available_torque(t)::Real), [output = true])
@@ -147,6 +146,7 @@ atmosphere. ([`Port`](@ref))
 
   ### Components
   push!(__systems, @named intake = VehicleComponents.Gas.Port())
+  push!(__systems, @named plate = __Dyad__Spline())
   push!(__systems, @named vacuum = VehicleComponents.Gas.Port())
   push!(__systems, @named spline = __Dyad__Spline())
   push!(__systems, @named support = __Dyad__Spline())
@@ -191,7 +191,7 @@ atmosphere. ([`Port`](@ref))
 
   ### Equations
   push!(__eqs, connect(intake, air.intake))
-  push!(__eqs, connect(u_thr, air.u_thr))
+  push!(__eqs, connect(plate, air.plate))
   push!(__eqs, connect(air.vacuum, vacuum))
   push!(__eqs, connect(air.p_m, torque_map.p_m))
   push!(__eqs, connect(air.p_m, fuel_map.p_m))

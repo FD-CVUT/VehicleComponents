@@ -12,22 +12,23 @@ and position sensor, from the motor terminals to the plate.
 
     p, n -> armature R, L -> EMF -> rotor -> gearbox -> plate <- LimpHomeSpring, EndStops,
                                                                bearing friction
-                                                         plate -> PositionSensor
+                                                         plate -> PositionSensor, plate port
 
 The motor is a `RotationalEMF` behind its armature resistance and inductance, with its rotor
 inertia. The gearbox multiplies its torque onto the plate shaft, where the plate inertia, the
-`Throttle.LimpHomeSpring`, the `Throttle.EndStops` and the bearing friction act. One angle sensor
-reads the plate; its opening is `u_thr` and drives the `Throttle.PositionSensor`'s wipers, whose
-supply, return and wipers come out to the ECU connector.
+`Throttle.LimpHomeSpring`, the `Throttle.EndStops` and the bearing friction act. The
+`Throttle.PositionSensor` sits on the plate shaft, and its supply, return and wipers come out to the
+ECU connector. The plate shaft itself comes out as `plate`, to turn an `Air.ThrottleValve`.
+`phi_span`, the plate's travel from the closed stop to the open stop, is set here once and passed to
+the stops and the sensor.
 
 Ports: `p`, `n` the motor terminals, positive `p` turning the plate open; `supply`, `ground`,
-`wiper1`, `wiper2` the position sensor's pins; `u_thr` the plate's true opening, its angle from the
-closed stop over `phi_span`, in the meaning of `Air.ThrottleValve.u_thr`, so it can drive an
-`Air.AirPath`.
+`wiper1`, `wiper2` the position sensor's pins; `plate` the plate shaft, its angle from the closed
+stop, as `Air.ThrottleValve.plate`. The plate's opening is `tps.opening.y`.
 
 Assumptions: the housing is fixed; each part that reacts on it has its own mount. The plate starts
 at rest at limp home with no armature current, the unpowered equilibrium; give another start at the
-declaration, `Body(plate(phi = initial 0.0))`. Set a part's own values on it,
+declaration, `Body(shaft(phi = initial 0.0))`. Set a part's own values on it,
 `Body(return_spring(T_pre = 0.3), tps(R_wiper1 = 200.0))`; a stiffer spring needs a
 `Throttle.Controller` whose `U_close` exceeds R_a (T_pre + c phi_lh)/(n_gear k_m), the voltage that
 holds the plate closed. Every value is assumed, at the scale of a passenger-car throttle body with a
@@ -55,7 +56,7 @@ holds the plate closed. Every value is assumed, at the scale of a passenger-car 
  * `ground` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
  * `wiper1` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
  * `wiper2` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
- * `u_thr` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `plate` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
 """
 @component function Body(; name = nothing, var"phi_span"=1.448623, var"R_a"=1.5, var"L_a"=0.001, var"k_m"=0.01, var"J_m"=0.000002, var"n_gear"=Float64(20.0), var"J_p"=0.00005, var"phi_lh"=0.10472, var"d_bearing"=0.001, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -130,7 +131,6 @@ holds the plate closed. Every value is assumed, at the scale of a passenger-car 
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (u_thr(t)::Real), [output = true])
 
   ### Variables (declarations)
 
@@ -146,6 +146,7 @@ holds the plate closed. Every value is assumed, at the scale of a passenger-car 
   push!(__systems, @named ground = __Dyad__Pin())
   push!(__systems, @named wiper1 = __Dyad__Pin())
   push!(__systems, @named wiper2 = __Dyad__Pin())
+  push!(__systems, @named plate = __Dyad__Spline())
   # Subcomponent armature_R of type ElectricalComponents.Analog.Basic.Resistor
   armature_R_overrides = __pop_subcomponent_overrides!(__overrides, "armature_R")
   push!(__systems, @named armature_R = ElectricalComponents.Analog.Basic.Resistor(; R=R_a, __overrides = armature_R_overrides))
@@ -164,13 +165,13 @@ holds the plate closed. Every value is assumed, at the scale of a passenger-car 
   # Subcomponent gearbox of type RotationalComponents.Components.IdealGear
   gearbox_overrides = __pop_subcomponent_overrides!(__overrides, "gearbox")
   push!(__systems, @named gearbox = RotationalComponents.Components.IdealGear(; ratio=n_gear, __overrides = gearbox_overrides))
-  # Subcomponent plate of type RotationalComponents.Components.Inertia
-  plate_overrides = __pop_subcomponent_overrides!(__overrides, "plate")
-  plate_dict = Dict{String, Any}()
-  plate_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(phi_lh)
-  plate_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(plate_dict, plate_overrides)
-  push!(__systems, @named plate = RotationalComponents.Components.Inertia(; J=J_p, __overrides = plate_dict))
+  # Subcomponent shaft of type RotationalComponents.Components.Inertia
+  shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
+  shaft_dict = Dict{String, Any}()
+  shaft_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(phi_lh)
+  shaft_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(shaft_dict, shaft_overrides)
+  push!(__systems, @named shaft = RotationalComponents.Components.Inertia(; J=J_p, __overrides = shaft_dict))
   # Subcomponent return_spring of type VehicleComponents.Powertrain.Engine.Throttle.LimpHomeSpring
   return_spring_overrides = __pop_subcomponent_overrides!(__overrides, "return_spring")
   push!(__systems, @named return_spring = VehicleComponents.Powertrain.Engine.Throttle.LimpHomeSpring(; phi_lh=phi_lh, __overrides = return_spring_overrides))
@@ -197,13 +198,7 @@ holds the plate closed. Every value is assumed, at the scale of a passenger-car 
   push!(__systems, @named bearing_mount = RotationalComponents.Components.Fixed(; __overrides = bearing_mount_overrides))
   # Subcomponent tps of type VehicleComponents.Powertrain.Engine.Throttle.PositionSensor
   tps_overrides = __pop_subcomponent_overrides!(__overrides, "tps")
-  push!(__systems, @named tps = VehicleComponents.Powertrain.Engine.Throttle.PositionSensor(; __overrides = tps_overrides))
-  # Subcomponent angle of type RotationalComponents.Sensors.AngleSensor
-  angle_overrides = __pop_subcomponent_overrides!(__overrides, "angle")
-  push!(__systems, @named angle = RotationalComponents.Sensors.AngleSensor(; __overrides = angle_overrides))
-  # Subcomponent opening of type BlockComponents.Math.Gain
-  opening_overrides = __pop_subcomponent_overrides!(__overrides, "opening")
-  push!(__systems, @named opening = BlockComponents.Math.Gain(; k=1 / phi_span, __overrides = opening_overrides))
+  push!(__systems, @named tps = VehicleComponents.Powertrain.Engine.Throttle.PositionSensor(; phi_span=phi_span, __overrides = tps_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -222,11 +217,11 @@ holds the plate closed. Every value is assumed, at the scale of a passenger-car 
   push!(__eqs, connect(emf.n, n))
   push!(__eqs, connect(emf.rotor, rotor.spline_a))
   push!(__eqs, connect(rotor.spline_b, gearbox.spline_a))
-  push!(__eqs, connect(gearbox.spline_b, plate.spline_a))
-  push!(__eqs, connect(plate.spline_b, return_spring.spline_b))
-  push!(__eqs, connect(plate.spline_b, stops.spline_b))
-  push!(__eqs, connect(plate.spline_b, bearing.spline_b))
-  push!(__eqs, connect(plate.spline_b, angle.spline))
+  push!(__eqs, connect(gearbox.spline_b, shaft.spline_a))
+  push!(__eqs, connect(shaft.spline_b, return_spring.spline_b))
+  push!(__eqs, connect(shaft.spline_b, stops.spline_b))
+  push!(__eqs, connect(shaft.spline_b, bearing.spline_b))
+  push!(__eqs, connect(shaft.spline_b, plate))
   push!(__eqs, connect(emf.housing, motor_mount.spline))
   push!(__eqs, connect(gearbox.support, gearbox_mount.spline))
   push!(__eqs, connect(return_spring.spline_a, spring_mount.spline))
@@ -236,9 +231,7 @@ holds the plate closed. Every value is assumed, at the scale of a passenger-car 
   push!(__eqs, connect(ground, tps.ground))
   push!(__eqs, connect(tps.wiper1, wiper1))
   push!(__eqs, connect(tps.wiper2, wiper2))
-  push!(__eqs, connect(angle.phi, opening.u))
-  push!(__eqs, connect(opening.y, u_thr))
-  push!(__eqs, connect(opening.y, tps.r))
+  push!(__eqs, connect(shaft.spline_b, tps.shaft))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

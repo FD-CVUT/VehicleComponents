@@ -8,14 +8,15 @@
    PositionSensor(; name, __overrides)
 
 One `Throttle.PositionSensor` (R_track = 2000 ohm, R_end = 250 ohm) with a worn track 1, its wiper
-contact at 200 ohm, wired to a default `Throttle.Driver` (5 V reference, 100 kohm inputs), with the
-wipers a quarter of the way along their tracks, r = 0.25.
+contact at 200 ohm, wired to a default `Throttle.Driver` (5 V reference, 100 kohm inputs), with its
+shaft held by a `Fixed` a quarter of the way through its travel, 0.25 · 1.448623 = 0.36215575 rad,
+so the wipers sit a quarter of the way along their tracks, r = 0.25.
 
-Seen from its wiper, track 1 is a divider of 250 + 2000 · 0.75 = 1750 ohm to the supply and
-2000 · 0.25 + 250 = 750 ohm to ground: 5 · 750/2500 = 1.5 V behind 1750 · 750/2500 = 525 ohm.
-Track 2 runs the other way: 3.5 V behind the same 525 ohm. Each wiper's contact and its input
-divide that down by R_in/(525 + R_wiper + R_in): V1 = 1.5 · 1e5/100725 = 1.489203 V through the
-worn 200 ohm, V2 = 3.5 · 1e5/100535 = 3.481375 V through the healthy 10 ohm.
+Seen from its wiper, track 1 is a divider of 250 + 2000 · 0.75 = 1750 ohm to the supply and 2000 ·
+0.25 + 250 = 750 ohm to ground: 5 · 750/2500 = 1.5 V behind 1750 · 750/2500 = 525 ohm. Track 2 runs
+the other way: 3.5 V behind the same 525 ohm. Each wiper's contact and its input divide that down by
+R_in/(525 + R_wiper + R_in): V1 = 1.5 · 1e5/100725 = 1.489203 V through the worn 200 ohm, V2 = 3.5 ·
+1e5/100535 = 3.481375 V through the healthy 10 ohm.
 """
 @component function PositionSensor(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -61,9 +62,9 @@ worn 200 ohm, V2 = 3.5 · 1e5/100535 = 3.481375 V through the healthy 10 ohm.
   __constants = Any[]
 
   ### Components
-  # Subcomponent position of type BlockComponents.Sources.Constant
+  # Subcomponent position of type RotationalComponents.Components.Fixed
   position_overrides = __pop_subcomponent_overrides!(__overrides, "position")
-  push!(__systems, @named position = BlockComponents.Sources.Constant(; k=0.25, __overrides = position_overrides))
+  push!(__systems, @named position = RotationalComponents.Components.Fixed(; phi0=0.36215575, __overrides = position_overrides))
   # Subcomponent tps of type VehicleComponents.Powertrain.Engine.Throttle.PositionSensor
   tps_overrides = __pop_subcomponent_overrides!(__overrides, "tps")
   push!(__systems, @named tps = VehicleComponents.Powertrain.Engine.Throttle.PositionSensor(; R_wiper1=Float64(200.0), __overrides = tps_overrides))
@@ -85,7 +86,7 @@ worn 200 ohm, V2 = 3.5 · 1e5/100535 = 3.481375 V through the healthy 10 ohm.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(position.y, tps.r))
+  push!(__eqs, connect(position.spline, tps.shaft))
   push!(__eqs, connect(no_drive.y, driver.v))
   push!(__eqs, connect(driver.supply, tps.supply))
   push!(__eqs, connect(driver.ground, tps.ground))

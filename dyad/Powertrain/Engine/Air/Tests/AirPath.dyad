@@ -1,20 +1,21 @@
 """
-One default `Air.AirPath` with the throttle closed at a constant engine speed per case, its intake
-held at the standard atmosphere, p_atm = 101325 Pa, by a `Gas.Atmosphere`, and its vacuum take-off
-feeding a default `Chassis.Brakes.VacuumBooster` at rest whose atmosphere port draws from the same
-`Gas.Atmosphere`, output rod held still. The manifold starts at the atmosphere, the booster's
-chambers at 33 kPa. The slower of the two modes of the manifold, C_m = V_m/(R T) = 1.1684e-8 kg/Pa,
-coupled through the check valve to the booster's joined chambers, C_b = (V_f0 + V_r0)/(R T) =
-3.3067e-8 kg/Pa, has a time constant of 0.81 s at idle and 0.50 s on overrun, so the 15 s run
-settles to well under the 0.01 Pa tolerance.
+One default `Air.AirPath` with its plate shaft held at the closed stop by a `Fixed`, at a constant
+engine speed per case, its intake held at the standard atmosphere, p_atm = 101325 Pa, by a
+`Gas.Atmosphere`, and its vacuum take-off feeding a default `Chassis.Brakes.VacuumBooster` at rest
+whose atmosphere port draws from the same `Gas.Atmosphere`, output rod held still. The manifold
+starts at the atmosphere, the booster's chambers at 33 kPa. The slower of the two modes of the
+manifold, C_m = V_m/(R T) = 1.1684e-8 kg/Pa, coupled through the check valve to the booster's joined
+chambers, C_b = (V_f0 + V_r0)/(R T) = 3.3067e-8 kg/Pa, has a time constant of 0.81 s at idle and
+0.50 s on overrun, so the 15 s run settles to well under the 0.01 Pa tolerance.
 
-The throttle starts at equal pressures and zero flow. Once the manifold falls below
-Pi_cr p_atm = 53.5 kPa, the closed throttle chokes and passes the constant m_c = C_d A_idle p_atm/sqrt(R T) Psi(Pi_cr) = 0.8 · 7.4e-6 · 101325/292.548 · 0.684731 =
-1.403985e-3 kg/s (`Air.Tests.ThrottleValve` has the numbers). The cylinders draw K ((1 - k) p + k
-p²/p_ref) with K = eta_fl V_d N/(120 R T). The booster at rest has its vacuum valve open and its
-atmospheric valve shut, so its leak C_leak (p_atm - p_f) passes through the check valve, C_vm (p_f -
-p), into the manifold: m_b = G (p_atm - p) with G = C_vm C_leak/(C_vm + C_leak) = 1.26e-7 · 1.4e-10/
-1.2614e-7 = 1.398446e-10 kg/(s Pa). The manifold settles where
+The throttle starts at equal pressures and zero flow. Once the manifold falls below Pi_cr p_atm =
+53.5 kPa, the closed throttle chokes and passes the constant m_c = C_d A_idle p_atm/sqrt(R T)
+Psi(Pi_cr) = 0.8 · 7.4e-6 · 101325/292.548 · 0.684731 = 1.403985e-3 kg/s (`Air.Tests.ThrottleValve`
+has the numbers). The cylinders draw K ((1 - k) p + k p²/p_ref) with K = eta_fl V_d N/(120 R T). The
+booster at rest has its vacuum valve open and its atmospheric valve shut, so its leak C_leak (p_atm
+- p_f) passes through the check valve, C_vm (p_f - p), into the manifold: m_b = G (p_atm - p) with G
+= C_vm C_leak/(C_vm + C_leak) = 1.26e-7 · 1.4e-10/ 1.2614e-7 = 1.398446e-10 kg/(s Pa). The manifold
+settles where
 
     B p² + (A + G) p - (m_c + G p_atm) = 0,   A = K (1 - k),  B = K k/p_ref
 
@@ -27,8 +28,8 @@ and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak).
   = 13557.90 Pa and p_vac = 13655.32 Pa.
 """
 test component AirPath
-  "Throttle closed"
-  position = BlockComponents.Sources.Constant(k = 0.0) {
+  "Plate held at the closed stop"
+  plate_hold = RotationalComponents.Components.Fixed() {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
   }
   "Engine speed, overridden per case"
@@ -84,9 +85,9 @@ relations
       "path": {}
     }
   }
-  connect(position.y, air.u_thr) {
+  connect(plate_hold.spline, air.plate) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 320}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 250, "y": 180}, {"x": 400, "y": 180}, {"x": 400, "y": 320}], "E": 2}],
       "path": {}
     }
   }

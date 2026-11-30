@@ -3,7 +3,7 @@
   <path fill="#008a19" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
   <g fill="none" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
     <rect x="200" y="160" width="640" height="680" rx="35" fill="#c4c6f5"/>
-    <path stroke="#5757db" d="M0 500 H200"/>
+    <path d="M0 500 H200"/>
     <path stroke="#0000ff" d="M300 0 V160 M300 840 V1000 M840 300 H1000 M840 700 H1000"/>
     <path d="M335 310 H385 l25 -45 l50 90 l50 -90 l50 90 l50 -90 l50 90 l25 -45 H735
              M335 690 H385 l25 -45 l50 90 l50 -90 l50 90 l50 -90 l50 90 l25 -45 H735"/>

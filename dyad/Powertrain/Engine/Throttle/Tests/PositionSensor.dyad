@@ -1,18 +1,19 @@
 """
 One `Throttle.PositionSensor` (R_track = 2000 ohm, R_end = 250 ohm) with a worn track 1, its wiper
-contact at 200 ohm, wired to a default `Throttle.Driver` (5 V reference, 100 kohm inputs), with the
-wipers a quarter of the way along their tracks, r = 0.25.
+contact at 200 ohm, wired to a default `Throttle.Driver` (5 V reference, 100 kohm inputs), with its
+shaft held by a `Fixed` a quarter of the way through its travel, 0.25 · 1.448623 = 0.36215575 rad,
+so the wipers sit a quarter of the way along their tracks, r = 0.25.
 
-Seen from its wiper, track 1 is a divider of 250 + 2000 · 0.75 = 1750 ohm to the supply and
-2000 · 0.25 + 250 = 750 ohm to ground: 5 · 750/2500 = 1.5 V behind 1750 · 750/2500 = 525 ohm.
-Track 2 runs the other way: 3.5 V behind the same 525 ohm. Each wiper's contact and its input
-divide that down by R_in/(525 + R_wiper + R_in): V1 = 1.5 · 1e5/100725 = 1.489203 V through the
-worn 200 ohm, V2 = 3.5 · 1e5/100535 = 3.481375 V through the healthy 10 ohm.
+Seen from its wiper, track 1 is a divider of 250 + 2000 · 0.75 = 1750 ohm to the supply and 2000 ·
+0.25 + 250 = 750 ohm to ground: 5 · 750/2500 = 1.5 V behind 1750 · 750/2500 = 525 ohm. Track 2 runs
+the other way: 3.5 V behind the same 525 ohm. Each wiper's contact and its input divide that down by
+R_in/(525 + R_wiper + R_in): V1 = 1.5 · 1e5/100725 = 1.489203 V through the worn 200 ohm, V2 = 3.5 ·
+1e5/100535 = 3.481375 V through the healthy 10 ohm.
 """
 test component PositionSensor
-  "A quarter of the travel"
-  position = BlockComponents.Sources.Constant(k = 0.25) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 250, "y2": 350}}}
+  "Shaft held at a quarter of the travel"
+  position = RotationalComponents.Components.Fixed(phi0 = 0.36215575) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 350, "y2": 450}}}
   }
   tps = VehicleComponents.Powertrain.Engine.Throttle.PositionSensor(R_wiper1 = 200.0) {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 250, "y2": 350}}}
@@ -25,7 +26,7 @@ test component PositionSensor
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 1000, "y1": 200, "y2": 500}}}
   }
 relations
-  connect(position.y, tps.r) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(position.spline, tps.shaft) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 250, "y": 300}], "E": 2}], "path": {}}}
   connect(no_drive.y, driver.v) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 650, "y": 550}, {"x": 650, "y": 290}], "E": 2}],
@@ -114,8 +115,8 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-10,
         "reltol": 1e-10,
-        "atol": {"driver.sense1.v": 1e-6, "driver.sense2.v": 1e-6},
-        "expect": {"final": {"driver.sense1.v": 1.489203, "driver.sense2.v": 3.481375}}
+        "atol": {"driver.sense1.v": 1e-6, "driver.sense2.v": 1e-6, "tps.opening.y": 1e-12},
+        "expect": {"final": {"driver.sense1.v": 1.489203, "driver.sense2.v": 3.481375, "tps.opening.y": 0.25}}
       }
     }
   }

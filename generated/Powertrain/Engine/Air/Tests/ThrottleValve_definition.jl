@@ -8,23 +8,23 @@
    ThrottleValve(; name, __overrides)
 
 One default `Air.ThrottleValve` between the standard atmosphere and a manifold held at a fixed
-absolute pressure, both `Gas.PressureSource`s, at a constant plate position per case. The flow
-through the throttle is what the manifold side receives, `manifold.port.mdot`.
+absolute pressure, both `Gas.PressureSource`s, its plate shaft held by a `Fixed` at a constant angle
+per case. The flow through the throttle is what the manifold side receives, `manifold.port.mdot`.
 
 With gamma = 1.4 the critical ratio is Pi_cr = (2/2.4)^3.5 = 0.528282 and the flow function there
 Psi(Pi_cr) = sqrt(7 (Pi_cr^(1/0.7) - Pi_cr^(2.4/1.4))) = 0.684731; at Pi_lin = 0.95, Psi_lin =
 0.307641. sqrt(R T_a) = sqrt(287.05 · 298.15) = 292.548.
 
-- `choked_closed`, plate closed (u_thr = 0) against a 30 kPa manifold: alpha = alpha_0, so the open
-  area is A_idle = 7.4e-6 m²; 30000/101325 = 0.296 lies below Pi_cr, so the throttle chokes and mdot
-  = 0.8 · 7.4e-6 · 101325/292.548 · 0.684731 = 1.403985e-3 kg/s.
-- `open_subsonic`, plate wide open (u_thr = 1) against 99 kPa: alpha = pi/2, so A_thr = A_idle + pi
-  0.05²/4 = 1.970895e-3 m²; Pi = 99000/101325 = 0.977054 lies above Pi_lin, on the line Psi =
-  0.307641 (1 - 0.977054)/0.05 = 0.141182, so mdot = 0.8 · 1.970895e-3 · 101325/292.548 · 0.141182 =
-  0.07710006 kg/s.
+- `choked_closed`, plate closed (plate angle 0) against a 30 kPa manifold: alpha = alpha_0, so the
+  open area is A_idle = 7.4e-6 m²; 30000/101325 = 0.296 lies below Pi_cr, so the throttle chokes and
+  mdot = 0.8 · 7.4e-6 · 101325/292.548 · 0.684731 = 1.403985e-3 kg/s.
+- `open_subsonic`, plate wide open (plate angle pi/2 - alpha_0 = 1.4486233267948966) against 99 kPa:
+  alpha = pi/2, so A_thr = A_idle + pi 0.05²/4 = 1.970895e-3 m²; Pi = 99000/101325 = 0.977054 lies
+  above Pi_lin, on the line Psi = 0.307641 (1 - 0.977054)/0.05 = 0.141182, so mdot = 0.8 ·
+  1.970895e-3 · 101325/292.548 · 0.141182 = 0.07710006 kg/s.
 - `backflow_to_vacuum`, plate closed with the filter side evacuated and the manifold at 101325 Pa:
-  the linear branch gives mdot = 0.8 · 7.4e-6/292.547359 · 0.307641100 · (0 - 101325)/0.05
-  = -0.012615849 kg/s. The negative sign means air leaves the manifold.
+  the linear branch gives mdot = 0.8 · 7.4e-6/292.547359 · 0.307641100 · (0 - 101325)/0.05 =
+  -0.012615849 kg/s. The negative sign means air leaves the manifold.
 """
 @component function ThrottleValve(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -70,9 +70,9 @@ Psi(Pi_cr) = sqrt(7 (Pi_cr^(1/0.7) - Pi_cr^(2.4/1.4))) = 0.684731; at Pi_lin = 0
   __constants = Any[]
 
   ### Components
-  # Subcomponent position of type BlockComponents.Sources.Constant
-  position_overrides = __pop_subcomponent_overrides!(__overrides, "position")
-  push!(__systems, @named position = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = position_overrides))
+  # Subcomponent plate_hold of type RotationalComponents.Components.Fixed
+  plate_hold_overrides = __pop_subcomponent_overrides!(__overrides, "plate_hold")
+  push!(__systems, @named plate_hold = RotationalComponents.Components.Fixed(; phi0=Float64(0.0), __overrides = plate_hold_overrides))
   # Subcomponent atmosphere_pressure of type BlockComponents.Sources.Constant
   atmosphere_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere_pressure")
   push!(__systems, @named atmosphere_pressure = BlockComponents.Sources.Constant(; k=Float64(101325.0), __overrides = atmosphere_pressure_overrides))
@@ -102,7 +102,7 @@ Psi(Pi_cr) = sqrt(7 (Pi_cr^(1/0.7) - Pi_cr^(2.4/1.4))) = 0.684731; at Pi_lin = 0
   ### Equations
   push!(__eqs, connect(atmosphere_pressure.y, atmosphere.p))
   push!(__eqs, connect(atmosphere.port, throttle.port_a))
-  push!(__eqs, connect(position.y, throttle.u_thr))
+  push!(__eqs, connect(plate_hold.spline, throttle.plate))
   push!(__eqs, connect(throttle.port_b, manifold.port))
   push!(__eqs, connect(manifold_pressure.y, manifold.p))
 

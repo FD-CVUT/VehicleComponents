@@ -11,13 +11,14 @@ Electronic throttle (drive by wire): a `Throttle.Body`, the ECU's `Throttle.Driv
 drives its motor and reads its position sensor, and the ECU's `Throttle.Controller` that closes the
 loop.
 
-    u_cmd -> controller -> driver -> body (motor, gearbox, plate) -> u_thr
+    u_cmd -> controller -> driver -> body (motor, gearbox, plate) -> plate
                  ^           ^          | sensor
                  +- r1, r2 --+----------+
 
-Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `u_thr`
-the plate's true opening, in the meaning of `Air.ThrottleValve.u_thr`, so it can drive an
-`Air.AirPath`. What the ECU believes is `controller.u_est`; on a worn track the two differ.
+Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `plate`
+the plate shaft, its angle from the closed stop, as `Air.ThrottleValve.plate`, so it can turn an
+`Air.AirPath`'s throttle. The plate's true opening is `body.tps.opening.y`; what the ECU believes is
+`controller.u_est`; on a worn track the two differ.
 
 Assumptions: the driver reads the tracks with its calibration for a healthy sensor. Set a part's own
 values on it: `Electronic(body(tps(R_wiper1 = 200.0)))` for a worn track,
@@ -26,7 +27,7 @@ values on it: `Electronic(body(tps(R_wiper1 = 200.0)))` for a worn track,
 ## Connectors
 
  * `u_cmd` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `u_thr` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `plate` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
 """
 @component function Electronic(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -64,7 +65,6 @@ values on it: `Electronic(body(tps(R_wiper1 = 200.0)))` for a worn track,
 
   ### Final Path Parameters
   append!(__vars, @variables (u_cmd(t)::Real), [input = true])
-  append!(__vars, @variables (u_thr(t)::Real), [output = true])
 
   ### Variables (declarations)
 
@@ -74,6 +74,7 @@ values on it: `Electronic(body(tps(R_wiper1 = 200.0)))` for a worn track,
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named plate = __Dyad__Spline())
   # Subcomponent controller of type VehicleComponents.Powertrain.Engine.Throttle.Controller
   controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
   push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.Throttle.Controller(; __overrides = controller_overrides))
@@ -105,7 +106,7 @@ values on it: `Electronic(body(tps(R_wiper1 = 200.0)))` for a worn track,
   push!(__eqs, connect(driver.ground, body.ground))
   push!(__eqs, connect(driver.wiper1, body.wiper1))
   push!(__eqs, connect(driver.wiper2, body.wiper2))
-  push!(__eqs, connect(body.u_thr, u_thr))
+  push!(__eqs, connect(body.plate, plate))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

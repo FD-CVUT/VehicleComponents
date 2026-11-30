@@ -7,9 +7,9 @@
 @doc Markdown.doc"""
    MappedCore(; name, __overrides)
 
-One default `MappedCore` with its throttle closed, its fuel on (cut 0), its crankshaft free, its
-mounts fixed and its intake held at the standard atmosphere, 101325 Pa, by a `Gas.Atmosphere`, so it
-runs at whatever speed its own torque settles it at.
+One default `MappedCore` with its throttle plate held at the closed stop by a `Fixed`, its fuel on
+(cut 0), its crankshaft free, its mounts fixed and its intake held at the standard atmosphere,
+101325 Pa, by a `Gas.Atmosphere`, so it runs at whatever speed its own torque settles it at.
 
 - `at_rest`, the default start (at rest, manifold at the atmosphere): at standstill the fired flows
   and torque fade to zero and the motored drag is tanh(0) = 0, so nothing moves and no fuel flows:
@@ -73,9 +73,9 @@ runs at whatever speed its own torque settles it at.
   __constants = Any[]
 
   ### Components
-  # Subcomponent throttle of type BlockComponents.Sources.Constant
+  # Subcomponent throttle of type RotationalComponents.Components.Fixed
   throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
-  push!(__systems, @named throttle = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = throttle_overrides))
+  push!(__systems, @named throttle = RotationalComponents.Components.Fixed(; __overrides = throttle_overrides))
   # Subcomponent cut of type BlockComponents.Sources.Constant
   cut_overrides = __pop_subcomponent_overrides!(__overrides, "cut")
   push!(__systems, @named cut = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = cut_overrides))
@@ -101,7 +101,7 @@ runs at whatever speed its own torque settles it at.
 
   ### Equations
   push!(__eqs, connect(atmosphere.port, engine.intake))
-  push!(__eqs, connect(throttle.y, engine.u_thr))
+  push!(__eqs, connect(throttle.spline, engine.plate))
   push!(__eqs, connect(cut.y, engine.cut))
   push!(__eqs, connect(engine.support, mounts.spline))
 

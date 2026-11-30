@@ -21,7 +21,7 @@ __dyad_run_test_case!(
   expected_final=Tuple[
     (m -> m.engine.omega, "engine.omega", 81.2607, 0.001, 1e-9),
     (m -> m.engine.air.p_m, "engine.air.p_m", 33593.16, 0.05, 1e-9),
-    (m -> m.etc.u_thr, "etc.u_thr", 0, 0.000001, 1e-9),
+    (m -> m.etc.body.tps.opening.y, "etc.body.tps.opening.y", 0, 0.000001, 1e-9),
     (m -> m.cut_controller.cut, "cut_controller.cut", 0, 1e-9, 1e-9),
   ],
   signals=Tuple[],

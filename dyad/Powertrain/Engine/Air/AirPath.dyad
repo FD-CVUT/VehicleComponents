@@ -2,13 +2,13 @@
 Mean-value air path of a throttled petrol engine: the `Air.ThrottleValve`, the `Air.IntakeManifold`
 and the `Air.CylinderAirflow`, in the order the air flows from the intake.
 
-Throttle position and engine speed set the manifold pressure `p_m`, the load the engine maps are
+Throttle plate angle and engine speed set the manifold pressure `p_m`, the load the engine maps are
 read at and the vacuum the brake booster draws on.
 
 Ports: `intake` the air the throttle draws, from the open air or an air filter; the model that
 places the air path connects it to a `Gas.Atmosphere` or to the filter (left unconnected it is a
-capped inlet and the engine draws no air); `u_thr` the throttle plate
-position, 0 closed to 1 wide open; `omega` the engine speed, from below; `vacuum` the manifold's
+capped inlet and the engine draws no air); `plate` the throttle plate shaft, its angle from the
+closed stop (`Air.ThrottleValve`); `omega` the engine speed, from below; `vacuum` the manifold's
 take-off to the brake booster, `Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m`
 the manifold absolute pressure.
 
@@ -19,8 +19,8 @@ open, with a time constant of about 0.15 s at 800 rpm. Set a part's own values o
 `AirPath(throttle(D_thr = 0.06), manifold(V_m = 1.5e-3), cylinders(V_d = 2e-3))`.
 """
 component AirPath
-  "Throttle plate position: 0 closed against its stop, 1 wide open"
-  u_thr = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}}}}
+  "Throttle plate shaft, its angle from the closed stop"
+  plate = Spline() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}}}}
   "Engine speed"
   omega = RealInput() {
     "Dyad": {
@@ -70,7 +70,7 @@ component AirPath
   parameter T_m::Temperature = 298.15
 relations
   connect(intake, throttle.port_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(u_thr, throttle.u_thr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 250, "y": 200}], "E": 2}], "path": {}}}
+  connect(plate, throttle.plate) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 250, "y": 200}], "E": 2}], "path": {}}}
   connect(throttle.port_b, manifold.inlet) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(manifold.runners, cylinders.port) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(omega, cylinders.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}

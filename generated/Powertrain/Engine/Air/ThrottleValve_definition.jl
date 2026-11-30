@@ -10,7 +10,7 @@
 Throttle plate of a petrol engine as a compressible orifice between the air filter and the intake
 manifold.
 
-    alpha = alpha_0 + clamp(u_thr, 0, 1) (pi/2 - alpha_0)
+    alpha = alpha_0 + clamp(plate.phi, 0, pi/2 - alpha_0)
     A_thr = A_idle + (pi D_thr^2 / 4) (1 - cos(alpha) / cos(alpha_0))
     mdot  = C_d A_thr / sqrt(R T_a) * f
     f     = port_a.p Psi(max(port_b.p / port_a.p, Pi_cr))   for port_b.p < Pi_lin port_a.p
@@ -22,13 +22,19 @@ pressure is set by `A_idle` alone. Above `Pi_lin` = 0.95 the model uses a linear
 the exact `Psi` has an infinite slope at equal pressures, and the linear law also represents
 backflow when manifold pressure exceeds filter pressure.
 
-Ports: `u_thr` the plate position, a fraction of its travel from the closed stop (0) to wide open
-(1); `port_a` the upstream hose, from the air filter; `port_b` the downstream hose, into the
-manifold. `mdot` flows from `port_a` to `port_b`, what a mass-airflow sensor upstream reads.
+The plate angle is `plate.phi`, measured from the closed stop, where the plate stands at `alpha_0`
+from the bore's cross-section; it is wide open at pi/2 - alpha_0 (83 deg by default), parallel to
+the flow, and the area holds there for any angle beyond.
+
+Ports: `plate` the plate shaft, its angle from the closed stop; `port_a` the upstream hose, from the
+air filter; `port_b` the downstream hose, into the manifold. `mdot` flows from `port_a` to `port_b`,
+what a mass-airflow sensor upstream reads.
 
 Assumptions: the air upstream is at the fixed temperature `T_a`; `A_idle` is the closed-throttle
 leakage plus the idle bypass, calibrated so the closed `Air.AirPath` holds about 33 kPa at 800 rpm.
-The air side follows `Gas.Port`'s conventions.
+The air side follows `Gas.Port`'s conventions. The plate takes no torque from the air,
+`plate.tau = 0`: the airflow torque on a throttle plate is left out, and the housing the angle is
+read against is fixed.
 
 ## Parameters:
 
@@ -45,7 +51,7 @@ The air side follows `Gas.Port`'s conventions.
 
 ## Connectors
 
- * `u_thr` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `plate` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `port_a` - One end of an air hose: absolute pressure across it, air mass flow through it.
 
 Connected ports share `p`, and their `mdot` sum to zero, so the air one end gives up is the air
@@ -166,7 +172,6 @@ atmosphere. ([`Port`](@ref))
   __bindings[Psi_lin] = sqrt(2 * gamma / (gamma - 1) * (Pi_lin ^ (2 / gamma) - Pi_lin ^ ((gamma + 1) / gamma)))
 
   ### Final Path Parameters
-  append!(__vars, @variables (u_thr(t)::Real), [input = true])
 
   ### Variables (declarations)
   append!(__vars, @variables (alpha(t)::Real), [description = "Plate angle"])
@@ -196,6 +201,7 @@ atmosphere. ([`Port`](@ref))
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named plate = __Dyad__Spline())
   push!(__systems, @named port_a = VehicleComponents.Gas.Port())
   push!(__systems, @named port_b = VehicleComponents.Gas.Port())
 
@@ -213,11 +219,12 @@ atmosphere. ([`Port`](@ref))
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (Pi_cr < Pi_lin => "ThrottleValve: Pi_lin must be above the critical ratio (at ThrottleValve.dyad:63:3)"))
-  push!(__assertions, (Pi_lin < 1 => "ThrottleValve: Pi_lin must be below 1 (at ThrottleValve.dyad:64:3)"))
+  push!(__assertions, (Pi_cr < Pi_lin => "ThrottleValve: Pi_lin must be above the critical ratio (at ThrottleValve.dyad:69:3)"))
+  push!(__assertions, (Pi_lin < 1 => "ThrottleValve: Pi_lin must be below 1 (at ThrottleValve.dyad:70:3)"))
 
   ### Equations
-  push!(__eqs, alpha ~ alpha_0 + clamp(u_thr, 0, 1) * (pi / 2 - alpha_0))
+  push!(__eqs, plate.tau ~ 0)
+  push!(__eqs, alpha ~ alpha_0 + clamp(plate.phi, 0, pi / 2 - alpha_0))
   push!(__eqs, A_thr ~ A_idle + (pi * D_thr ^ 2 / 4) * (1 - cos(alpha) / cos(alpha_0)))
   push!(__eqs, Pi ~ ifelse(port_b.p >= Pi_lin * port_a.p, Pi_lin, clamp(port_b.p / ifelse(port_a.p > 0, port_a.p, 1.0), Pi_cr, Pi_lin)))
   push!(__eqs, Psi ~ sqrt(2 * gamma / (gamma - 1) * (Pi ^ (2 / gamma) - Pi ^ ((gamma + 1) / gamma))))

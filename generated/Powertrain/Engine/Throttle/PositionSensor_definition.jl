@@ -5,29 +5,37 @@
 
 
 @doc Markdown.doc"""
-   PositionSensor(; name, R_track, R_end, R_wiper1, R_wiper2, __overrides)
+   PositionSensor(; name, phi_span, R_track, R_end, R_wiper1, R_wiper2, __overrides)
 
-Dual-track throttle position sensor: two potentiometers whose wipers the throttle shaft turns,
-each between the supply and ground through an end resistor at either end.
+Dual-track throttle position sensor: two potentiometers whose wipers the throttle shaft turns, each
+between the supply and ground through an end resistor at either end.
+
+    shaft angle / phi_span = r, the wipers' position along their tracks
 
     supply -> R_end -> track 1 -> R_end -> ground       wiper 1 rises with the opening
     supply -> R_end -> track 2 -> R_end -> ground       wiper 2 falls: the track runs the other way
 
 The end resistors keep a wiper from reaching the supply or ground, so a reading outside the window
-they leave means a fault, not a position. Each wiper reaches its pin through its contact
-resistance; raising `R_wiper1` simulates a worn track 1.
+they leave means a fault, not a position. Each wiper reaches its pin through its contact resistance;
+raising `R_wiper1` simulates a worn track 1.
 
-Ports: `r` the wiper position, the plate's opening from the closed stop (0) to wide open (1),
-clamped to the track; `supply` and `ground` the ECU's sensor supply and its return; `wiper1`,
-`wiper2` the wiper outputs, which the ECU reads against `ground`.
+The sensor sits on the plate shaft: its rotor (`angle`) reads the shaft's angle from the closed
+stop, and the wipers sweep their tracks over `phi_span`, so `opening.y` is the plate's opening, 0 at
+the closed stop and 1 at `phi_span`, clamped to the track by the potentiometers.
 
-Assumptions: the wipers put no torque on the shaft. All resistances are assumed: no supplier
-publishes those of a throttle-body sensor.
+Ports: `shaft` the throttle plate shaft, its angle from the closed stop; `supply` and `ground` the
+ECU's sensor supply and its return; `wiper1`, `wiper2` the wiper outputs, which the ECU reads
+against `ground`.
+
+Assumptions: the wipers put no torque on the shaft, and the sensor's housing is fixed, so it reads
+the shaft's absolute angle. All resistances are assumed: no supplier publishes those of a
+throttle-body sensor.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
+| `phi_span`         | Shaft angle over which the wipers sweep their tracks, the throttle's travel, 83 deg                         | rad  |   1.448623 |
 | `R_track`         | Resistance of one track (assumed)                         | Ω  |   2000.0 |
 | `R_end`         | End resistor at each end of a track, sets the 0.5-4.5 V window (assumed)                         | Ω  |   250.0 |
 | `R_wiper1`         | Wiper 1 contact resistance, healthy (assumed)                         | Ω  |   10.0 |
@@ -35,13 +43,13 @@ publishes those of a throttle-body sensor.
 
 ## Connectors
 
- * `r` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `shaft` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `supply` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
  * `ground` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
  * `wiper1` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
  * `wiper2` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
 """
-@component function PositionSensor(; name = nothing, var"R_track"=Float64(2000.0), var"R_end"=Float64(250.0), var"R_wiper1"=Float64(10.0), var"R_wiper2"=Float64(10.0), __overrides = Dict{String, Any}())
+@component function PositionSensor(; name = nothing, var"phi_span"=1.448623, var"R_track"=Float64(2000.0), var"R_end"=Float64(250.0), var"R_wiper1"=Float64(10.0), var"R_wiper2"=Float64(10.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -60,6 +68,7 @@ publishes those of a throttle-body sensor.
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
+  haskey(__overrides, "phi_span") && (phi_span = pop!(__overrides, "phi_span"))
   haskey(__overrides, "R_track") && (R_track = pop!(__overrides, "R_track"))
   haskey(__overrides, "R_end") && (R_end = pop!(__overrides, "R_end"))
   haskey(__overrides, "R_wiper1") && (R_wiper1 = pop!(__overrides, "R_wiper1"))
@@ -78,6 +87,9 @@ publishes those of a throttle-body sensor.
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
+  __local__phi_span = phi_span
+  append!(__params, @parameters (phi_span::Real), [description = "Shaft angle over which the wipers sweep their tracks, the throttle's travel, 83 deg"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, phi_span, __local__phi_span)
   __local__R_track = R_track
   append!(__params, @parameters (R_track::Real), [description = "Resistance of one track (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, R_track, __local__R_track)
@@ -94,7 +106,6 @@ publishes those of a throttle-body sensor.
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (r(t)::Real), [input = true])
 
   ### Variables (declarations)
 
@@ -104,10 +115,17 @@ publishes those of a throttle-body sensor.
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named shaft = __Dyad__Spline())
   push!(__systems, @named supply = __Dyad__Pin())
   push!(__systems, @named ground = __Dyad__Pin())
   push!(__systems, @named wiper1 = __Dyad__Pin())
   push!(__systems, @named wiper2 = __Dyad__Pin())
+  # Subcomponent angle of type RotationalComponents.Sensors.AngleSensor
+  angle_overrides = __pop_subcomponent_overrides!(__overrides, "angle")
+  push!(__systems, @named angle = RotationalComponents.Sensors.AngleSensor(; __overrides = angle_overrides))
+  # Subcomponent opening of type BlockComponents.Math.Gain
+  opening_overrides = __pop_subcomponent_overrides!(__overrides, "opening")
+  push!(__systems, @named opening = BlockComponents.Math.Gain(; k=1 / phi_span, __overrides = opening_overrides))
   # Subcomponent track1 of type ElectricalComponents.Analog.Basic.Potentiometer
   track1_overrides = __pop_subcomponent_overrides!(__overrides, "track1")
   push!(__systems, @named track1 = ElectricalComponents.Analog.Basic.Potentiometer(; R=R_track, __overrides = track1_overrides))
@@ -150,8 +168,10 @@ publishes those of a throttle-body sensor.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(r, track1.r))
-  push!(__eqs, connect(r, track2.r))
+  push!(__eqs, connect(shaft, angle.spline))
+  push!(__eqs, connect(angle.phi, opening.u))
+  push!(__eqs, connect(opening.y, track1.r))
+  push!(__eqs, connect(opening.y, track2.r))
   push!(__eqs, connect(supply, top1.p))
   push!(__eqs, connect(top1.n, track1.pin_p))
   push!(__eqs, connect(track1.pin_n, bottom1.p))
