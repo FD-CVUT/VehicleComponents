@@ -13,3 +13,31 @@ __dyad_run_test_case!(__harness_warm_up_model, "harness warm-up";
     start = 0.0, stop = 1.0, abstol = 1e-6, reltol = 1e-6, solver = ODEAlg.Auto(),
     expected_final = Tuple[(m -> m.x, "x", exp(-1), 1e-4, 1e-4)],
     signals = Tuple[(m -> m.x, "x", 1e-4, 1e-4)])
+
+# The electrical library compiles its own code paths the first time a model uses it; an RL
+# circuit pays that here, outside every rig's time.
+function __harness_warm_up_electrical(; name, __overrides = Dict{String, Any}())
+    t = ModelingToolkit.t_nounits
+    E = VehicleComponents.ElectricalComponents.Analog
+    B = VehicleComponents.BlockComponents
+    @named level = B.Sources.Constant(; k = 1.0)
+    @named source = E.Sources.VoltageSource()
+    @named resistor = E.Basic.Resistor(; R = 1.0)
+    @named inductor = E.Basic.Inductor(; L = 1.0)
+    @named ground = E.Basic.Ground()
+    eqs = [ModelingToolkit.connect(level.y, source.V),
+        ModelingToolkit.connect(source.p, resistor.p),
+        ModelingToolkit.connect(resistor.n, inductor.p),
+        ModelingToolkit.connect(inductor.n, source.n),
+        ModelingToolkit.connect(source.n, ground.g)]
+    return ModelingToolkit.System(eqs, t, [], []; name,
+        systems = [level, source, resistor, inductor, ground],
+        initialization_eqs = [inductor.i ~ 0])
+end
+
+__dyad_run_test_case!(__harness_warm_up_electrical, "electrical warm-up";
+    case_name = "warm_up_electrical", component_stem = "warm_up_electrical",
+    module_path = String[],
+    start = 0.0, stop = 1.0, abstol = 1e-6, reltol = 1e-6, solver = ODEAlg.Auto(),
+    expected_final = Tuple[(m -> m.inductor.i, "inductor.i", 1 - exp(-1), 1e-4, 1e-4)],
+    signals = Tuple[(m -> m.inductor.i, "inductor.i", 1e-4, 1e-4)])
