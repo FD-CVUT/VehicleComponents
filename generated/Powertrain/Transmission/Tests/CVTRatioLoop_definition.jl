@@ -9,16 +9,17 @@
 
 A CVT with its ratio control wired: a free J = 0.15 kg m² flywheel drives a `CentrifugalClutch`,
 a `Variator` and a 4.8 final drive whose output is held at 40 rad/s, so the variator's output
-turns at 192 rad/s. The pedal is 0.5, and the flywheel starts at 2.5 * 192 = 480 rad/s, the
-speed the actuator's start ratio of 2.5 gives it.
+turns at 192 rad/s. The pedal is 0.5, inside the [0, 1] the pedal limiter holds it to, and the
+flywheel starts at 2.5 * 192 = 480 rad/s, the speed the actuator's start ratio of 2.5 gives it.
 
-The schedule targets 1800 + 0.5 * 4200 = 3900 rpm = 408.40704 rad/s, and the floored output
-speed is sqrt(192² + 5.235988²) = 192.07138 rad/s, so the request is 408.40704 / 192.07138 =
-2.12633 from the start, inside the stops. The ratio falls as i = 2.12633 + 0.37367 e^(-t / 0.5),
-and the clutch keeps the flywheel with the variator's input: slowing it takes at most
-0.15 * 192 * 0.37367 / 0.5 = 21.5 N m of its nearly 230. After 10 s the step leaves
-0.37367 e^(-20) ≈ 8e-10, so the ratio is 2.12633 and the flywheel turns at 192 * 2.12633 =
-408.25526 rad/s.
+The schedule targets 1800 + 0.5 * 4200 = 3900 rpm = 408.40704 rad/s. The controller's default
+floor is 4.8 * 50 rpm = 25.13274 rad/s, so the floored output speed is
+sqrt(36864 + 631.65468) = 193.63795 rad/s and the request is 408.40704 / 193.63795 = 2.10913
+from the start, inside the stops. The ratio falls as i = 2.10913 + 0.39087 e^(-t / 0.5), and the
+clutch keeps the flywheel with the variator's input: slowing it takes at most
+0.15 * 192 * 0.39087 / 0.5 = 22.5 N m of its nearly 230. After 10 s the step leaves
+0.39087 e^(-20) ≈ 8e-10, so the ratio is 2.10913 and the flywheel turns at 192 * 2.10913 =
+404.95241 rad/s.
 """
 @component function CVTRatioLoop(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -67,6 +68,9 @@ and the clutch keeps the flywheel with the variator's input: slowing it takes at
   # Subcomponent pedal of type BlockComponents.Sources.Constant
   pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
   push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=0.5, __overrides = pedal_overrides))
+  # Subcomponent pedal_limit of type BlockComponents.Nonlinear.Limiter
+  pedal_limit_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_limit")
+  push!(__systems, @named pedal_limit = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = pedal_limit_overrides))
   # Subcomponent idle_target of type BlockComponents.Sources.Constant
   idle_target_overrides = __pop_subcomponent_overrides!(__overrides, "idle_target")
   push!(__systems, @named idle_target = BlockComponents.Sources.Constant(; k=1800 * π / 30, __overrides = idle_target_overrides))
@@ -125,7 +129,8 @@ and the clutch keeps the flywheel with the variator's input: slowing it takes at
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(pedal.y, schedule.u1))
+  push!(__eqs, connect(pedal.y, pedal_limit.u))
+  push!(__eqs, connect(pedal_limit.y, schedule.u1))
   push!(__eqs, connect(idle_target.y, schedule.u2))
   push!(__eqs, connect(schedule.y, controller.omega_target))
   push!(__eqs, connect(controller.ratio_cmd, actuator.u))

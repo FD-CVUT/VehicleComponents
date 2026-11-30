@@ -7,17 +7,18 @@
 @doc Markdown.doc"""
    RatioController(; name, __overrides)
 
-A `RatioController` with its defaults (w_floor = 50 rpm = 5.235988 rad/s, stops 2.8 / 4.8 to 2.5)
-fed a constant target input speed, 3900 rpm = 408.40704 rad/s, and a constant output shaft speed
-`omega`, set per case. The inputs are constant, so each case holds its request from the start.
+A `RatioController` with its defaults (w_floor = 4.8 * 50 rpm = 8π = 25.13274 rad/s, stops
+2.8 / 4.8 to 2.5) fed a constant target input speed, 3900 rpm = 408.40704 rad/s, and a constant
+output shaft speed `omega`, set per case. The inputs are constant, so each case holds its request
+from the start.
 
-The floored output speed is sqrt(omega² + 5.235988²), and the request is 408.40704 over it,
-held to [0.58333, 2.5].
+The floored output speed is sqrt(omega² + 64π²), with 64π² = 631.65468, and the request is
+408.40704 over it, held to [0.58333, 2.5].
 
-- `cruise`, omega = 200 rad/s: the floored speed is sqrt(40000 + 27.41557) = 200.06853 rad/s,
-  so the request is 408.40704 / 200.06853 = 2.04134, inside the stops.
+- `cruise`, omega = 200 rad/s: the floored speed is sqrt(40000 + 631.65468) = 201.57295 rad/s,
+  so the request is 408.40704 / 201.57295 = 2.02610, inside the stops.
 - `standstill`, omega = 0: the floored speed is the floor, so the unclamped request is
-  408.40704 / 5.235988 = 78, held to the launch stop, 2.5.
+  3900 / (4.8 * 50) = 16.25, held to the launch stop, 2.5.
 """
 @component function RatioController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

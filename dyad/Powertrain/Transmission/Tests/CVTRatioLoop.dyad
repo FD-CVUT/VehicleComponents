@@ -1,20 +1,25 @@
 """
 A CVT with its ratio control wired: a free J = 0.15 kg m² flywheel drives a `CentrifugalClutch`,
 a `Variator` and a 4.8 final drive whose output is held at 40 rad/s, so the variator's output
-turns at 192 rad/s. The pedal is 0.5, and the flywheel starts at 2.5 * 192 = 480 rad/s, the
-speed the actuator's start ratio of 2.5 gives it.
+turns at 192 rad/s. The pedal is 0.5, inside the [0, 1] the pedal limiter holds it to, and the
+flywheel starts at 2.5 * 192 = 480 rad/s, the speed the actuator's start ratio of 2.5 gives it.
 
-The schedule targets 1800 + 0.5 * 4200 = 3900 rpm = 408.40704 rad/s, and the floored output
-speed is sqrt(192² + 5.235988²) = 192.07138 rad/s, so the request is 408.40704 / 192.07138 =
-2.12633 from the start, inside the stops. The ratio falls as i = 2.12633 + 0.37367 e^(-t / 0.5),
-and the clutch keeps the flywheel with the variator's input: slowing it takes at most
-0.15 * 192 * 0.37367 / 0.5 = 21.5 N m of its nearly 230. After 10 s the step leaves
-0.37367 e^(-20) ≈ 8e-10, so the ratio is 2.12633 and the flywheel turns at 192 * 2.12633 =
-408.25526 rad/s.
+The schedule targets 1800 + 0.5 * 4200 = 3900 rpm = 408.40704 rad/s. The controller's default
+floor is 4.8 * 50 rpm = 25.13274 rad/s, so the floored output speed is
+sqrt(36864 + 631.65468) = 193.63795 rad/s and the request is 408.40704 / 193.63795 = 2.10913
+from the start, inside the stops. The ratio falls as i = 2.10913 + 0.39087 e^(-t / 0.5), and the
+clutch keeps the flywheel with the variator's input: slowing it takes at most
+0.15 * 192 * 0.39087 / 0.5 = 22.5 N m of its nearly 230. After 10 s the step leaves
+0.39087 e^(-20) ≈ 8e-10, so the ratio is 2.10913 and the flywheel turns at 192 * 2.10913 =
+404.95241 rad/s.
 """
 test component CVTRatioLoop
   "Accelerator pedal"
   pedal = BlockComponents.Sources.Constant(k = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 0, "x2": 100, "y1": 50, "y2": 150}}}
+  }
+  "Pedal held to [0, 1]"
+  pedal_limit = BlockComponents.Nonlinear.Limiter(y_max = 1.0, y_min = 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 50, "y2": 150}}}
   }
   "Closed-pedal target, 1800 rpm"
@@ -62,7 +67,8 @@ test component CVTRatioLoop
     "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 850, "y2": 950}}}
   }
 relations
-  connect(pedal.y, schedule.u1) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pedal.y, pedal_limit.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pedal_limit.y, schedule.u1) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(idle_target.y, schedule.u2) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 275, "y": 250}, {"x": 275, "y": 160}], "E": 2}],
@@ -122,8 +128,8 @@ metadata {
         "reltol": 1e-8,
         "atol": {"controller.ratio_cmd": 0.0001, "actuator.y": 0.0001, "engine.w": 0.001},
         "expect": {
-          "initial": {"controller.ratio_cmd": 2.12633, "actuator.y": 2.5, "engine.w": 480.0},
-          "final": {"controller.ratio_cmd": 2.12633, "actuator.y": 2.12633, "engine.w": 408.25526}
+          "initial": {"controller.ratio_cmd": 2.10913, "actuator.y": 2.5, "engine.w": 480.0},
+          "final": {"controller.ratio_cmd": 2.10913, "actuator.y": 2.10913, "engine.w": 404.95241}
         }
       }
     }

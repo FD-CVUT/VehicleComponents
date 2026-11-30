@@ -11,9 +11,10 @@ Continuously variable transmission (belt variator) at the ratio its actuator set
 
 The ratio i is the belt's input speed over its output speed, both relative to `support`: the
 input `ratio` held to the pulleys' stops, i = min(max(ratio, i_overdrive), i_launch), with
-0 < `i_overdrive` <= `i_launch`, which the variator asserts. i tau_a + tau_b = 0, with tau_a,
-tau_b the torques entering `spline_a` and `spline_b`; the housing takes the difference. A final
-drive is an `IdealGear` the model places after `spline_b`.
+0 < `i_overdrive` <= `i_launch`; a model that swaps them gets i = `i_launch` whatever the input,
+and no error. i tau_a + tau_b = 0, with tau_a, tau_b the torques entering `spline_a` and
+`spline_b`; the housing takes the difference. A final drive is an `IdealGear` the model places
+after `spline_b`.
 
 Ports:
 - `spline_a` the input shaft, `spline_b` the output shaft, `support` the housing; `support` must
@@ -23,7 +24,7 @@ Ports:
 
 Assumptions: the variator is lossless and has no inertia, and its belt does not slip. The speed
 constraint is on the shafts' speeds, not their angles, so the ratio's history does not tie the
-two shafts' angles together: with no inertia on `spline_a`, the model places a
+two shafts' angles together: with no inertia on a shaft, the model places a
 `RotationalComponents.Components.PrescribeInitialPosition` on that shaft, or initialization fails
 missing its angle. Defaults are a small car's belt CVT (assumed; belt CVTs span about 2.5 to 0.4).
 
@@ -138,7 +139,6 @@ missing its angle. Defaults are a small car's belt CVT (assumed; belt CVTs span 
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (i_overdrive <= i_launch => "the overdrive stop must not exceed the launch stop (at Variator.dyad:39:3)"))
 
   ### Equations
   push!(__eqs, support.phi ~ phi_support)

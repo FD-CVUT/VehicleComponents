@@ -18,14 +18,14 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.12633, 0.0001, 1e-7),
+    (m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.10913, 0.0001, 1e-7),
     (m -> m.actuator.y, "actuator.y", 2.5, 0.0001, 1e-7),
     (m -> m.engine.w, "engine.w", 480, 0.001, 1e-7),
   ],
   expected_final=Tuple[
-    (m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.12633, 0.0001, 1e-7),
-    (m -> m.actuator.y, "actuator.y", 2.12633, 0.0001, 1e-7),
-    (m -> m.engine.w, "engine.w", 408.25526, 0.001, 1e-7),
+    (m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.10913, 0.0001, 1e-7),
+    (m -> m.actuator.y, "actuator.y", 2.10913, 0.0001, 1e-7),
+    (m -> m.engine.w, "engine.w", 404.95241, 0.001, 1e-7),
   ],
   signals=Tuple[],
 )
