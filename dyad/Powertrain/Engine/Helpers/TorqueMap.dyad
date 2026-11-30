@@ -8,16 +8,17 @@ engine that fires.
                      + (1 - fired_fraction) closed_throttle(N) tanh(omega / w_drag)
 
 The fired map runs to manifold pressures the air path never reaches at full load, and its last
-columns are extrapolated past what EPA ALPHA measured, so alone it overshoots wide open by up to 10
-%; the full-load curve holds what the engine delivers at each speed. Whatever share of the engine
-does not fire is motored: the wheels drive it and it takes the measured closed-throttle (motoring)
-torque, so under a full cut the torque is that curve. `tanh(omega / w_drag)` takes the drag to zero
-at standstill, so a stopped engine is not driven backward by its own friction. Below the grid's
-first speed `N_1` (500 rpm) the fired fraction fades linearly to zero at standstill: the map's
-lowest row would otherwise hold at any speed down to zero, and a stopped engine would burn fuel and
-start itself. The unfired share then drags it, so at rest it stays at rest, and slowed far enough
-below `N_1` it coasts down to rest (below about 190 rpm for the mapped engine with a closed
-throttle). Every fired flow of the engine scales by the same `fired_fraction`.
+columns are extrapolated past what EPA ALPHA measured, so alone it overshoots what the engine
+delivers wide open; the full-load curve holds what the engine delivers at each speed. Whatever share
+of the engine does not fire is motored: the wheels drive it and it takes the measured
+closed-throttle (motoring) torque, so under a full cut the torque is that curve. The factor
+`tanh(omega / w_drag)` takes the drag to zero at standstill, so a stopped engine is not driven
+backward by its own friction. Below the grid's first speed `N_1` (500 rpm) the fired fraction fades
+linearly to zero at standstill: the map's lowest row would otherwise hold at any speed down to zero,
+and a stopped engine would burn fuel and start itself. The unfired share then drags it, so at rest
+it stays at rest, and slowed far enough below `N_1` it coasts down to rest (below about 190 rpm for
+the mapped engine with a closed throttle). Every fired flow of the engine scales by the same
+`fired_fraction`.
 
 Ports: `omega` the engine speed; `p_m` the manifold absolute pressure; `cut` the fuel-cut fraction,
 0 fired to 1 cut, clamped to that range; `y` the brake torque; `available_torque` the full-load

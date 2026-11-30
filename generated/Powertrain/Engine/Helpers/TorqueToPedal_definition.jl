@@ -146,6 +146,7 @@ permission's: below the resume speed the closed throttle's idle air keeps an ena
 
   ### Assertions
   __assertions = []
+  push!(__assertions, (tau_blend > 0 => "TorqueToPedal: tau_blend must be positive (at TorqueToPedal.dyad:37:3)"))
 
   ### Equations
   push!(__eqs, N ~ omega * 30 / pi)

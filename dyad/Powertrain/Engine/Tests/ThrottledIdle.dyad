@@ -6,10 +6,10 @@ mounts fixed, the intake on a `Gas.Atmosphere` at 101325 Pa; the engine starts a
 manifold at 33 kPa, the plate at limp home.
 
 With the pedal at 0 the throttle settles with the plate on its closed stop, u_thr = 0
-(`Throttle.Tests.Electronic`, `released`), so the air path sees the closed plate it is
-calibrated for, and the engine settles at the free idle of `Tests.MappedCore`: omega = 81.2607 rad/s
-(775.98 rpm), air.p_m = 33593.16 Pa. That is below the 1000 rpm fuel-resume speed and the pedal
-never leaves 0 above the 1300 rpm cut speed, so the cut stays 0 throughout.
+(`Throttle.Tests.Electronic`, `released`), so the air path sees the closed plate it is calibrated
+for, and the engine settles at the free idle of `Tests.MappedCore`: omega = 81.2607 rad/s (775.98
+rpm), air.p_m = 33593.16 Pa. That is below the 1000 rpm fuel-resume speed, so at the end the
+deceleration cut is reset and the cut is 0.
 """
 test component ThrottledIdle
   "Pedal released"

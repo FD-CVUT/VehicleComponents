@@ -202,6 +202,7 @@ component.
 end
 
 
+include("BandCrossings_definition.jl")
 include("Ideal_definition.jl")
 include("MappedCore_definition.jl")
 include("Mapped_definition.jl")

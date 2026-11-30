@@ -14,16 +14,19 @@ manifold pressure, the flows scaled by the fired fraction, and CO2 from the burn
     mdot_X   = fired X_map(N, p_m)            X = hc, co, nox
     mdot_co2 = co2_per_fuel mdot_fuel
 
-Each flow stops with the fuel, so it scales by the same `fired` fraction as the torque and the fuel
-(`Helpers.TorqueMap.fired_fraction`). Lambda is a property of the mixture, not a flow, so it reads
-the map as it stands; during a fuel cut it is undefined and keeps the map's value.
+Each flow stops with the fuel. HC, CO and NOx scale by the same `fired` fraction as the torque and
+the fuel (`Helpers.TorqueMap.fired_fraction`); CO2 follows `mdot_fuel` as given, so `mdot_fuel` must
+be the fuel actually burned, already scaled by the fired fraction, as `MappedCore` feeds it. Lambda
+is a property of the mixture, not a flow, so it reads the map as it stands; during a fuel cut it is
+undefined and keeps the map's value.
 
 Ports: `omega` the engine speed; `p_m` the manifold absolute pressure; `fired` the fired fraction, 0
-cut or stopped to 1 fired; `mdot_fuel` the fuel mass flow; `lambda` the air-fuel equivalence ratio;
-`mdot_co2`, `mdot_hc`, `mdot_co`, `mdot_nox` the engine-out mass flows.
+cut or stopped to 1 fired; `mdot_fuel` the burned fuel mass flow; `lambda` the air-fuel equivalence
+ratio; `mdot_co2`, `mdot_hc`, `mdot_co`, `mdot_nox` the engine-out mass flows.
 
 Assumptions: the HC, CO and NOx maps under `data/engine/` are assumed trends, not measurements; CO2
-is the carbon balance of gasoline at full oxidation.
+assumes full oxidation, every carbon of the fuel leaving as CO2, with nothing subtracted for the
+carbon in the CO and HC flows.
 
 ## Parameters:
 

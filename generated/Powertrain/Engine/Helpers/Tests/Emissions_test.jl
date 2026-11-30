@@ -27,3 +27,26 @@ __dyad_run_test_case!(
   ],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Powertrain.Engine.Helpers.Tests.Emissions,
+  "cut for VehicleComponents.Powertrain.Engine.Helpers.Tests.Emissions";
+  case_name="cut",
+  component_stem="Emissions",
+  module_path=String["Powertrain", "Engine", "Helpers", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-12,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("fired.k" => 0.0, "fuel.k" => 0.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.emissions.lambda, "emissions.lambda", 1, 1e-9, 1e-9),
+    (m -> m.emissions.mdot_hc, "emissions.mdot_hc", 0, 1e-14, 1e-9),
+    (m -> m.emissions.mdot_co, "emissions.mdot_co", 0, 1e-13, 1e-9),
+    (m -> m.emissions.mdot_nox, "emissions.mdot_nox", 0, 1e-14, 1e-9),
+    (m -> m.emissions.mdot_co2, "emissions.mdot_co2", 0, 1e-12, 1e-9),
+  ],
+  signals=Tuple[],
+)

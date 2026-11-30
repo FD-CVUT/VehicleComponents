@@ -9,19 +9,43 @@
 
 Closed-loop rev limiter: a default `Mapped` engine at full pedal with its crankshaft free, its fuel
 permitted and its intake on a `Gas.Atmosphere`, started at its free idle. It runs up to the rev
-limiter (`Helpers.FuelCutController`: cut above 6500 rpm, resume below 6300 rpm, latch time 0.01 s)
-and cycles on it; a `SignalRange` tracks the speed in rpm from the first time it passes 6400 rpm.
+limiter (`Helpers.FuelCutController`: cut above 6500 rpm, resume below 6300 rpm, latch time 0.01 s,
+switch time 1e-4 s) and cycles on it. A `SignalRange` tracks the speed in rpm from the first time it
+passes 6400 rpm, and a `BandCrossings` counts how often it crosses 6300..6500 rpm.
 
-At the cut speed the latch's memory switches within its 1e-4 s switch time, and the cut fraction
-then rises with the 0.01 s latch time. Until it is complete the engine still fires part of its
-torque, at most the full-load torque there, 120.12 + (97.5976 - 120.12) 250/312.5 = 102.102 N m at
-6500 rpm and less above, so the speed overshoots 6500 rpm by at most that torque over the latch and
-switch times, 0.01 + 1e-4 = 0.0101 s, on the 0.15 kg m² crankshaft: 102.102 · 0.0101/0.15 = 6.875
-rad/s, 65.65 rpm. At the resume speed the cut fades the same way and the engine still motors, at
-most the closed-throttle drag at 6300 rpm, -25.8559 + (-34.0313 + 25.8559) 1799.8/2374.8 = -32.052 N
-m, so it undershoots 6300 rpm by at most 32.052 · 0.0101/0.15 = 2.158 rad/s, 20.61 rpm. Since it
-must cross both thresholds to cycle, the highest speed lies in 6500..6565.65 rpm and the lowest
-after the run-up in 6279.39..6300 rpm: hi = 6532.83 ± 32.83 and lo = 6289.70 ± 10.31.
+The latch is two first-order lags in cascade, its memory (1e-4 s) and its output (0.01 s). After a
+sustained step of its input, the residual fraction of the step left in its output has area 1e-4 +
+0.01 = 0.0101 s. So after a threshold crossing the engine still fires, or still motors, for an
+integrated share of at most 0.0101 s of the old state.
+
+Bounds on the extremes. Past 6500 rpm the residual fired torque is at most the full-load torque
+there, 120.12 + (97.5976 - 120.12) 250/312.5 = 102.102 N m at 6500 rpm and less above, so on the
+0.15 kg m² crankshaft the speed overshoots by at most 102.102 · 0.0101/0.15 = 6.875 rad/s, 65.65
+rpm. Below 6300 rpm the residual drag is at most the closed-throttle torque there, -25.8559 +
+(-34.0313 + 25.8559) 1799.8/2374.8 = -32.052 N m, an undershoot of at most 32.052 · 0.0101/0.15 =
+2.158 rad/s, 20.61 rpm. The highest speed lies in 6500..6565.65 rpm and the lowest after the run-up
+in 6279.39..6300 rpm: hi = 6532.83 ± 32.83 and lo = 6289.70 ± 10.31.
+
+Bounds on the crossings. Wide open, the throttle passes 0.1923 kg/s at 94.556 kPa (`Tests.Mapped`,
+`wide_open`) while the cylinders draw at most 0.0429 · 6565.65 · 0.872014/(3000 · 1.039217) = 0.0788
+kg/s (eta_fl from `Air.Tests.AirPath`) up to 6565.65 rpm, so the manifold sits above 94.556 kPa. The
+throttle opens with its 0.05 s lag: at 0.1 s it is at 1 - e^-2 = 0.8647, 80.45 % of the wide-open
+area, and passes at least 0.1547 kg/s below 94.556 kPa, which fills the manifold (C_m = 1.1684e-8
+kg/Pa) from its idle 33.593 kPa to 94.556 kPa within 9.4 ms more. From 0.11 s on the fired torque is
+at least min(map(N, 94.556 kPa), full_load(N)), which over 700..6500 rpm is at least the full-load
+104.474 · 700/1039.2 = 70.373 N m at 700 rpm, at least 102.102 N m over 6279.39..6500 rpm, and at
+most 118.002 N m there (full load at 6279.39 rpm). Before 0.11 s, with the opening throttle only
+raising the manifold, it is at least the map's lowest above the idle pressure up to 6500 rpm, -6.485
+N m, so at 0.11 s the speed is at least 81.2607 - 6.485 · 0.11/0.15 = 76.50 rad/s, and it first
+crosses 6500 rpm (680.68 rad/s) by 0.11 + 0.15 (680.68 - 76.50)/70.373 = 1.398 s. The drag over
+6279.39..6565.65 rpm is 31.981 to 32.966 N m. A rise from the resume crossing to the cut crossing,
+200 rpm or 3.1416 N m s of momentum, against at most 0.0101 s of the residual cut at no more than
+118.002 + 32.966 = 150.968 N m, takes at most (3.1416 + 1.5248)/102.102 = 0.0457 s; a fall, (3.1416
++ 1.5248)/31.981 = 0.1459 s. In the 3.602 s left that makes at least 18 full cycles and one more
+fall, 38 crossings with the run-up's. At most, the run-up takes 0.15 (680.68 - 81.26)/150.234 =
+0.5985 s at the largest full-load torque, a rise at least 3.1416/118.002 = 0.0266 s and a fall
+3.1416/32.966 = 0.0953 s, so the 4.4015 s left hold at most 36 cycles: 73 crossings and part of one
+more, below 74. So count = 56 ± 18.5, which keeps half a crossing of slack at either end.
 """
 @component function RevLimit(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -92,6 +116,9 @@ after the run-up in 6279.39..6300 rpm: hi = 6532.83 ± 32.83 and lo = 6289.70 ±
   # Subcomponent range of type VehicleComponents.Powertrain.Engine.Tests.SignalRange
   range_overrides = __pop_subcomponent_overrides!(__overrides, "range")
   push!(__systems, @named range = VehicleComponents.Powertrain.Engine.Tests.SignalRange(; arm=Float64(6400.0), __overrides = range_overrides))
+  # Subcomponent crossings of type VehicleComponents.Powertrain.Engine.Tests.BandCrossings
+  crossings_overrides = __pop_subcomponent_overrides!(__overrides, "crossings")
+  push!(__systems, @named crossings = VehicleComponents.Powertrain.Engine.Tests.BandCrossings(; low=Float64(6300.0), high=Float64(6500.0), __overrides = crossings_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -110,6 +137,7 @@ after the run-up in 6279.39..6300 rpm: hi = 6532.83 ± 32.83 and lo = 6289.70 ±
   push!(__eqs, connect(engine.support, mounts.spline))
   push!(__eqs, connect(engine.omega, rpm.u))
   push!(__eqs, connect(rpm.y, range.u))
+  push!(__eqs, connect(rpm.y, crossings.u))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

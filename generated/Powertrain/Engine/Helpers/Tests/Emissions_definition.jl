@@ -7,13 +7,14 @@
 @doc Markdown.doc"""
    Emissions(; name, __overrides)
 
-One default `Helpers.Emissions` at 3000 rpm and 50 kPa, a grid point of every map, with half the
-engine firing (fired = 0.5) and 0.01 kg/s of fuel.
+One default `Helpers.Emissions` at 3000 rpm and 50 kPa, a grid point of every map, where the grids
+hold lambda 1, HC 0.00867908 g/s, CO 0.0617631 g/s and NOx 0.00967126 g/s.
 
-The grids hold, at (3000 rpm, 50 kPa): lambda 1, HC 0.00867908 g/s, CO 0.0617631 g/s and NOx
-0.00967126 g/s. So lambda = 1, mdot_hc = 0.5 · 0.00867908e-3 = 4.33954e-6 kg/s, mdot_co = 0.5 ·
-0.0617631e-3 = 3.088155e-5 kg/s, mdot_nox = 0.5 · 0.00967126e-3 = 4.83563e-6 kg/s, and mdot_co2 =
-3.09 · 0.01 = 0.0309 kg/s.
+- `half_fired`, half the engine firing (fired = 0.5) and 0.01 kg/s of fuel: lambda = 1, mdot_hc =
+  0.5 · 0.00867908e-3 = 4.33954e-6 kg/s, mdot_co = 0.5 · 0.0617631e-3 = 3.088155e-5 kg/s, mdot_nox =
+  0.5 · 0.00967126e-3 = 4.83563e-6 kg/s, and mdot_co2 = 3.09 · 0.01 = 0.0309 kg/s.
+- `cut`, nothing firing and no fuel (fired = 0, 0 kg/s): every flow is 0, and lambda keeps the map's
+  1.
 """
 @component function Emissions(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

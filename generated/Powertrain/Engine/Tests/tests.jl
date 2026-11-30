@@ -16,6 +16,7 @@ end
 
 
 @testset "`VehicleComponents.Powertrain.Engine.Tests`" begin
+include("BandCrossings_test.jl")
 include("Ideal_test.jl")
 include("MappedCore_test.jl")
 include("Mapped_test.jl")

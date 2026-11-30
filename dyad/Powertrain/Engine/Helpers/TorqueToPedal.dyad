@@ -34,6 +34,7 @@ component TorqueToPedal
   "Blend-in fraction"
   variable opening::Real
 relations
+  assert(tau_blend > 0, "TorqueToPedal: tau_blend must be positive")
   N = omega * 30 / pi
   opening = clamp(tau / tau_blend, 0, 1)
   pedal = opening^2 * (3 - 2 * opening) * clamp(table(clamp(N, x1_min, x1_max), clamp(tau, x2_min, x2_max)), 0, 1)

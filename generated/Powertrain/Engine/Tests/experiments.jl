@@ -9,6 +9,7 @@ if isfile(joinpath((@__DIR__) |> Base.dirname |> Base.dirname |> Base.dirname |>
 end
 
 
+include("BandCrossings_experiment.jl")
 include("Ideal_experiment.jl")
 include("MappedCore_experiment.jl")
 include("Mapped_experiment.jl")
