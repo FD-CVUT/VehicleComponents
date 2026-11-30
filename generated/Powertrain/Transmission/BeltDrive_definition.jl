@@ -23,6 +23,11 @@ Assumptions: the belt is rigid and does not slip, and has no preload loss, no to
 drag at standstill. The power direction switches smoothly over about `P_reg`. Defaults are an
 illustrative P0 belt starter-generator drive (assumed).
 
+`eta` is at least 0.2. The law is monotonic in tau_a only while 1 + x ln(eta) sech²(x) > 0 for
+every x = P_a / P_reg, that is while eta > exp(-1 / 0.4477) ≈ 0.107, 0.4477 being the largest
+x sech²(x). Below that limit one crank torque matches three machine torques, and near it the
+law's slope in tau_a vanishes.
+
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
@@ -87,7 +92,7 @@ illustrative P0 belt starter-generator drive (assumed).
   append!(__params, @parameters (ratio::Real), [description = "Machine speed over crank speed", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, ratio, __local__ratio)
   __local__eta = eta
-  append!(__params, @parameters (eta::Real), [description = "Efficiency in either power direction", bounds = (eps(Float64), 1.0)])
+  append!(__params, @parameters (eta::Real), [description = "Efficiency in either power direction", bounds = (0.2, 1.0)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, eta, __local__eta)
   __local__P_reg = P_reg
   append!(__params, @parameters (P_reg::Real), [description = "Power over which the efficiency switches direction", bounds = (eps(Float64), Inf)])

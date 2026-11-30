@@ -14,13 +14,18 @@ housing must be connected, to the engine block or a `Fixed`.
 Assumptions: the belt is rigid and does not slip, and has no preload loss, no torque limit and no
 drag at standstill. The power direction switches smoothly over about `P_reg`. Defaults are an
 illustrative P0 belt starter-generator drive (assumed).
+
+`eta` is at least 0.2. The law is monotonic in tau_a only while 1 + x ln(eta) sech²(x) > 0 for
+every x = P_a / P_reg, that is while eta > exp(-1 / 0.4477) ≈ 0.107, 0.4477 being the largest
+x sech²(x). Below that limit one crank torque matches three machine torques, and near it the
+law's slope in tau_a vanishes.
 """
 component BeltDrive
   extends RotationalComponents.Interfaces.PartialElementaryTwoSplinesAndSupport
   "Machine speed over crank speed"
   parameter ratio::Real(min = eps(Float64)) = 2.5
   "Efficiency in either power direction"
-  parameter eta::Real(min = eps(Float64), max = 1.0) = 0.96
+  parameter eta::Real(min = 0.2, max = 1.0) = 0.96
   "Power over which the efficiency switches direction"
   parameter P_reg::Power(min = eps(Float64)) = 10.0
   "Machine speed relative to the housing"

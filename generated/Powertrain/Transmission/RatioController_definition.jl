@@ -21,13 +21,16 @@ Ports:
 
 Assumptions: the floor reads the output speed high, so the request holds the input below the
 target by omega / sqrt(omega² + w_floor²): negligible at cruise, large near standstill, where the
-launch stop caps the ratio anyway. Defaults: a 50 rpm floor and the `Variator`'s stops (assumed).
+launch stop caps the ratio anyway. Defaults: the `Variator`'s stops (assumed), and a floor of
+4.8 * 50 rpm = 25.13274 rad/s, a 50 rpm floor at the wheel side of a 4.8 final drive, since
+`omega` is read ahead of the final drive. A model with another final drive scales the floor by
+its ratio.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `w_floor`         | Output speed floor                         | rad/s  |   50 * π / 30 |
+| `w_floor`         | Output speed floor                         | rad/s  |   4.8 * 50 * π / 30 |
 | `i_launch`         | Largest ratio, for launch                         | --  |   2.5 |
 | `i_overdrive`         | Smallest ratio, for overdrive                         | --  |   2.8 / 4.8 |
 
@@ -37,7 +40,7 @@ launch stop caps the ratio anyway. Defaults: a 50 rpm floor and the `Variator`'s
  * `omega` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `ratio_cmd` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function RatioController(; name = nothing, var"w_floor"=50 * π / 30, var"i_launch"=2.5, var"i_overdrive"=2.8 / 4.8, __overrides = Dict{String, Any}())
+@component function RatioController(; name = nothing, var"w_floor"=4.8 * 50 * π / 30, var"i_launch"=2.5, var"i_overdrive"=2.8 / 4.8, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:

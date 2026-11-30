@@ -17,8 +17,8 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.04134, 0.0001, 1e-7)],
-  expected_final=Tuple[(m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.04134, 0.0001, 1e-7)],
+  expected_initial=Tuple[(m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.0261, 0.0001, 1e-7)],
+  expected_final=Tuple[(m -> m.controller.ratio_cmd, "controller.ratio_cmd", 2.0261, 0.0001, 1e-7)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
