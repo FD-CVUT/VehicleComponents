@@ -1,0 +1,81 @@
+"""
+Mean-value air path of a throttled petrol engine: the `Air.ThrottleValve`, the `Air.IntakeManifold`
+and the `Air.CylinderAirflow`, in the order the air flows from the intake.
+
+Throttle position and engine speed set the manifold pressure `p_m`, the load the engine maps are
+read at and the vacuum the brake booster draws on.
+
+Ports: `intake` the air the throttle draws, from the open air or an air filter; the model that
+places the air path connects it to a `Gas.Atmosphere` or to the filter; `u_thr` the throttle plate
+position, 0 closed to 1 wide open; `omega` the engine speed, from below; `vacuum` the manifold's
+take-off to the brake booster, `Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m`
+the manifold absolute pressure.
+
+Assumptions: the intake air is at `T_m`. The manifold starts at the atmosphere
+(`Air.IntakeManifold`). With the defaults and the intake at 101325 Pa the manifold settles near 33
+kPa with the throttle closed at 800 rpm, near 13.5 kPa on overrun at 3000 rpm and near 100 kPa wide
+open, with a time constant of about 0.15 s at 800 rpm. Set a part's own values on it:
+`AirPath(throttle(D_thr = 0.06), manifold(V_m = 1.5e-3), cylinders(V_d = 2e-3))`.
+"""
+component AirPath
+  "Throttle plate position: 0 closed against its stop, 1 wide open"
+  u_thr = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}}}}
+  "Engine speed"
+  omega = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 750, "x2": 850, "y1": 950, "y2": 1050, "rot": 270},
+        "diagram": {"x1": 600, "x2": 700, "y1": 850, "y2": 950, "rot": 270}
+      }
+    }
+  }
+  "Air the throttle draws"
+  intake = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "gas_port_a", "x1": -50, "x2": 50, "y1": 330, "y2": 430},
+        "diagram": {"iconName": "gas_port_a", "x1": -50, "x2": 50, "y1": 400, "y2": 500}
+      }
+    }
+  }
+  "Vacuum take-off to the brake booster"
+  vacuum = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "gas_port_a", "x1": 450, "x2": 550, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 400, "x2": 500, "y1": 850, "y2": 950}
+      }
+    }
+  }
+  "Manifold absolute pressure"
+  p_m = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 850, "x2": 950, "y1": 150, "y2": 250}
+      }
+    }
+  }
+  throttle = VehicleComponents.Powertrain.Engine.Air.ThrottleValve(T_a = T_m) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 400, "y2": 500}}}
+  }
+  manifold = VehicleComponents.Powertrain.Engine.Air.IntakeManifold(T_m = T_m) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 400, "y2": 500}}}
+  }
+  cylinders = VehicleComponents.Powertrain.Engine.Air.CylinderAirflow(T_m = T_m) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 400, "y2": 500}}}
+  }
+  "Intake air temperature, shared by the throttle, the manifold and the cylinders (MathWorks)"
+  parameter T_m::Temperature = 298.15
+relations
+  connect(intake, throttle.port_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(u_thr, throttle.u_thr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 250, "y": 200}], "E": 2}], "path": {}}}
+  connect(throttle.port_b, manifold.inlet) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(manifold.runners, cylinders.port) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(omega, cylinders.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(manifold.vacuum, vacuum) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(manifold.p_m, p_m) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 450, "y": 200}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Air/AirPath.svg"}}
+}
+end

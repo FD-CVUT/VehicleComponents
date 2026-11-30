@@ -202,23 +202,6 @@ component.
 end
 
 
-include("AirPath_definition.jl")
-include("CylinderAirflow_definition.jl")
-include("ElectronicThrottle_definition.jl")
-include("Emissions_definition.jl")
-include("FuelCutController_definition.jl")
-include("FuelMap_definition.jl")
 include("Ideal_definition.jl")
-include("IntakeManifold_definition.jl")
-include("LimpHomeSpring_definition.jl")
 include("MappedCore_definition.jl")
 include("Mapped_definition.jl")
-include("SpeedLoadMap_definition.jl")
-include("ThrottleBody_definition.jl")
-include("ThrottleController_definition.jl")
-include("ThrottleDriver_definition.jl")
-include("ThrottleEndStops_definition.jl")
-include("ThrottlePositionSensor_definition.jl")
-include("Throttle_definition.jl")
-include("TorqueMap_definition.jl")
-include("TorqueToPedal_definition.jl")

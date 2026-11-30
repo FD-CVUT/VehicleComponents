@@ -1,0 +1,14 @@
+"""
+Fuel mass flow of the mapped 1.5 L petrol engine, read at engine speed and manifold pressure: a
+`Helpers.SpeedLoadMap` of `data/engine/fuel_gps.csv`, in g/s, scaled to kg/s.
+
+Ports: those of `Helpers.SpeedLoadMap`; `y` the fuel mass flow in kg/s.
+
+Assumptions: those of `Helpers.SpeedLoadMap`. The table is the air the `Air.CylinderAirflow`
+defaults draw at the map's lambda, so it agrees with `Air.AirPath`; on a closed throttle at a fired
+speed it still reads the small flow the measured engine burned there, so a deceleration fuel cut has
+to gate it (`MappedCore`).
+"""
+component FuelMap
+  extends VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap(file = "dyad://VehicleComponents/data/engine/fuel_gps.csv", quantity = "fuel_gps", gain = 1e-3)
+end

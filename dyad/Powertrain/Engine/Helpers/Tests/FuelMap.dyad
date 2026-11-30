@@ -1,0 +1,58 @@
+"""
+One `Helpers.FuelMap`, the `Helpers.SpeedLoadMap` of `data/engine/fuel_gps.csv` scaled from g/s to
+kg/s, at a constant speed and manifold pressure per case. Both cases read grid points, so the
+interpolation adds nothing to the file's values.
+
+- `on_grid`, 2000 rpm, 50 kPa: the file holds 0.570254 g/s there, so y = 5.70254e-4 kg/s.
+- `off_grid`, 7000 rpm and 110 kPa, past the grid's last row (6750 rpm) and column (105 kPa): the
+  inputs are held at the grid's corner, which holds 8.23896 g/s, so y = 8.23896e-3 kg/s.
+"""
+test component FuelMap
+  "Engine speed, overridden per case"
+  speed = BlockComponents.Sources.Constant(k = 2000 * pi / 30) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  "Manifold pressure, overridden per case"
+  pressure = BlockComponents.Sources.Constant(k = 50e3) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  map = VehicleComponents.Powertrain.Engine.Helpers.FuelMap() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 350, "y2": 450}}}
+  }
+relations
+  connect(speed.y, map.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 380}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(pressure.y, map.p_m) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 420}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "on_grid": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-12,
+        "reltol": 1e-10,
+        "atol": {"map.y": 1e-12},
+        "expect": {"final": {"map.y": 5.70254e-4}}
+      },
+      "off_grid": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-12,
+        "reltol": 1e-10,
+        "params": {"speed.k": 733.038285837618, "pressure.k": 110e3},
+        "atol": {"map.y": 1e-12},
+        "expect": {"final": {"map.y": 8.23896e-3}}
+      }
+    }
+  }
+}
+end

@@ -7,7 +7,7 @@ map, a throttle actuator lag and the fuel-cut controller.
 
 The pedal map's exponent above 1 gives fine control at small openings, where a little throttle
 area changes the manifold pressure the most. Build an engine with another throttle actuator (an
-`ElectronicThrottle`) or another cut strategy from a `MappedCore` and those parts.
+`Throttle.Electronic`) or another cut strategy from a `MappedCore` and those parts.
 
 Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
 permission, 1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); the rest are
@@ -120,7 +120,7 @@ component Mapped
   throttle_lag = BlockComponents.Continuous.FirstOrder(T = 0.05, x = initial 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 400, "y2": 500}}}
   }
-  cut_controller = VehicleComponents.Powertrain.Engine.FuelCutController() {
+  cut_controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController() {
     "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 850, "y2": 950}}}
   }
   core = VehicleComponents.Powertrain.Engine.MappedCore() {

@@ -1,13 +1,13 @@
 """
-A default `MappedCore` with its throttle opened by a default `ElectronicThrottle` and its fuel cut
-by a default `FuelCutController`, the pedal released and the fuel permitted: the engine idles on
-the electronic throttle as it does on a closed mechanical one. The crankshaft is free, the mounts
-fixed, the intake on a `Gas.Atmosphere` at 101325 Pa; the engine starts at 800 rpm with its
+A default `MappedCore` with its throttle opened by a default `Throttle.Electronic` and its fuel cut
+by a default `Helpers.FuelCutController`, the pedal released and the fuel permitted: the engine
+idles on the electronic throttle as it does on a closed mechanical one. The crankshaft is free, the
+mounts fixed, the intake on a `Gas.Atmosphere` at 101325 Pa; the engine starts at 800 rpm with its
 manifold at 33 kPa, the plate at limp home.
 
 With the pedal at 0 the throttle settles with the plate on its closed stop, u_thr = 0
-(`Tests.ElectronicThrottle`, `released`), so the air path sees the closed plate it is calibrated
-for, and the engine settles at the free idle of `Tests.MappedCore`: omega = 81.2607 rad/s
+(`Air.ThrottleValve.Tests.Electronic`, `released`), so the air path sees the closed plate it is
+calibrated for, and the engine settles at the free idle of `Tests.MappedCore`: omega = 81.2607 rad/s
 (775.98 rpm), air.p_m = 33593.16 Pa. That is below the 1000 rpm fuel-resume speed and the pedal
 never leaves 0 above the 1300 rpm cut speed, so the cut stays 0 throughout.
 """
@@ -20,10 +20,10 @@ test component ThrottledIdle
   enable = BlockComponents.Sources.Constant(k = 1.0) {
     "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 850, "y2": 950}}}
   }
-  etc = VehicleComponents.Powertrain.Engine.ElectronicThrottle() {
+  etc = VehicleComponents.Powertrain.Engine.Throttle.Electronic() {
     "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 400, "y2": 500}}}
   }
-  cut_controller = VehicleComponents.Powertrain.Engine.FuelCutController() {
+  cut_controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController() {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 800, "y2": 900}}}
   }
   "Open air at the standard atmosphere, 101325 Pa"

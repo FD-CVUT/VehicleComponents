@@ -26,7 +26,7 @@ file as text and accepts only numeric literals from it; it is never run as MATLA
 
 Torque and fuel flow are scaled from 1.998 L to 1.5 L at constant BMEP and BSFC (peak torque
 150.2 N m), and the torque axis is mapped onto manifold pressure through the air path of
-`Powertrain.Engine.CylinderAirflow`, whose volumetric efficiency the generator fitted: its
+`Powertrain.Engine.Air.CylinderAirflow`, whose volumetric efficiency the generator fitted: its
 parameters `c0`, `c1`, `c2` and `k` are the values of the course's `data/engine/eta_v_coeffs.csv`,
 so the air the cylinders draw and the fuel the maps meter give the map's lambda.
 
@@ -34,7 +34,7 @@ so the air the cylinders draw and the fuel the maps meter give the map's lambda.
 
 Grids put the speed in rpm down the first column (header `speed_rpm`, 500 to 6750 rpm in 250 rpm
 steps) and the manifold pressure in kPa along the first row (0 to 105 kPa in 2.5 kPa steps), the
-layout `Powertrain.Engine.SpeedLoadMap` reads.
+layout `Powertrain.Engine.Helpers.SpeedLoadMap` reads.
 
 | File | Content | Unit | Provenance |
 |---|---|---|---|
@@ -47,7 +47,7 @@ layout `Powertrain.Engine.SpeedLoadMap` reads.
 | `torque_to_pedal.csv` | pedal for a fired torque, speed in rpm down the first column, torque 0 to 180 N m along the first row | 1 | derived from the maps above |
 
 The fired torque grid describes fueled operation only. A deceleration fuel cut is a mode, not a
-table entry: `Powertrain.Engine.TorqueMap` switches to `closed_throttle.csv` when the fuel is cut.
+table entry: `Powertrain.Engine.Helpers.TorqueMap` switches to `closed_throttle.csv` when the fuel is cut.
 
 ALPHA holds no emissions. The HC, CO and NOx tables are an emission index (g per kg of fuel) times
 the fuel table, with the textbook trends (Heywood ch. 11) and typical engine-out magnitudes,

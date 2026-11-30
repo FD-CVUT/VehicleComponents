@@ -1,0 +1,201 @@
+"""
+Electronic throttle (drive by wire): a `Throttle.Body`, the ECU's `Throttle.Driver` stage that
+drives its motor and reads its position sensor, and the ECU's `Throttle.Controller` that closes the
+loop.
+
+    u_cmd -> controller -> driver -> body (motor, gearbox, plate) -> u_thr
+                 ^           ^          | sensor
+                 +- r1, r2 --+----------+
+
+Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `u_thr`
+the plate's true opening, in the meaning of `Air.ThrottleValve.u_thr`, so it can drive an
+`Air.AirPath`. What the ECU believes is `controller.u_est`; on a worn track the two differ.
+
+Assumptions: the driver reads the tracks with its calibration for a healthy sensor. Set a part's own
+values on it: `ElectronicThrottle(body(tps(R_wiper1 = 200.0)))` for a worn track,
+`ElectronicThrottle(controller(k = 30.0))` for another gain.
+"""
+component Electronic
+  "Commanded opening, 0 at the closed stop and 1 wide open"
+  u_cmd = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 300, "y2": 400}
+      }
+    }
+  }
+  "True plate opening"
+  u_thr = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 1950, "x2": 2050, "y1": 250, "y2": 350}
+      }
+    }
+  }
+  controller = VehicleComponents.Powertrain.Engine.Throttle.Controller() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 350, "y2": 450}}}
+  }
+  driver = VehicleComponents.Powertrain.Engine.Throttle.Driver() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 900, "y1": 350, "y2": 650}}}
+  }
+  body = VehicleComponents.Powertrain.Engine.Throttle.Body() {
+    "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1750, "y1": 150, "y2": 450}}}
+  }
+relations
+  connect(u_cmd, controller.u_cmd) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 200, "y": 350}, {"x": 200, "y": 370}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(controller.v, driver.v) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 400, "y": 380},
+            {"x": 400, "y": 400},
+            {"x": 550, "y": 400},
+            {"x": 550, "y": 440.00000000000006}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.r1, controller.r1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 550, "y": 530},
+            {"x": 550, "y": 500},
+            {"x": 150, "y": 500},
+            {"x": 150, "y": 400}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.r2, controller.r2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 550, "y": 590},
+            {"x": 550, "y": 550},
+            {"x": 200, "y": 550},
+            {"x": 200, "y": 430}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.motor_p, body.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 409.99999999999994},
+            {"x": 950, "y": 250},
+            {"x": 1400, "y": 250},
+            {"x": 1400, "y": 240}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.motor_n, body.n) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 455},
+            {"x": 950, "y": 450},
+            {"x": 1400, "y": 450},
+            {"x": 1400, "y": 359.99999999999994}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.supply, body.supply) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1510, "y": 500}], "E": 2}], "path": {}}
+  }
+  connect(driver.ground, body.ground) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 545},
+            {"x": 950, "y": 550},
+            {"x": 1550, "y": 550},
+            {"x": 1550, "y": 500},
+            {"x": 1570, "y": 500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.wiper1, body.wiper1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 590},
+            {"x": 950, "y": 600},
+            {"x": 1600, "y": 600},
+            {"x": 1600, "y": 500},
+            {"x": 1630, "y": 500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.wiper2, body.wiper2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 626},
+            {"x": 950, "y": 650},
+            {"x": 1650, "y": 650},
+            {"x": 1650, "y": 500},
+            {"x": 1689.9999999999998, "y": 500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(body.u_thr, u_thr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Throttle/Electronic.svg"}
+  }
+}
+end

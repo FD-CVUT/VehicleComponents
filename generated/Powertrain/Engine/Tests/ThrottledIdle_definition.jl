@@ -7,15 +7,15 @@
 @doc Markdown.doc"""
    ThrottledIdle(; name, __overrides)
 
-A default `MappedCore` with its throttle opened by a default `ElectronicThrottle` and its fuel cut
-by a default `FuelCutController`, the pedal released and the fuel permitted: the engine idles on
-the electronic throttle as it does on a closed mechanical one. The crankshaft is free, the mounts
-fixed, the intake on a `Gas.Atmosphere` at 101325 Pa; the engine starts at 800 rpm with its
+A default `MappedCore` with its throttle opened by a default `Throttle.Electronic` and its fuel cut
+by a default `Helpers.FuelCutController`, the pedal released and the fuel permitted: the engine
+idles on the electronic throttle as it does on a closed mechanical one. The crankshaft is free, the
+mounts fixed, the intake on a `Gas.Atmosphere` at 101325 Pa; the engine starts at 800 rpm with its
 manifold at 33 kPa, the plate at limp home.
 
 With the pedal at 0 the throttle settles with the plate on its closed stop, u_thr = 0
-(`Tests.ElectronicThrottle`, `released`), so the air path sees the closed plate it is calibrated
-for, and the engine settles at the free idle of `Tests.MappedCore`: omega = 81.2607 rad/s
+(`Air.ThrottleValve.Tests.Electronic`, `released`), so the air path sees the closed plate it is
+calibrated for, and the engine settles at the free idle of `Tests.MappedCore`: omega = 81.2607 rad/s
 (775.98 rpm), air.p_m = 33593.16 Pa. That is below the 1000 rpm fuel-resume speed and the pedal
 never leaves 0 above the 1300 rpm cut speed, so the cut stays 0 throughout.
 """
@@ -69,12 +69,12 @@ never leaves 0 above the 1300 rpm cut speed, so the cut stays 0 throughout.
   # Subcomponent enable of type BlockComponents.Sources.Constant
   enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
   push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = enable_overrides))
-  # Subcomponent etc of type VehicleComponents.Powertrain.Engine.ElectronicThrottle
+  # Subcomponent etc of type VehicleComponents.Powertrain.Engine.Throttle.Electronic
   etc_overrides = __pop_subcomponent_overrides!(__overrides, "etc")
-  push!(__systems, @named etc = VehicleComponents.Powertrain.Engine.ElectronicThrottle(; __overrides = etc_overrides))
-  # Subcomponent cut_controller of type VehicleComponents.Powertrain.Engine.FuelCutController
+  push!(__systems, @named etc = VehicleComponents.Powertrain.Engine.Throttle.Electronic(; __overrides = etc_overrides))
+  # Subcomponent cut_controller of type VehicleComponents.Powertrain.Engine.Helpers.FuelCutController
   cut_controller_overrides = __pop_subcomponent_overrides!(__overrides, "cut_controller")
-  push!(__systems, @named cut_controller = VehicleComponents.Powertrain.Engine.FuelCutController(; __overrides = cut_controller_overrides))
+  push!(__systems, @named cut_controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController(; __overrides = cut_controller_overrides))
   # Subcomponent atmosphere of type VehicleComponents.Gas.Atmosphere
   atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
   push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = atmosphere_overrides))

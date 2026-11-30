@@ -15,7 +15,7 @@ map, a throttle actuator lag and the fuel-cut controller.
 
 The pedal map's exponent above 1 gives fine control at small openings, where a little throttle
 area changes the manifold pressure the most. Build an engine with another throttle actuator (an
-`ElectronicThrottle`) or another cut strategy from a `MappedCore` and those parts.
+`Throttle.Electronic`) or another cut strategy from a `MappedCore` and those parts.
 
 Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
 permission, 1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); the rest are
@@ -138,9 +138,9 @@ atmosphere. ([`Port`](@ref))
   throttle_lag_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
   merge!(throttle_lag_dict, throttle_lag_overrides)
   push!(__systems, @named throttle_lag = BlockComponents.Continuous.FirstOrder(; T=0.05, __overrides = throttle_lag_dict))
-  # Subcomponent cut_controller of type VehicleComponents.Powertrain.Engine.FuelCutController
+  # Subcomponent cut_controller of type VehicleComponents.Powertrain.Engine.Helpers.FuelCutController
   cut_controller_overrides = __pop_subcomponent_overrides!(__overrides, "cut_controller")
-  push!(__systems, @named cut_controller = VehicleComponents.Powertrain.Engine.FuelCutController(; __overrides = cut_controller_overrides))
+  push!(__systems, @named cut_controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController(; __overrides = cut_controller_overrides))
   # Subcomponent core of type VehicleComponents.Powertrain.Engine.MappedCore
   core_overrides = __pop_subcomponent_overrides!(__overrides, "core")
   push!(__systems, @named core = VehicleComponents.Powertrain.Engine.MappedCore(; __overrides = core_overrides))

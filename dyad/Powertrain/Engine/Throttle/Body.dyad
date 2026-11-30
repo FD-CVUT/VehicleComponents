@@ -1,0 +1,295 @@
+"""
+Electronic throttle body: the DC motor, its gearbox and the throttle plate with its springs, stops
+and position sensor, from the motor terminals to the plate.
+
+    p, n -> armature R, L -> EMF -> rotor -> gearbox -> plate <- LimpHomeSpring, ThrottleEndStops,
+                                                               bearing friction
+                                                         plate -> ThrottlePositionSensor
+
+The motor is a `RotationalEMF` behind its armature resistance and inductance, with its rotor
+inertia. The gearbox multiplies its torque onto the plate shaft, where the plate inertia, the
+`Throttle.LimpHomeSpring`, the `Throttle.EndStops` and the bearing friction act. One angle sensor
+reads the plate; its opening is `u_thr` and drives the `Throttle.PositionSensor`'s wipers, whose
+supply, return and wipers come out to the ECU connector.
+
+Ports: `p`, `n` the motor terminals, positive `p` turning the plate open; `supply`, `ground`,
+`wiper1`, `wiper2` the position sensor's pins; `u_thr` the plate's true opening, its angle from the
+closed stop over `phi_span`, in the meaning of `Air.ThrottleValve.u_thr`, so it can drive an
+`Air.AirPath`.
+
+Assumptions: the housing is fixed; each part that reacts on it has its own mount. The plate starts
+at rest at limp home with no armature current, the unpowered equilibrium; give another start at the
+declaration, `ThrottleBody(plate(phi = initial 0.0))`. Set a part's own values on it,
+`ThrottleBody(return_spring(T_pre = 0.3), tps(R_wiper1 = 200.0))`. Every value is assumed, at the
+scale of a passenger-car throttle body with a 50 mm bore: no supplier publishes its motor and spring
+data.
+"""
+component Body
+  "Positive motor terminal"
+  p = Pin() {
+    "Dyad": {
+      "placement": {"icon": {"iconName": "pos", "x1": -50, "x2": 50, "y1": 250, "y2": 350}}
+    }
+  }
+  "Negative motor terminal"
+  n = Pin() {
+    "Dyad": {
+      "placement": {"icon": {"iconName": "neg", "x1": -50, "x2": 50, "y1": 650, "y2": 750}}
+    }
+  }
+  "Position sensor supply"
+  supply = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "pos", "x1": 150, "x2": 250, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 1700, "x2": 1800, "y1": 1750, "y2": 1850}
+      }
+    }
+  }
+  "Position sensor return"
+  ground = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "neg", "x1": 350, "x2": 450, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 1400, "x2": 1500, "y1": 1750, "y2": 1850}
+      }
+    }
+  }
+  "Position sensor track 1 wiper"
+  wiper1 = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "pos", "x1": 550, "x2": 650, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 1600, "x2": 1700, "y1": 1750, "y2": 1850}
+      }
+    }
+  }
+  "Position sensor track 2 wiper"
+  wiper2 = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "pos", "x1": 750, "x2": 850, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 1500, "x2": 1600, "y1": 1750, "y2": 1850}
+      }
+    }
+  }
+  "True plate opening, 0 at the closed stop and 1 wide open"
+  u_thr = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 1750, "x2": 1850, "y1": 250, "y2": 350}
+      }
+    }
+  }
+  armature_R = ElectricalComponents.Analog.Basic.Resistor(R = R_a) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 250, "y2": 350}}}
+  }
+  armature_L = ElectricalComponents.Analog.Basic.Inductor(L = L_a, i = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 250, "y2": 350}}}
+  }
+  emf = ElectricalComponents.Analog.Basic.RotationalEMF(k = k_m) {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 250, "y2": 350}}}
+  }
+  rotor = RotationalComponents.Components.Inertia(J = J_m) {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 250, "y2": 350}}}
+  }
+  gearbox = RotationalComponents.Components.IdealGear(ratio = n_gear) {
+    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 250, "y2": 350}}}
+  }
+  plate = RotationalComponents.Components.Inertia(J = J_p, phi = initial phi_lh, w = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 250, "y2": 350}}}
+  }
+  return_spring = VehicleComponents.Powertrain.Engine.Throttle.LimpHomeSpring(phi_lh = phi_lh) {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 600, "y2": 700}}}
+  }
+  stops = VehicleComponents.Powertrain.Engine.Throttle.EndStops(phi_max = phi_span) {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 900, "y2": 1000}}}
+  }
+  bearing = RotationalComponents.Components.Damper(d = d_bearing) {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 1200, "y2": 1300}}}
+  }
+  "Housing at the motor"
+  motor_mount = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 500, "y2": 600}}}
+  }
+  "Housing at the gearbox"
+  gearbox_mount = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 500, "y2": 600}}}
+  }
+  "Housing at the spring"
+  spring_mount = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 750, "y2": 850}}}
+  }
+  "Housing at the stops"
+  stops_mount = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1050, "y2": 1150}}}
+  }
+  "Housing at the bearing"
+  bearing_mount = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1350, "y2": 1450}}}
+  }
+  tps = VehicleComponents.Powertrain.Engine.Throttle.PositionSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1550, "y1": 950, "y2": 1050}}}
+  }
+  angle = RotationalComponents.Sensors.AngleSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1400, "y1": 250, "y2": 350}}}
+  }
+  "Opening: the angle over the plate's travel"
+  opening = BlockComponents.Math.Gain(k = 1 / phi_span) {
+    "Dyad": {"placement": {"diagram": {"x1": 1500, "x2": 1600, "y1": 250, "y2": 350}}}
+  }
+  "Plate travel from the closed stop to wide open, 83 deg"
+  parameter phi_span::Angle = 1.448623
+  "Armature resistance (assumed)"
+  parameter R_a::Resistance = 1.5
+  "Armature inductance (assumed)"
+  parameter L_a::Inductance = 1e-3
+  "Motor torque and back-EMF constant (assumed)"
+  parameter k_m::ElectricalTorqueConstant = 0.01
+  "Motor rotor inertia (assumed)"
+  parameter J_m::MomentOfInertia = 2e-6
+  "Gearbox ratio, motor angle over plate angle (assumed)"
+  parameter n_gear::Real = 20.0
+  "Plate, shaft and sector gear inertia (assumed)"
+  parameter J_p::MomentOfInertia = 5e-5
+  "Limp-home plate angle, 6 deg (assumed)"
+  parameter phi_lh::Angle = 0.10472
+  "Bearing and seal friction (assumed)"
+  parameter d_bearing::RotationalDampingConstant = 1e-3
+relations
+  connect(p, armature_R.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(armature_R.n, armature_L.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(armature_L.n, emf.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 500, "y": 300}, {"x": 500, "y": 200}, {"x": 600, "y": 200}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(emf.n, n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 600, "y": 700}], "E": 2}], "path": {}}}
+  connect(emf.rotor, rotor.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(rotor.spline_b, gearbox.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(gearbox.spline_b, plate.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(plate.spline_b, return_spring.spline_b) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1250, "y": 300}, {"x": 1250, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(plate.spline_b, stops.spline_b) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1250, "y": 300}, {"x": 1250, "y": 950}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(plate.spline_b, bearing.spline_b) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1200, "y": 300},
+            {"x": 1200, "y": 500},
+            {"x": 1300, "y": 500},
+            {"x": 1300, "y": 1250}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(plate.spline_b, angle.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(emf.housing, motor_mount.spline) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 500, "y": 300}, {"x": 500, "y": 450}, {"x": 400, "y": 450}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(gearbox.support, gearbox_mount.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(return_spring.spline_a, spring_mount.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 950, "y": 650}], "E": 2}], "path": {}}}
+  connect(stops.spline_a, stops_mount.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 950, "y": 950}], "E": 2}], "path": {}}}
+  connect(bearing.spline_a, bearing_mount.spline) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 950, "y": 1250}], "E": 2}], "path": {}}
+  }
+  connect(supply, tps.supply) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1750, "y": 900}, {"x": 1480, "y": 900}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(ground, tps.ground) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1450, "y": 1100}, {"x": 1480, "y": 1100}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(tps.wiper1, wiper1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1600, "y": 980.0000000000001},
+            {"x": 1600, "y": 1000},
+            {"x": 1650, "y": 1000}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(tps.wiper2, wiper2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1600, "y": 1019.9999999999999},
+            {"x": 1600, "y": 1750},
+            {"x": 1550, "y": 1750}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(angle.phi, opening.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(opening.y, u_thr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(opening.y, tps.r) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 300},
+            {"x": 1650, "y": 850},
+            {"x": 1400, "y": 850},
+            {"x": 1400, "y": 1000}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Throttle/Body.svg"}
+  }
+}
+end

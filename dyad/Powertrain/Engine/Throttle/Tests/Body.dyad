@@ -1,0 +1,140 @@
+"""
+One default `Throttle.Body` driven by a default `Throttle.Driver` holding 14 V across the motor: the
+motor drives the plate open from limp home, u_thr = 0.10472/1.448623 = 0.072289, against its
+springs onto the wide-open stop and stalls there.
+
+Stalled, the motor turns no back-EMF, so it carries i = 14/1.5 = 9.333333 A and gives the plate
+n_gear k_m i = 20 · 0.01 · 9.333333 = 1.866667 N m. The plate settles past the stop where that
+equals the limp-home spring, 0.25 + 0.1 (phi - 0.10472) (tanh = 1 that far above limp home), plus
+the stop, 100 (phi - 1.448623): phi = (1.866667 - 0.25 + 0.010472 + 144.8623)/100.1 =
+1.463431 rad, so the true opening is u_thr = 1.463431/1.448623 = 1.010222.
+"""
+test component Body
+  motor_voltage = BlockComponents.Sources.Constant(k = 14.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 400, "y2": 500}}}
+  }
+  driver = VehicleComponents.Powertrain.Engine.Throttle.Driver() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 900, "y1": 350, "y2": 650}}}
+  }
+  body = VehicleComponents.Powertrain.Engine.Throttle.Body() {
+    "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1750, "y1": 150, "y2": 450}}}
+  }
+relations
+  connect(motor_voltage.y, driver.v) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 550, "y": 450}, {"x": 550, "y": 440.00000000000006}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.motor_p, body.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 409.99999999999994},
+            {"x": 950, "y": 250},
+            {"x": 1400, "y": 250},
+            {"x": 1400, "y": 240}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.motor_n, body.n) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 455},
+            {"x": 950, "y": 450},
+            {"x": 1400, "y": 450},
+            {"x": 1400, "y": 359.99999999999994}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.supply, body.supply) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1510, "y": 500}], "E": 2}], "path": {}}
+  }
+  connect(driver.ground, body.ground) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 545},
+            {"x": 950, "y": 550},
+            {"x": 1550, "y": 550},
+            {"x": 1550, "y": 500},
+            {"x": 1570, "y": 500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.wiper1, body.wiper1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 590},
+            {"x": 950, "y": 600},
+            {"x": 1600, "y": 600},
+            {"x": 1600, "y": 500},
+            {"x": 1630, "y": 500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.wiper2, body.wiper2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 626},
+            {"x": 950, "y": 650},
+            {"x": 1650, "y": 650},
+            {"x": 1650, "y": 500},
+            {"x": 1689.9999999999998, "y": 500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "stall_open": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"body.u_thr": 1e-6},
+        "expect": {"initial": {"body.u_thr": 0.072289}, "final": {"body.u_thr": 1.010222}}
+      }
+    }
+  }
+}
+end

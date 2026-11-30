@@ -1,0 +1,48 @@
+"""
+Steady feed-forward inverse of the default `Mapped` engine: the pedal that makes it deliver a
+requested fired brake torque at the measured speed.
+
+    pedal = s(clamp(tau / 5 N m, 0, 1)) clamp(table(N, tau), 0, 1)
+    s(x)  = x^2 (3 - 2 x)
+
+The table, a `Helpers.PartialGridMap` of `data/engine/torque_to_pedal.csv` over speed and torque,
+inverts the fired torque map, the steady manifold flow balance, the throttle geometry and the pedal
+exponent 1.5. The smoothstep `s` closes the pedal for a request of 0 or less and blends over the
+first 5 N m into the table, so every request below the motored torque also closes it. A request
+above the full-load torque gets the smallest pedal that delivers full load.
+
+Ports: `tau` the requested fired brake torque; `omega` the measured engine speed, the actual one,
+not an operating-line target; `pedal` the feed-forward pedal, 0 to 1.
+
+Assumptions: outside its grid, 800 to 6500 rpm and 0 to 180 N m, the table holds its edge. The
+calibration holds only for the default `Mapped` engine, its air path and pedal map. Whether a closed
+pedal cuts fuel is `Helpers.FuelCutController`'s decision, and stopping the engine its fuel
+permission's: below the resume speed the closed throttle's idle air keeps an enabled engine firing.
+"""
+component TorqueToPedal
+  extends VehicleComponents.Powertrain.Engine.Helpers.PartialGridMap(file = "dyad://VehicleComponents/data/engine/torque_to_pedal.csv", axis2 = "torque_Nm", quantity = "pedal")
+  "Requested fired brake torque"
+  tau = RealInput() {^tau}
+  "Measured engine speed"
+  omega = RealInput() {^omega}
+  "Feed-forward pedal, 0 to 1"
+  pedal = RealOutput() {^pedal}
+  "Request over which the pedal blends in from closed"
+  parameter tau_blend::Torque = 5.0
+  "Engine speed [rpm]"
+  variable N::Real
+  "Blend-in fraction"
+  variable opening::Real
+relations
+  N = omega * 30 / pi
+  opening = clamp(tau / tau_blend, 0, 1)
+  pedal = opening^2 * (3 - 2 * opening) * clamp(table(clamp(N, x1_min, x1_max), clamp(tau, x2_min, x2_max)), 0, 1)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Helpers/TorqueToPedal.svg"}},
+  "_links": {
+    "tau": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 250, "y2": 350}}}},
+    "omega": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750}}}},
+    "pedal": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  }
+}
+end

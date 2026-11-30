@@ -14,7 +14,10 @@ end
 include("types.jl")
 include("definitions.jl")
 include("experiments.jl")
+include("Air/module.jl")
+include("Helpers/module.jl")
 include("Tests/module.jl")
+include("Throttle/module.jl")
 include("precompilation.jl")
 
 end # module Engine

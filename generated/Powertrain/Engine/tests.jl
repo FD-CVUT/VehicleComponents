@@ -16,25 +16,11 @@ end
 
 
 @testset "`VehicleComponents.Powertrain.Engine`" begin
-include("AirPath_test.jl")
-include("CylinderAirflow_test.jl")
-include("ElectronicThrottle_test.jl")
-include("Emissions_test.jl")
-include("FuelCutController_test.jl")
-include("FuelMap_test.jl")
 include("Ideal_test.jl")
-include("IntakeManifold_test.jl")
-include("LimpHomeSpring_test.jl")
 include("MappedCore_test.jl")
 include("Mapped_test.jl")
-include("SpeedLoadMap_test.jl")
-include("ThrottleBody_test.jl")
-include("ThrottleController_test.jl")
-include("ThrottleDriver_test.jl")
-include("ThrottleEndStops_test.jl")
-include("ThrottlePositionSensor_test.jl")
-include("Throttle_test.jl")
-include("TorqueMap_test.jl")
-include("TorqueToPedal_test.jl")
 end
+include("Air/tests.jl")
+include("Helpers/tests.jl")
 include("Tests/tests.jl")
+include("Throttle/tests.jl")

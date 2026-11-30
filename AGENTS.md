@@ -31,6 +31,10 @@ FD-CVUT/VehicleComponents#1.
 Body.Longitudinal, Body.Planar
 Chassis.Wheel, Chassis.Brakes
 Powertrain.Engine, Powertrain.Transmission, Powertrain.Hybrid
+  Engine.Air       the throttle valve, intake manifold and cylinders, and the air path they make
+  Engine.Throttle  the electronic throttle: body, springs and stops, position sensor, ECU driver
+                   stage and controller
+  Engine.Helpers   the maps and the fuel-cut controller the mapped engine places
 Electrical.Machines, Electrical.PowerElectronics, Electrical.Battery
   Helpers          signal blocks one domain's components share; any domain may have one
 Control            ABS, ESP, TCS, Cruise, brake allocation, regen blend

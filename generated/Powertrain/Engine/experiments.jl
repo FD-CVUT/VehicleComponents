@@ -9,23 +9,6 @@ if isfile(joinpath((@__DIR__) |> Base.dirname |> Base.dirname |> Base.dirname, "
 end
 
 
-include("AirPath_experiment.jl")
-include("CylinderAirflow_experiment.jl")
-include("ElectronicThrottle_experiment.jl")
-include("Emissions_experiment.jl")
-include("FuelCutController_experiment.jl")
-include("FuelMap_experiment.jl")
 include("Ideal_experiment.jl")
-include("IntakeManifold_experiment.jl")
-include("LimpHomeSpring_experiment.jl")
 include("MappedCore_experiment.jl")
 include("Mapped_experiment.jl")
-include("SpeedLoadMap_experiment.jl")
-include("ThrottleBody_experiment.jl")
-include("ThrottleController_experiment.jl")
-include("ThrottleDriver_experiment.jl")
-include("ThrottleEndStops_experiment.jl")
-include("ThrottlePositionSensor_experiment.jl")
-include("Throttle_experiment.jl")
-include("TorqueMap_experiment.jl")
-include("TorqueToPedal_experiment.jl")

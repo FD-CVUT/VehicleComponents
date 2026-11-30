@@ -1,0 +1,115 @@
+"""
+One default `Throttle.Driver` (5 V reference, 100 kohm inputs, calibrated for 2000 ohm tracks with
+250 ohm ends and 10 ohm wipers) applying 6 V across a 3 ohm motor stand-in, with wiper 1 tied to
+the sensor supply and wiper 2 to the sensor return.
+
+The H-bridge holds 6 V, so 6/3 = 2 A flows. The calibration gives a loading of
+1e5/(250 · 2250/2500 + 10 + 1e5) = 1e5/100235, V_window = 4 · 1e5/100235 = 3.990622 V and
+V_lo = 0.5 · 1e5/100235 = 0.498828 V. Wiper 1 reads the full 5 V, r1 = (5 - 0.498828)/3.990622 =
+1.127938, past wide open as a short to the supply would read; wiper 2 reads 0,
+r2 = -0.498828/3.990622 = -0.125.
+"""
+test component Driver
+  command = BlockComponents.Sources.Constant(k = 6.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 400, "y2": 500}}}
+  }
+  driver = VehicleComponents.Powertrain.Engine.Throttle.Driver() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 700, "y1": 350, "y2": 650}}}
+  }
+  "Motor stand-in"
+  load = ElectricalComponents.Analog.Basic.Resistor(R = 3.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 150, "y2": 250}}}
+  }
+relations
+  connect(command.y, driver.v) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 350, "y": 450}, {"x": 350, "y": 440.00000000000006}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.motor_p, load.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 750, "y": 409.99999999999994}, {"x": 750, "y": 200}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(load.n, driver.motor_n) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1100, "y": 200},
+            {"x": 1100, "y": 450},
+            {"x": 750, "y": 450},
+            {"x": 750, "y": 455}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.supply, driver.wiper1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 850, "y": 500},
+            {"x": 850, "y": 600},
+            {"x": 750, "y": 600},
+            {"x": 750, "y": 590}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.ground, driver.wiper2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 750, "y": 545},
+            {"x": 750, "y": 550},
+            {"x": 800, "y": 550},
+            {"x": 800, "y": 650},
+            {"x": 750, "y": 650},
+            {"x": 750, "y": 626}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "drive_and_read": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "atol": {"load.i": 1e-9, "driver.r1": 1e-6, "driver.r2": 1e-9},
+        "expect": {"final": {"load.i": 2.0, "driver.r1": 1.127938, "driver.r2": -0.125}}
+      }
+    }
+  }
+}
+end
