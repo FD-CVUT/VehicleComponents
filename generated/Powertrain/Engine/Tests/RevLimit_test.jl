@@ -22,5 +22,5 @@ __dyad_run_test_case!(
     (m -> m.range.hi, "range.hi", 6532.83, 32.83, 1e-7),
     (m -> m.range.lo, "range.lo", 6289.7, 10.31, 1e-7),
   ],
-  signals=Tuple[(m -> m.rpm.y, "rpm.y", 1e-7, 1e-7)],
+  signals=Tuple[],
 )

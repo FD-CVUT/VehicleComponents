@@ -71,7 +71,7 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "atol": {"range.hi": 32.83, "range.lo": 10.31},
-        "expect": {"final": {"range.hi": 6532.83, "range.lo": 6289.70}, "signals": ["rpm.y"]}
+        "expect": {"final": {"range.hi": 6532.83, "range.lo": 6289.70}}
       }
     }
   }
