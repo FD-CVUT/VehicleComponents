@@ -18,3 +18,4 @@ end
 @testset "`VehicleComponents.Powertrain`" begin
 end
 include("Engine/tests.jl")
+include("Transmission/tests.jl")

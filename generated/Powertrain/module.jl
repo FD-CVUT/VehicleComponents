@@ -15,6 +15,7 @@ include("types.jl")
 include("definitions.jl")
 include("experiments.jl")
 include("Engine/module.jl")
+include("Transmission/module.jl")
 include("precompilation.jl")
 
 end # module Powertrain
