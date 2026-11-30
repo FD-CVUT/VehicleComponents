@@ -16,161 +16,105 @@ clutch keeps the flywheel with the variator's input: slowing it takes at most
 test component CVTRatioLoop
   "Accelerator pedal"
   pedal = BlockComponents.Sources.Constant(k = 0.5) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 0, "x2": 100, "y1": 50, "y2": 150}}}
   }
   "Pedal held to [0, 1]"
   pedal_limit = BlockComponents.Nonlinear.Limiter(y_max = 1.0, y_min = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 50, "y2": 150}}}
   }
   "Closed-pedal target, 1800 rpm"
   idle_target = BlockComponents.Sources.Constant(k = 1800 * π / 30) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 200, "y2": 300}}}
   }
   "Pedal schedule: 1800 rpm plus 4200 rpm per unit pedal"
   schedule = BlockComponents.Math.Add(k1 = 4200 * π / 30, k2 = 1.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 250, "y2": 350}}}
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 80, "y2": 180}}}
   }
   controller = VehicleComponents.Powertrain.Transmission.RatioController() {
-    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 300, "y2": 400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 110, "y2": 210}}}
   }
   "Ratio actuator"
   actuator = BlockComponents.Continuous.FirstOrder(T = 0.5, x = initial 2.5) {
-    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 300, "y2": 400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 110, "y2": 210}}}
   }
   "Engine flywheel"
   engine = RotationalComponents.Components.Inertia(J = 0.15, phi = initial 0.0, w = initial 480.0) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 1950, "x2": 2050, "y1": 550, "y2": 650, "rot": 180}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 650, "y2": 750}}}
   }
   clutch = VehicleComponents.Powertrain.Transmission.CentrifugalClutch() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 1700, "x2": 1800, "y1": 650, "y2": 750, "rot": 180}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 650, "y2": 750}}}
   }
   "Start angle of the shaft between the clutch and the variator"
   shaft_start = RotationalComponents.Components.PrescribeInitialPosition(phi0 = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 1950, "x2": 2050, "y1": 800, "y2": 900}}}
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 450, "y2": 550}}}
   }
   variator = VehicleComponents.Powertrain.Transmission.Variator() {
-    "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1550, "y1": 900, "y2": 1000}}}
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 650, "y2": 750}}}
   }
   "Variator output speed"
   speed = RotationalComponents.Sensors.VelocitySensor() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 750, "x2": 850, "y1": 600, "y2": 700, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 400, "y2": 500}}}
   }
   "Final drive"
   final_drive = RotationalComponents.Components.IdealGear(ratio = 4.8) {
-    "Dyad": {"placement": {"diagram": {"x1": 1700, "x2": 1800, "y1": 900, "y2": 1000}}}
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750}}}
   }
   "Wheel shaft held at 40 rad/s"
   wheel_shaft = RotationalComponents.Sources.ConstantVelocity(w_fixed = 40.0, phi = initial 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 2050, "x2": 1950, "y1": 1050, "y2": 1150}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1250, "x2": 1150, "y1": 650, "y2": 750}}}
   }
   housing = RotationalComponents.Components.Fixed() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 1700, "x2": 1800, "y1": 1150, "y2": 1250, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 850, "y2": 950}}}
   }
 relations
   connect(pedal.y, pedal_limit.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(pedal_limit.y, schedule.u1) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 650, "y": 250}, {"x": 650, "y": 270}], "E": 2}],
-      "path": {}
-    }
-  }
+  connect(pedal_limit.y, schedule.u1) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(idle_target.y, schedule.u2) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 650, "y": 500}, {"x": 650, "y": 330}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 275, "y": 250}, {"x": 275, "y": 160}], "E": 2}],
       "path": {}
     }
   }
-  connect(schedule.y, controller.omega_target) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 900, "y": 300}, {"x": 900, "y": 320}], "E": 2}],
-      "path": {}
-    }
-  }
+  connect(schedule.y, controller.omega_target) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(controller.ratio_cmd, actuator.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(actuator.y, variator.ratio) {
-    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1500, "y": 350}], "E": 2}], "path": {}}
-  }
-  connect(engine.spline_b, clutch.spline_a) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1850, "y": 600}, {"x": 1850, "y": 700}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 160}], "E": 2}],
       "path": {}
     }
   }
-  connect(clutch.spline_b, variator.spline_a) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1400, "y": 700}, {"x": 1400, "y": 950}], "E": 2}],
-      "path": {}
-    }
-  }
+  connect(engine.spline_b, clutch.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(clutch.spline_b, variator.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(clutch.spline_b, shaft_start.spline) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1650, "y": 700}, {"x": 1650, "y": 850}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 630, "y": 700}, {"x": 630, "y": 500}], "E": 2}],
       "path": {}
     }
   }
   connect(variator.spline_b, final_drive.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(variator.spline_b, speed.spline) {
     "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 1600, "y": 950}, {"x": 1600, "y": 1050}, {"x": 800, "y": 1050}],
-          "E": 2
-        }
-      ],
+      "edges": [{"S": 1, "M": [{"x": 925, "y": 700}, {"x": 925, "y": 450}], "E": 2}],
       "path": {}
     }
   }
   connect(speed.w, controller.omega) {
     "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 800, "y": 400}, {"x": 900, "y": 400}, {"x": 900, "y": 380}],
-          "E": 2
-        }
-      ],
+      "edges": [{"S": 1, "M": [{"x": 1100, "y": 450}, {"x": 1100, "y": 300}, {"x": 470, "y": 300}, {"x": 470, "y": 190}], "E": 2}],
       "path": {}
     }
   }
-  connect(final_drive.spline_b, wheel_shaft.spline) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1900, "y": 950}, {"x": 1900, "y": 1100}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(variator.support, housing.spline) {
-    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1500, "y": 1200}], "E": 2}], "path": {}}
-  }
+  connect(final_drive.spline_b, wheel_shaft.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(variator.support, housing.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(final_drive.support, housing.spline) {
     "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 1750, "y": 1100}, {"x": 1650, "y": 1100}, {"x": 1650, "y": 1200}],
-          "E": 2
-        }
-      ],
+      "edges": [{"S": 1, "M": [{"x": 1000, "y": 800}, {"x": 850, "y": 800}], "E": 2}],
       "path": {}
     }
   }
   connect(wheel_shaft.support, housing.spline) {
     "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 2000, "y": 1300}, {"x": 1650, "y": 1300}, {"x": 1650, "y": 1200}],
-          "E": 2
-        }
-      ],
+      "edges": [{"S": 1, "M": [{"x": 1200, "y": 800}, {"x": 850, "y": 800}], "E": 2}],
       "path": {}
     }
   }
