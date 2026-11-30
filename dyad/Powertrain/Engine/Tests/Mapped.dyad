@@ -37,13 +37,13 @@ test component Mapped
   }
   "3000 rpm"
   dyno_speed = BlockComponents.Sources.Constant(k = 100 * pi) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 700, "y2": 800}}}
+    "Dyad": {"placement": {"diagram": {"x1": 575, "x2": 675, "y1": 430, "y2": 530}}}
   }
   dyno = RotationalComponents.Sources.VelocitySource(ref_type = RotationalComponents.Sources.ReferenceType.Exact()) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 700, "y2": 800}}}
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 480, "y2": 580}}}
   }
   mounts = RotationalComponents.Components.Fixed() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 750, "y2": 850}}}
   }
 relations
   connect(atmosphere.port, engine.intake) {
@@ -81,10 +81,7 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 600, "y": 530},
-            {"x": 600, "y": 350},
-            {"x": 900, "y": 350},
-            {"x": 900, "y": 750}
+            {"x": 900, "y": 530}
           ],
           "E": 2
         }
@@ -92,17 +89,15 @@ relations
       "path": {}
     }
   }
-  connect(dyno_speed.y, dyno.w_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(dyno_speed.y, dyno.w_ref) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 725, "y": 480}, {"x": 725, "y": 530}], "E": 2}], "path": {}}}
   connect(engine.support, mounts.spline) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 500, "y": 600},
-            {"x": 650, "y": 600},
-            {"x": 650, "y": 400},
-            {"x": 750, "y": 400}
+            {"x": 500, "y": 700},
+            {"x": 800, "y": 700}
           ],
           "E": 2
         }
@@ -110,23 +105,7 @@ relations
       "path": {}
     }
   }
-  connect(dyno.support, mounts.spline) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 750, "y": 850},
-            {"x": 850, "y": 850},
-            {"x": 850, "y": 400},
-            {"x": 750, "y": 400}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
+  connect(dyno.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "tests": {
