@@ -20,9 +20,10 @@ closed stop over `phi_span`, in the meaning of `Air.ThrottleValve.u_thr`, so it 
 Assumptions: the housing is fixed; each part that reacts on it has its own mount. The plate starts
 at rest at limp home with no armature current, the unpowered equilibrium; give another start at the
 declaration, `Body(plate(phi = initial 0.0))`. Set a part's own values on it,
-`Body(return_spring(T_pre = 0.3), tps(R_wiper1 = 200.0))`. Every value is assumed, at the
-scale of a passenger-car throttle body with a 50 mm bore: no supplier publishes its motor and spring
-data.
+`Body(return_spring(T_pre = 0.3), tps(R_wiper1 = 200.0))`; a stiffer spring needs a
+`Throttle.Controller` whose `U_close` exceeds R_a (T_pre + c phi_lh)/(n_gear k_m), the voltage that
+holds the plate closed. Every value is assumed, at the scale of a passenger-car throttle body with a
+50 mm bore: no supplier publishes its motor and spring data.
 """
 component Body
   "Positive motor terminal"

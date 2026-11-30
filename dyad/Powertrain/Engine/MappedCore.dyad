@@ -21,11 +21,13 @@ crankshaft speed; `mdot_fuel` the fuel mass flow.
 
 Assumptions: the maps are EPA ALPHA's 2014 Mazda 2.0 L Skyactiv scaled to 1.5 L, under
 `data/engine/`. The crankshaft starts at rest and the manifold at the atmosphere, and the engine
-stays at rest, and slowed below 500 rpm it drags down to rest: it needs cranking. Its free idle,
-throttle closed, fuel on and the intake at 101325 Pa, is 775.98 rpm at 33.59 kPa
-(`Tests.MappedCore`); start it there with `MappedCore(crankshaft(w = initial 81.26),
-air(manifold(receiver(p = initial 33593.0))))`. A coupling that prescribes the crankshaft speed, a
-dyno, must override `crankshaft.w`'s start to match, or the initialization is overdetermined.
+stays at rest: it needs cranking. Slowed with the throttle closed, it drags down to rest from below
+about 190 rpm, where with the manifold settled the unfired share's drag outweighs the fired share's
+torque (186 rpm on the maps), and fires back up to idle from above. Its free idle, throttle closed,
+fuel on and the intake at 101325 Pa, is 775.98 rpm at 33.59 kPa (`Tests.MappedCore`); start it there
+with `MappedCore(crankshaft(w = initial 81.26), air(manifold(receiver(p = initial 33593.0))))`. A
+coupling that prescribes the crankshaft speed, a dyno, must override `crankshaft.w`'s start to
+match, or the initialization is overdetermined.
 """
 component MappedCore
   "Air the engine draws"

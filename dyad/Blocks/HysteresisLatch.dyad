@@ -2,24 +2,25 @@
 Set/reset latch with a continuous output: a memory that sets when `set` is true and resets when
 `reset` is true, holding between them, and an output `y` that follows the memory smoothly.
 
-    request = set    while m < 1/2
-    request = !reset while m >= 1/2
+    request = set and !reset while m < 1/2
+    request = !reset         while m >= 1/2
     der(m)  = (request - m) / switch_time
     der(y)  = (m - y) / latch_time
 
 The memory `m` alone decides which request counts, and it commits within `switch_time`, far faster
-than `y` moves. A loop that `y` feeds back into, a rev limiter cutting fuel by `y`, cannot then
-hold `m` balanced on a threshold: by the time `y` has changed the signal enough to recross it, `m`
-has switched and the other threshold applies, so the loop cycles between the two. `y` moves over
+than `y` moves. A loop that `y` feeds back into, a rev limiter cutting fuel by `y`, cannot then hold
+`m` balanced on a threshold: by the time `y` has changed the signal enough to recross it, `m` has
+switched and the other threshold applies, so the loop cycles between the two. `y` moves over
 `latch_time` instead of jumping, so the solver steps across no discontinuity. While neither request
-is true the latch holds; with both true it leaves the state it is in. Fed from two thresholds on one
-signal, it is a hysteresis switch: set above the upper threshold, reset below the lower one.
+is true the latch holds; with both true reset wins, so the memory settles at 0 instead of chattering
+between the two. Fed from two thresholds on one signal, it is a hysteresis switch: set above the
+upper threshold, reset below the lower one.
 
 Ports: `set` the set request; `reset` the reset request; `y` the latched value, 0 to 1.
 
 Assumptions: Dyad has no event to hold a discrete state, so the memory is a fast continuous state.
-The latch starts set when `set` is true at the start, else reset, so a run begun inside the set
-region starts latched.
+The latch starts set when `set` alone is true at the start, else reset, so a run begun inside the
+set region starts latched.
 """
 component HysteresisLatch
   "Set request"
@@ -36,9 +37,9 @@ component HysteresisLatch
   variable m::Real
 relations
   assert(switch_time < latch_time, "HysteresisLatch: switch_time must be below latch_time")
-  initial m = ifelse(set, 1.0, 0.0)
-  initial y = ifelse(set, 1.0, 0.0)
-  der(m) = (ifelse(m < 0.5, ifelse(set, 1.0, 0.0), ifelse(reset, 0.0, 1.0)) - m) / switch_time
+  initial m = ifelse(set and !reset, 1.0, 0.0)
+  initial y = ifelse(set and !reset, 1.0, 0.0)
+  der(m) = (ifelse(m < 0.5, ifelse(set and !reset, 1.0, 0.0), ifelse(reset, 0.0, 1.0)) - m) / switch_time
   der(y) = (m - y) / latch_time
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Blocks/HysteresisLatch.svg"}},

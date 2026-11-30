@@ -55,3 +55,20 @@ __dyad_run_test_case!(
   expected_final=Tuple[(m -> m.latch.y, "latch.y", 0, 1e-9, 1e-9)],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Blocks.Tests.HysteresisLatch,
+  "both for VehicleComponents.Blocks.Tests.HysteresisLatch";
+  case_name="both",
+  component_stem="HysteresisLatch",
+  module_path=String["Blocks", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-10,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("above.threshold" => -1.0, "below.threshold" => 2.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[(m -> m.latch.y, "latch.y", 0, 1e-9, 1e-9)],
+  expected_final=Tuple[(m -> m.latch.y, "latch.y", 0, 1e-9, 1e-9)],
+  signals=Tuple[],
+)

@@ -30,7 +30,11 @@ A sensor that reads the closed stop a little open (a worn track 2) leaves the es
 the plate already on the stop, and the integral action would wind the motor voltage down to the
 supply. Closing is therefore limited to `U_close`, 3 V, about 1.5 times the 1.95 V that holds the
 plate on the closed stop against the limp-home preload: LimPID's back-calculation keeps the
-integrator at that limit, within reach of a tip-in.
+integrator at that limit, within reach of a tip-in. The limit holds the whole controller output,
+since LimPID has one limiter, so a closing step in mid-range, which the spring does not help, also
+settles more slowly than with the full supply. It must exceed the voltage that holds the plate
+closed, U_close > R_a (T_pre + c phi_lh)/(n_gear k_m) for the body's armature resistance, spring and
+gearbox, or a released pedal leaves the plate short of the stop: raise it with a stiffer spring.
 
 Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `r1`,
 `r2` the position sensor's tracks as read; `v` the motor voltage the H-bridge is to apply; `u_est`
@@ -46,7 +50,7 @@ the opening drive. The gains are assumed and tuned for `Throttle.Body`'s default
 | `u_min`         | Lowest opening the setpoint takes                         | --  |   0.0 |
 | `u_max`         | Highest opening the setpoint takes                         | --  |   0.99 |
 | `U_batt`         | Supply voltage the H-bridge can apply                         | V  |   14.0 |
-| `U_close`         | Largest closing voltage, about 1.5 times what holds the plate on the closed stop (assumed)                         | V  |   3.0 |
+| `U_close`         | Largest closing voltage, above R_a (T_pre + c phi_lh)/(n_gear k_m), 1.95 V for the default body (assumed)                         | V  |   3.0 |
 | `k`         | Position controller gain [V per unit opening] (assumed, tuned)                         | --  |   40.0 |
 | `Ti`         | Position controller integral time (assumed, tuned)                         | s  |   0.1 |
 | `Td`         | Position controller derivative time (assumed, tuned)                         | s  |   0.02 |
@@ -111,7 +115,7 @@ the opening drive. The gains are assumed and tuned for `Throttle.Body`'s default
   append!(__params, @parameters (U_batt::Real), [description = "Supply voltage the H-bridge can apply"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, U_batt, __local__U_batt)
   __local__U_close = U_close
-  append!(__params, @parameters (U_close::Real), [description = "Largest closing voltage, about 1.5 times what holds the plate on the closed stop (assumed)", bounds = (0, Inf)])
+  append!(__params, @parameters (U_close::Real), [description = "Largest closing voltage, above R_a (T_pre + c phi_lh)/(n_gear k_m), 1.95 V for the default body (assumed)", bounds = (0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, U_close, __local__U_close)
   __local__k = k
   append!(__params, @parameters (k::Real), [description = "Position controller gain [V per unit opening] (assumed, tuned)"])
@@ -165,7 +169,7 @@ the opening drive. The gains are assumed and tuned for `Throttle.Body`'s default
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (u_min < u_max => "Controller: u_min must be below u_max (at Controller.dyad:76:3)"))
+  push!(__assertions, (u_min < u_max => "Controller: u_min must be below u_max (at Controller.dyad:80:3)"))
 
   ### Equations
   push!(__eqs, connect(u_cmd, setpoint.u))

@@ -16,6 +16,8 @@ switch on a signal that rises from 0 to 1 over the first second, holds 1 until 2
 - `holds`, stopped at 2.5 s, u = 0.5: the memory set at 0.6 s, within 1e-4 s, and the falling signal
   has not yet reached the reset threshold, so y = 1, 1.9 s after the set, e^-190 from it.
 - `resets`, stopped at 4 s, u = 0: the memory reset at 2.6 s, so y = 0, 1.4 s later.
+- `both`, with the set threshold moved to -1 and the reset one to 2, so both requests are true
+  throughout the 0..1 signal: reset wins, so the latch starts and stays reset, y = 0.
 """
 @component function HysteresisLatch(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

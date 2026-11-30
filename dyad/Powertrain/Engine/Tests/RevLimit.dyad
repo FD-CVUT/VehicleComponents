@@ -1,20 +1,19 @@
 """
-Closed-loop rev limiter: a default `Mapped` engine at full pedal with its crankshaft free, its
-fuel permitted and its intake on a `Gas.Atmosphere`, started at its free idle. It runs up to the
-rev limiter (`Helpers.FuelCutController`: cut above 6500 rpm, resume below 6300 rpm, latch time
-0.01 s) and cycles on it; a `SignalRange` tracks the speed in rpm from the first time it passes
-6400 rpm.
+Closed-loop rev limiter: a default `Mapped` engine at full pedal with its crankshaft free, its fuel
+permitted and its intake on a `Gas.Atmosphere`, started at its free idle. It runs up to the rev
+limiter (`Helpers.FuelCutController`: cut above 6500 rpm, resume below 6300 rpm, latch time 0.01 s)
+and cycles on it; a `SignalRange` tracks the speed in rpm from the first time it passes 6400 rpm.
 
 At the cut speed the latch's memory switches within its 1e-4 s switch time, and the cut fraction
 then rises with the 0.01 s latch time. Until it is complete the engine still fires part of its
-torque, at most the full-load torque there, 120.12 + (97.5976 - 120.12) 250/312.5 = 102.102 N m
-at 6500 rpm and less above, so the speed overshoots 6500 rpm by at most that torque over the latch
-and switch times, on the 0.15 kg m² crankshaft: 102.102 · 0.01007/0.15 = 6.854 rad/s, 65.46 rpm.
-At the resume speed the cut fades the same way and the engine still motors, at most the
-closed-throttle drag at 6300 rpm, -25.8559 + (-34.0313 + 25.8559) 1799.8/2374.8 = -32.052 N m,
-so it undershoots 6300 rpm by at most 32.052 · 0.01007/0.15 = 2.152 rad/s, 20.55 rpm. Since it
-must cross both thresholds to cycle, the highest speed lies in 6500..6565.46 rpm and the lowest
-after the run-up in 6279.45..6300 rpm: hi = 6532.73 ± 32.73 and lo = 6289.73 ± 10.28.
+torque, at most the full-load torque there, 120.12 + (97.5976 - 120.12) 250/312.5 = 102.102 N m at
+6500 rpm and less above, so the speed overshoots 6500 rpm by at most that torque over the latch and
+switch times, 0.01 + 1e-4 = 0.0101 s, on the 0.15 kg m² crankshaft: 102.102 · 0.0101/0.15 = 6.875
+rad/s, 65.65 rpm. At the resume speed the cut fades the same way and the engine still motors, at
+most the closed-throttle drag at 6300 rpm, -25.8559 + (-34.0313 + 25.8559) 1799.8/2374.8 = -32.052 N
+m, so it undershoots 6300 rpm by at most 32.052 · 0.0101/0.15 = 2.158 rad/s, 20.61 rpm. Since it
+must cross both thresholds to cycle, the highest speed lies in 6500..6565.65 rpm and the lowest
+after the run-up in 6279.39..6300 rpm: hi = 6532.83 ± 32.83 and lo = 6289.70 ± 10.31.
 """
 test component RevLimit
   "Full pedal"
@@ -71,8 +70,8 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "atol": {"range.hi": 32.73, "range.lo": 10.28},
-        "expect": {"final": {"range.hi": 6532.73, "range.lo": 6289.73}, "signals": ["rpm.y"]}
+        "atol": {"range.hi": 32.83, "range.lo": 10.31},
+        "expect": {"final": {"range.hi": 6532.83, "range.lo": 6289.70}, "signals": ["rpm.y"]}
       }
     }
   }

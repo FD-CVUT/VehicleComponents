@@ -19,8 +19,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.range.hi, "range.hi", 6532.73, 32.73, 1e-7),
-    (m -> m.range.lo, "range.lo", 6289.73, 10.28, 1e-7),
+    (m -> m.range.hi, "range.hi", 6532.83, 32.83, 1e-7),
+    (m -> m.range.lo, "range.lo", 6289.7, 10.31, 1e-7),
   ],
   signals=Tuple[(m -> m.rpm.y, "rpm.y", 1e-7, 1e-7)],
 )

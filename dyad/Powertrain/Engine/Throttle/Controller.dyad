@@ -22,7 +22,11 @@ A sensor that reads the closed stop a little open (a worn track 2) leaves the es
 the plate already on the stop, and the integral action would wind the motor voltage down to the
 supply. Closing is therefore limited to `U_close`, 3 V, about 1.5 times the 1.95 V that holds the
 plate on the closed stop against the limp-home preload: LimPID's back-calculation keeps the
-integrator at that limit, within reach of a tip-in.
+integrator at that limit, within reach of a tip-in. The limit holds the whole controller output,
+since LimPID has one limiter, so a closing step in mid-range, which the spring does not help, also
+settles more slowly than with the full supply. It must exceed the voltage that holds the plate
+closed, U_close > R_a (T_pre + c phi_lh)/(n_gear k_m) for the body's armature resistance, spring and
+gearbox, or a released pedal leaves the plate short of the stop: raise it with a stiffer spring.
 
 Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `r1`,
 `r2` the position sensor's tracks as read; `v` the motor voltage the H-bridge is to apply; `u_est`
@@ -62,7 +66,7 @@ component Controller
   parameter u_max::Real = 0.99
   "Supply voltage the H-bridge can apply"
   parameter U_batt::Voltage = 14.0
-  "Largest closing voltage, about 1.5 times what holds the plate on the closed stop (assumed)"
+  "Largest closing voltage, above R_a (T_pre + c phi_lh)/(n_gear k_m), 1.95 V for the default body (assumed)"
   parameter U_close::Voltage(min = 0) = 3.0
   "Position controller gain [V per unit opening] (assumed, tuned)"
   parameter k::Real = 40.0
