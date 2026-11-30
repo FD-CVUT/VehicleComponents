@@ -12,14 +12,15 @@ manifold.
 
     alpha = alpha_0 + clamp(u_thr, 0, 1) (pi/2 - alpha_0)
     A_thr = A_idle + (pi D_thr^2 / 4) (1 - cos(alpha) / cos(alpha_0))
-    Pi    = max(port_b.p / port_a.p, Pi_cr)
-    mdot  = C_d A_thr port_a.p / sqrt(R T_a) Psi(Pi)
+    mdot  = C_d A_thr / sqrt(R T_a) * f
+    f     = port_a.p Psi(max(port_b.p / port_a.p, Pi_cr))   for port_b.p < Pi_lin port_a.p
+          = Psi_lin (port_a.p - port_b.p) / (1 - Pi_lin)    otherwise
 
 `Psi` is the isentropic flow function. Below the critical ratio `Pi_cr` = 0.528 the throttle is
 choked and the flow does not depend on the manifold pressure, which is why the idle manifold
-pressure is set by `A_idle` alone. Above `Pi_lin` = 0.95 `Psi` is replaced by a straight line
-through zero at `Pi = 1`: the exact `Psi` has an infinite slope there, and the line lets air flow
-back out when the manifold pressure exceeds the upstream one.
+pressure is set by `A_idle` alone. Above `Pi_lin` = 0.95 the model uses a linear pressure-drop law:
+the exact `Psi` has an infinite slope at equal pressures, and the linear law also represents
+backflow when manifold pressure exceeds filter pressure.
 
 Ports: `u_thr` the plate position, a fraction of its travel from the closed stop (0) to wide open
 (1); `port_a` the upstream hose, from the air filter; `port_b` the downstream hose, into the
@@ -212,15 +213,15 @@ atmosphere. ([`Port`](@ref))
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (Pi_cr < Pi_lin => "ThrottleValve: Pi_lin must be above the critical ratio (at ThrottleValve.dyad:62:3)"))
-  push!(__assertions, (Pi_lin < 1 => "ThrottleValve: Pi_lin must be below 1 (at ThrottleValve.dyad:63:3)"))
+  push!(__assertions, (Pi_cr < Pi_lin => "ThrottleValve: Pi_lin must be above the critical ratio (at ThrottleValve.dyad:63:3)"))
+  push!(__assertions, (Pi_lin < 1 => "ThrottleValve: Pi_lin must be below 1 (at ThrottleValve.dyad:64:3)"))
 
   ### Equations
   push!(__eqs, alpha ~ alpha_0 + clamp(u_thr, 0, 1) * (pi / 2 - alpha_0))
   push!(__eqs, A_thr ~ A_idle + (pi * D_thr ^ 2 / 4) * (1 - cos(alpha) / cos(alpha_0)))
-  push!(__eqs, Pi ~ max(port_b.p / port_a.p, Pi_cr))
-  push!(__eqs, Psi ~ ifelse(Pi > Pi_lin, Psi_lin * (1 - Pi) / (1 - Pi_lin), sqrt(2 * gamma / (gamma - 1) * (min(Pi, Pi_lin) ^ (2 / gamma) - min(Pi, Pi_lin) ^ ((gamma + 1) / gamma)))))
-  push!(__eqs, mdot ~ C_d * A_thr * port_a.p / sqrt(R * T_a) * Psi)
+  push!(__eqs, Pi ~ ifelse(port_b.p >= Pi_lin * port_a.p, Pi_lin, clamp(port_b.p / ifelse(port_a.p > 0, port_a.p, 1.0), Pi_cr, Pi_lin)))
+  push!(__eqs, Psi ~ sqrt(2 * gamma / (gamma - 1) * (Pi ^ (2 / gamma) - Pi ^ ((gamma + 1) / gamma))))
+  push!(__eqs, mdot ~ C_d * A_thr / sqrt(R * T_a) * ifelse(port_b.p >= Pi_lin * port_a.p, Psi_lin * (port_a.p - port_b.p) / (1 - Pi_lin), port_a.p * Psi))
   push!(__eqs, port_a.mdot ~ mdot)
   push!(__eqs, port_b.mdot ~ -mdot)
 

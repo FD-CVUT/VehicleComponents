@@ -22,6 +22,9 @@ Psi(Pi_cr) = sqrt(7 (Pi_cr^(1/0.7) - Pi_cr^(2.4/1.4))) = 0.684731; at Pi_lin = 0
   0.05²/4 = 1.970895e-3 m²; Pi = 99000/101325 = 0.977054 lies above Pi_lin, on the line Psi =
   0.307641 (1 - 0.977054)/0.05 = 0.141182, so mdot = 0.8 · 1.970895e-3 · 101325/292.548 · 0.141182 =
   0.07710006 kg/s.
+- `backflow_to_vacuum`, plate closed with the filter side evacuated and the manifold at 101325 Pa:
+  the linear branch gives mdot = 0.8 · 7.4e-6/292.547359 · 0.307641100 · (0 - 101325)/0.05
+  = -0.012615849 kg/s. The negative sign means air leaves the manifold.
 """
 @component function ThrottleValve(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

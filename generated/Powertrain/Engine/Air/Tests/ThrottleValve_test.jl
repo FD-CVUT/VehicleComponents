@@ -38,3 +38,20 @@ __dyad_run_test_case!(
   expected_final=Tuple[(m -> m.manifold.port.mdot, "manifold.port.mdot", 0.07710006, 1e-8, 1e-9)],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Powertrain.Engine.Air.Tests.ThrottleValve,
+  "backflow_to_vacuum for VehicleComponents.Powertrain.Engine.Air.Tests.ThrottleValve";
+  case_name="backflow_to_vacuum",
+  component_stem="ThrottleValve",
+  module_path=String["Powertrain", "Engine", "Air", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-12,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("atmosphere_pressure.k" => 0.0, "manifold_pressure.k" => 101325.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[(m -> m.manifold.port.mdot, "manifold.port.mdot", -0.012615849, 1e-9, 1e-9)],
+  signals=Tuple[],
+)
