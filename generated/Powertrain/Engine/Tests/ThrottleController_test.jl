@@ -20,7 +20,7 @@ __dyad_run_test_case!(
   expected_initial=Tuple[],
   expected_final=Tuple[
     (m -> m.controller.setpoint.y, "controller.setpoint.y", 0.99, 1e-12, 1e-8),
-    (m -> m.controller.u_thr, "controller.u_thr", 0.375, 1e-9, 1e-8),
+    (m -> m.controller.u_est, "controller.u_est", 0.375, 1e-9, 1e-8),
     (m -> m.controller.v, "controller.v", 14, 0.000001, 1e-8),
   ],
   signals=Tuple[],

@@ -16,6 +16,8 @@ end
 
 
 @testset "`VehicleComponents.Gas.Tests`" begin
+include("Atmosphere_test.jl")
 include("Leak_test.jl")
 include("PressureSource_test.jl")
+include("Volume_test.jl")
 end

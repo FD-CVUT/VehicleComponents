@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   TorqueToPedal(; name, file, dataset, table, tau_blend, __overrides)
+   TorqueToPedal(; name, file, axis1, axis2, quantity, dataset, table, tau_blend, __overrides)
 
 Steady feed-forward inverse of the default `Mapped` engine: the pedal that makes it deliver a
 requested fired brake torque at the measured speed.
@@ -13,28 +13,30 @@ requested fired brake torque at the measured speed.
     pedal = s(clamp(tau / 5 N m, 0, 1)) clamp(table(N, tau), 0, 1)
     s(x)  = x^2 (3 - 2 x)
 
-The table `data/engine/torque_to_pedal.csv` inverts the fired torque map, the steady manifold flow
-balance, the throttle geometry and the pedal exponent 1.5. The smoothstep `s` closes the pedal for
-a request of 0 or less and blends over the first 5 N m into the table, so every request below the
-motored torque also closes it. A request above the full-load torque gets the smallest pedal that
-delivers full load.
+The table, a `PartialGridMap` of `data/engine/torque_to_pedal.csv` over speed and torque, inverts
+the fired torque map, the steady manifold flow balance, the throttle geometry and the pedal exponent
+1.5. The smoothstep `s` closes the pedal for a request of 0 or less and blends over the first 5 N m
+into the table, so every request below the motored torque also closes it. A request above the
+full-load torque gets the smallest pedal that delivers full load.
 
 Ports: `tau` the requested fired brake torque; `omega` the measured engine speed, the actual one,
 not an operating-line target; `pedal` the feed-forward pedal, 0 to 1.
 
 Assumptions: outside its grid, 800 to 6500 rpm and 0 to 180 N m, the table holds its edge. The
-calibration holds only for the default `Mapped` engine, its air path and pedal
-map. Whether a closed pedal cuts fuel is `FuelCutLogic`'s decision, and stopping the engine its
-fuel permission's: below the resume speed the closed throttle's idle air keeps an enabled engine
-firing.
+calibration holds only for the default `Mapped` engine, its air path and pedal map. Whether a closed
+pedal cuts fuel is `FuelCutController`'s decision, and stopping the engine its fuel permission's: below
+the resume speed the closed throttle's idle air keeps an enabled engine firing.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `file`         | Pedal grid: speed in rpm down the first column, torque in N m along the first row                         | --  |   "dyad://Veh..._pedal.csv" |
-| `dataset`         |                          | --  |   DyadData.Dy...me="pedal") |
-| `table`         | Bilinear interpolation of the pedal grid, at speed [rpm] and torque [N m]                         | --  |   BlockCompon...t["pedal"]) |
+| `file`         | Grid CSV                         | --  |   "dyad://Veh..._pedal.csv" |
+| `axis1`         | Header of the first column, the first axis                         | --  |   "speed_rpm" |
+| `axis2`         | Name of the first row, the second axis                         | --  |   "torque_Nm" |
+| `quantity`         | Header of the mapped quantity                         | --  |   "pedal" |
+| `dataset`         |                          | --  |   DyadData.Dy...e=quantity) |
+| `table`         | Bilinear interpolation of the grid                         | --  |   BlockCompon...[quantity]) |
 | `tau_blend`         | Request over which the pedal blends in from closed                         | N.m  |   5.0 |
 
 ## Connectors
@@ -50,7 +52,7 @@ firing.
 | `N`         | Engine speed [rpm]                         | --  |
 | `opening`         | Blend-in fraction                         | --  |
 """
-@component function TorqueToPedal(; name = nothing, var"file"="dyad://VehicleComponents/data/engine/torque_to_pedal.csv", var"tau_blend"=Float64(5.0), var"dataset"=nothing, var"table"=nothing, __overrides = Dict{String, Any}())
+@component function TorqueToPedal(; name = nothing, var"file"="dyad://VehicleComponents/data/engine/torque_to_pedal.csv", var"axis1"="speed_rpm", var"axis2"="torque_Nm", var"quantity"="pedal", var"tau_blend"=Float64(5.0), var"dataset"=nothing, var"table"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -70,13 +72,16 @@ firing.
 
   ### Keyword argument overrides
   haskey(__overrides, "file") && (file = pop!(__overrides, "file"))
+  haskey(__overrides, "axis1") && (axis1 = pop!(__overrides, "axis1"))
+  haskey(__overrides, "axis2") && (axis2 = pop!(__overrides, "axis2"))
+  haskey(__overrides, "quantity") && (quantity = pop!(__overrides, "quantity"))
   haskey(__overrides, "tau_blend") && (tau_blend = pop!(__overrides, "tau_blend"))
   haskey(__overrides, "dataset") && (dataset = pop!(__overrides, "dataset"))
   haskey(__overrides, "table") && (table = pop!(__overrides, "table"))
 
   ### Deferred keyword defaults (defaults referencing other keyword arguments)
-  isnothing(dataset) && (dataset = DyadData.DyadInterpolationTable2D(file; axis1_name="speed_rpm", axis2_name="torque_Nm", data_name="pedal"))
-  isnothing(table) && (table = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset["speed_rpm"], BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset["torque_Nm"], dataset["pedal"]))
+  isnothing(dataset) && (dataset = DyadData.DyadInterpolationTable2D(file; axis1_name=axis1, axis2_name=axis2, data_name=quantity))
+  isnothing(table) && (table = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset[axis1], BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset[axis2], dataset[quantity]))
 
   ### Structural Parameters (functions)
 
@@ -87,10 +92,10 @@ firing.
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
-  append!(__params, @parameters (N_1::Real), [description = "Lowest speed on the grid [rpm]", misc = "final"])
-  append!(__params, @parameters (N_n::Real), [description = "Highest speed on the grid [rpm]", misc = "final"])
-  append!(__params, @parameters (tau_1::Real), [description = "Lowest torque on the grid [N m]", misc = "final"])
-  append!(__params, @parameters (tau_n::Real), [description = "Highest torque on the grid [N m]", misc = "final"])
+  append!(__params, @parameters (x1_min::Real), [description = "Lowest first-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x1_max::Real), [description = "Highest first-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x2_min::Real), [description = "Lowest second-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x2_max::Real), [description = "Highest second-axis value on the grid", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
@@ -103,10 +108,10 @@ firing.
   __dyad_seed_parameter!(__initial_conditions, __bindings, tau_blend, __local__tau_blend)
 
   ### Final Parameters (assignments)
-  __bindings[N_1] = minimum(dataset["speed_rpm"])
-  __bindings[N_n] = maximum(dataset["speed_rpm"])
-  __bindings[tau_1] = minimum(dataset["torque_Nm"])
-  __bindings[tau_n] = maximum(dataset["torque_Nm"])
+  __bindings[x1_min] = minimum(dataset[axis1])
+  __bindings[x1_max] = maximum(dataset[axis1])
+  __bindings[x2_min] = minimum(dataset[axis2])
+  __bindings[x2_max] = maximum(dataset[axis2])
 
   ### Final Path Parameters
   append!(__vars, @variables (tau(t)::Real), [input = true])
@@ -145,7 +150,7 @@ firing.
   ### Equations
   push!(__eqs, N ~ omega * 30 / pi)
   push!(__eqs, opening ~ clamp(tau / tau_blend, 0, 1))
-  push!(__eqs, pedal ~ opening ^ 2 * (3 - 2 * opening) * clamp(table(clamp(N, N_1, N_n), clamp(tau, tau_1, tau_n)), 0, 1))
+  push!(__eqs, pedal ~ opening ^ 2 * (3 - 2 * opening) * clamp(table(clamp(N, x1_min, x1_max), clamp(tau, x2_min, x2_max)), 0, 1))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

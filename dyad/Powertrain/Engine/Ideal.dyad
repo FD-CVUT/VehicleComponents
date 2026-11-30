@@ -2,12 +2,10 @@
 Ideal engine: a torque command in, shaft torque out, through a transport delay, a first-order lag
 and a torque ceiling.
 
-    tau_cmd -> PadeDelay(theta_e) -> FirstOrder(tau_e) -> Limiter(0, T_max) -> shaft
+    tau_cmd -> PadeDelay(T_delay) -> FirstOrder(T_lag) -> Limiter(0, T_max) -> shaft
 
-Both lags are physically real: injection to torque is a transport delay of roughly one engine
-cycle, manifold filling a first-order lag of a few tenths of a second. With them the plant is first
-order plus dead time, which a controller-tuning exercise needs: a pure first-order plant has no
-ultimate gain for Ziegler-Nichols to find and no dead time for Cohen-Coon to fit.
+Injection to torque is a transport delay of roughly one engine cycle, manifold filling a
+first-order lag of a few tenths of a second.
 
 Ports: `tau_cmd` the commanded torque; `spline` the output shaft; `support` the engine mounts, which
 take the reaction.
@@ -35,10 +33,10 @@ component Ideal
       }
     }
   }
-  delay = BlockComponents.Nonlinear.PadeDelay(n = 6, m = 5, delayTime = theta_e) {
+  delay = BlockComponents.Nonlinear.PadeDelay(n = 6, m = 5, delayTime = T_delay) {
     "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 450, "y2": 550}}}
   }
-  lag = BlockComponents.Continuous.FirstOrder(T = tau_e, x = initial 0.0) {
+  lag = BlockComponents.Continuous.FirstOrder(T = T_lag, x = initial 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 450, "y2": 550}}}
   }
   limiter = BlockComponents.Nonlinear.Limiter(y_max = T_max, y_min = 0.0) {
@@ -49,9 +47,9 @@ component Ideal
   }
   # Structural because PadeDelay computes its coefficients from the delay when it is compiled.
   "Injection-to-torque transport delay"
-  structural parameter theta_e::Time = 0.3
+  structural parameter T_delay::Time = 0.3
   "Manifold-filling first-order lag"
-  parameter tau_e::Time = 0.3
+  parameter T_lag::Time = 0.3
   "Peak deliverable torque"
   parameter T_max::Torque = 150.0
 relations

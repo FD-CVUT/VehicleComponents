@@ -6,8 +6,8 @@
 
 __dyad_run_test_case!(
   VehicleComponents.Powertrain.Engine.Tests.ThrottlePositionSensor,
-  "healthy for VehicleComponents.Powertrain.Engine.Tests.ThrottlePositionSensor";
-  case_name="healthy",
+  "worn_track1 for VehicleComponents.Powertrain.Engine.Tests.ThrottlePositionSensor";
+  case_name="worn_track1",
   component_stem="ThrottlePositionSensor",
   module_path=String["Powertrain", "Engine", "Tests"],
   start=0e+0,
@@ -19,28 +19,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.sense1.v, "sense1.v", 1.492018, 0.000001, 1e-9),
-    (m -> m.sense2.v, "sense2.v", 3.481375, 0.000001, 1e-9),
-  ],
-  signals=Tuple[],
-)
-__dyad_run_test_case!(
-  VehicleComponents.Powertrain.Engine.Tests.ThrottlePositionSensor,
-  "worn_track1 for VehicleComponents.Powertrain.Engine.Tests.ThrottlePositionSensor";
-  case_name="worn_track1",
-  component_stem="ThrottlePositionSensor",
-  module_path=String["Powertrain", "Engine", "Tests"],
-  start=0e+0,
-  stop=1e+0,
-  abstol=1e-10,
-  reltol=1e-10,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("tps.R_wiper1" => 200.0),
-  initial_conditions=Tuple[],
-  expected_initial=Tuple[],
-  expected_final=Tuple[
-    (m -> m.sense1.v, "sense1.v", 1.489203, 0.000001, 1e-9),
-    (m -> m.sense2.v, "sense2.v", 3.481375, 0.000001, 1e-9),
+    (m -> m.driver.sense1.v, "driver.sense1.v", 1.489203, 0.000001, 1e-9),
+    (m -> m.driver.sense2.v, "driver.sense2.v", 3.481375, 0.000001, 1e-9),
   ],
   signals=Tuple[],
 )

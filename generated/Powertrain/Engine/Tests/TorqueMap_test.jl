@@ -20,7 +20,7 @@ __dyad_run_test_case!(
   expected_initial=Tuple[],
   expected_final=Tuple[
     (m -> m.map.y, "map.y", 9.121269, 0.000001, 1e-9),
-    (m -> m.map.full_load_torque, "map.full_load_torque", 139.71849, 0.000001, 1e-9),
+    (m -> m.map.available_torque, "map.available_torque", 139.71849, 0.000001, 1e-9),
   ],
   signals=Tuple[],
 )
@@ -40,7 +40,7 @@ __dyad_run_test_case!(
   expected_initial=Tuple[],
   expected_final=Tuple[
     (m -> m.map.y, "map.y", 148.383429, 0.000001, 1e-9),
-    (m -> m.map.full_load_torque, "map.full_load_torque", 148.383429, 0.000001, 1e-9),
+    (m -> m.map.available_torque, "map.available_torque", 148.383429, 0.000001, 1e-9),
   ],
   signals=Tuple[],
 )

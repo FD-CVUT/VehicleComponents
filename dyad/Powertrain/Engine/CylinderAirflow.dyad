@@ -42,13 +42,16 @@ component CylinderAirflow
   parameter n_max::Real = 6750.0
   "Engine speed [rpm]"
   variable N::Real
+  "Speed within the breathing fit [krpm]"
+  variable nu::Real
   "Full-load volumetric efficiency"
   variable eta_fl::Real
   "Volumetric efficiency"
   variable eta_v::Real
 relations
   N = omega * 30 / pi
-  eta_fl = c0 + c1 * (clamp(N, n_min, n_max) / 1000) + c2 * (clamp(N, n_min, n_max) / 1000)^2
+  nu = clamp(N, n_min, n_max) / 1000
+  eta_fl = c0 + c1 * nu + c2 * nu^2
   eta_v = eta_fl * (1 - k + k * port.p / p_ref)
   port.mdot = eta_v * port.p * V_d * N / (120 * R * T_m)
 metadata {

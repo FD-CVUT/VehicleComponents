@@ -3,12 +3,10 @@ Return spring of an electronic throttle, with its limp-home position.
 
     tau = T_pre tanh((phi_rel - phi_lh) / eps) + c (phi_rel - phi_lh)
 
-Unpowered, an electronic throttle must not slam shut, or a motor failure would stall the engine.
-Two preloaded springs therefore hold the plate at the limp-home position `phi_lh`, a few degrees
-open: above it the return spring pulls toward closed, below it the limp-home spring pushes toward
-open, each starting from its preload `T_pre`. A position loop works against that preload in both
-directions, so it needs integral action. The preload's change of sign at `phi_lh` is smoothed over
-`eps`, so the solver never steps across a jump.
+Two preloaded springs hold the plate at the limp-home position `phi_lh`, a few degrees open: above
+it the torque pulls toward closed, below it pushes toward open, each from the preload `T_pre`. The
+preload's change of sign at `phi_lh` is smoothed over `eps`, so the solver never steps across a
+jump.
 
 Ports: `spline_a` the throttle housing; `spline_b` the plate shaft. `phi_rel` is the plate angle
 from the closed stop, `spline_b` relative to `spline_a`; a positive `tau` turns `spline_b` back

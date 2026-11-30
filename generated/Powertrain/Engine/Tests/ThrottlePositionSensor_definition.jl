@@ -7,19 +7,15 @@
 @doc Markdown.doc"""
    ThrottlePositionSensor(; name, __overrides)
 
-One `ThrottlePositionSensor` (R_track = 2000 ohm, R_end = 250 ohm) on a 5 V supply, each wiper
-read through a 100 kohm ECU input, with the shaft held a quarter of the way open,
-0.25 phi_span = 0.362156 rad, by an exact `RotationalComponents.Sources.Position`, so each wiper
-sits at r = 0.25.
+One `ThrottlePositionSensor` (R_track = 2000 ohm, R_end = 250 ohm) with a worn track 1, its wiper
+contact at 200 ohm, wired to a default `ThrottleDriver` (5 V reference, 100 kohm inputs), with the
+wipers a quarter of the way along their tracks, r = 0.25.
 
 Seen from its wiper, track 1 is a divider of 250 + 2000 · 0.75 = 1750 ohm to the supply and
 2000 · 0.25 + 250 = 750 ohm to ground: 5 · 750/2500 = 1.5 V behind 1750 · 750/2500 = 525 ohm.
-Track 2 runs the other way: 3.5 V behind the same 525 ohm. Each wiper resistance and its input
-divide that down by R_in/(525 + R_wiper + R_in).
-
-- `healthy`, both wipers 10 ohm: V1 = 1.5 · 1e5/100535 = 1.492018 V and V2 = 3.5 · 1e5/100535 =
-  3.481375 V.
-- `worn_track1`, wiper 1 at 200 ohm: V1 = 1.5 · 1e5/100725 = 1.489203 V, and V2 is unchanged.
+Track 2 runs the other way: 3.5 V behind the same 525 ohm. Each wiper's contact and its input
+divide that down by R_in/(525 + R_wiper + R_in): V1 = 1.5 · 1e5/100725 = 1.489203 V through the
+worn 200 ohm, V2 = 3.5 · 1e5/100535 = 3.481375 V through the healthy 10 ohm.
 """
 @component function ThrottlePositionSensor(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -65,39 +61,18 @@ divide that down by R_in/(525 + R_wiper + R_in).
   __constants = Any[]
 
   ### Components
-  # Subcomponent angle of type BlockComponents.Sources.Constant
-  angle_overrides = __pop_subcomponent_overrides!(__overrides, "angle")
-  push!(__systems, @named angle = BlockComponents.Sources.Constant(; k=0.25 * 1.448623, __overrides = angle_overrides))
-  # Subcomponent shaft of type RotationalComponents.Sources.Position
-  shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
-  push!(__systems, @named shaft = RotationalComponents.Sources.Position(; ref_type=RotationalComponents.Sources.ReferenceType.Exact(), __overrides = shaft_overrides))
-  # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  # Subcomponent position of type BlockComponents.Sources.Constant
+  position_overrides = __pop_subcomponent_overrides!(__overrides, "position")
+  push!(__systems, @named position = BlockComponents.Sources.Constant(; k=0.25, __overrides = position_overrides))
   # Subcomponent tps of type VehicleComponents.Powertrain.Engine.ThrottlePositionSensor
   tps_overrides = __pop_subcomponent_overrides!(__overrides, "tps")
-  push!(__systems, @named tps = VehicleComponents.Powertrain.Engine.ThrottlePositionSensor(; __overrides = tps_overrides))
-  # Subcomponent supply_voltage of type BlockComponents.Sources.Constant
-  supply_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "supply_voltage")
-  push!(__systems, @named supply_voltage = BlockComponents.Sources.Constant(; k=Float64(5.0), __overrides = supply_voltage_overrides))
-  # Subcomponent supply of type ElectricalComponents.Analog.Sources.VoltageSource
-  supply_overrides = __pop_subcomponent_overrides!(__overrides, "supply")
-  push!(__systems, @named supply = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = supply_overrides))
-  # Subcomponent input1 of type ElectricalComponents.Analog.Basic.Resistor
-  input1_overrides = __pop_subcomponent_overrides!(__overrides, "input1")
-  push!(__systems, @named input1 = ElectricalComponents.Analog.Basic.Resistor(; R=Float64(100000.0), __overrides = input1_overrides))
-  # Subcomponent input2 of type ElectricalComponents.Analog.Basic.Resistor
-  input2_overrides = __pop_subcomponent_overrides!(__overrides, "input2")
-  push!(__systems, @named input2 = ElectricalComponents.Analog.Basic.Resistor(; R=Float64(100000.0), __overrides = input2_overrides))
-  # Subcomponent sense1 of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sense1_overrides = __pop_subcomponent_overrides!(__overrides, "sense1")
-  push!(__systems, @named sense1 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sense1_overrides))
-  # Subcomponent sense2 of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sense2_overrides = __pop_subcomponent_overrides!(__overrides, "sense2")
-  push!(__systems, @named sense2 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sense2_overrides))
-  # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  push!(__systems, @named tps = VehicleComponents.Powertrain.Engine.ThrottlePositionSensor(; R_wiper1=Float64(200.0), __overrides = tps_overrides))
+  # Subcomponent no_drive of type BlockComponents.Sources.Constant
+  no_drive_overrides = __pop_subcomponent_overrides!(__overrides, "no_drive")
+  push!(__systems, @named no_drive = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = no_drive_overrides))
+  # Subcomponent driver of type VehicleComponents.Powertrain.Engine.ThrottleDriver
+  driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
+  push!(__systems, @named driver = VehicleComponents.Powertrain.Engine.ThrottleDriver(; __overrides = driver_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -110,21 +85,12 @@ divide that down by R_in/(525 + R_wiper + R_in).
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(angle.y, shaft.phi_ref))
-  push!(__eqs, connect(shaft.support, housing.spline))
-  push!(__eqs, connect(shaft.spline, tps.spline))
-  push!(__eqs, connect(supply_voltage.y, supply.V))
-  push!(__eqs, connect(supply.p, tps.supply))
-  push!(__eqs, connect(supply.n, ground.g))
-  push!(__eqs, connect(tps.ground, ground.g))
-  push!(__eqs, connect(tps.wiper1, input1.p))
-  push!(__eqs, connect(input1.n, ground.g))
-  push!(__eqs, connect(tps.wiper1, sense1.p))
-  push!(__eqs, connect(sense1.n, ground.g))
-  push!(__eqs, connect(tps.wiper2, input2.p))
-  push!(__eqs, connect(input2.n, ground.g))
-  push!(__eqs, connect(tps.wiper2, sense2.p))
-  push!(__eqs, connect(sense2.n, ground.g))
+  push!(__eqs, connect(position.y, tps.r))
+  push!(__eqs, connect(no_drive.y, driver.v))
+  push!(__eqs, connect(driver.supply, tps.supply))
+  push!(__eqs, connect(driver.ground, tps.ground))
+  push!(__eqs, connect(driver.wiper1, tps.wiper1))
+  push!(__eqs, connect(driver.wiper2, tps.wiper2))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

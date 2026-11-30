@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   ThrottleBody(; name, phi_span, R_a, L_a, k_m, J_m, n_gear, J_p, phi_lh, T_pre, c_spring, eps_lh, d_bearing, R_track, R_end, R_wiper1, R_wiper2, __overrides)
+   ThrottleBody(; name, phi_span, R_a, L_a, k_m, J_m, n_gear, J_p, phi_lh, d_bearing, __overrides)
 
 Electronic throttle body: the DC motor, its gearbox and the throttle plate with its springs, stops
 and position sensor, from the motor terminals to the plate.
@@ -16,18 +16,20 @@ and position sensor, from the motor terminals to the plate.
 
 The motor is a `RotationalEMF` behind its armature resistance and inductance, with its rotor
 inertia. The gearbox multiplies its torque onto the plate shaft, where the plate inertia, the
-`LimpHomeSpring`, the `ThrottleEndStops` and the bearing friction act. The
-`ThrottlePositionSensor` on the plate shaft brings its supply, return and wipers out to the ECU
-connector.
+`LimpHomeSpring`, the `ThrottleEndStops` and the bearing friction act. One angle sensor reads the
+plate; its opening is `u_thr` and drives the `ThrottlePositionSensor`'s wipers, whose supply, return
+and wipers come out to the ECU connector.
 
 Ports: `p`, `n` the motor terminals, positive `p` turning the plate open; `supply`, `ground`,
-`wiper1`, `wiper2` the position sensor's pins; `u_thr` the plate's true opening, its angle from
-the closed stop over `phi_span`, in the meaning of `Throttle.u_thr`, so it can drive an `AirPath`.
+`wiper1`, `wiper2` the position sensor's pins; `u_thr` the plate's true opening, its angle from the
+closed stop over `phi_span`, in the meaning of `Throttle.u_thr`, so it can drive an `AirPath`.
 
 Assumptions: the housing is fixed; each part that reacts on it has its own mount. The plate starts
 at rest at limp home with no armature current, the unpowered equilibrium; give another start at the
-declaration, `ThrottleBody(plate(phi = initial 0.0))`. Every value is assumed, at the scale of a
-passenger-car throttle body with a 50 mm bore: no supplier publishes its motor and spring data.
+declaration, `ThrottleBody(plate(phi = initial 0.0))`. Set a part's own values on it,
+`ThrottleBody(return_spring(T_pre = 0.3), tps(R_wiper1 = 200.0))`. Every value is assumed, at the
+scale of a passenger-car throttle body with a 50 mm bore: no supplier publishes its motor and spring
+data.
 
 ## Parameters:
 
@@ -41,14 +43,7 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
 | `n_gear`         | Gearbox ratio, motor angle over plate angle (assumed)                         | --  |   20.0 |
 | `J_p`         | Plate, shaft and sector gear inertia (assumed)                         | kg.m2  |   5e-5 |
 | `phi_lh`         | Limp-home plate angle, 6 deg (assumed)                         | rad  |   0.10472 |
-| `T_pre`         | Return-spring preload (assumed)                         | N.m  |   0.25 |
-| `c_spring`         | Return-spring rate (assumed)                         | N.m/rad  |   0.1 |
-| `eps_lh`         | Angle over which the spring preload changes sign at limp home (assumed)                         | rad  |   0.0035 |
 | `d_bearing`         | Bearing and seal friction (assumed)                         | N.m.s/rad  |   1e-3 |
-| `R_track`         | Resistance of one sensor track (assumed)                         | Ω  |   2000.0 |
-| `R_end`         | End resistor at each end of a sensor track (assumed)                         | Ω  |   250.0 |
-| `R_wiper1`         | Sensor wiper 1 contact resistance; raise it to simulate a worn track                         | Ω  |   10.0 |
-| `R_wiper2`         | Sensor wiper 2 contact resistance                         | Ω  |   10.0 |
 
 ## Connectors
 
@@ -60,7 +55,7 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
  * `wiper2` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
  * `u_thr` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function ThrottleBody(; name = nothing, var"phi_span"=1.448623, var"R_a"=1.5, var"L_a"=0.001, var"k_m"=0.01, var"J_m"=0.000002, var"n_gear"=Float64(20.0), var"J_p"=0.00005, var"phi_lh"=0.10472, var"T_pre"=0.25, var"c_spring"=0.1, var"eps_lh"=0.0035, var"d_bearing"=0.001, var"R_track"=Float64(2000.0), var"R_end"=Float64(250.0), var"R_wiper1"=Float64(10.0), var"R_wiper2"=Float64(10.0), __overrides = Dict{String, Any}())
+@component function ThrottleBody(; name = nothing, var"phi_span"=1.448623, var"R_a"=1.5, var"L_a"=0.001, var"k_m"=0.01, var"J_m"=0.000002, var"n_gear"=Float64(20.0), var"J_p"=0.00005, var"phi_lh"=0.10472, var"d_bearing"=0.001, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -87,14 +82,7 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   haskey(__overrides, "n_gear") && (n_gear = pop!(__overrides, "n_gear"))
   haskey(__overrides, "J_p") && (J_p = pop!(__overrides, "J_p"))
   haskey(__overrides, "phi_lh") && (phi_lh = pop!(__overrides, "phi_lh"))
-  haskey(__overrides, "T_pre") && (T_pre = pop!(__overrides, "T_pre"))
-  haskey(__overrides, "c_spring") && (c_spring = pop!(__overrides, "c_spring"))
-  haskey(__overrides, "eps_lh") && (eps_lh = pop!(__overrides, "eps_lh"))
   haskey(__overrides, "d_bearing") && (d_bearing = pop!(__overrides, "d_bearing"))
-  haskey(__overrides, "R_track") && (R_track = pop!(__overrides, "R_track"))
-  haskey(__overrides, "R_end") && (R_end = pop!(__overrides, "R_end"))
-  haskey(__overrides, "R_wiper1") && (R_wiper1 = pop!(__overrides, "R_wiper1"))
-  haskey(__overrides, "R_wiper2") && (R_wiper2 = pop!(__overrides, "R_wiper2"))
 
   ### Structural Parameters (functions)
 
@@ -133,30 +121,9 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   __local__phi_lh = phi_lh
   append!(__params, @parameters (phi_lh::Real), [description = "Limp-home plate angle, 6 deg (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, phi_lh, __local__phi_lh)
-  __local__T_pre = T_pre
-  append!(__params, @parameters (T_pre::Real), [description = "Return-spring preload (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, T_pre, __local__T_pre)
-  __local__c_spring = c_spring
-  append!(__params, @parameters (c_spring::Real), [description = "Return-spring rate (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, c_spring, __local__c_spring)
-  __local__eps_lh = eps_lh
-  append!(__params, @parameters (eps_lh::Real), [description = "Angle over which the spring preload changes sign at limp home (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, eps_lh, __local__eps_lh)
   __local__d_bearing = d_bearing
   append!(__params, @parameters (d_bearing::Real), [description = "Bearing and seal friction (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, d_bearing, __local__d_bearing)
-  __local__R_track = R_track
-  append!(__params, @parameters (R_track::Real), [description = "Resistance of one sensor track (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_track, __local__R_track)
-  __local__R_end = R_end
-  append!(__params, @parameters (R_end::Real), [description = "End resistor at each end of a sensor track (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_end, __local__R_end)
-  __local__R_wiper1 = R_wiper1
-  append!(__params, @parameters (R_wiper1::Real), [description = "Sensor wiper 1 contact resistance; raise it to simulate a worn track"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_wiper1, __local__R_wiper1)
-  __local__R_wiper2 = R_wiper2
-  append!(__params, @parameters (R_wiper2::Real), [description = "Sensor wiper 2 contact resistance"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_wiper2, __local__R_wiper2)
 
   ### Final Parameters (assignments)
 
@@ -204,7 +171,7 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   push!(__systems, @named plate = RotationalComponents.Components.Inertia(; J=J_p, __overrides = plate_dict))
   # Subcomponent return_spring of type VehicleComponents.Powertrain.Engine.LimpHomeSpring
   return_spring_overrides = __pop_subcomponent_overrides!(__overrides, "return_spring")
-  push!(__systems, @named return_spring = VehicleComponents.Powertrain.Engine.LimpHomeSpring(; phi_lh=phi_lh, T_pre=T_pre, c=c_spring, eps=eps_lh, __overrides = return_spring_overrides))
+  push!(__systems, @named return_spring = VehicleComponents.Powertrain.Engine.LimpHomeSpring(; phi_lh=phi_lh, __overrides = return_spring_overrides))
   # Subcomponent stops of type VehicleComponents.Powertrain.Engine.ThrottleEndStops
   stops_overrides = __pop_subcomponent_overrides!(__overrides, "stops")
   push!(__systems, @named stops = VehicleComponents.Powertrain.Engine.ThrottleEndStops(; phi_max=phi_span, __overrides = stops_overrides))
@@ -228,7 +195,7 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   push!(__systems, @named bearing_mount = RotationalComponents.Components.Fixed(; __overrides = bearing_mount_overrides))
   # Subcomponent tps of type VehicleComponents.Powertrain.Engine.ThrottlePositionSensor
   tps_overrides = __pop_subcomponent_overrides!(__overrides, "tps")
-  push!(__systems, @named tps = VehicleComponents.Powertrain.Engine.ThrottlePositionSensor(; phi_span=phi_span, R_track=R_track, R_end=R_end, R_wiper1=R_wiper1, R_wiper2=R_wiper2, __overrides = tps_overrides))
+  push!(__systems, @named tps = VehicleComponents.Powertrain.Engine.ThrottlePositionSensor(; __overrides = tps_overrides))
   # Subcomponent angle of type RotationalComponents.Sensors.AngleSensor
   angle_overrides = __pop_subcomponent_overrides!(__overrides, "angle")
   push!(__systems, @named angle = RotationalComponents.Sensors.AngleSensor(; __overrides = angle_overrides))
@@ -257,7 +224,6 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   push!(__eqs, connect(plate.spline_b, return_spring.spline_b))
   push!(__eqs, connect(plate.spline_b, stops.spline_b))
   push!(__eqs, connect(plate.spline_b, bearing.spline_b))
-  push!(__eqs, connect(plate.spline_b, tps.spline))
   push!(__eqs, connect(plate.spline_b, angle.spline))
   push!(__eqs, connect(emf.housing, motor_mount.spline))
   push!(__eqs, connect(gearbox.support, gearbox_mount.spline))
@@ -270,6 +236,7 @@ passenger-car throttle body with a 50 mm bore: no supplier publishes its motor a
   push!(__eqs, connect(tps.wiper2, wiper2))
   push!(__eqs, connect(angle.phi, opening.u))
   push!(__eqs, connect(opening.y, u_thr))
+  push!(__eqs, connect(opening.y, tps.r))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

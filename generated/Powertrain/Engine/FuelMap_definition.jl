@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   FuelMap(; name, file, quantity, dataset, gain, table, __overrides)
+   FuelMap(; name, file, axis1, axis2, quantity, dataset, table, gain, __overrides)
 
 Fuel mass flow of the mapped 1.5 L petrol engine, read at engine speed and manifold pressure: a
 `SpeedLoadMap` of `data/engine/fuel_gps.csv`, in g/s, scaled to kg/s.
@@ -21,11 +21,13 @@ the small flow the measured engine burned there, so a deceleration fuel cut has 
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `file`         | Grid CSV: speed in rpm down the first column, manifold pressure in kPa along the first row                         | --  |   "dyad://Veh...el_gps.csv" |
+| `file`         | Grid CSV                         | --  |   "dyad://Veh...el_gps.csv" |
+| `axis1`         | Header of the first column, the first axis                         | --  |   "speed_rpm" |
+| `axis2`         | Name of the first row, the second axis                         | --  |   "p_m_kPa" |
 | `quantity`         | Header of the mapped quantity                         | --  |   "fuel_gps" |
 | `dataset`         |                          | --  |   DyadData.Dy...e=quantity) |
+| `table`         | Bilinear interpolation of the grid                         | --  |   BlockCompon...[quantity]) |
 | `gain`         | Scale from the table's unit to the output's                         | --  |   1e-3 |
-| `table`         | Bilinear interpolation of the grid, at speed [rpm] and manifold pressure [kPa]                         | --  |   BlockCompon...[quantity]) |
 
 ## Connectors
 
@@ -33,7 +35,7 @@ the small flow the measured engine burned there, so a deceleration fuel cut has 
  * `p_m` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `y` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function FuelMap(; name = nothing, var"file"="dyad://VehicleComponents/data/engine/fuel_gps.csv", var"quantity"="fuel_gps", var"gain"=0.001, var"dataset"=nothing, var"table"=nothing, __overrides = Dict{String, Any}())
+@component function FuelMap(; name = nothing, var"file"="dyad://VehicleComponents/data/engine/fuel_gps.csv", var"axis1"="speed_rpm", var"axis2"="p_m_kPa", var"quantity"="fuel_gps", var"gain"=0.001, var"dataset"=nothing, var"table"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -53,14 +55,16 @@ the small flow the measured engine burned there, so a deceleration fuel cut has 
 
   ### Keyword argument overrides
   haskey(__overrides, "file") && (file = pop!(__overrides, "file"))
+  haskey(__overrides, "axis1") && (axis1 = pop!(__overrides, "axis1"))
+  haskey(__overrides, "axis2") && (axis2 = pop!(__overrides, "axis2"))
   haskey(__overrides, "quantity") && (quantity = pop!(__overrides, "quantity"))
   haskey(__overrides, "gain") && (gain = pop!(__overrides, "gain"))
   haskey(__overrides, "dataset") && (dataset = pop!(__overrides, "dataset"))
   haskey(__overrides, "table") && (table = pop!(__overrides, "table"))
 
   ### Deferred keyword defaults (defaults referencing other keyword arguments)
-  isnothing(dataset) && (dataset = DyadData.DyadInterpolationTable2D(file; axis1_name="speed_rpm", axis2_name="p_m_kPa", data_name=quantity))
-  isnothing(table) && (table = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset["speed_rpm"], BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset["p_m_kPa"], dataset[quantity]))
+  isnothing(dataset) && (dataset = DyadData.DyadInterpolationTable2D(file; axis1_name=axis1, axis2_name=axis2, data_name=quantity))
+  isnothing(table) && (table = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset[axis1], BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset[axis2], dataset[quantity]))
 
   ### Structural Parameters (functions)
 
@@ -71,26 +75,26 @@ the small flow the measured engine burned there, so a deceleration fuel cut has 
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
-  append!(__params, @parameters (N_1::Real), [description = "Lowest speed on the grid [rpm]", misc = "final"])
-  append!(__params, @parameters (N_n::Real), [description = "Highest speed on the grid [rpm]", misc = "final"])
-  append!(__params, @parameters (p_1::Real), [description = "Lowest manifold pressure on the grid [kPa]", misc = "final"])
-  append!(__params, @parameters (p_n::Real), [description = "Highest manifold pressure on the grid [kPa]", misc = "final"])
+  append!(__params, @parameters (x1_min::Real), [description = "Lowest first-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x1_max::Real), [description = "Highest first-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x2_min::Real), [description = "Lowest second-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x2_max::Real), [description = "Highest second-axis value on the grid", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__gain = gain
-  append!(__params, @parameters (gain::Real), [description = "Scale from the table's unit to the output's"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, gain, __local__gain)
   __local__table = table
   append!(__params, @parameters table(::Real, ::Real)::Real)
   __dyad_seed_parameter!(__initial_conditions, __bindings, table, __local__table)
+  __local__gain = gain
+  append!(__params, @parameters (gain::Real), [description = "Scale from the table's unit to the output's"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, gain, __local__gain)
 
   ### Final Parameters (assignments)
-  __bindings[N_1] = minimum(dataset["speed_rpm"])
-  __bindings[N_n] = maximum(dataset["speed_rpm"])
-  __bindings[p_1] = minimum(dataset["p_m_kPa"])
-  __bindings[p_n] = maximum(dataset["p_m_kPa"])
+  __bindings[x1_min] = minimum(dataset[axis1])
+  __bindings[x1_max] = maximum(dataset[axis1])
+  __bindings[x2_min] = minimum(dataset[axis2])
+  __bindings[x2_max] = maximum(dataset[axis2])
 
   ### Final Path Parameters
   append!(__vars, @variables (omega(t)::Real), [input = true])
@@ -117,7 +121,7 @@ the small flow the measured engine burned there, so a deceleration fuel cut has 
   __assertions = []
 
   ### Equations
-  push!(__eqs, y ~ gain * table(clamp(omega * 30 / pi, N_1, N_n), clamp(p_m / 1000, p_1, p_n)))
+  push!(__eqs, y ~ gain * table(clamp(omega * 30 / pi, x1_min, x1_max), clamp(p_m / 1000, x2_min, x2_max)))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

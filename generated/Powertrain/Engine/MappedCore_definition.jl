@@ -5,51 +5,42 @@
 
 
 @doc Markdown.doc"""
-   MappedCore(; name, J_e, co2_per_fuel, N_fade, __overrides)
+   MappedCore(; name, J_e, __overrides)
 
-The mapped 1.5 L petrol engine without its ECU functions: air path, maps and crankshaft, driven by a
-throttle opening and a fuel-cut fraction.
+The mapped 1.5 L petrol engine without its ECU functions: air path, maps and crankshaft, driven by
+a throttle opening and a fuel-cut fraction.
 
     intake, u_thr -> AirPath -> p_m -> TorqueMap -> torque source -> crankshaft -> spline
-                            -> FuelMap, emission maps -> gated by the fuel cut and the fade
-    cut -> TorqueMap, gate
+                                    -> FuelMap x fired fraction -> mdot_fuel
+                                    -> Emissions
+    cut -> TorqueMap
 
 The manifold pressure the air path settles at, with the crankshaft speed, is the load the maps are
-read at. The fuel cut takes the torque to the motored curve and the fuel and emission flows to zero:
-each fired flow is its map times `(1 - cut) fade`, where `fade` rises linearly from 0 at standstill
-to 1 at the maps' first speed `N_fade`, below which the maps hold their lowest row. `TorqueMap`
-fades its fired torque the same way. A stopped engine therefore burns nothing and makes no torque.
-`lambda_map.y` is the map's lambda; `co2.y`, `hc.y`, `co.y` and `nox.y` are the CO2 (`co2_per_fuel`
-times the fuel) and engine-out flows.
+read at. `TorqueMap` blends the torque to the motored curve under the fuel cut and gives the fired
+fraction, which scales the fuel and the engine-out flows, so a cut or stopped engine burns nothing.
+The engine-out flows are `emissions`' outputs.
 
-Ports: `intake` the air the engine draws, which the model that places the engine holds at the
-ambient pressure, a `Gas.PressureSource` at 101325 Pa for the standard atmosphere, as it places a
-multibody `World`; `u_thr` the throttle opening, 0 closed to 1 wide open; `cut` the fuel-cut
-fraction, 0 fired to 1 cut; `vacuum` the intake manifold's take-off to the brake booster, capped
-when left open; `spline` the crankshaft; `support` the engine mounts, which take the reaction;
-`tau_e` the brake torque the maps give; `available_torque` the full-load torque at the present
-speed; `engine_speed` the crankshaft speed; `p_m` the manifold absolute pressure; `mdot_fuel` the
-fuel mass flow.
+Ports: `intake` the air the engine draws, as `AirPath.intake`; `u_thr` the throttle opening, 0
+closed to 1 wide open; `cut` the fuel-cut fraction, 0 fired to 1 cut; `vacuum` the intake
+manifold's take-off to the brake booster, capped when left open; `spline` the crankshaft; `support`
+the engine mounts, which take the reaction; `tau_e` the brake torque the maps give;
+`available_torque` the full-load torque at the present speed; `omega` the crankshaft speed;
+`mdot_fuel` the fuel mass flow.
 
 Assumptions: the maps are EPA ALPHA's 2014 Mazda 2.0 L Skyactiv scaled to 1.5 L, under
-`data/engine/`; the HC, CO and NOx maps are assumed trends, not measurements. The crankshaft starts
-at rest and the manifold at the atmosphere, and the engine stays at rest: it needs cranking. Its
-free idle, throttle closed, fuel on and the intake at 101325 Pa, is 775.98 rpm at 33.59 kPa
-(`Tests.MappedCore`); start it there with `MappedCore(crankshaft(w = initial 81.26), air(manifold(p
-= initial 33593.0)))`.
+`data/engine/`. The crankshaft starts at rest and the manifold at the atmosphere, and the engine
+stays at rest: it needs cranking. Its free idle, throttle closed, fuel on and the intake at
+101325 Pa, is 775.98 rpm at 33.59 kPa (`Tests.MappedCore`); start it there with
+`MappedCore(crankshaft(w = initial 81.26), air(manifold(receiver(p = initial 33593.0))))`.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `J_e`         | Engine plus flywheel inertia (assumed)                         | kg.m2  |   0.15 |
-| `co2_per_fuel`         | CO2 per fuel burned, gasoline at full oxidation                         | --  |   3.09 |
-| `N_fade`         | Maps' first speed, below which the fired flows fade out [rpm]                         | --  |   500.0 |
 
 ## Connectors
 
- * `u_thr` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `cut` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `intake` - One end of an air hose: absolute pressure across it, air mass flow through it.
 
 Connected ports share `p`, and their `mdot` sum to zero, so the air one end gives up is the air
@@ -58,7 +49,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -67,6 +59,8 @@ for a different job: it is where the fluid has its tabulated density, and 1 kPa 
 a 10 MPa apply. The air side's ambient is what a booster's assist and a pump's work are measured
 against, where 1 kPa is 1.5 % of a booster's 68 kPa working difference, so it is the real
 atmosphere. ([`Port`](@ref))
+ * `u_thr` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `cut` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `vacuum` - One end of an air hose: absolute pressure across it, air mass flow through it.
 
 Connected ports share `p`, and their `mdot` sum to zero, so the air one end gives up is the air
@@ -75,7 +69,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -88,11 +83,10 @@ atmosphere. ([`Port`](@ref))
  * `support` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `tau_e` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `available_torque` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `engine_speed` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `p_m` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `omega` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `mdot_fuel` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function MappedCore(; name = nothing, var"J_e"=0.15, var"co2_per_fuel"=3.09, var"N_fade"=Float64(500.0), __overrides = Dict{String, Any}())
+@component function MappedCore(; name = nothing, var"J_e"=0.15, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -112,8 +106,6 @@ atmosphere. ([`Port`](@ref))
 
   ### Keyword argument overrides
   haskey(__overrides, "J_e") && (J_e = pop!(__overrides, "J_e"))
-  haskey(__overrides, "co2_per_fuel") && (co2_per_fuel = pop!(__overrides, "co2_per_fuel"))
-  haskey(__overrides, "N_fade") && (N_fade = pop!(__overrides, "N_fade"))
 
   ### Structural Parameters (functions)
 
@@ -131,12 +123,6 @@ atmosphere. ([`Port`](@ref))
   __local__J_e = J_e
   append!(__params, @parameters (J_e::Real), [description = "Engine plus flywheel inertia (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, J_e, __local__J_e)
-  __local__co2_per_fuel = co2_per_fuel
-  append!(__params, @parameters (co2_per_fuel::Real), [description = "CO2 per fuel burned, gasoline at full oxidation"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, co2_per_fuel, __local__co2_per_fuel)
-  __local__N_fade = N_fade
-  append!(__params, @parameters (N_fade::Real), [description = "Maps' first speed, below which the fired flows fade out [rpm]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, N_fade, __local__N_fade)
 
   ### Final Parameters (assignments)
 
@@ -145,8 +131,7 @@ atmosphere. ([`Port`](@ref))
   append!(__vars, @variables (cut(t)::Real), [input = true])
   append!(__vars, @variables (tau_e(t)::Real), [output = true])
   append!(__vars, @variables (available_torque(t)::Real), [output = true])
-  append!(__vars, @variables (engine_speed(t)::Real), [output = true])
-  append!(__vars, @variables (p_m(t)::Real), [output = true])
+  append!(__vars, @variables (omega(t)::Real), [output = true])
   append!(__vars, @variables (mdot_fuel(t)::Real), [output = true])
 
   ### Variables (declarations)
@@ -180,51 +165,15 @@ atmosphere. ([`Port`](@ref))
   # Subcomponent speed of type RotationalComponents.Sensors.VelocitySensor
   speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
   push!(__systems, @named speed = RotationalComponents.Sensors.VelocitySensor(; __overrides = speed_overrides))
-  # Subcomponent one of type BlockComponents.Sources.Constant
-  one_overrides = __pop_subcomponent_overrides!(__overrides, "one")
-  push!(__systems, @named one = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = one_overrides))
-  # Subcomponent fired of type BlockComponents.Math.Add
-  fired_overrides = __pop_subcomponent_overrides!(__overrides, "fired")
-  push!(__systems, @named fired = BlockComponents.Math.Add(; k1=-1.0, k2=Float64(1.0), __overrides = fired_overrides))
-  # Subcomponent fade_ramp of type BlockComponents.Math.Gain
-  fade_ramp_overrides = __pop_subcomponent_overrides!(__overrides, "fade_ramp")
-  push!(__systems, @named fade_ramp = BlockComponents.Math.Gain(; k=30 / (pi * N_fade), __overrides = fade_ramp_overrides))
-  # Subcomponent fade of type BlockComponents.Nonlinear.Limiter
-  fade_overrides = __pop_subcomponent_overrides!(__overrides, "fade")
-  push!(__systems, @named fade = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = fade_overrides))
-  # Subcomponent gate of type BlockComponents.Math.Product
-  gate_overrides = __pop_subcomponent_overrides!(__overrides, "gate")
-  push!(__systems, @named gate = BlockComponents.Math.Product(; __overrides = gate_overrides))
   # Subcomponent fuel_map of type VehicleComponents.Powertrain.Engine.FuelMap
   fuel_map_overrides = __pop_subcomponent_overrides!(__overrides, "fuel_map")
   push!(__systems, @named fuel_map = VehicleComponents.Powertrain.Engine.FuelMap(; __overrides = fuel_map_overrides))
   # Subcomponent fuel of type BlockComponents.Math.Product
   fuel_overrides = __pop_subcomponent_overrides!(__overrides, "fuel")
   push!(__systems, @named fuel = BlockComponents.Math.Product(; __overrides = fuel_overrides))
-  # Subcomponent co2 of type BlockComponents.Math.Gain
-  co2_overrides = __pop_subcomponent_overrides!(__overrides, "co2")
-  push!(__systems, @named co2 = BlockComponents.Math.Gain(; k=co2_per_fuel, __overrides = co2_overrides))
-  # Subcomponent lambda_map of type VehicleComponents.Powertrain.Engine.SpeedLoadMap
-  lambda_map_overrides = __pop_subcomponent_overrides!(__overrides, "lambda_map")
-  push!(__systems, @named lambda_map = VehicleComponents.Powertrain.Engine.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/lambda.csv", quantity="lambda", __overrides = lambda_map_overrides))
-  # Subcomponent hc_map of type VehicleComponents.Powertrain.Engine.SpeedLoadMap
-  hc_map_overrides = __pop_subcomponent_overrides!(__overrides, "hc_map")
-  push!(__systems, @named hc_map = VehicleComponents.Powertrain.Engine.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/hc_gps.csv", quantity="hc_gps", gain=0.001, __overrides = hc_map_overrides))
-  # Subcomponent hc of type BlockComponents.Math.Product
-  hc_overrides = __pop_subcomponent_overrides!(__overrides, "hc")
-  push!(__systems, @named hc = BlockComponents.Math.Product(; __overrides = hc_overrides))
-  # Subcomponent co_map of type VehicleComponents.Powertrain.Engine.SpeedLoadMap
-  co_map_overrides = __pop_subcomponent_overrides!(__overrides, "co_map")
-  push!(__systems, @named co_map = VehicleComponents.Powertrain.Engine.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/co_gps.csv", quantity="co_gps", gain=0.001, __overrides = co_map_overrides))
-  # Subcomponent co of type BlockComponents.Math.Product
-  co_overrides = __pop_subcomponent_overrides!(__overrides, "co")
-  push!(__systems, @named co = BlockComponents.Math.Product(; __overrides = co_overrides))
-  # Subcomponent nox_map of type VehicleComponents.Powertrain.Engine.SpeedLoadMap
-  nox_map_overrides = __pop_subcomponent_overrides!(__overrides, "nox_map")
-  push!(__systems, @named nox_map = VehicleComponents.Powertrain.Engine.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/nox_gps.csv", quantity="nox_gps", gain=0.001, __overrides = nox_map_overrides))
-  # Subcomponent nox of type BlockComponents.Math.Product
-  nox_overrides = __pop_subcomponent_overrides!(__overrides, "nox")
-  push!(__systems, @named nox = BlockComponents.Math.Product(; __overrides = nox_overrides))
+  # Subcomponent emissions of type VehicleComponents.Powertrain.Engine.Emissions
+  emissions_overrides = __pop_subcomponent_overrides!(__overrides, "emissions")
+  push!(__systems, @named emissions = VehicleComponents.Powertrain.Engine.Emissions(; __overrides = emissions_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -237,44 +186,26 @@ atmosphere. ([`Port`](@ref))
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(u_thr, air.u_thr))
   push!(__eqs, connect(intake, air.intake))
+  push!(__eqs, connect(u_thr, air.u_thr))
   push!(__eqs, connect(air.vacuum, vacuum))
-  push!(__eqs, connect(air.p_m, p_m))
   push!(__eqs, connect(air.p_m, torque_map.p_m))
   push!(__eqs, connect(air.p_m, fuel_map.p_m))
-  push!(__eqs, connect(air.p_m, lambda_map.p_m))
-  push!(__eqs, connect(air.p_m, hc_map.p_m))
-  push!(__eqs, connect(air.p_m, co_map.p_m))
-  push!(__eqs, connect(air.p_m, nox_map.p_m))
-  push!(__eqs, connect(speed.w, engine_speed))
+  push!(__eqs, connect(air.p_m, emissions.p_m))
+  push!(__eqs, connect(speed.w, omega))
   push!(__eqs, connect(speed.w, air.omega))
   push!(__eqs, connect(speed.w, torque_map.omega))
   push!(__eqs, connect(speed.w, fuel_map.omega))
-  push!(__eqs, connect(speed.w, lambda_map.omega))
-  push!(__eqs, connect(speed.w, hc_map.omega))
-  push!(__eqs, connect(speed.w, co_map.omega))
-  push!(__eqs, connect(speed.w, nox_map.omega))
-  push!(__eqs, connect(speed.w, fade_ramp.u))
+  push!(__eqs, connect(speed.w, emissions.omega))
   push!(__eqs, connect(cut, torque_map.cut))
-  push!(__eqs, connect(cut, fired.u1))
-  push!(__eqs, connect(one.y, fired.u2))
-  push!(__eqs, connect(fade_ramp.y, fade.u))
-  push!(__eqs, connect(fired.y, gate.u1))
-  push!(__eqs, connect(fade.y, gate.u2))
   push!(__eqs, connect(fuel_map.y, fuel.u1))
-  push!(__eqs, connect(gate.y, fuel.u2))
-  push!(__eqs, connect(hc_map.y, hc.u1))
-  push!(__eqs, connect(gate.y, hc.u2))
-  push!(__eqs, connect(co_map.y, co.u1))
-  push!(__eqs, connect(gate.y, co.u2))
-  push!(__eqs, connect(nox_map.y, nox.u1))
-  push!(__eqs, connect(gate.y, nox.u2))
+  push!(__eqs, connect(torque_map.fired_fraction, fuel.u2))
+  push!(__eqs, connect(torque_map.fired_fraction, emissions.fired))
   push!(__eqs, connect(fuel.y, mdot_fuel))
-  push!(__eqs, connect(fuel.y, co2.u))
+  push!(__eqs, connect(fuel.y, emissions.mdot_fuel))
   push!(__eqs, connect(torque_map.y, torque_source.tau))
   push!(__eqs, connect(torque_map.y, tau_e))
-  push!(__eqs, connect(torque_map.full_load_torque, available_torque))
+  push!(__eqs, connect(torque_map.available_torque, available_torque))
   push!(__eqs, connect(torque_source.spline, crankshaft.spline_a))
   push!(__eqs, connect(crankshaft.spline_b, spline))
   push!(__eqs, connect(crankshaft.spline_b, speed.spline))

@@ -5,15 +5,15 @@
 
 
 @doc Markdown.doc"""
-   ThrottleEndStops(; name, phi_min, phi_max, c, d, __overrides)
+   ThrottleEndStops(; name, phi_max, c, d, __overrides)
 
-The two mechanical end stops of a throttle plate: closed at `phi_min`, wide open at `phi_max`.
+The two mechanical end stops of a throttle plate: closed at `phi_rel` = 0, wide open at `phi_max`.
 
 Between the stops no torque acts. Past a stop the plate meets a stiff spring-damper that only
 pushes back, never pulls, as `TranslationalComponents.Components.ElastoGap` does in the
 translational domain:
 
-    tau = c (phi_rel - phi_min) + d w_rel      below phi_min
+    tau = c phi_rel + d w_rel                  below 0
     tau = c (phi_rel - phi_max) + d w_rel      above phi_max
 
 with the damping torque limited to the spring torque, so a plate leaving a stop is never held.
@@ -29,7 +29,6 @@ travel, `Throttle`'s 7 to 90 deg.
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `phi_min`         | Closed stop                         | rad  |   0.0 |
 | `phi_max`         | Wide-open stop, 83 deg of plate travel                         | rad  |   1.448623 |
 | `c`         | Stop stiffness (assumed)                         | N.m/rad  |   100.0 |
 | `d`         | Stop damping (assumed)                         | N.m.s/rad  |   0.5 |
@@ -45,10 +44,11 @@ travel, `Throttle`'s 7 to 90 deg.
 | ------------ | ----------------------------------- | ------ |
 | `phi_rel`         | Relative rotation angle between spline_b and spline_a                         | rad  |
 | `tau`         | Torque transmitted between the splines                         | N.m  |
-| `w_rel`         | Relative angular velocity                         | rad/s  |
+| `w_rel`         | Relative angular velocity between splines                         | rad/s  |
+| `a_rel`         | Relative angular acceleration between splines                         | rad/s2  |
 | `tau_c`         | Spring part of the contact torque                         | N.m  |
 """
-@component function ThrottleEndStops(; name = nothing, var"phi_min"=Float64(0.0), var"phi_max"=1.448623, var"c"=Float64(100.0), var"d"=0.5, __overrides = Dict{String, Any}())
+@component function ThrottleEndStops(; name = nothing, var"phi_max"=1.448623, var"c"=Float64(100.0), var"d"=0.5, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -67,7 +67,6 @@ travel, `Throttle`'s 7 to 90 deg.
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "phi_min") && (phi_min = pop!(__overrides, "phi_min"))
   haskey(__overrides, "phi_max") && (phi_max = pop!(__overrides, "phi_max"))
   haskey(__overrides, "c") && (c = pop!(__overrides, "c"))
   haskey(__overrides, "d") && (d = pop!(__overrides, "d"))
@@ -85,9 +84,6 @@ travel, `Throttle`'s 7 to 90 deg.
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__phi_min = phi_min
-  append!(__params, @parameters (phi_min::Real), [description = "Closed stop"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, phi_min, __local__phi_min)
   __local__phi_max = phi_max
   append!(__params, @parameters (phi_max::Real), [description = "Wide-open stop, 83 deg of plate travel"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, phi_max, __local__phi_max)
@@ -105,7 +101,8 @@ travel, `Throttle`'s 7 to 90 deg.
   ### Variables (declarations)
   append!(__vars, @variables (phi_rel(t)::Real), [description = "Relative rotation angle between spline_b and spline_a"])
   append!(__vars, @variables (tau(t)::Real), [description = "Torque transmitted between the splines"])
-  append!(__vars, @variables (w_rel(t)::Real), [description = "Relative angular velocity"])
+  append!(__vars, @variables (w_rel(t)::Real), [description = "Relative angular velocity between splines"])
+  append!(__vars, @variables (a_rel(t)::Real), [description = "Relative angular acceleration between splines"])
   append!(__vars, @variables (tau_c(t)::Real), [description = "Spring part of the contact torque"])
 
   ### Variables (assignments)
@@ -118,6 +115,9 @@ travel, `Throttle`'s 7 to 90 deg.
   __ovr_w_rel = pop!(__overrides, "w_rel", nothing); isnothing(__ovr_w_rel) || push!(__eqs, w_rel ~ __ovr_w_rel)
   __ovr_w_rel__initial = pop!(__overrides, "w_rel.initial", nothing); isnothing(__ovr_w_rel__initial) || (__initial_conditions[w_rel] = __ovr_w_rel__initial)
   __ovr_w_rel__guess = pop!(__overrides, "w_rel.guess", nothing)
+  __ovr_a_rel = pop!(__overrides, "a_rel", nothing); isnothing(__ovr_a_rel) || push!(__eqs, a_rel ~ __ovr_a_rel)
+  __ovr_a_rel__initial = pop!(__overrides, "a_rel.initial", nothing); isnothing(__ovr_a_rel__initial) || (__initial_conditions[a_rel] = __ovr_a_rel__initial)
+  __ovr_a_rel__guess = pop!(__overrides, "a_rel.guess", nothing)
   __ovr_tau_c = pop!(__overrides, "tau_c", nothing); isnothing(__ovr_tau_c) || push!(__eqs, tau_c ~ __ovr_tau_c)
   __ovr_tau_c__initial = pop!(__overrides, "tau_c.initial", nothing); isnothing(__ovr_tau_c__initial) || (__initial_conditions[tau_c] = __ovr_tau_c__initial)
   __ovr_tau_c__guess = pop!(__overrides, "tau_c.guess", nothing)
@@ -136,6 +136,7 @@ travel, `Throttle`'s 7 to 90 deg.
   isnothing(__ovr_phi_rel__guess) || (__guesses[phi_rel] = __ovr_phi_rel__guess)
   isnothing(__ovr_tau__guess) || (__guesses[tau] = __ovr_tau__guess)
   isnothing(__ovr_w_rel__guess) || (__guesses[w_rel] = __ovr_w_rel__guess)
+  isnothing(__ovr_a_rel__guess) || (__guesses[a_rel] = __ovr_a_rel__guess)
   isnothing(__ovr_tau_c__guess) || (__guesses[tau_c] = __ovr_tau_c__guess)
 
   ### Initialization Equations
@@ -147,9 +148,10 @@ travel, `Throttle`'s 7 to 90 deg.
   push!(__eqs, phi_rel ~ spline_b.phi - spline_a.phi)
   push!(__eqs, spline_b.tau ~ tau)
   push!(__eqs, spline_a.tau ~ -tau)
-  push!(__eqs, w_rel ~ ModelingToolkit.D_nounits(phi_rel))
-  push!(__eqs, tau_c ~ ifelse(phi_rel < phi_min, c * (phi_rel - phi_min), ifelse(phi_rel > phi_max, c * (phi_rel - phi_max), 0)))
-  push!(__eqs, tau ~ ifelse(phi_rel < phi_min, min(max(tau_c + d * w_rel, 2 * tau_c), 0), ifelse(phi_rel > phi_max, max(min(tau_c + d * w_rel, 2 * tau_c), 0), 0)))
+  push!(__eqs, ModelingToolkit.D_nounits(phi_rel) ~ w_rel)
+  push!(__eqs, ModelingToolkit.D_nounits(w_rel) ~ a_rel)
+  push!(__eqs, tau_c ~ ifelse(phi_rel < 0, c * phi_rel, ifelse(phi_rel > phi_max, c * (phi_rel - phi_max), 0)))
+  push!(__eqs, tau ~ ifelse(phi_rel < 0, min(max(tau_c + d * w_rel, 2 * tau_c), 0), ifelse(phi_rel > phi_max, max(min(tau_c + d * w_rel, 2 * tau_c), 0), 0)))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

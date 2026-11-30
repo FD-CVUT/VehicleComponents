@@ -5,48 +5,51 @@
 
 
 @doc Markdown.doc"""
-   TorqueMap(; name, map_file, full_load_file, closed_throttle_file, map_data, full_load_data, closed_throttle_data, w_drag, map, full_load, closed_throttle, __overrides)
+   TorqueMap(; name, file, axis1, axis2, quantity, dataset, full_load_file, closed_throttle_file, full_load_data, closed_throttle_data, table, w_drag, __overrides)
 
 Brake torque of the mapped 1.5 L petrol engine, read at engine speed and manifold pressure, capped
-at the full-load curve and blended to the motored torque by the fuel cut.
+at the full-load curve and blended to the motored torque by the fuel cut, and the fraction of the
+engine that fires.
 
-    fired   = min(map(clamp(N), clamp(p_m)), full_load(N)) clamp(N / N_1, 0, 1)
-    motored = closed_throttle(N) tanh(omega / w_drag)
-    y       = (1 - cut) fired + cut motored
+    fired_fraction = (1 - cut) clamp(N / N_1, 0, 1)
+    y              = fired_fraction min(map(clamp(N), clamp(p_m)), full_load(N))
+                     + cut closed_throttle(N) tanh(omega / w_drag)
 
 The fired map runs to manifold pressures the air path never reaches at full load, and its last
 columns are extrapolated past what EPA ALPHA measured, so alone it overshoots wide open by up to
 10 %; the full-load curve holds what the engine delivers at each speed. With the fuel cut no fuel
 burns, the wheels drive the engine, and the torque is the measured closed-throttle (motoring)
-curve, which depends on speed alone. `tanh(omega / w_drag)` takes that drag to zero at standstill,
-so a stopped engine is not driven backward by its own friction. Below the grid's first speed
-`N_1` (500 rpm) the fired torque fades linearly to zero at standstill, so a stopped engine makes no
-torque and does not start itself: the map's lowest row would otherwise hold at any speed down to
-zero.
+curve. `tanh(omega / w_drag)` takes that drag to zero at standstill, so a stopped engine is not
+driven backward by its own friction. Below the grid's first speed `N_1` (500 rpm) the fired
+fraction fades linearly to zero at standstill: the map's lowest row would otherwise hold at any
+speed down to zero, and a stopped engine would burn fuel and start itself. Every fired flow of the
+engine scales by the same `fired_fraction`.
 
 Ports: `omega` the engine speed; `p_m` the manifold absolute pressure; `cut` the fuel-cut
-fraction, 0 fired to 1 cut, clamped to that range; `y` the brake torque; `full_load_torque` the
-full-load torque at this speed, the most the engine can deliver.
+fraction, 0 fired to 1 cut, clamped to that range; `y` the brake torque; `available_torque` the
+full-load torque at this speed, the most the engine can deliver; `fired_fraction` the share of the
+fired map the engine delivers, 1 fired above `N_1`, 0 cut or stopped.
 
-Assumptions: the tables are `data/engine/torque_Nm.csv` (a grid as `SpeedLoadMap` reads),
-`full_load.csv` and `closed_throttle.csv` (curves of `torque_Nm` against `rpm`), from EPA ALPHA's
-2014 Mazda 2.0 L Skyactiv scaled to 1.5 L. The map holds its edge outside its grid, the curves
-their end values outside theirs.
+Assumptions: the grid is `data/engine/torque_Nm.csv` (a `PartialGridMap` over speed and manifold
+pressure) and the curves `full_load.csv` and `closed_throttle.csv` (`torque_Nm` against `rpm`, a
+`BlockComponents.Tables.Interpolation` each), from EPA ALPHA's 2014 Mazda 2.0 L Skyactiv scaled to
+1.5 L. The map holds its edge outside its grid, the curves their end values outside theirs.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `map_file`         | Fired torque grid                         | --  |   "dyad://Veh...que_Nm.csv" |
+| `file`         | Grid CSV                         | --  |   "dyad://Veh...que_Nm.csv" |
+| `axis1`         | Header of the first column, the first axis                         | --  |   "speed_rpm" |
+| `axis2`         | Name of the first row, the second axis                         | --  |   "p_m_kPa" |
+| `quantity`         | Header of the mapped quantity                         | --  |   "torque_Nm" |
+| `dataset`         |                          | --  |   DyadData.Dy...e=quantity) |
 | `full_load_file`         | Full-load torque curve                         | --  |   "dyad://Veh...l_load.csv" |
 | `closed_throttle_file`         | Closed-throttle (motoring) torque curve                         | --  |   "dyad://Veh...rottle.csv" |
-| `map_data`         |                          | --  |   DyadData.Dy...torque_Nm") |
 | `full_load_data`         |                          | --  |   DyadData.Dy...orque_Nm"]) |
 | `closed_throttle_data`         |                          | --  |   DyadData.Dy...orque_Nm"]) |
+| `table`         | Bilinear interpolation of the grid                         | --  |   BlockCompon...[quantity]) |
 | `w_drag`         | Speed below which the motored drag fades out                         | rad/s  |   2.0 |
-| `map`         | Bilinear interpolation of the fired grid, at speed [rpm] and manifold pressure [kPa]                         | --  |   BlockCompon...orque_Nm"]) |
-| `full_load`         | Full-load torque at speed [rpm]                         | --  |   BlockCompon...Constant()) |
-| `closed_throttle`         | Closed-throttle torque at speed [rpm]                         | --  |   BlockCompon...Constant()) |
 
 ## Connectors
 
@@ -54,17 +57,10 @@ their end values outside theirs.
  * `p_m` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `cut` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `y` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `full_load_torque` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
-
-## Variables
-
-| Name         | Description                         | Units  | 
-| ------------ | ----------------------------------- | ------ |
-| `N`         | Engine speed [rpm]                         | --  |
-| `fired`         | Fueled torque, capped at full load                         | N.m  |
-| `motored`         | Motored torque with the fuel cut                         | N.m  |
+ * `available_torque` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `fired_fraction` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function TorqueMap(; name = nothing, var"map_file"="dyad://VehicleComponents/data/engine/torque_Nm.csv", var"full_load_file"="dyad://VehicleComponents/data/engine/full_load.csv", var"closed_throttle_file"="dyad://VehicleComponents/data/engine/closed_throttle.csv", var"w_drag"=Float64(2.0), var"map_data"=nothing, var"full_load_data"=nothing, var"closed_throttle_data"=nothing, var"map"=nothing, var"full_load"=nothing, var"closed_throttle"=nothing, __overrides = Dict{String, Any}())
+@component function TorqueMap(; name = nothing, var"file"="dyad://VehicleComponents/data/engine/torque_Nm.csv", var"axis1"="speed_rpm", var"axis2"="p_m_kPa", var"quantity"="torque_Nm", var"full_load_file"="dyad://VehicleComponents/data/engine/full_load.csv", var"closed_throttle_file"="dyad://VehicleComponents/data/engine/closed_throttle.csv", var"w_drag"=Float64(2.0), var"dataset"=nothing, var"full_load_data"=nothing, var"closed_throttle_data"=nothing, var"table"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -83,24 +79,23 @@ their end values outside theirs.
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "map_file") && (map_file = pop!(__overrides, "map_file"))
+  haskey(__overrides, "file") && (file = pop!(__overrides, "file"))
+  haskey(__overrides, "axis1") && (axis1 = pop!(__overrides, "axis1"))
+  haskey(__overrides, "axis2") && (axis2 = pop!(__overrides, "axis2"))
+  haskey(__overrides, "quantity") && (quantity = pop!(__overrides, "quantity"))
   haskey(__overrides, "full_load_file") && (full_load_file = pop!(__overrides, "full_load_file"))
   haskey(__overrides, "closed_throttle_file") && (closed_throttle_file = pop!(__overrides, "closed_throttle_file"))
   haskey(__overrides, "w_drag") && (w_drag = pop!(__overrides, "w_drag"))
-  haskey(__overrides, "map_data") && (map_data = pop!(__overrides, "map_data"))
+  haskey(__overrides, "dataset") && (dataset = pop!(__overrides, "dataset"))
   haskey(__overrides, "full_load_data") && (full_load_data = pop!(__overrides, "full_load_data"))
   haskey(__overrides, "closed_throttle_data") && (closed_throttle_data = pop!(__overrides, "closed_throttle_data"))
-  haskey(__overrides, "map") && (map = pop!(__overrides, "map"))
-  haskey(__overrides, "full_load") && (full_load = pop!(__overrides, "full_load"))
-  haskey(__overrides, "closed_throttle") && (closed_throttle = pop!(__overrides, "closed_throttle"))
+  haskey(__overrides, "table") && (table = pop!(__overrides, "table"))
 
   ### Deferred keyword defaults (defaults referencing other keyword arguments)
-  isnothing(map_data) && (map_data = DyadData.DyadInterpolationTable2D(map_file; axis1_name="speed_rpm", axis2_name="p_m_kPa", data_name="torque_Nm"))
+  isnothing(dataset) && (dataset = DyadData.DyadInterpolationTable2D(file; axis1_name=axis1, axis2_name=axis2, data_name=quantity))
   isnothing(full_load_data) && (full_load_data = DyadData.DyadTimeseries(full_load_file; independent_var="rpm", dependent_vars=["torque_Nm"]))
   isnothing(closed_throttle_data) && (closed_throttle_data = DyadData.DyadTimeseries(closed_throttle_file; independent_var="rpm", dependent_vars=["torque_Nm"]))
-  isnothing(map) && (map = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), map_data["speed_rpm"], BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), map_data["p_m_kPa"], map_data["torque_Nm"]))
-  isnothing(full_load) && (full_load = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationType.LinearInterpolation(), full_load_data["torque_Nm"], full_load_data["rpm"], BlockComponents.Tables.ExtrapolationType.Constant()))
-  isnothing(closed_throttle) && (closed_throttle = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationType.LinearInterpolation(), closed_throttle_data["torque_Nm"], closed_throttle_data["rpm"], BlockComponents.Tables.ExtrapolationType.Constant()))
+  isnothing(table) && (table = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset[axis1], BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset[axis2], dataset[quantity]))
 
   ### Structural Parameters (functions)
 
@@ -111,68 +106,57 @@ their end values outside theirs.
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
-  append!(__params, @parameters (N_1::Real), [description = "Lowest speed on the grid [rpm]", misc = "final"])
-  append!(__params, @parameters (N_n::Real), [description = "Highest speed on the grid [rpm]", misc = "final"])
-  append!(__params, @parameters (p_1::Real), [description = "Lowest manifold pressure on the grid [kPa]", misc = "final"])
-  append!(__params, @parameters (p_n::Real), [description = "Highest manifold pressure on the grid [kPa]", misc = "final"])
+  append!(__params, @parameters (x1_min::Real), [description = "Lowest first-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x1_max::Real), [description = "Highest first-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x2_min::Real), [description = "Lowest second-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x2_max::Real), [description = "Highest second-axis value on the grid", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
+  __local__table = table
+  append!(__params, @parameters table(::Real, ::Real)::Real)
+  __dyad_seed_parameter!(__initial_conditions, __bindings, table, __local__table)
   __local__w_drag = w_drag
   append!(__params, @parameters (w_drag::Real), [description = "Speed below which the motored drag fades out", bounds = (0.000001, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, w_drag, __local__w_drag)
-  __local__map = map
-  append!(__params, @parameters map(::Real, ::Real)::Real)
-  __dyad_seed_parameter!(__initial_conditions, __bindings, map, __local__map)
-  __local__full_load = full_load
-  append!(__params, @parameters full_load(::Real)::Real)
-  __dyad_seed_parameter!(__initial_conditions, __bindings, full_load, __local__full_load)
-  __local__closed_throttle = closed_throttle
-  append!(__params, @parameters closed_throttle(::Real)::Real)
-  __dyad_seed_parameter!(__initial_conditions, __bindings, closed_throttle, __local__closed_throttle)
 
   ### Final Parameters (assignments)
-  __bindings[N_1] = minimum(map_data["speed_rpm"])
-  __bindings[N_n] = maximum(map_data["speed_rpm"])
-  __bindings[p_1] = minimum(map_data["p_m_kPa"])
-  __bindings[p_n] = maximum(map_data["p_m_kPa"])
+  __bindings[x1_min] = minimum(dataset[axis1])
+  __bindings[x1_max] = maximum(dataset[axis1])
+  __bindings[x2_min] = minimum(dataset[axis2])
+  __bindings[x2_max] = maximum(dataset[axis2])
 
   ### Final Path Parameters
   append!(__vars, @variables (omega(t)::Real), [input = true])
   append!(__vars, @variables (p_m(t)::Real), [input = true])
   append!(__vars, @variables (cut(t)::Real), [input = true])
   append!(__vars, @variables (y(t)::Real), [output = true])
-  append!(__vars, @variables (full_load_torque(t)::Real), [output = true])
+  append!(__vars, @variables (available_torque(t)::Real), [output = true])
+  append!(__vars, @variables (fired_fraction(t)::Real), [output = true])
 
   ### Variables (declarations)
-  append!(__vars, @variables (N(t)::Real), [description = "Engine speed [rpm]"])
-  append!(__vars, @variables (fired(t)::Real), [description = "Fueled torque, capped at full load"])
-  append!(__vars, @variables (motored(t)::Real), [description = "Motored torque with the fuel cut"])
 
   ### Variables (assignments)
-  __ovr_N = pop!(__overrides, "N", nothing); isnothing(__ovr_N) || push!(__eqs, N ~ __ovr_N)
-  __ovr_N__initial = pop!(__overrides, "N.initial", nothing); isnothing(__ovr_N__initial) || (__initial_conditions[N] = __ovr_N__initial)
-  __ovr_N__guess = pop!(__overrides, "N.guess", nothing)
-  __ovr_fired = pop!(__overrides, "fired", nothing); isnothing(__ovr_fired) || push!(__eqs, fired ~ __ovr_fired)
-  __ovr_fired__initial = pop!(__overrides, "fired.initial", nothing); isnothing(__ovr_fired__initial) || (__initial_conditions[fired] = __ovr_fired__initial)
-  __ovr_fired__guess = pop!(__overrides, "fired.guess", nothing)
-  __ovr_motored = pop!(__overrides, "motored", nothing); isnothing(__ovr_motored) || push!(__eqs, motored ~ __ovr_motored)
-  __ovr_motored__initial = pop!(__overrides, "motored.initial", nothing); isnothing(__ovr_motored__initial) || (__initial_conditions[motored] = __ovr_motored__initial)
-  __ovr_motored__guess = pop!(__overrides, "motored.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
+  # Subcomponent to_rpm of type VehicleComponents.Blocks.ToRPM
+  to_rpm_overrides = __pop_subcomponent_overrides!(__overrides, "to_rpm")
+  push!(__systems, @named to_rpm = VehicleComponents.Blocks.ToRPM(; __overrides = to_rpm_overrides))
+  # Subcomponent full_load of type BlockComponents.Tables.Interpolation
+  full_load_overrides = __pop_subcomponent_overrides!(__overrides, "full_load")
+  push!(__systems, @named full_load = BlockComponents.Tables.Interpolation(; dataset=full_load_data, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = full_load_overrides))
+  # Subcomponent closed_throttle of type BlockComponents.Tables.Interpolation
+  closed_throttle_overrides = __pop_subcomponent_overrides!(__overrides, "closed_throttle")
+  push!(__systems, @named closed_throttle = BlockComponents.Tables.Interpolation(; dataset=closed_throttle_data, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = closed_throttle_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  isnothing(__ovr_N__guess) || (__guesses[N] = __ovr_N__guess)
-  isnothing(__ovr_fired__guess) || (__guesses[fired] = __ovr_fired__guess)
-  isnothing(__ovr_motored__guess) || (__guesses[motored] = __ovr_motored__guess)
 
   ### Initialization Equations
 
@@ -180,11 +164,12 @@ their end values outside theirs.
   __assertions = []
 
   ### Equations
-  push!(__eqs, N ~ omega * 30 / pi)
-  push!(__eqs, fired ~ min(map(clamp(N, N_1, N_n), clamp(p_m / 1000, p_1, p_n)), full_load(N)) * clamp(N / N_1, 0, 1))
-  push!(__eqs, motored ~ closed_throttle(N) * tanh(omega / w_drag))
-  push!(__eqs, y ~ (1 - clamp(cut, 0, 1)) * fired + clamp(cut, 0, 1) * motored)
-  push!(__eqs, full_load_torque ~ full_load(N))
+  push!(__eqs, fired_fraction ~ (1 - clamp(cut, 0, 1)) * clamp(to_rpm.y / x1_min, 0, 1))
+  push!(__eqs, y ~ fired_fraction * min(table(clamp(to_rpm.y, x1_min, x1_max), clamp(p_m / 1000, x2_min, x2_max)), full_load.y) + clamp(cut, 0, 1) * closed_throttle.y * tanh(omega / w_drag))
+  push!(__eqs, connect(omega, to_rpm.u))
+  push!(__eqs, connect(to_rpm.y, full_load.u))
+  push!(__eqs, connect(to_rpm.y, closed_throttle.u))
+  push!(__eqs, connect(full_load.y, available_torque))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

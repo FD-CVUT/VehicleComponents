@@ -7,7 +7,7 @@
 @doc Markdown.doc"""
    Ideal(; name, __overrides)
 
-One default `Ideal` engine (theta_e = 0.3 s, tau_e = 0.3 s, T_max = 150 N m) with its shaft and
+One default `Ideal` engine (T_delay = 0.3 s, T_lag = 0.3 s, T_max = 150 N m) with its shaft and
 mounts held still, the shaft through a torque sensor. The command steps from 0 to 200 N m at
 0.5 s.
 

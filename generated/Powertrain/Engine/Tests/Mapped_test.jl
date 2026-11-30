@@ -21,10 +21,10 @@ __dyad_run_test_case!(
   expected_final=Tuple[
     (m -> m.engine.tau_e, "engine.tau_e", -18.725232, 0.000001, 1e-9),
     (m -> m.engine.mdot_fuel, "engine.mdot_fuel", 0, 1e-12, 1e-9),
-    (m -> m.engine.core.nox.y, "engine.core.nox.y", 0, 1e-12, 1e-9),
-    (m -> m.engine.p_m, "engine.p_m", 13482.4, 0.01, 1e-9),
-    (m -> m.engine.core.lambda_map.y, "engine.core.lambda_map.y", 1, 1e-9, 1e-9),
-    (m -> m.engine.engine_speed, "engine.engine_speed", 314.159265, 0.000001, 1e-9),
+    (m -> m.engine.core.emissions.mdot_nox, "engine.core.emissions.mdot_nox", 0, 1e-12, 1e-9),
+    (m -> m.engine.core.air.p_m, "engine.core.air.p_m", 13482.4, 0.01, 1e-9),
+    (m -> m.engine.core.emissions.lambda, "engine.core.emissions.lambda", 1, 1e-9, 1e-9),
+    (m -> m.engine.omega, "engine.omega", 314.159265, 0.000001, 1e-9),
   ],
   signals=Tuple[],
 )

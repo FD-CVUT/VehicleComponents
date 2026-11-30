@@ -5,21 +5,19 @@
 
 
 @doc Markdown.doc"""
-   IntakeManifold(; name, V_m, T_m, R, __overrides)
+   IntakeManifold(; name, V_m, T_m, __overrides)
 
-Intake manifold as one isothermal receiver between the throttle and the cylinders, with a vacuum
-take-off for the brake booster.
-
-    V_m / (R T_m) dp/dt = inlet.mdot + vacuum.mdot + runners.mdot
+Intake manifold as one isothermal receiver, a `Gas.Volume`, between the throttle and the
+cylinders, with a vacuum take-off for the brake booster.
 
 Ports: `inlet` the hose from the throttle; `runners` the hose into the cylinders; `vacuum` the
 take-off to the brake booster's check valve, `Chassis.Brakes.VacuumBooster.vacuum`, capped when
 left open; `p_m` the manifold absolute pressure, what a MAP sensor reads. All three hoses are at
-the manifold pressure `p`.
+the receiver's pressure.
 
 Assumptions: the air is ideal at the fixed temperature `T_m` and the manifold pressure is uniform.
 It starts at the atmosphere, an engine that has stood; give another start at the declaration,
-`IntakeManifold(p = initial 33e3)`. The air side follows `Gas.Port`'s conventions.
+`IntakeManifold(receiver(p = initial 33e3))`. The air side follows `Gas.Port`'s conventions.
 
 ## Parameters:
 
@@ -27,7 +25,6 @@ It starts at the atmosphere, an engine that has stood; give another start at the
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `V_m`         | Manifold volume (MathWorks)                         | m3  |   1.0e-3 |
 | `T_m`         | Manifold air temperature (MathWorks)                         | K  |   298.15 |
-| `R`         | Gas constant of air [J/(kg K)]                         | --  |   287.05 |
 
 ## Connectors
 
@@ -39,7 +36,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -56,7 +54,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -73,7 +72,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -83,14 +83,8 @@ a 10 MPa apply. The air side's ambient is what a booster's assist and a pump's w
 against, where 1 kPa is 1.5 % of a booster's 68 kPa working difference, so it is the real
 atmosphere. ([`Port`](@ref))
  * `p_m` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
-
-## Variables
-
-| Name         | Description                         | Units  | 
-| ------------ | ----------------------------------- | ------ |
-| `p`         | Manifold absolute pressure                         | Pa  |
 """
-@component function IntakeManifold(; name = nothing, var"V_m"=0.001, var"T_m"=298.15, var"R"=287.05, __overrides = Dict{String, Any}())
+@component function IntakeManifold(; name = nothing, var"V_m"=0.001, var"T_m"=298.15, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -111,7 +105,6 @@ atmosphere. ([`Port`](@ref))
   ### Keyword argument overrides
   haskey(__overrides, "V_m") && (V_m = pop!(__overrides, "V_m"))
   haskey(__overrides, "T_m") && (T_m = pop!(__overrides, "T_m"))
-  haskey(__overrides, "R") && (R = pop!(__overrides, "R"))
 
   ### Structural Parameters (functions)
 
@@ -132,9 +125,6 @@ atmosphere. ([`Port`](@ref))
   __local__T_m = T_m
   append!(__params, @parameters (T_m::Real), [description = "Manifold air temperature (MathWorks)", bounds = (0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_m, __local__T_m)
-  __local__R = R
-  append!(__params, @parameters (R::Real), [description = "Gas constant of air [J/(kg K)]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R, __local__R)
 
   ### Final Parameters (assignments)
 
@@ -142,13 +132,8 @@ atmosphere. ([`Port`](@ref))
   append!(__vars, @variables (p_m(t)::Real), [output = true])
 
   ### Variables (declarations)
-  append!(__vars, @variables (p(t)::Real), [description = "Manifold absolute pressure"])
 
   ### Variables (assignments)
-  __ovr_p = pop!(__overrides, "p", nothing); isnothing(__ovr_p) || push!(__eqs, p ~ __ovr_p)
-  __ovr_p__initial = pop!(__overrides, "p.initial", nothing); __ic_p = @something(__ovr_p__initial, 101325.0)
-  ismissing(__ic_p) || (__initial_conditions[p] = __ic_p)
-  __ovr_p__guess = pop!(__overrides, "p.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -157,12 +142,14 @@ atmosphere. ([`Port`](@ref))
   push!(__systems, @named inlet = VehicleComponents.Gas.Port())
   push!(__systems, @named runners = VehicleComponents.Gas.Port())
   push!(__systems, @named vacuum = VehicleComponents.Gas.Port())
+  # Subcomponent receiver of type VehicleComponents.Gas.Volume
+  receiver_overrides = __pop_subcomponent_overrides!(__overrides, "receiver")
+  push!(__systems, @named receiver = VehicleComponents.Gas.Volume(; V=V_m, T=T_m, __overrides = receiver_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  isnothing(__ovr_p__guess) || (__guesses[p] = __ovr_p__guess)
 
   ### Initialization Equations
 
@@ -170,11 +157,10 @@ atmosphere. ([`Port`](@ref))
   __assertions = []
 
   ### Equations
-  push!(__eqs, V_m / (R * T_m) * ModelingToolkit.D_nounits(p) ~ inlet.mdot + vacuum.mdot + runners.mdot)
-  push!(__eqs, inlet.p ~ p)
-  push!(__eqs, runners.p ~ p)
-  push!(__eqs, vacuum.p ~ p)
-  push!(__eqs, p_m ~ p)
+  push!(__eqs, p_m ~ receiver.p)
+  push!(__eqs, connect(inlet, receiver.port))
+  push!(__eqs, connect(runners, receiver.port))
+  push!(__eqs, connect(vacuum, receiver.port))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

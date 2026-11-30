@@ -5,35 +5,38 @@
 
 
 @doc Markdown.doc"""
-   ThrottleController(; name, V_window, u_min, u_max, U_batt, k, Ti, Td, Nd, __overrides)
+   ThrottleController(; name, u_min, u_max, U_batt, k, Ti, Td, Nd, __overrides)
 
 ECU position control of an electronic throttle: estimates the plate opening from the position
 sensor's two tracks and drives the throttle motor toward the commanded opening.
 
-    u_thr = 1/2 + (V1 - V2) / (2 V_window)
-    v     = LimPID(clamp(u_cmd, u_min, u_max) - u_thr), limited to +/- U_batt
+    u_est = 1/2 + (r1 - r2) / 2
+    v     = LimPID(clamp(u_cmd, u_min, u_max) - u_est), limited to +/- U_batt
 
-The estimate is 0 at the closed stop and 1 wide open when `V_window` is the span the ECU reads
-across a track's travel, and it uses half of each track, so an error on one track moves it half
-as much. The setpoint is held just inside the stops, `u_min` to `u_max`: at a stop the plate
-cannot follow a command any further, so an integrator chasing it there would wind up to the full
-supply. The integral action holds the plate against the limp-home spring's preload with no steady
-error.
+The tracks come in as read by a `ThrottleDriver`, track 1 rising from 0 at the closed stop to 1 wide
+open and track 2 falling, so the estimate is 0 at the closed stop and 1 wide open. It uses half of
+each track, so an error on one track moves it half as much.
 
-Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop, as
-`Throttle.u_thr`; `V1`, `V2` the position sensor's track voltages as the ECU reads them; `v` the
-motor voltage the H-bridge is to apply; `u_thr` the estimated opening.
+The setpoint runs from the closed stop, `u_min` = 0: the idle air the engine is calibrated with
+(`Throttle.A_idle`) passes a closed plate, so a released pedal has to close it. There the limp-home
+spring pushes the plate open, the estimate reaches 0 exactly at the stop when the driver's
+calibration matches the sensor, and the integral action holds the plate on it without winding up. At
+the wide-open end the spring pulls the plate closed against the motor; a plate that overshoots onto
+that stop reads 1 however far it goes, which would freeze the integrator at whatever it held, so the
+setpoint stops just inside, `u_max` = 0.99.
+
+Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `r1`,
+`r2` the position sensor's tracks as read; `v` the motor voltage the H-bridge is to apply; `u_est`
+the estimated opening.
 
 Assumptions: the H-bridge applies `v` averaged over its PWM period, so its supply `U_batt` is the
-only limit. `V_window` has no default: it depends on the sensor and on the ECU's input loading,
-and `ElectronicThrottle` derives it. The gains are assumed and tuned for `ThrottleBody`'s defaults.
+only limit. The gains are assumed and tuned for `ThrottleBody`'s defaults.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `V_window`         | Span the ECU reads across a track's travel, from the closed stop to wide open                         | V  |    |
-| `u_min`         | Lowest opening the setpoint takes                         | --  |   0.01 |
+| `u_min`         | Lowest opening the setpoint takes                         | --  |   0.0 |
 | `u_max`         | Highest opening the setpoint takes                         | --  |   0.99 |
 | `U_batt`         | Supply voltage the H-bridge can apply                         | V  |   14.0 |
 | `k`         | Position controller gain [V per unit opening] (assumed, tuned)                         | --  |   40.0 |
@@ -44,12 +47,12 @@ and `ElectronicThrottle` derives it. The gains are assumed and tuned for `Thrott
 ## Connectors
 
  * `u_cmd` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `V1` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `V2` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `r1` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `r2` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `v` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `u_thr` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `u_est` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function ThrottleController(; name = nothing, var"V_window"=nothing, var"u_min"=0.01, var"u_max"=0.99, var"U_batt"=Float64(14.0), var"k"=Float64(40.0), var"Ti"=0.1, var"Td"=0.02, var"Nd"=Float64(10.0), __overrides = Dict{String, Any}())
+@component function ThrottleController(; name = nothing, var"u_min"=Float64(0.0), var"u_max"=0.99, var"U_batt"=Float64(14.0), var"k"=Float64(40.0), var"Ti"=0.1, var"Td"=0.02, var"Nd"=Float64(10.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -68,7 +71,6 @@ and `ElectronicThrottle` derives it. The gains are assumed and tuned for `Thrott
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "V_window") && (V_window = pop!(__overrides, "V_window"))
   haskey(__overrides, "u_min") && (u_min = pop!(__overrides, "u_min"))
   haskey(__overrides, "u_max") && (u_max = pop!(__overrides, "u_max"))
   haskey(__overrides, "U_batt") && (U_batt = pop!(__overrides, "U_batt"))
@@ -90,9 +92,6 @@ and `ElectronicThrottle` derives it. The gains are assumed and tuned for `Thrott
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__V_window = V_window
-  append!(__params, @parameters (V_window::Real), [description = "Span the ECU reads across a track's travel, from the closed stop to wide open"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, V_window, __local__V_window)
   __local__u_min = u_min
   append!(__params, @parameters (u_min::Real), [description = "Lowest opening the setpoint takes"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, u_min, __local__u_min)
@@ -119,10 +118,10 @@ and `ElectronicThrottle` derives it. The gains are assumed and tuned for `Thrott
 
   ### Final Path Parameters
   append!(__vars, @variables (u_cmd(t)::Real), [input = true])
-  append!(__vars, @variables (V1(t)::Real), [input = true])
-  append!(__vars, @variables (V2(t)::Real), [input = true])
+  append!(__vars, @variables (r1(t)::Real), [input = true])
+  append!(__vars, @variables (r2(t)::Real), [input = true])
   append!(__vars, @variables (v(t)::Real), [output = true])
-  append!(__vars, @variables (u_thr(t)::Real), [output = true])
+  append!(__vars, @variables (u_est(t)::Real), [output = true])
 
   ### Variables (declarations)
 
@@ -137,7 +136,7 @@ and `ElectronicThrottle` derives it. The gains are assumed and tuned for `Thrott
   push!(__systems, @named setpoint = BlockComponents.Nonlinear.Limiter(; y_max=u_max, y_min=u_min, __overrides = setpoint_overrides))
   # Subcomponent estimate of type BlockComponents.Math.LinearDependency
   estimate_overrides = __pop_subcomponent_overrides!(__overrides, "estimate")
-  push!(__systems, @named estimate = BlockComponents.Math.LinearDependency(; y0=0.5, k1=0.5 / V_window, k2=-0.5 / V_window, __overrides = estimate_overrides))
+  push!(__systems, @named estimate = BlockComponents.Math.LinearDependency(; y0=0.5, k1=0.5, k2=-0.5, __overrides = estimate_overrides))
   # Subcomponent controller of type BlockComponents.Continuous.LimPID
   controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
   push!(__systems, @named controller = BlockComponents.Continuous.LimPID(; k=k, Ti=Ti, Td=Td, Nd=Nd, y_max=U_batt, y_min=-U_batt, __overrides = controller_overrides))
@@ -158,10 +157,10 @@ and `ElectronicThrottle` derives it. The gains are assumed and tuned for `Thrott
   ### Equations
   push!(__eqs, connect(u_cmd, setpoint.u))
   push!(__eqs, connect(setpoint.y, controller.u_s))
-  push!(__eqs, connect(V1, estimate.u1))
-  push!(__eqs, connect(V2, estimate.u2))
+  push!(__eqs, connect(r1, estimate.u1))
+  push!(__eqs, connect(r2, estimate.u2))
   push!(__eqs, connect(estimate.y, controller.u_m))
-  push!(__eqs, connect(estimate.y, u_thr))
+  push!(__eqs, connect(estimate.y, u_est))
   push!(__eqs, connect(no_feed_forward.y, controller.u_ff))
   push!(__eqs, connect(controller.y, v))
 

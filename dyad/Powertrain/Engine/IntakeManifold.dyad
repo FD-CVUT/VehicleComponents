@@ -1,54 +1,81 @@
 """
-Intake manifold as one isothermal receiver between the throttle and the cylinders, with a vacuum
-take-off for the brake booster.
-
-    V_m / (R T_m) dp/dt = inlet.mdot + vacuum.mdot + runners.mdot
+Intake manifold as one isothermal receiver, a `Gas.Volume`, between the throttle and the
+cylinders, with a vacuum take-off for the brake booster.
 
 Ports: `inlet` the hose from the throttle; `runners` the hose into the cylinders; `vacuum` the
 take-off to the brake booster's check valve, `Chassis.Brakes.VacuumBooster.vacuum`, capped when
 left open; `p_m` the manifold absolute pressure, what a MAP sensor reads. All three hoses are at
-the manifold pressure `p`.
+the receiver's pressure.
 
 Assumptions: the air is ideal at the fixed temperature `T_m` and the manifold pressure is uniform.
 It starts at the atmosphere, an engine that has stood; give another start at the declaration,
-`IntakeManifold(p = initial 33e3)`. The air side follows `Gas.Port`'s conventions.
+`IntakeManifold(receiver(p = initial 33e3))`. The air side follows `Gas.Port`'s conventions.
 """
 component IntakeManifold
   "Hose from the throttle"
-  inlet = VehicleComponents.Gas.Port() {^inlet}
+  inlet = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {"icon": {"iconName": "gas_port_b", "x1": -50, "x2": 50, "y1": 450, "y2": 550}}
+    }
+  }
   "Hose into the cylinders"
-  runners = VehicleComponents.Gas.Port() {^runners}
+  runners = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "gas_port_a", "x1": 950, "x2": 1050, "y1": 450, "y2": 550}
+      }
+    }
+  }
   "Vacuum take-off to the brake booster"
-  vacuum = VehicleComponents.Gas.Port() {^vacuum}
+  vacuum = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "gas_port_a", "x1": 450, "x2": 550, "y1": 950, "y2": 1050}
+      }
+    }
+  }
   "Manifold absolute pressure"
-  p_m = RealOutput() {^p_m}
+  p_m = RealOutput() {
+    "Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 270}}}
+  }
+  "The manifold's air"
+  receiver = VehicleComponents.Gas.Volume(V = V_m, T = T_m) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
   "Manifold volume (MathWorks)"
   parameter V_m::Volume = 1.0e-3
   "Manifold air temperature (MathWorks)"
   parameter T_m::Temperature = 298.15
-  "Gas constant of air [J/(kg K)]"
-  parameter R::Real = 287.05
-  "Manifold absolute pressure"
-  variable p::Pressure = initial 101325.0
 relations
-  V_m / (R * T_m) * der(p) = inlet.mdot + vacuum.mdot + runners.mdot
-  inlet.p = p
-  runners.p = p
-  vacuum.p = p
-  p_m = p
+  connect(inlet, receiver.port) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 400, "y": 500}, {"x": 400, "y": 600}, {"x": 500, "y": 600}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(runners, receiver.port) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 600, "y": 500}, {"x": 600, "y": 600}, {"x": 500, "y": 600}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(vacuum, receiver.port) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  p_m = receiver.p
 metadata {
-  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/IntakeManifold.svg"}},
-  "_links": {
-    "inlet": {
-      "Dyad": {"placement": {"icon": {"iconName": "gas_port_b", "x1": -50, "x2": 50, "y1": 450, "y2": 550}}}
-    },
-    "runners": {
-      "Dyad": {"placement": {"icon": {"iconName": "gas_port_a", "x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
-    },
-    "vacuum": {
-      "Dyad": {"placement": {"icon": {"iconName": "gas_port_a", "x1": 450, "x2": 550, "y1": 950, "y2": 1050}}}
-    },
-    "p_m": {"Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 270}}}}
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/IntakeManifold.svg"}
   }
 }
 end

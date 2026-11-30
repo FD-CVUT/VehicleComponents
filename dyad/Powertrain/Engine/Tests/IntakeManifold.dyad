@@ -16,7 +16,7 @@ test component IntakeManifold
   booster_leak = VehicleComponents.Gas.Tests.Leak(C_leak = 1e-8) {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
   }
-  manifold = VehicleComponents.Powertrain.Engine.IntakeManifold(p = initial 30e3) {
+  manifold = VehicleComponents.Powertrain.Engine.IntakeManifold(receiver(p = initial 30e3)) {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
   }
 relations

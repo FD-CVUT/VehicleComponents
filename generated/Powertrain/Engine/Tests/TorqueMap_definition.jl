@@ -14,10 +14,10 @@ One default `TorqueMap` at a constant speed, manifold pressure and fuel-cut frac
   0.05/400.35 = 139.718490 N m, above the map, so fired = 34.6137 N m. The closed-throttle curve
   between 1408.1 rpm (-15.2111 N m) and 2800.01 rpm (-17.9391 N m) gives -15.2111 - 2.728 ·
   591.9/1391.91 = -16.371163 N m, and tanh(209.44/2) = 1, so motored = -16.371163 N m.
-  y = 0.5 · 34.6137 + 0.5 · (-16.371163) = 9.121269 N m; full_load_torque = 139.718490 N m.
+  y = 0.5 · 34.6137 + 0.5 · (-16.371163) = 9.121269 N m; available_torque = 139.718490 N m.
 - `capped`, 3000 rpm, 105 kPa, cut 0. The grid point holds 176.772 N m, above the full-load curve
   between 2899.43 rpm (147.775 N m) and 3199.77 rpm (149.592 N m): 147.775 + 1.817 ·
-  100.57/300.34 = 148.383429 N m, so y = full_load_torque = 148.383429 N m.
+  100.57/300.34 = 148.383429 N m, so y = available_torque = 148.383429 N m.
 - `fading`, 250 rpm, 50 kPa, cut 0: below the grid's first row the map holds the 500 rpm row,
   17.6822 N m at 50 kPa, under the full-load curve from (0, 0) to (1039.2 rpm, 104.474 N m),
   104.474 · 250/1039.2 = 25.133276 N m. Halfway to the first row the fade is 250/500 = 0.5, so

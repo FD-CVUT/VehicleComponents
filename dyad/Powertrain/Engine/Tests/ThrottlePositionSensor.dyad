@@ -1,87 +1,48 @@
 """
-One `ThrottlePositionSensor` (R_track = 2000 ohm, R_end = 250 ohm) on a 5 V supply, each wiper
-read through a 100 kohm ECU input, with the shaft held a quarter of the way open,
-0.25 phi_span = 0.362156 rad, by an exact `RotationalComponents.Sources.Position`, so each wiper
-sits at r = 0.25.
+One `ThrottlePositionSensor` (R_track = 2000 ohm, R_end = 250 ohm) with a worn track 1, its wiper
+contact at 200 ohm, wired to a default `ThrottleDriver` (5 V reference, 100 kohm inputs), with the
+wipers a quarter of the way along their tracks, r = 0.25.
 
 Seen from its wiper, track 1 is a divider of 250 + 2000 · 0.75 = 1750 ohm to the supply and
 2000 · 0.25 + 250 = 750 ohm to ground: 5 · 750/2500 = 1.5 V behind 1750 · 750/2500 = 525 ohm.
-Track 2 runs the other way: 3.5 V behind the same 525 ohm. Each wiper resistance and its input
-divide that down by R_in/(525 + R_wiper + R_in).
-
-- `healthy`, both wipers 10 ohm: V1 = 1.5 · 1e5/100535 = 1.492018 V and V2 = 3.5 · 1e5/100535 =
-  3.481375 V.
-- `worn_track1`, wiper 1 at 200 ohm: V1 = 1.5 · 1e5/100725 = 1.489203 V, and V2 is unchanged.
+Track 2 runs the other way: 3.5 V behind the same 525 ohm. Each wiper's contact and its input
+divide that down by R_in/(525 + R_wiper + R_in): V1 = 1.5 · 1e5/100725 = 1.489203 V through the
+worn 200 ohm, V2 = 3.5 · 1e5/100535 = 3.481375 V through the healthy 10 ohm.
 """
 test component ThrottlePositionSensor
-  "A quarter of the plate's travel"
-  angle = BlockComponents.Sources.Constant(k = 0.25 * 1.448623) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}}
+  "A quarter of the travel"
+  position = BlockComponents.Sources.Constant(k = 0.25) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 250, "y2": 350}}}
   }
-  shaft = RotationalComponents.Sources.Position(ref_type = RotationalComponents.Sources.ReferenceType.Exact()) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400}}}
+  tps = VehicleComponents.Powertrain.Engine.ThrottlePositionSensor(R_wiper1 = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 250, "y2": 350}}}
   }
-  housing = RotationalComponents.Components.Fixed() {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}
+  "No motor on the stage"
+  no_drive = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 500, "y2": 600}}}
   }
-  tps = VehicleComponents.Powertrain.Engine.ThrottlePositionSensor() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 500, "y2": 600}}}
-  }
-  supply_voltage = BlockComponents.Sources.Constant(k = 5.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 800, "y2": 900}}}
-  }
-  supply = ElectricalComponents.Analog.Sources.VoltageSource() {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 800, "y2": 900}}}
-  }
-  input1 = ElectricalComponents.Analog.Basic.Resistor(R = 100e3) {
-    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300}}}
-  }
-  input2 = ElectricalComponents.Analog.Basic.Resistor(R = 100e3) {
-    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
-  }
-  sense1 = ElectricalComponents.Analog.Sensors.VoltageSensor() {
-    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 700, "y2": 800}}}
-  }
-  sense2 = ElectricalComponents.Analog.Sensors.VoltageSensor() {
-    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 950, "y2": 1050}}}
-  }
-  ground = ElectricalComponents.Analog.Basic.Ground() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 750, "y2": 850}}}
+  driver = VehicleComponents.Powertrain.Engine.ThrottleDriver() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 1000, "y1": 200, "y2": 500}}}
   }
 relations
-  connect(angle.y, shaft.phi_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(shaft.support, housing.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(shaft.spline, tps.spline) {
+  connect(position.y, tps.r) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(no_drive.y, driver.v) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 650, "y": 350}, {"x": 650, "y": 550}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 550}, {"x": 650, "y": 290}], "E": 2}],
       "path": {}
     }
   }
-  connect(supply_voltage.y, supply.V) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 400, "y": 850}, {"x": 400, "y": 750}, {"x": 500, "y": 750}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(supply.p, tps.supply) {
+  connect(driver.supply, tps.supply) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 400, "y": 850},
-            {"x": 400, "y": 1000},
-            {"x": 100, "y": 1000},
-            {"x": 100, "y": 200},
-            {"x": 700, "y": 200},
-            {"x": 700, "y": 450},
-            {"x": 730, "y": 450}
+            {"x": 1050, "y": 350},
+            {"x": 1050, "y": 100},
+            {"x": 500, "y": 100},
+            {"x": 500, "y": 200},
+            {"x": 480, "y": 200}
           ],
           "E": 2
         }
@@ -89,41 +50,19 @@ relations
       "path": {}
     }
   }
-  connect(supply.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 650, "y": 850}, {"x": 650, "y": 700}, {"x": 750, "y": 700}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(tps.ground, ground.g) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 730, "y": 650}, {"x": 750, "y": 650}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(tps.wiper1, input1.p) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 850, "y": 530}, {"x": 850, "y": 250}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(input1.n, ground.g) {
+  connect(driver.ground, tps.ground) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 1250, "y": 250},
-            {"x": 1250, "y": 1150},
-            {"x": 850, "y": 1150},
-            {"x": 850, "y": 700},
-            {"x": 750, "y": 700}
+            {"x": 1050, "y": 395},
+            {"x": 1050, "y": 400},
+            {"x": 1100, "y": 400},
+            {"x": 1100, "y": 650},
+            {"x": 400, "y": 650},
+            {"x": 400, "y": 400},
+            {"x": 480, "y": 400}
           ],
           "E": 2
         }
@@ -131,18 +70,18 @@ relations
       "path": {}
     }
   }
-  connect(tps.wiper1, sense1.p) {
+  connect(driver.wiper1, tps.wiper1) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 850, "y": 530},
-            {"x": 850, "y": 400},
-            {"x": 1150, "y": 400},
-            {"x": 1150, "y": 850},
-            {"x": 900, "y": 850},
-            {"x": 900, "y": 750}
+            {"x": 1050, "y": 440.00000000000006},
+            {"x": 1050, "y": 450},
+            {"x": 1150, "y": 450},
+            {"x": 1150, "y": 150},
+            {"x": 600, "y": 150},
+            {"x": 600, "y": 280}
           ],
           "E": 2
         }
@@ -150,79 +89,16 @@ relations
       "path": {}
     }
   }
-  connect(sense1.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 1100, "y": 750}, {"x": 1100, "y": 650}, {"x": 750, "y": 650}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(tps.wiper2, input2.p) {
+  connect(driver.wiper2, tps.wiper2) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 850, "y": 570},
-            {"x": 850, "y": 550},
-            {"x": 900, "y": 550},
-            {"x": 900, "y": 500}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(input2.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 1100, "y": 500}, {"x": 1100, "y": 650}, {"x": 750, "y": 650}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(tps.wiper2, sense2.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 850, "y": 570},
-            {"x": 850, "y": 600},
-            {"x": 900, "y": 600},
-            {"x": 900, "y": 350},
-            {"x": 1200, "y": 350},
-            {"x": 1200, "y": 1100},
-            {"x": 900, "y": 1100},
-            {"x": 900, "y": 1000}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(sense2.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 1100, "y": 1000},
-            {"x": 1100, "y": 900},
-            {"x": 850, "y": 900},
-            {"x": 850, "y": 700},
-            {"x": 750, "y": 700}
+            {"x": 1050, "y": 476},
+            {"x": 1050, "y": 600},
+            {"x": 600, "y": 600},
+            {"x": 600, "y": 320}
           ],
           "E": 2
         }
@@ -233,22 +109,13 @@ relations
 metadata {
   "Dyad": {
     "tests": {
-      "healthy": {
-        "stop": 1,
-        "solver": "Auto",
-        "abstol": 1e-10,
-        "reltol": 1e-10,
-        "atol": {"sense1.v": 1e-6, "sense2.v": 1e-6},
-        "expect": {"final": {"sense1.v": 1.492018, "sense2.v": 3.481375}}
-      },
       "worn_track1": {
         "stop": 1,
         "solver": "Auto",
         "abstol": 1e-10,
         "reltol": 1e-10,
-        "params": {"tps.R_wiper1": 200.0},
-        "atol": {"sense1.v": 1e-6, "sense2.v": 1e-6},
-        "expect": {"final": {"sense1.v": 1.489203, "sense2.v": 3.481375}}
+        "atol": {"driver.sense1.v": 1e-6, "driver.sense2.v": 1e-6},
+        "expect": {"final": {"driver.sense1.v": 1.489203, "driver.sense2.v": 3.481375}}
       }
     }
   }

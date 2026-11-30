@@ -70,7 +70,7 @@ feed the one receiver and that `p_m` reports it.
   # Subcomponent manifold of type VehicleComponents.Powertrain.Engine.IntakeManifold
   manifold_overrides = __pop_subcomponent_overrides!(__overrides, "manifold")
   manifold_dict = Dict{String, Any}()
-  manifold_dict["p.initial"] = ModelingToolkit.default_to_parentscope(30000.0)
+  manifold_dict["receiver.p.initial"] = ModelingToolkit.default_to_parentscope(30000.0)
   merge!(manifold_dict, manifold_overrides)
   push!(__systems, @named manifold = VehicleComponents.Powertrain.Engine.IntakeManifold(; __overrides = manifold_dict))
 

@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   AirPath(; name, D_thr, A_idle, C_d, V_m, V_d, T_m, __overrides)
+   AirPath(; name, T_m, __overrides)
 
 Mean-value air path of a throttled petrol engine: the `Throttle`, the `IntakeManifold` and the
 `CylinderAirflow`, in the order the air flows from the intake.
@@ -13,29 +13,23 @@ Mean-value air path of a throttled petrol engine: the `Throttle`, the `IntakeMan
 Throttle position and engine speed set the manifold pressure `p_m`, the load the engine maps are
 read at and the vacuum the brake booster draws on.
 
-Ports: `intake` the air the throttle draws, from the atmosphere or an air filter: the model that
-places the air path holds it at the ambient pressure, a `Gas.PressureSource` at 101325 Pa for the
-standard atmosphere, as it places a multibody `World`; `u_thr` the throttle plate position, 0 closed
-to 1 wide open; `omega` the engine speed, from below; `vacuum` the manifold's take-off to the brake
-booster, `Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m` the manifold absolute
-pressure.
+Ports: `intake` the air the throttle draws, from the open air or an air filter; the model that
+places the air path connects it to a `Gas.Atmosphere` or to the filter; `u_thr` the throttle plate
+position, 0 closed to 1 wide open; `omega` the engine speed, from below; `vacuum` the manifold's
+take-off to the brake booster, `Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m`
+the manifold absolute pressure.
 
 Assumptions: the intake air is at `T_m`. The manifold starts at the atmosphere (`IntakeManifold`).
 With the defaults and the intake at 101325 Pa the manifold settles near 33 kPa with the throttle
 closed at 800 rpm, near 13.5 kPa on overrun at 3000 rpm and near 100 kPa wide open, with a time
-constant of about 0.15 s at 800 rpm. The `MappedCore` engine idles freely at 775.98 rpm, where the
-manifold sits at 33.59 kPa.
+constant of about 0.15 s at 800 rpm. Set a part's own values on it: `AirPath(throttle(D_thr = 0.06),
+manifold(V_m = 1.5e-3), cylinders(V_d = 2e-3))`.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `D_thr`         | Throttle bore diameter (MathWorks)                         | m  |   0.05 |
-| `A_idle`         | Leakage plus idle-bypass area, sets 33 kPa closed at 800 rpm (derived)                         | m2  |   7.4e-6 |
-| `C_d`         | Throttle discharge coefficient (assumed)                         | --  |   0.8 |
-| `V_m`         | Manifold volume (MathWorks)                         | m3  |   1.0e-3 |
-| `V_d`         | Displacement (MathWorks)                         | m3  |   1.5e-3 |
-| `T_m`         | Intake air temperature (MathWorks)                         | K  |   298.15 |
+| `T_m`         | Intake air temperature, shared by the throttle, the manifold and the cylinders (MathWorks)                         | K  |   298.15 |
 
 ## Connectors
 
@@ -49,7 +43,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -66,7 +61,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -77,7 +73,7 @@ against, where 1 kPa is 1.5 % of a booster's 68 kPa working difference, so it is
 atmosphere. ([`Port`](@ref))
  * `p_m` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function AirPath(; name = nothing, var"D_thr"=0.05, var"A_idle"=0.0000074, var"C_d"=0.8, var"V_m"=0.001, var"V_d"=0.0015, var"T_m"=298.15, __overrides = Dict{String, Any}())
+@component function AirPath(; name = nothing, var"T_m"=298.15, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -96,11 +92,6 @@ atmosphere. ([`Port`](@ref))
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "D_thr") && (D_thr = pop!(__overrides, "D_thr"))
-  haskey(__overrides, "A_idle") && (A_idle = pop!(__overrides, "A_idle"))
-  haskey(__overrides, "C_d") && (C_d = pop!(__overrides, "C_d"))
-  haskey(__overrides, "V_m") && (V_m = pop!(__overrides, "V_m"))
-  haskey(__overrides, "V_d") && (V_d = pop!(__overrides, "V_d"))
   haskey(__overrides, "T_m") && (T_m = pop!(__overrides, "T_m"))
 
   ### Structural Parameters (functions)
@@ -116,23 +107,8 @@ atmosphere. ([`Port`](@ref))
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__D_thr = D_thr
-  append!(__params, @parameters (D_thr::Real), [description = "Throttle bore diameter (MathWorks)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, D_thr, __local__D_thr)
-  __local__A_idle = A_idle
-  append!(__params, @parameters (A_idle::Real), [description = "Leakage plus idle-bypass area, sets 33 kPa closed at 800 rpm (derived)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, A_idle, __local__A_idle)
-  __local__C_d = C_d
-  append!(__params, @parameters (C_d::Real), [description = "Throttle discharge coefficient (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, C_d, __local__C_d)
-  __local__V_m = V_m
-  append!(__params, @parameters (V_m::Real), [description = "Manifold volume (MathWorks)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, V_m, __local__V_m)
-  __local__V_d = V_d
-  append!(__params, @parameters (V_d::Real), [description = "Displacement (MathWorks)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, V_d, __local__V_d)
   __local__T_m = T_m
-  append!(__params, @parameters (T_m::Real), [description = "Intake air temperature (MathWorks)", bounds = (0, Inf)])
+  append!(__params, @parameters (T_m::Real), [description = "Intake air temperature, shared by the throttle, the manifold and the cylinders (MathWorks)", bounds = (0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_m, __local__T_m)
 
   ### Final Parameters (assignments)
@@ -154,13 +130,13 @@ atmosphere. ([`Port`](@ref))
   push!(__systems, @named vacuum = VehicleComponents.Gas.Port())
   # Subcomponent throttle of type VehicleComponents.Powertrain.Engine.Throttle
   throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
-  push!(__systems, @named throttle = VehicleComponents.Powertrain.Engine.Throttle(; D_thr=D_thr, A_idle=A_idle, C_d=C_d, T_a=T_m, __overrides = throttle_overrides))
+  push!(__systems, @named throttle = VehicleComponents.Powertrain.Engine.Throttle(; T_a=T_m, __overrides = throttle_overrides))
   # Subcomponent manifold of type VehicleComponents.Powertrain.Engine.IntakeManifold
   manifold_overrides = __pop_subcomponent_overrides!(__overrides, "manifold")
-  push!(__systems, @named manifold = VehicleComponents.Powertrain.Engine.IntakeManifold(; V_m=V_m, T_m=T_m, __overrides = manifold_overrides))
+  push!(__systems, @named manifold = VehicleComponents.Powertrain.Engine.IntakeManifold(; T_m=T_m, __overrides = manifold_overrides))
   # Subcomponent cylinders of type VehicleComponents.Powertrain.Engine.CylinderAirflow
   cylinders_overrides = __pop_subcomponent_overrides!(__overrides, "cylinders")
-  push!(__systems, @named cylinders = VehicleComponents.Powertrain.Engine.CylinderAirflow(; V_d=V_d, T_m=T_m, __overrides = cylinders_overrides))
+  push!(__systems, @named cylinders = VehicleComponents.Powertrain.Engine.CylinderAirflow(; T_m=T_m, __overrides = cylinders_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

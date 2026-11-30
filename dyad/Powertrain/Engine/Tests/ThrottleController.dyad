@@ -1,8 +1,8 @@
 """
-One `ThrottleController` (V_window = 4 V, U_batt = 14 V) reading constant track voltages V1 = 2 V
-and V2 = 3 V, with the opening commanded to 1.2, past the travel.
+One default `ThrottleController` reading constant tracks, r1 = 0.3 and r2 = 0.55, with the opening
+commanded to 1.2, past the travel.
 
-The estimate is u_thr = 1/2 + (2 - 3)/(2 · 4) = 0.375. The setpoint is held at u_max = 0.99, which
+The estimate is u_est = 1/2 + (0.3 - 0.55)/2 = 0.375. The setpoint is held at u_max = 0.99, which
 stays 0.615 above the estimate, so the integral action drives the motor voltage to its limit,
 v = U_batt = 14 V.
 """
@@ -10,13 +10,13 @@ test component ThrottleController
   command = BlockComponents.Sources.Constant(k = 1.2) {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
   }
-  track1 = BlockComponents.Sources.Constant(k = 2.0) {
+  track1 = BlockComponents.Sources.Constant(k = 0.3) {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
   }
-  track2 = BlockComponents.Sources.Constant(k = 3.0) {
+  track2 = BlockComponents.Sources.Constant(k = 0.55) {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
   }
-  controller = VehicleComponents.Powertrain.Engine.ThrottleController(V_window = 4.0) {
+  controller = VehicleComponents.Powertrain.Engine.ThrottleController() {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
   }
 relations
@@ -26,8 +26,8 @@ relations
       "path": {}
     }
   }
-  connect(track1.y, controller.V1) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(track2.y, controller.V2) {
+  connect(track1.y, controller.r1) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(track2.y, controller.r2) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 530}], "E": 2}],
       "path": {}
@@ -41,9 +41,9 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-9,
         "reltol": 1e-9,
-        "atol": {"controller.setpoint.y": 1e-12, "controller.u_thr": 1e-9, "controller.v": 1e-6},
+        "atol": {"controller.setpoint.y": 1e-12, "controller.u_est": 1e-9, "controller.v": 1e-6},
         "expect": {
-          "final": {"controller.setpoint.y": 0.99, "controller.u_thr": 0.375, "controller.v": 14.0}
+          "final": {"controller.setpoint.y": 0.99, "controller.u_est": 0.375, "controller.v": 14.0}
         }
       }
     }

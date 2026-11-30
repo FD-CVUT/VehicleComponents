@@ -9,28 +9,28 @@
 
 One default `ElectronicThrottle` at a constant commanded opening per case, with the plate starting
 at rest at limp home. The loop has integral action, so once it settles the ECU's estimate equals
-the setpoint, the command held to 0.01..0.99.
+the setpoint, the command held to 0..0.99.
 
-The estimate is 1/2 + (V1 - V2)/(2 V_window). Each wiper sits behind its track's Thevenin source,
+The driver reads track i as r_i = (V_i - V_lo)/V_window, and the estimate is 1/2 + (r1 - r2)/2 =
+1/2 + (V1 - V2)/(2 V_window). Each wiper sits behind its track's Thevenin source,
 V_th1 - V_th2 = 5 · 2000 (2r - 1)/2500, and R_th(r) = (250 + 2000 (1 - r)) (250 + 2000 r)/2500,
 read through 10 ohm into 100 kohm, a factor L(r) = 1e5/(R_th(r) + 10 + 1e5). V_window is the same
 span at the ends, 4 L(0) = 4 · 1e5/100235 = 3.990622 V, so the estimate is
 1/2 + (r - 1/2) L(r)/L(0), and the true opening r for a setpoint s is the fixed point of
 r = 1/2 + (s - 1/2) L(0)/L(r), (1e5 + 235)/(1e5 + R_th(r) + 10) for the ratio. The motor then
-holds the plate against the limp-home spring alone (inside the stops, at rest), so the armature
-carries i = tau_spring/(n_gear k_m) = tau_spring/0.2 A.
+holds the plate against the limp-home spring alone (at rest, on or inside the stops, where the
+stops push nothing), so the armature carries i = tau_spring/(n_gear k_m) = tau_spring/0.2 A.
 
 - `half_open`, 0.5: R_th = 625 ohm on both sides of the fixed point, so r = 0.5: u_thr = 0.5 and
   the plate angle is 0.5 · 1.448623 = 0.724312 rad.
 - `quarter_open`, 0.25: the first step at R_th(0.25) = 525 ohm gives r = 0.249252, R_th = 524.40,
   and the next r = 0.249253 holds to 1e-9: u_thr = 0.249253, where the estimate reads 0.25.
-- `released`, 0, held at 0.01: from r = 0.01 the fixed point settles in two steps at
-  r = 0.009923 (R_th = 240.72 ohm), phi = 0.014375 rad. That is 25.8 eps below limp home, so the
-  spring pushes open with its full preload, -0.25 + 0.1 (0.014375 - 0.10472) = -0.259035 N m, and
-  i = -1.295173 A.
-- `wide_open`, 1, held at 0.99: symmetrically r = 0.990077, phi = 1.434248 rad, inside the
-  1.448623 rad stop; the spring pulls closed with 0.25 + 0.1 (1.434248 - 0.10472) = 0.382953 N m,
-  so i = 1.914764 A.
+- `released`, 0: L(r)/L(0) = 1 at r = 0, so the fixed point is the closed stop itself, r = 0 and
+  u_thr = 0. There the stop pushes nothing and the spring pushes open with its full preload,
+  -0.25 + 0.1 (0 - 0.10472) = -0.260472 N m (tanh(-29.9) = -1), so i = -1.302360 A.
+- `wide_open`, 1, held at 0.99: from r = 0.99 the fixed point settles in two steps at
+  r = 0.990077 (R_th = 240.72 ohm), phi = 1.434248 rad, inside the 1.448623 rad stop; the spring
+  pulls closed with 0.25 + 0.1 (1.434248 - 0.10472) = 0.382953 N m, so i = 1.914764 A.
 """
 @component function ElectronicThrottle(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

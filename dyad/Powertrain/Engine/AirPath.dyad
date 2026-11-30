@@ -5,18 +5,17 @@ Mean-value air path of a throttled petrol engine: the `Throttle`, the `IntakeMan
 Throttle position and engine speed set the manifold pressure `p_m`, the load the engine maps are
 read at and the vacuum the brake booster draws on.
 
-Ports: `intake` the air the throttle draws, from the atmosphere or an air filter: the model that
-places the air path holds it at the ambient pressure, a `Gas.PressureSource` at 101325 Pa for the
-standard atmosphere, as it places a multibody `World`; `u_thr` the throttle plate position, 0 closed
-to 1 wide open; `omega` the engine speed, from below; `vacuum` the manifold's take-off to the brake
-booster, `Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m` the manifold absolute
-pressure.
+Ports: `intake` the air the throttle draws, from the open air or an air filter; the model that
+places the air path connects it to a `Gas.Atmosphere` or to the filter; `u_thr` the throttle plate
+position, 0 closed to 1 wide open; `omega` the engine speed, from below; `vacuum` the manifold's
+take-off to the brake booster, `Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m`
+the manifold absolute pressure.
 
 Assumptions: the intake air is at `T_m`. The manifold starts at the atmosphere (`IntakeManifold`).
 With the defaults and the intake at 101325 Pa the manifold settles near 33 kPa with the throttle
 closed at 800 rpm, near 13.5 kPa on overrun at 3000 rpm and near 100 kPa wide open, with a time
-constant of about 0.15 s at 800 rpm. The `MappedCore` engine idles freely at 775.98 rpm, where the
-manifold sits at 33.59 kPa.
+constant of about 0.15 s at 800 rpm. Set a part's own values on it: `AirPath(throttle(D_thr = 0.06),
+manifold(V_m = 1.5e-3), cylinders(V_d = 2e-3))`.
 """
 component AirPath
   "Throttle plate position: 0 closed against its stop, 1 wide open"
@@ -57,26 +56,16 @@ component AirPath
       }
     }
   }
-  throttle = VehicleComponents.Powertrain.Engine.Throttle(D_thr = D_thr, A_idle = A_idle, C_d = C_d, T_a = T_m) {
+  throttle = VehicleComponents.Powertrain.Engine.Throttle(T_a = T_m) {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 400, "y2": 500}}}
   }
-  manifold = VehicleComponents.Powertrain.Engine.IntakeManifold(V_m = V_m, T_m = T_m) {
+  manifold = VehicleComponents.Powertrain.Engine.IntakeManifold(T_m = T_m) {
     "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 400, "y2": 500}}}
   }
-  cylinders = VehicleComponents.Powertrain.Engine.CylinderAirflow(V_d = V_d, T_m = T_m) {
+  cylinders = VehicleComponents.Powertrain.Engine.CylinderAirflow(T_m = T_m) {
     "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 400, "y2": 500}}}
   }
-  "Throttle bore diameter (MathWorks)"
-  parameter D_thr::Length = 0.05
-  "Leakage plus idle-bypass area, sets 33 kPa closed at 800 rpm (derived)"
-  parameter A_idle::Area = 7.4e-6
-  "Throttle discharge coefficient (assumed)"
-  parameter C_d::Real = 0.8
-  "Manifold volume (MathWorks)"
-  parameter V_m::Volume = 1.0e-3
-  "Displacement (MathWorks)"
-  parameter V_d::Volume = 1.5e-3
-  "Intake air temperature (MathWorks)"
+  "Intake air temperature, shared by the throttle, the manifold and the cylinders (MathWorks)"
   parameter T_m::Temperature = 298.15
 relations
   connect(intake, throttle.port_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}

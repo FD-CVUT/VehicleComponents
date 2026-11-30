@@ -2,10 +2,7 @@
   <path fill="#fff" d="M4 4h992v992H4z"/>
   <path fill="#008a19" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
   <g fill="none" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M0 500 H200"/>
-    <circle cx="330" cy="500" r="130" fill="#c4c6f5"/>
-    <path d="M330 500 L410 410"/>
-    <circle cx="330" cy="500" r="18" fill="#000"/>
+    <path stroke="#5757db" d="M0 500 H200 V300 H700 M200 500 V700 H700"/>
     <path stroke="#0000ff" d="M300 0 V150 H560 V850 H300 V1000"/>
     <path stroke="#0000ff" d="M560 300 H620 l25 -40 l50 80 l50 -80 l50 80 l25 -40 H1000 M560 700 H620 l25 -40 l50 80 l50 -80 l50 80 l25 -40 H1000"/>
   </g>

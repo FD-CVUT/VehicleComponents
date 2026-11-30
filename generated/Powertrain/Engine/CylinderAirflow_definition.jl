@@ -48,7 +48,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -64,6 +65,7 @@ atmosphere. ([`Port`](@ref))
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
 | `N`         | Engine speed [rpm]                         | --  |
+| `nu`         | Speed within the breathing fit [krpm]                         | --  |
 | `eta_fl`         | Full-load volumetric efficiency                         | --  |
 | `eta_v`         | Volumetric efficiency                         | --  |
 """
@@ -148,6 +150,7 @@ atmosphere. ([`Port`](@ref))
 
   ### Variables (declarations)
   append!(__vars, @variables (N(t)::Real), [description = "Engine speed [rpm]"])
+  append!(__vars, @variables (nu(t)::Real), [description = "Speed within the breathing fit [krpm]"])
   append!(__vars, @variables (eta_fl(t)::Real), [description = "Full-load volumetric efficiency"])
   append!(__vars, @variables (eta_v(t)::Real), [description = "Volumetric efficiency"])
 
@@ -155,6 +158,9 @@ atmosphere. ([`Port`](@ref))
   __ovr_N = pop!(__overrides, "N", nothing); isnothing(__ovr_N) || push!(__eqs, N ~ __ovr_N)
   __ovr_N__initial = pop!(__overrides, "N.initial", nothing); isnothing(__ovr_N__initial) || (__initial_conditions[N] = __ovr_N__initial)
   __ovr_N__guess = pop!(__overrides, "N.guess", nothing)
+  __ovr_nu = pop!(__overrides, "nu", nothing); isnothing(__ovr_nu) || push!(__eqs, nu ~ __ovr_nu)
+  __ovr_nu__initial = pop!(__overrides, "nu.initial", nothing); isnothing(__ovr_nu__initial) || (__initial_conditions[nu] = __ovr_nu__initial)
+  __ovr_nu__guess = pop!(__overrides, "nu.guess", nothing)
   __ovr_eta_fl = pop!(__overrides, "eta_fl", nothing); isnothing(__ovr_eta_fl) || push!(__eqs, eta_fl ~ __ovr_eta_fl)
   __ovr_eta_fl__initial = pop!(__overrides, "eta_fl.initial", nothing); isnothing(__ovr_eta_fl__initial) || (__initial_conditions[eta_fl] = __ovr_eta_fl__initial)
   __ovr_eta_fl__guess = pop!(__overrides, "eta_fl.guess", nothing)
@@ -173,6 +179,7 @@ atmosphere. ([`Port`](@ref))
 
   ### Guesses
   isnothing(__ovr_N__guess) || (__guesses[N] = __ovr_N__guess)
+  isnothing(__ovr_nu__guess) || (__guesses[nu] = __ovr_nu__guess)
   isnothing(__ovr_eta_fl__guess) || (__guesses[eta_fl] = __ovr_eta_fl__guess)
   isnothing(__ovr_eta_v__guess) || (__guesses[eta_v] = __ovr_eta_v__guess)
 
@@ -183,7 +190,8 @@ atmosphere. ([`Port`](@ref))
 
   ### Equations
   push!(__eqs, N ~ omega * 30 / pi)
-  push!(__eqs, eta_fl ~ c0 + c1 * (clamp(N, n_min, n_max) / 1000) + c2 * (clamp(N, n_min, n_max) / 1000) ^ 2)
+  push!(__eqs, nu ~ clamp(N, n_min, n_max) / 1000)
+  push!(__eqs, eta_fl ~ c0 + c1 * nu + c2 * nu ^ 2)
   push!(__eqs, eta_v ~ eta_fl * (1 - k + k * port.p / p_ref))
   push!(__eqs, port.mdot ~ eta_v * port.p * V_d * N / (120 * R * T_m))
 

@@ -7,10 +7,10 @@
 @doc Markdown.doc"""
    ThrottleController(; name, __overrides)
 
-One `ThrottleController` (V_window = 4 V, U_batt = 14 V) reading constant track voltages V1 = 2 V
-and V2 = 3 V, with the opening commanded to 1.2, past the travel.
+One default `ThrottleController` reading constant tracks, r1 = 0.3 and r2 = 0.55, with the opening
+commanded to 1.2, past the travel.
 
-The estimate is u_thr = 1/2 + (2 - 3)/(2 · 4) = 0.375. The setpoint is held at u_max = 0.99, which
+The estimate is u_est = 1/2 + (0.3 - 0.55)/2 = 0.375. The setpoint is held at u_max = 0.99, which
 stays 0.615 above the estimate, so the integral action drives the motor voltage to its limit,
 v = U_batt = 14 V.
 """
@@ -63,13 +63,13 @@ v = U_batt = 14 V.
   push!(__systems, @named command = BlockComponents.Sources.Constant(; k=1.2, __overrides = command_overrides))
   # Subcomponent track1 of type BlockComponents.Sources.Constant
   track1_overrides = __pop_subcomponent_overrides!(__overrides, "track1")
-  push!(__systems, @named track1 = BlockComponents.Sources.Constant(; k=Float64(2.0), __overrides = track1_overrides))
+  push!(__systems, @named track1 = BlockComponents.Sources.Constant(; k=0.3, __overrides = track1_overrides))
   # Subcomponent track2 of type BlockComponents.Sources.Constant
   track2_overrides = __pop_subcomponent_overrides!(__overrides, "track2")
-  push!(__systems, @named track2 = BlockComponents.Sources.Constant(; k=Float64(3.0), __overrides = track2_overrides))
+  push!(__systems, @named track2 = BlockComponents.Sources.Constant(; k=0.55, __overrides = track2_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Engine.ThrottleController
   controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.ThrottleController(; V_window=Float64(4.0), __overrides = controller_overrides))
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.ThrottleController(; __overrides = controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -83,8 +83,8 @@ v = U_batt = 14 V.
 
   ### Equations
   push!(__eqs, connect(command.y, controller.u_cmd))
-  push!(__eqs, connect(track1.y, controller.V1))
-  push!(__eqs, connect(track2.y, controller.V2))
+  push!(__eqs, connect(track1.y, controller.r1))
+  push!(__eqs, connect(track2.y, controller.r2))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

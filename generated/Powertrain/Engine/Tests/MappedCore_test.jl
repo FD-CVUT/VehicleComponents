@@ -19,7 +19,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.engine.engine_speed, "engine.engine_speed", 0, 1e-9, 1e-9),
+    (m -> m.engine.omega, "engine.omega", 0, 1e-9, 1e-9),
     (m -> m.engine.mdot_fuel, "engine.mdot_fuel", 0, 1e-12, 1e-9),
   ],
   signals=Tuple[],
@@ -38,12 +38,12 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[
     (m -> m.engine.crankshaft.w, 83.7758040957278),
-    (m -> m.engine.air.manifold.p, 33000.0),
+    (m -> m.engine.air.manifold.receiver.p, 33000.0),
   ],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.engine.engine_speed, "engine.engine_speed", 81.2607, 0.001, 1e-9),
-    (m -> m.engine.p_m, "engine.p_m", 33593.16, 0.05, 1e-9),
+    (m -> m.engine.omega, "engine.omega", 81.2607, 0.001, 1e-9),
+    (m -> m.engine.air.p_m, "engine.air.p_m", 33593.16, 0.05, 1e-9),
   ],
   signals=Tuple[],
 )

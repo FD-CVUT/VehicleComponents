@@ -11,7 +11,4 @@ the small flow the measured engine burned there, so a deceleration fuel cut has 
 """
 component FuelMap
   extends VehicleComponents.Powertrain.Engine.SpeedLoadMap(file = "dyad://VehicleComponents/data/engine/fuel_gps.csv", quantity = "fuel_gps", gain = 1e-3)
-metadata {
-  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/FuelMap.svg"}}
-}
 end

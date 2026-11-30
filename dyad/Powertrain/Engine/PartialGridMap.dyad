@@ -1,0 +1,30 @@
+"""
+A grid map read from a CSV file: the dataset, its bounds and its bilinear interpolation, for a map
+component to evaluate in its own equations.
+
+The file is a grid whose first column is `axis1` and whose first row is `axis2`, with `quantity` the
+header of the values, as the files under `data/engine/` are laid out. `table(x1, x2)` interpolates
+linearly between the grid points; a map holds its inputs to `x1_min..x1_max` and `x2_min..x2_max`,
+since the table cannot extrapolate.
+"""
+partial component PartialGridMap
+  "Grid CSV"
+  structural parameter file::String
+  "Header of the first column, the first axis"
+  structural parameter axis1::String = "speed_rpm"
+  "Name of the first row, the second axis"
+  structural parameter axis2::String
+  "Header of the mapped quantity"
+  structural parameter quantity::String
+  structural parameter dataset::DyadData.DyadInterpolationTable2D = DyadData.DyadInterpolationTable2D(file, axis1_name = axis1, axis2_name = axis2, data_name = quantity)
+  "Lowest first-axis value on the grid"
+  final parameter x1_min::Real = minimum(dataset[axis1])
+  "Highest first-axis value on the grid"
+  final parameter x1_max::Real = maximum(dataset[axis1])
+  "Lowest second-axis value on the grid"
+  final parameter x2_min::Real = minimum(dataset[axis2])
+  "Highest second-axis value on the grid"
+  final parameter x2_max::Real = maximum(dataset[axis2])
+  "Bilinear interpolation of the grid"
+  parameter table::BlockComponents.Tables.TableInterpolator = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset[axis1], BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset[axis2], dataset[quantity])
+end

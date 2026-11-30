@@ -5,33 +5,35 @@
 
 
 @doc Markdown.doc"""
-   SpeedLoadMap(; name, file, quantity, dataset, gain, table, __overrides)
+   SpeedLoadMap(; name, file, axis1, axis2, quantity, dataset, table, gain, __overrides)
 
 Engine map read at engine speed and manifold pressure: a bilinear lookup of a grid file.
 
-    y = gain table(clamp(N, N_1, N_n), clamp(p_m, p_1, p_n))
+    y = gain table(clamp(N), clamp(p_m))
 
-`table` interpolates linearly between the grid points of the CSV file `file`, the column header
-`quantity`. `FuelMap` is this map with the fuel table. A fired quantity stops when no fuel burns;
-gating it by the fuel cut is the engine's job (`MappedCore`).
+A `PartialGridMap` with the manifold pressure in kPa as its second axis, `p_m_kPa`. `FuelMap` is
+this map with the fuel table. A fired quantity stops when no fuel burns; gating it by the fired
+fraction is the engine's job (`MappedCore`).
 
 Ports: `omega` the engine speed; `p_m` the manifold absolute pressure; `y` the mapped quantity, the
 table's unit times `gain`.
 
-Assumptions: the file is a grid in engineering units, its first column the speed in rpm with
-header `speed_rpm` and its first row the manifold pressure in kPa, so `table` reads `N` in rpm and
-`p_m` in kPa, the layout of the files under `data/engine/`. Outside the grid the inputs are held at
-its edge, so the table is never asked to extrapolate.
+Assumptions: the file is a grid in engineering units, its first column the speed in rpm with header
+`speed_rpm` and its first row the manifold pressure in kPa, so `table` reads `N` in rpm and `p_m` in
+kPa, the layout of the files under `data/engine/`. Outside the grid the inputs are held at its edge,
+so the table is never asked to extrapolate.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `file`         | Grid CSV: speed in rpm down the first column, manifold pressure in kPa along the first row                         | --  |    |
+| `file`         | Grid CSV                         | --  |    |
+| `axis1`         | Header of the first column, the first axis                         | --  |   "speed_rpm" |
+| `axis2`         | Name of the first row, the second axis                         | --  |   "p_m_kPa" |
 | `quantity`         | Header of the mapped quantity                         | --  |    |
 | `dataset`         |                          | --  |   DyadData.Dy...e=quantity) |
+| `table`         | Bilinear interpolation of the grid                         | --  |   BlockCompon...[quantity]) |
 | `gain`         | Scale from the table's unit to the output's                         | --  |   1.0 |
-| `table`         | Bilinear interpolation of the grid, at speed [rpm] and manifold pressure [kPa]                         | --  |   BlockCompon...[quantity]) |
 
 ## Connectors
 
@@ -39,7 +41,7 @@ its edge, so the table is never asked to extrapolate.
  * `p_m` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `y` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function SpeedLoadMap(; name = nothing, var"file"=nothing, var"quantity"=nothing, var"gain"=Float64(1.0), var"dataset"=nothing, var"table"=nothing, __overrides = Dict{String, Any}())
+@component function SpeedLoadMap(; name = nothing, var"file"=nothing, var"axis1"="speed_rpm", var"axis2"="p_m_kPa", var"quantity"=nothing, var"gain"=Float64(1.0), var"dataset"=nothing, var"table"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -59,14 +61,16 @@ its edge, so the table is never asked to extrapolate.
 
   ### Keyword argument overrides
   haskey(__overrides, "file") && (file = pop!(__overrides, "file"))
+  haskey(__overrides, "axis1") && (axis1 = pop!(__overrides, "axis1"))
+  haskey(__overrides, "axis2") && (axis2 = pop!(__overrides, "axis2"))
   haskey(__overrides, "quantity") && (quantity = pop!(__overrides, "quantity"))
   haskey(__overrides, "gain") && (gain = pop!(__overrides, "gain"))
   haskey(__overrides, "dataset") && (dataset = pop!(__overrides, "dataset"))
   haskey(__overrides, "table") && (table = pop!(__overrides, "table"))
 
   ### Deferred keyword defaults (defaults referencing other keyword arguments)
-  isnothing(dataset) && (dataset = DyadData.DyadInterpolationTable2D(file; axis1_name="speed_rpm", axis2_name="p_m_kPa", data_name=quantity))
-  isnothing(table) && (table = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset["speed_rpm"], BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset["p_m_kPa"], dataset[quantity]))
+  isnothing(dataset) && (dataset = DyadData.DyadInterpolationTable2D(file; axis1_name=axis1, axis2_name=axis2, data_name=quantity))
+  isnothing(table) && (table = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset[axis1], BlockComponents.Tables.InterpolationDimension.LinearInterpolationDimension(), dataset[axis2], dataset[quantity]))
 
   ### Structural Parameters (functions)
 
@@ -77,26 +81,26 @@ its edge, so the table is never asked to extrapolate.
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
-  append!(__params, @parameters (N_1::Real), [description = "Lowest speed on the grid [rpm]", misc = "final"])
-  append!(__params, @parameters (N_n::Real), [description = "Highest speed on the grid [rpm]", misc = "final"])
-  append!(__params, @parameters (p_1::Real), [description = "Lowest manifold pressure on the grid [kPa]", misc = "final"])
-  append!(__params, @parameters (p_n::Real), [description = "Highest manifold pressure on the grid [kPa]", misc = "final"])
+  append!(__params, @parameters (x1_min::Real), [description = "Lowest first-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x1_max::Real), [description = "Highest first-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x2_min::Real), [description = "Lowest second-axis value on the grid", misc = "final"])
+  append!(__params, @parameters (x2_max::Real), [description = "Highest second-axis value on the grid", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__gain = gain
-  append!(__params, @parameters (gain::Real), [description = "Scale from the table's unit to the output's"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, gain, __local__gain)
   __local__table = table
   append!(__params, @parameters table(::Real, ::Real)::Real)
   __dyad_seed_parameter!(__initial_conditions, __bindings, table, __local__table)
+  __local__gain = gain
+  append!(__params, @parameters (gain::Real), [description = "Scale from the table's unit to the output's"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, gain, __local__gain)
 
   ### Final Parameters (assignments)
-  __bindings[N_1] = minimum(dataset["speed_rpm"])
-  __bindings[N_n] = maximum(dataset["speed_rpm"])
-  __bindings[p_1] = minimum(dataset["p_m_kPa"])
-  __bindings[p_n] = maximum(dataset["p_m_kPa"])
+  __bindings[x1_min] = minimum(dataset[axis1])
+  __bindings[x1_max] = maximum(dataset[axis1])
+  __bindings[x2_min] = minimum(dataset[axis2])
+  __bindings[x2_max] = maximum(dataset[axis2])
 
   ### Final Path Parameters
   append!(__vars, @variables (omega(t)::Real), [input = true])
@@ -123,7 +127,7 @@ its edge, so the table is never asked to extrapolate.
   __assertions = []
 
   ### Equations
-  push!(__eqs, y ~ gain * table(clamp(omega * 30 / pi, N_1, N_n), clamp(p_m / 1000, p_1, p_n)))
+  push!(__eqs, y ~ gain * table(clamp(omega * 30 / pi, x1_min, x1_max), clamp(p_m / 1000, x2_min, x2_max)))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

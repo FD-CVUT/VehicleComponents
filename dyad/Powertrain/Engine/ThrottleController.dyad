@@ -2,41 +2,45 @@
 ECU position control of an electronic throttle: estimates the plate opening from the position
 sensor's two tracks and drives the throttle motor toward the commanded opening.
 
-    u_thr = 1/2 + (V1 - V2) / (2 V_window)
-    v     = LimPID(clamp(u_cmd, u_min, u_max) - u_thr), limited to +/- U_batt
+    u_est = 1/2 + (r1 - r2) / 2
+    v     = LimPID(clamp(u_cmd, u_min, u_max) - u_est), limited to +/- U_batt
 
-The estimate is 0 at the closed stop and 1 wide open when `V_window` is the span the ECU reads
-across a track's travel, and it uses half of each track, so an error on one track moves it half
-as much. The setpoint is held just inside the stops, `u_min` to `u_max`: at a stop the plate
-cannot follow a command any further, so an integrator chasing it there would wind up to the full
-supply. The integral action holds the plate against the limp-home spring's preload with no steady
-error.
+The tracks come in as read by a `ThrottleDriver`, track 1 rising from 0 at the closed stop to 1 wide
+open and track 2 falling, so the estimate is 0 at the closed stop and 1 wide open. It uses half of
+each track, so an error on one track moves it half as much.
 
-Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop, as
-`Throttle.u_thr`; `V1`, `V2` the position sensor's track voltages as the ECU reads them; `v` the
-motor voltage the H-bridge is to apply; `u_thr` the estimated opening.
+The setpoint runs from the closed stop, `u_min` = 0: the idle air the engine is calibrated with
+(`Throttle.A_idle`) passes a closed plate, so a released pedal has to close it. There the limp-home
+spring pushes the plate open, the estimate reaches 0 exactly at the stop when the driver's
+calibration matches the sensor, and the integral action holds the plate on it without winding up. At
+the wide-open end the spring pulls the plate closed against the motor; a plate that overshoots onto
+that stop reads 1 however far it goes, which would freeze the integrator at whatever it held, so the
+setpoint stops just inside, `u_max` = 0.99.
+
+Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `r1`,
+`r2` the position sensor's tracks as read; `v` the motor voltage the H-bridge is to apply; `u_est`
+the estimated opening.
 
 Assumptions: the H-bridge applies `v` averaged over its PWM period, so its supply `U_batt` is the
-only limit. `V_window` has no default: it depends on the sensor and on the ECU's input loading,
-and `ElectronicThrottle` derives it. The gains are assumed and tuned for `ThrottleBody`'s defaults.
+only limit. The gains are assumed and tuned for `ThrottleBody`'s defaults.
 """
 component ThrottleController
   "Commanded opening, 0 at the closed stop and 1 wide open"
   u_cmd = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}}}}
-  "Position sensor track 1 voltage"
-  V1 = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
-  "Position sensor track 2 voltage"
-  V2 = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}}}}
+  "Position sensor track 1 as read, rising with the opening"
+  r1 = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Position sensor track 2 as read, falling with the opening"
+  r2 = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}}}}
   "Motor voltage command"
   v = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350}}}}
   "Estimated opening"
-  u_thr = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750}}}}
+  u_est = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750}}}}
   "Setpoint held just inside the stops"
   setpoint = BlockComponents.Nonlinear.Limiter(y_max = u_max, y_min = u_min) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 300, "y2": 400}}}
   }
   "Opening estimate from the two tracks"
-  estimate = BlockComponents.Math.LinearDependency(y0 = 0.5, k1 = 0.5 / V_window, k2 = -0.5 / V_window) {
+  estimate = BlockComponents.Math.LinearDependency(y0 = 0.5, k1 = 0.5, k2 = -0.5) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 650, "y2": 750}}}
   }
   controller = BlockComponents.Continuous.LimPID(k = k, Ti = Ti, Td = Td, Nd = Nd, y_max = U_batt, y_min = -U_batt) {
@@ -45,10 +49,8 @@ component ThrottleController
   no_feed_forward = BlockComponents.Sources.Constant(k = 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 100, "y2": 200}}}
   }
-  "Span the ECU reads across a track's travel, from the closed stop to wide open"
-  parameter V_window::Voltage
   "Lowest opening the setpoint takes"
-  parameter u_min::Real = 0.01
+  parameter u_min::Real = 0.0
   "Highest opening the setpoint takes"
   parameter u_max::Real = 0.99
   "Supply voltage the H-bridge can apply"
@@ -74,13 +76,13 @@ relations
       "path": {}
     }
   }
-  connect(V1, estimate.u1) {
+  connect(r1, estimate.u1) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 450, "y": 500}, {"x": 450, "y": 670}], "E": 2}],
       "path": {}
     }
   }
-  connect(V2, estimate.u2) {
+  connect(r2, estimate.u2) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 450, "y": 800}, {"x": 450, "y": 730}], "E": 2}],
       "path": {}
@@ -92,7 +94,7 @@ relations
       "path": {}
     }
   }
-  connect(estimate.y, u_thr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(estimate.y, u_est) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(no_feed_forward.y, controller.u_ff) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 800, "y": 150}], "E": 2}], "path": {}}}
   connect(controller.y, v) {
     "Dyad": {

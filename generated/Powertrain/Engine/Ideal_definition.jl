@@ -5,17 +5,15 @@
 
 
 @doc Markdown.doc"""
-   Ideal(; name, theta_e, tau_e, T_max, __overrides)
+   Ideal(; name, T_delay, T_lag, T_max, __overrides)
 
 Ideal engine: a torque command in, shaft torque out, through a transport delay, a first-order lag
 and a torque ceiling.
 
-    tau_cmd -> PadeDelay(theta_e) -> FirstOrder(tau_e) -> Limiter(0, T_max) -> shaft
+    tau_cmd -> PadeDelay(T_delay) -> FirstOrder(T_lag) -> Limiter(0, T_max) -> shaft
 
-Both lags are physically real: injection to torque is a transport delay of roughly one engine
-cycle, manifold filling a first-order lag of a few tenths of a second. With them the plant is first
-order plus dead time, which a controller-tuning exercise needs: a pure first-order plant has no
-ultimate gain for Ziegler-Nichols to find and no dead time for Cohen-Coon to fit.
+Injection to torque is a transport delay of roughly one engine cycle, manifold filling a
+first-order lag of a few tenths of a second.
 
 Ports: `tau_cmd` the commanded torque; `spline` the output shaft; `support` the engine mounts, which
 take the reaction.
@@ -29,8 +27,8 @@ near 1.3 % of `T_max`. The delay starts in equilibrium with the command, the lag
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `theta_e`         | Injection-to-torque transport delay                         | s  |   0.3 |
-| `tau_e`         | Manifold-filling first-order lag                         | s  |   0.3 |
+| `T_delay`         | Injection-to-torque transport delay                         | s  |   0.3 |
+| `T_lag`         | Manifold-filling first-order lag                         | s  |   0.3 |
 | `T_max`         | Peak deliverable torque                         | N.m  |   150.0 |
 
 ## Connectors
@@ -39,7 +37,7 @@ near 1.3 % of `T_max`. The delay starts in equilibrium with the command, the lag
  * `spline` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `support` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
 """
-@component function Ideal(; name = nothing, var"theta_e"=0.3, var"tau_e"=0.3, var"T_max"=Float64(150.0), __overrides = Dict{String, Any}())
+@component function Ideal(; name = nothing, var"T_delay"=0.3, var"T_lag"=0.3, var"T_max"=Float64(150.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -58,8 +56,8 @@ near 1.3 % of `T_max`. The delay starts in equilibrium with the command, the lag
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "theta_e") && (theta_e = pop!(__overrides, "theta_e"))
-  haskey(__overrides, "tau_e") && (tau_e = pop!(__overrides, "tau_e"))
+  haskey(__overrides, "T_delay") && (T_delay = pop!(__overrides, "T_delay"))
+  haskey(__overrides, "T_lag") && (T_lag = pop!(__overrides, "T_lag"))
   haskey(__overrides, "T_max") && (T_max = pop!(__overrides, "T_max"))
 
   ### Structural Parameters (functions)
@@ -75,9 +73,9 @@ near 1.3 % of `T_max`. The delay starts in equilibrium with the command, the lag
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__tau_e = tau_e
-  append!(__params, @parameters (tau_e::Real), [description = "Manifold-filling first-order lag"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, tau_e, __local__tau_e)
+  __local__T_lag = T_lag
+  append!(__params, @parameters (T_lag::Real), [description = "Manifold-filling first-order lag"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, T_lag, __local__T_lag)
   __local__T_max = T_max
   append!(__params, @parameters (T_max::Real), [description = "Peak deliverable torque"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_max, __local__T_max)
@@ -99,13 +97,13 @@ near 1.3 % of `T_max`. The delay starts in equilibrium with the command, the lag
   push!(__systems, @named support = __Dyad__Spline())
   # Subcomponent delay of type BlockComponents.Nonlinear.PadeDelay
   delay_overrides = __pop_subcomponent_overrides!(__overrides, "delay")
-  push!(__systems, @named delay = BlockComponents.Nonlinear.PadeDelay(; n=6, m=5, delayTime=theta_e, __overrides = delay_overrides))
+  push!(__systems, @named delay = BlockComponents.Nonlinear.PadeDelay(; n=6, m=5, delayTime=T_delay, __overrides = delay_overrides))
   # Subcomponent lag of type BlockComponents.Continuous.FirstOrder
   lag_overrides = __pop_subcomponent_overrides!(__overrides, "lag")
   lag_dict = Dict{String, Any}()
   lag_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
   merge!(lag_dict, lag_overrides)
-  push!(__systems, @named lag = BlockComponents.Continuous.FirstOrder(; T=tau_e, __overrides = lag_dict))
+  push!(__systems, @named lag = BlockComponents.Continuous.FirstOrder(; T=T_lag, __overrides = lag_dict))
   # Subcomponent limiter of type BlockComponents.Nonlinear.Limiter
   limiter_overrides = __pop_subcomponent_overrides!(__overrides, "limiter")
   push!(__systems, @named limiter = BlockComponents.Nonlinear.Limiter(; y_max=T_max, y_min=Float64(0.0), __overrides = limiter_overrides))

@@ -8,18 +8,20 @@ and position sensor, from the motor terminals to the plate.
 
 The motor is a `RotationalEMF` behind its armature resistance and inductance, with its rotor
 inertia. The gearbox multiplies its torque onto the plate shaft, where the plate inertia, the
-`LimpHomeSpring`, the `ThrottleEndStops` and the bearing friction act. The
-`ThrottlePositionSensor` on the plate shaft brings its supply, return and wipers out to the ECU
-connector.
+`LimpHomeSpring`, the `ThrottleEndStops` and the bearing friction act. One angle sensor reads the
+plate; its opening is `u_thr` and drives the `ThrottlePositionSensor`'s wipers, whose supply, return
+and wipers come out to the ECU connector.
 
 Ports: `p`, `n` the motor terminals, positive `p` turning the plate open; `supply`, `ground`,
-`wiper1`, `wiper2` the position sensor's pins; `u_thr` the plate's true opening, its angle from
-the closed stop over `phi_span`, in the meaning of `Throttle.u_thr`, so it can drive an `AirPath`.
+`wiper1`, `wiper2` the position sensor's pins; `u_thr` the plate's true opening, its angle from the
+closed stop over `phi_span`, in the meaning of `Throttle.u_thr`, so it can drive an `AirPath`.
 
 Assumptions: the housing is fixed; each part that reacts on it has its own mount. The plate starts
 at rest at limp home with no armature current, the unpowered equilibrium; give another start at the
-declaration, `ThrottleBody(plate(phi = initial 0.0))`. Every value is assumed, at the scale of a
-passenger-car throttle body with a 50 mm bore: no supplier publishes its motor and spring data.
+declaration, `ThrottleBody(plate(phi = initial 0.0))`. Set a part's own values on it,
+`ThrottleBody(return_spring(T_pre = 0.3), tps(R_wiper1 = 200.0))`. Every value is assumed, at the
+scale of a passenger-car throttle body with a 50 mm bore: no supplier publishes its motor and spring
+data.
 """
 component ThrottleBody
   "Positive motor terminal"
@@ -97,7 +99,7 @@ component ThrottleBody
   plate = RotationalComponents.Components.Inertia(J = J_p, phi = initial phi_lh, w = initial 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 250, "y2": 350}}}
   }
-  return_spring = VehicleComponents.Powertrain.Engine.LimpHomeSpring(phi_lh = phi_lh, T_pre = T_pre, c = c_spring, eps = eps_lh) {
+  return_spring = VehicleComponents.Powertrain.Engine.LimpHomeSpring(phi_lh = phi_lh) {
     "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 600, "y2": 700}}}
   }
   stops = VehicleComponents.Powertrain.Engine.ThrottleEndStops(phi_max = phi_span) {
@@ -126,7 +128,7 @@ component ThrottleBody
   bearing_mount = RotationalComponents.Components.Fixed() {
     "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1350, "y2": 1450}}}
   }
-  tps = VehicleComponents.Powertrain.Engine.ThrottlePositionSensor(phi_span = phi_span, R_track = R_track, R_end = R_end, R_wiper1 = R_wiper1, R_wiper2 = R_wiper2) {
+  tps = VehicleComponents.Powertrain.Engine.ThrottlePositionSensor() {
     "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1550, "y1": 950, "y2": 1050}}}
   }
   angle = RotationalComponents.Sensors.AngleSensor() {
@@ -152,22 +154,8 @@ component ThrottleBody
   parameter J_p::MomentOfInertia = 5e-5
   "Limp-home plate angle, 6 deg (assumed)"
   parameter phi_lh::Angle = 0.10472
-  "Return-spring preload (assumed)"
-  parameter T_pre::Torque = 0.25
-  "Return-spring rate (assumed)"
-  parameter c_spring::RotationalSpringConstant = 0.1
-  "Angle over which the spring preload changes sign at limp home (assumed)"
-  parameter eps_lh::Angle = 0.0035
   "Bearing and seal friction (assumed)"
   parameter d_bearing::RotationalDampingConstant = 1e-3
-  "Resistance of one sensor track (assumed)"
-  parameter R_track::Resistance = 2000.0
-  "End resistor at each end of a sensor track (assumed)"
-  parameter R_end::Resistance = 250.0
-  "Sensor wiper 1 contact resistance; raise it to simulate a worn track"
-  parameter R_wiper1::Resistance = 10.0
-  "Sensor wiper 2 contact resistance"
-  parameter R_wiper2::Resistance = 10.0
 relations
   connect(p, armature_R.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(armature_R.n, armature_L.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
@@ -209,23 +197,6 @@ relations
             {"x": 1200, "y": 500},
             {"x": 1300, "y": 500},
             {"x": 1300, "y": 1250}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(plate.spline_b, tps.spline) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 1200, "y": 300},
-            {"x": 1200, "y": 500},
-            {"x": 1400, "y": 500},
-            {"x": 1400, "y": 1000}
           ],
           "E": 2
         }
@@ -298,6 +269,23 @@ relations
   }
   connect(angle.phi, opening.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(opening.y, u_thr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(opening.y, tps.r) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 300},
+            {"x": 1650, "y": 850},
+            {"x": 1400, "y": 850},
+            {"x": 1400, "y": 1000}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/ThrottleBody.svg"}

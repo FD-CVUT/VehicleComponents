@@ -1,30 +1,18 @@
 """
-Electronic throttle (drive by wire): a `ThrottleBody` and the ECU's side of it. The ECU feeds the
-body's position sensor from its 5 V reference, reads both wipers through its input resistors, and
-its `ThrottleController` drives the motor through an H-bridge toward the commanded opening.
+Electronic throttle (drive by wire): a `ThrottleBody`, the ECU's `ThrottleDriver` stage that drives
+its motor and reads its position sensor, and the ECU's `ThrottleController` that closes the loop.
 
-    u_cmd -> controller -> H-bridge -> body (motor, gearbox, plate) -> u_thr
-                 ^                          | wipers
-                 +---- V1, V2 <- ECU inputs +
+    u_cmd -> controller -> driver -> body (motor, gearbox, plate) -> u_thr
+                 ^           ^          | sensor
+                 +- r1, r2 --+----------+
 
-The controller reads the tracks as loaded by the ECU inputs, so the span it scales its estimate
-by is the loaded one: at either end of its travel a wiper sits behind the Thevenin resistance
-R_end (R_track + R_end)/(R_track + 2 R_end) of its track and its contact resistance, into
-`R_in`, so
+Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `u_thr`
+the plate's true opening, in the meaning of `Throttle.u_thr`, so it can drive an `AirPath`. What the
+ECU believes is `controller.u_est`; on a worn track the two differ.
 
-    V_window = V_ref R_track/(R_track + 2 R_end) R_in/(R_end (R_track + R_end)/(R_track + 2 R_end) + R_wiper + R_in)
-
-which with the defaults is 4 · 1e5/100235 = 3.990622 V, not the unloaded 4 V.
-
-Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop;
-`u_thr` the plate's true opening, in the meaning of `Throttle.u_thr`, so it can drive an `AirPath`.
-What the ECU believes is `controller.u_thr`; on a worn track the two differ.
-
-Assumptions: the H-bridge is an ideal voltage source standing for the averaged PWM output, and the
-ECU's reference is ideal. The controller is calibrated for the healthy wiper resistance `R_wiper`;
-`R_wiper1` and `R_wiper2` are the resistances the tracks have, to simulate a worn one. The body
-and controller keep their other defaults and starts: set them on the parts,
-`ElectronicThrottle(body(J_p = 8e-5))`.
+Assumptions: the driver reads the tracks with its calibration for a healthy sensor. Set a part's own
+values on it: `ElectronicThrottle(body(tps(R_wiper1 = 200.0)))` for a worn track,
+`ElectronicThrottle(controller(k = 30.0))` for another gain.
 """
 component ElectronicThrottle
   "Commanded opening, 0 at the closed stop and 1 wide open"
@@ -32,7 +20,7 @@ component ElectronicThrottle
     "Dyad": {
       "placement": {
         "icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550},
-        "diagram": {"x1": -50, "x2": 50, "y1": 100, "y2": 200}
+        "diagram": {"x1": -50, "x2": 50, "y1": 300, "y2": 400}
       }
     }
   }
@@ -41,91 +29,36 @@ component ElectronicThrottle
     "Dyad": {
       "placement": {
         "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
-        "diagram": {"x1": 1550, "x2": 1650, "y1": 200, "y2": 300}
+        "diagram": {"x1": 1950, "x2": 2050, "y1": 250, "y2": 350}
       }
     }
   }
-  controller = VehicleComponents.Powertrain.Engine.ThrottleController(V_window = V_window) {
-    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 150, "y2": 250}}}
+  controller = VehicleComponents.Powertrain.Engine.ThrottleController() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 350, "y2": 450}}}
   }
-  "H-bridge, averaged over the PWM period"
-  bridge = ElectricalComponents.Analog.Sources.VoltageSource() {
-    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 450, "y2": 550}}}
+  driver = VehicleComponents.Powertrain.Engine.ThrottleDriver() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 900, "y1": 350, "y2": 650}}}
   }
-  body = VehicleComponents.Powertrain.Engine.ThrottleBody(R_track = R_track, R_end = R_end, R_wiper1 = R_wiper1, R_wiper2 = R_wiper2) {
-    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 150, "y2": 250}}}
+  body = VehicleComponents.Powertrain.Engine.ThrottleBody() {
+    "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1750, "y1": 150, "y2": 450}}}
   }
-  reference_level = BlockComponents.Sources.Constant(k = V_ref) {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 700, "y2": 800}}}
-  }
-  "ECU sensor reference"
-  reference = ElectricalComponents.Analog.Sources.VoltageSource() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 800, "y2": 900}}}
-  }
-  "ECU input 1"
-  input1 = ElectricalComponents.Analog.Basic.Resistor(R = R_in) {
-    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 500, "y2": 600}}}
-  }
-  "ECU input 2"
-  input2 = ElectricalComponents.Analog.Basic.Resistor(R = R_in) {
-    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 750, "y2": 850}}}
-  }
-  sense1 = ElectricalComponents.Analog.Sensors.VoltageSensor() {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 550, "y2": 650}}}
-  }
-  sense2 = ElectricalComponents.Analog.Sensors.VoltageSensor() {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 850, "y2": 950}}}
-  }
-  ground = ElectricalComponents.Analog.Basic.Ground() {
-    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 1150, "y2": 1250}}}
-  }
-  "ECU sensor reference voltage"
-  parameter V_ref::Voltage = 5.0
-  "ECU input resistance (assumed)"
-  parameter R_in::Resistance = 100e3
-  "Resistance of one sensor track (assumed)"
-  parameter R_track::Resistance = 2000.0
-  "End resistor at each end of a sensor track (assumed)"
-  parameter R_end::Resistance = 250.0
-  "Healthy wiper contact resistance, which the ECU is calibrated for (assumed)"
-  parameter R_wiper::Resistance = 10.0
-  "Track 1 wiper contact resistance"
-  parameter R_wiper1::Resistance = R_wiper
-  "Track 2 wiper contact resistance"
-  parameter R_wiper2::Resistance = R_wiper
-  "Span the ECU reads across a healthy track's travel"
-  final parameter V_window::Voltage = V_ref * R_track / (R_track + 2 * R_end) * R_in / (R_end * (R_track + R_end) / (R_track + 2 * R_end) + R_wiper + R_in)
 relations
   connect(u_cmd, controller.u_cmd) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 300, "y": 150}, {"x": 300, "y": 170}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 200, "y": 350}, {"x": 200, "y": 370}], "E": 2}],
       "path": {}
     }
   }
-  connect(controller.v, bridge.V) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 500, "y": 180}, {"x": 500, "y": 200}, {"x": 700, "y": 200}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(bridge.p, body.p) {
+  connect(controller.v, driver.v) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 600, "y": 500},
-            {"x": 600, "y": 250},
-            {"x": 900, "y": 250},
-            {"x": 900, "y": 200},
-            {"x": 950, "y": 200},
-            {"x": 950, "y": 180}
+            {"x": 400, "y": 380},
+            {"x": 400, "y": 400},
+            {"x": 550, "y": 400},
+            {"x": 550, "y": 440.00000000000006}
           ],
           "E": 2
         }
@@ -133,42 +66,16 @@ relations
       "path": {}
     }
   }
-  connect(body.n, bridge.n) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 950, "y": 220.00000000000003}, {"x": 950, "y": 500}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(bridge.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 900, "y": 500}, {"x": 900, "y": 1100}, {"x": 800, "y": 1100}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(reference_level.y, reference.V) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 750}], "E": 2}], "path": {}}}
-  connect(reference.p, body.supply) {
+  connect(driver.r1, controller.r1) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 450, "y": 850},
-            {"x": 450, "y": 650},
-            {"x": 1000, "y": 650},
-            {"x": 1000, "y": 300},
-            {"x": 1019.9999999999999, "y": 300}
+            {"x": 550, "y": 530},
+            {"x": 550, "y": 500},
+            {"x": 150, "y": 500},
+            {"x": 150, "y": 400}
           ],
           "E": 2
         }
@@ -176,28 +83,16 @@ relations
       "path": {}
     }
   }
-  connect(reference.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 850, "y": 850}, {"x": 850, "y": 1100}, {"x": 800, "y": 1100}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(body.ground, ground.g) {
+  connect(driver.r2, controller.r2) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 1040, "y": 300},
-            {"x": 1050, "y": 300},
-            {"x": 1050, "y": 1100},
-            {"x": 800, "y": 1100}
+            {"x": 550, "y": 590},
+            {"x": 550, "y": 550},
+            {"x": 200, "y": 550},
+            {"x": 200, "y": 430}
           ],
           "E": 2
         }
@@ -205,29 +100,16 @@ relations
       "path": {}
     }
   }
-  connect(body.wiper1, input1.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 1060, "y": 350}, {"x": 1100, "y": 350}, {"x": 1100, "y": 550}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(input1.n, ground.g) {
+  connect(driver.motor_p, body.p) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 1350, "y": 550},
-            {"x": 1350, "y": 650},
-            {"x": 1050, "y": 650},
-            {"x": 1050, "y": 1100},
-            {"x": 800, "y": 1100}
+            {"x": 950, "y": 409.99999999999994},
+            {"x": 950, "y": 250},
+            {"x": 1400, "y": 250},
+            {"x": 1400, "y": 240}
           ],
           "E": 2
         }
@@ -235,17 +117,16 @@ relations
       "path": {}
     }
   }
-  connect(body.wiper1, sense1.p) {
+  connect(driver.motor_n, body.n) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 1060, "y": 350},
-            {"x": 1450, "y": 350},
-            {"x": 1450, "y": 1350},
-            {"x": 100, "y": 1350},
-            {"x": 100, "y": 600}
+            {"x": 950, "y": 455},
+            {"x": 950, "y": 450},
+            {"x": 1400, "y": 450},
+            {"x": 1400, "y": 359.99999999999994}
           ],
           "E": 2
         }
@@ -253,29 +134,20 @@ relations
       "path": {}
     }
   }
-  connect(sense1.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 350, "y": 600}, {"x": 350, "y": 1100}, {"x": 800, "y": 1100}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
+  connect(driver.supply, body.supply) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1510, "y": 500}], "E": 2}], "path": {}}
   }
-  connect(body.wiper2, input2.p) {
+  connect(driver.ground, body.ground) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 1080, "y": 300},
-            {"x": 1400, "y": 300},
-            {"x": 1400, "y": 700},
-            {"x": 1150, "y": 700},
-            {"x": 1150, "y": 800}
+            {"x": 950, "y": 545},
+            {"x": 950, "y": 550},
+            {"x": 1550, "y": 550},
+            {"x": 1550, "y": 500},
+            {"x": 1570, "y": 500}
           ],
           "E": 2
         }
@@ -283,29 +155,17 @@ relations
       "path": {}
     }
   }
-  connect(input2.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 1350, "y": 800}, {"x": 1350, "y": 1100}, {"x": 800, "y": 1100}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(body.wiper2, sense2.p) {
+  connect(driver.wiper1, body.wiper1) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 1080, "y": 300},
-            {"x": 1500, "y": 300},
-            {"x": 1500, "y": 1400},
-            {"x": 50, "y": 1400},
-            {"x": 50, "y": 900}
+            {"x": 950, "y": 590},
+            {"x": 950, "y": 600},
+            {"x": 1600, "y": 600},
+            {"x": 1600, "y": 500},
+            {"x": 1630, "y": 500}
           ],
           "E": 2
         }
@@ -313,43 +173,17 @@ relations
       "path": {}
     }
   }
-  connect(sense2.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 600, "y": 900}, {"x": 600, "y": 1100}, {"x": 800, "y": 1100}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(sense1.v, controller.V1) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 250, "y": 700}, {"x": 150, "y": 700}, {"x": 150, "y": 200}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(sense2.v, controller.V2) {
+  connect(driver.wiper2, body.wiper2) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 250, "y": 1000},
-            {"x": 150, "y": 1000},
-            {"x": 150, "y": 750},
-            {"x": 400, "y": 750},
-            {"x": 400, "y": 300},
-            {"x": 300, "y": 300},
-            {"x": 300, "y": 229.99999999999997}
+            {"x": 950, "y": 626},
+            {"x": 950, "y": 650},
+            {"x": 1650, "y": 650},
+            {"x": 1650, "y": 500},
+            {"x": 1689.9999999999998, "y": 500}
           ],
           "E": 2
         }
@@ -357,12 +191,7 @@ relations
       "path": {}
     }
   }
-  connect(body.u_thr, u_thr) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1550, "y": 200}, {"x": 1550, "y": 250}], "E": 2}],
-      "path": {}
-    }
-  }
+  connect(body.u_thr, u_thr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/ElectronicThrottle.svg"}

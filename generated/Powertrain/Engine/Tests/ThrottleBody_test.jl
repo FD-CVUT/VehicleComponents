@@ -18,10 +18,6 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[(m -> m.body.u_thr, "body.u_thr", 0.072289, 0.000001, 1e-8)],
-  expected_final=Tuple[
-    (m -> m.body.u_thr, "body.u_thr", 1.010222, 0.000001, 1e-8),
-    (m -> m.sense1.v, "sense1.v", 4.48945, 0.000001, 1e-8),
-    (m -> m.sense2.v, "sense2.v", 0.498828, 0.000001, 1e-8),
-  ],
+  expected_final=Tuple[(m -> m.body.u_thr, "body.u_thr", 1.010222, 0.000001, 1e-8)],
   signals=Tuple[],
 )

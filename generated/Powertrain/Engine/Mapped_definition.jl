@@ -5,44 +5,28 @@
 
 
 @doc Markdown.doc"""
-   Mapped(; name, pedal_exponent, throttle_time, __overrides)
+   Mapped(; name, __overrides)
 
-Map-based 1.5 L petrol engine with its ECU functions: a `MappedCore` driven by the pedal map, a
-throttle lag and the fuel-cut logic.
+Map-based 1.5 L petrol engine with its ECU functions: a `MappedCore` driven by a progressive pedal
+map, a throttle actuator lag and the fuel-cut controller.
 
-    pedal -> PedalMap -> throttle lag -> core.u_thr
-    pedal, speed, fuel_enable -> FuelCutLogic -> core.cut
-    intake -> core -> spline
+    pedal -> clamp to 0..1 -> ^1.5 (the commanded opening u_cmd) -> throttle lag -> core.u_thr
+    pedal, core.omega, fuel_enable -> FuelCutController -> core.cut
 
-Build an engine with another throttle actuator (an `ElectronicThrottle`) or another cut strategy
-from a `MappedCore` and those parts.
+The pedal map's exponent above 1 gives fine control at small openings, where a little throttle
+area changes the manifold pressure the most. Build an engine with another throttle actuator (an
+`ElectronicThrottle`) or another cut strategy from a `MappedCore` and those parts.
 
-Ports: `intake` the air the engine draws, which the model that places the engine holds at the
-ambient pressure, a `Gas.PressureSource` at 101325 Pa for the standard atmosphere, as it places a
-multibody `World`; `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
-permission, 1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); `vacuum` the
-intake manifold's take-off to the brake booster, capped when left open; `spline` the crankshaft;
-`support` the engine mounts, which take the reaction; `tau_e` the brake torque; `available_torque`
-the full-load torque at the present speed; `engine_speed` the crankshaft speed; `p_m` the manifold
-absolute pressure; `mdot_fuel` the fuel mass flow. The map's lambda and the CO2 and engine-out flows
-are `core.lambda_map.y`, `core.co2.y`, `core.hc.y`, `core.co.y` and `core.nox.y`.
+Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
+permission, 1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); the rest are
+`MappedCore`'s.
 
-Assumptions: those of `MappedCore`. The throttle actuator is a first-order lag of `throttle_time`
-starting closed. The engine starts at rest and needs cranking; its free idle is 775.98 rpm at 33.59
-kPa, below the fuel-resume speed, so the deceleration cut does not act there. Start it at its idle
-with `Mapped(core(crankshaft(w = initial 81.26), air(manifold(p = initial 33593.0))))`.
-
-## Parameters:
-
-| Name         | Description                         | Units  |   Default value |
-| ------------ | ----------------------------------- | ------ | --------------- |
-| `pedal_exponent`         | Progressive pedal exponent (assumed)                         | --  |   1.5 |
-| `throttle_time`         | Drive-by-wire throttle actuator time constant (assumed)                         | s  |   0.05 |
+Assumptions: those of `MappedCore`, which starts at rest and needs cranking. The throttle lag is a
+first-order lag starting closed. Set a part's own values on it:
+`Mapped(pedal_curve(exponent = 2.0), throttle_lag(T = 0.1))`.
 
 ## Connectors
 
- * `pedal` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `fuel_enable` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `intake` - One end of an air hose: absolute pressure across it, air mass flow through it.
 
 Connected ports share `p`, and their `mdot` sum to zero, so the air one end gives up is the air
@@ -51,7 +35,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -60,6 +45,8 @@ for a different job: it is where the fluid has its tabulated density, and 1 kPa 
 a 10 MPa apply. The air side's ambient is what a booster's assist and a pump's work are measured
 against, where 1 kPa is 1.5 % of a booster's 68 kPa working difference, so it is the real
 atmosphere. ([`Port`](@ref))
+ * `pedal` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `fuel_enable` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `vacuum` - One end of an air hose: absolute pressure across it, air mass flow through it.
 
 Connected ports share `p`, and their `mdot` sum to zero, so the air one end gives up is the air
@@ -68,7 +55,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -81,11 +69,10 @@ atmosphere. ([`Port`](@ref))
  * `support` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `tau_e` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `available_torque` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `engine_speed` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `p_m` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `omega` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `mdot_fuel` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function Mapped(; name = nothing, var"pedal_exponent"=1.5, var"throttle_time"=0.05, __overrides = Dict{String, Any}())
+@component function Mapped(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -103,10 +90,6 @@ atmosphere. ([`Port`](@ref))
   __eqs = Equation[]
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
-  ### Keyword argument overrides
-  haskey(__overrides, "pedal_exponent") && (pedal_exponent = pop!(__overrides, "pedal_exponent"))
-  haskey(__overrides, "throttle_time") && (throttle_time = pop!(__overrides, "throttle_time"))
-
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
@@ -120,12 +103,6 @@ atmosphere. ([`Port`](@ref))
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__pedal_exponent = pedal_exponent
-  append!(__params, @parameters (pedal_exponent::Real), [description = "Progressive pedal exponent (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, pedal_exponent, __local__pedal_exponent)
-  __local__throttle_time = throttle_time
-  append!(__params, @parameters (throttle_time::Real), [description = "Drive-by-wire throttle actuator time constant (assumed)", bounds = (0.000001, Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, throttle_time, __local__throttle_time)
 
   ### Final Parameters (assignments)
 
@@ -134,8 +111,7 @@ atmosphere. ([`Port`](@ref))
   append!(__vars, @variables (fuel_enable(t)::Real), [input = true])
   append!(__vars, @variables (tau_e(t)::Real), [output = true])
   append!(__vars, @variables (available_torque(t)::Real), [output = true])
-  append!(__vars, @variables (engine_speed(t)::Real), [output = true])
-  append!(__vars, @variables (p_m(t)::Real), [output = true])
+  append!(__vars, @variables (omega(t)::Real), [output = true])
   append!(__vars, @variables (mdot_fuel(t)::Real), [output = true])
 
   ### Variables (declarations)
@@ -150,18 +126,21 @@ atmosphere. ([`Port`](@ref))
   push!(__systems, @named vacuum = VehicleComponents.Gas.Port())
   push!(__systems, @named spline = __Dyad__Spline())
   push!(__systems, @named support = __Dyad__Spline())
-  # Subcomponent pedal_map of type VehicleComponents.Powertrain.Engine.PedalMap
-  pedal_map_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_map")
-  push!(__systems, @named pedal_map = VehicleComponents.Powertrain.Engine.PedalMap(; pedal_exponent=pedal_exponent, __overrides = pedal_map_overrides))
-  # Subcomponent throttle of type BlockComponents.Continuous.FirstOrder
-  throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
-  throttle_dict = Dict{String, Any}()
-  throttle_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(throttle_dict, throttle_overrides)
-  push!(__systems, @named throttle = BlockComponents.Continuous.FirstOrder(; T=throttle_time, __overrides = throttle_dict))
-  # Subcomponent cut_logic of type VehicleComponents.Powertrain.Engine.FuelCutLogic
-  cut_logic_overrides = __pop_subcomponent_overrides!(__overrides, "cut_logic")
-  push!(__systems, @named cut_logic = VehicleComponents.Powertrain.Engine.FuelCutLogic(; __overrides = cut_logic_overrides))
+  # Subcomponent pedal_clamp of type BlockComponents.Nonlinear.Limiter
+  pedal_clamp_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_clamp")
+  push!(__systems, @named pedal_clamp = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = pedal_clamp_overrides))
+  # Subcomponent pedal_curve of type BlockComponents.Math.Exponentiation
+  pedal_curve_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_curve")
+  push!(__systems, @named pedal_curve = BlockComponents.Math.Exponentiation(; exponent=1.5, __overrides = pedal_curve_overrides))
+  # Subcomponent throttle_lag of type BlockComponents.Continuous.FirstOrder
+  throttle_lag_overrides = __pop_subcomponent_overrides!(__overrides, "throttle_lag")
+  throttle_lag_dict = Dict{String, Any}()
+  throttle_lag_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(throttle_lag_dict, throttle_lag_overrides)
+  push!(__systems, @named throttle_lag = BlockComponents.Continuous.FirstOrder(; T=0.05, __overrides = throttle_lag_dict))
+  # Subcomponent cut_controller of type VehicleComponents.Powertrain.Engine.FuelCutController
+  cut_controller_overrides = __pop_subcomponent_overrides!(__overrides, "cut_controller")
+  push!(__systems, @named cut_controller = VehicleComponents.Powertrain.Engine.FuelCutController(; __overrides = cut_controller_overrides))
   # Subcomponent core of type VehicleComponents.Powertrain.Engine.MappedCore
   core_overrides = __pop_subcomponent_overrides!(__overrides, "core")
   push!(__systems, @named core = VehicleComponents.Powertrain.Engine.MappedCore(; __overrides = core_overrides))
@@ -177,21 +156,21 @@ atmosphere. ([`Port`](@ref))
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(pedal, pedal_map.pedal))
-  push!(__eqs, connect(pedal, cut_logic.pedal))
-  push!(__eqs, connect(fuel_enable, cut_logic.enable))
-  push!(__eqs, connect(pedal_map.u_thr, throttle.u))
-  push!(__eqs, connect(throttle.y, core.u_thr))
-  push!(__eqs, connect(cut_logic.cut, core.cut))
-  push!(__eqs, connect(core.engine_speed, cut_logic.omega))
+  push!(__eqs, connect(pedal, pedal_clamp.u))
+  push!(__eqs, connect(pedal, cut_controller.pedal))
+  push!(__eqs, connect(fuel_enable, cut_controller.enable))
+  push!(__eqs, connect(pedal_clamp.y, pedal_curve.u))
+  push!(__eqs, connect(pedal_curve.y, throttle_lag.u))
+  push!(__eqs, connect(throttle_lag.y, core.u_thr))
+  push!(__eqs, connect(cut_controller.cut, core.cut))
+  push!(__eqs, connect(core.omega, cut_controller.omega))
   push!(__eqs, connect(intake, core.intake))
   push!(__eqs, connect(core.vacuum, vacuum))
   push!(__eqs, connect(core.spline, spline))
   push!(__eqs, connect(core.support, support))
   push!(__eqs, connect(core.tau_e, tau_e))
   push!(__eqs, connect(core.available_torque, available_torque))
-  push!(__eqs, connect(core.engine_speed, engine_speed))
-  push!(__eqs, connect(core.p_m, p_m))
+  push!(__eqs, connect(core.omega, omega))
   push!(__eqs, connect(core.mdot_fuel, mdot_fuel))
 
   # Return completely constructed System

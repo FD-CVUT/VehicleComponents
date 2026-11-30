@@ -5,53 +5,29 @@
 
 
 @doc Markdown.doc"""
-   ElectronicThrottle(; name, V_ref, R_in, R_track, R_end, R_wiper, R_wiper1, R_wiper2, __overrides)
+   ElectronicThrottle(; name, __overrides)
 
-Electronic throttle (drive by wire): a `ThrottleBody` and the ECU's side of it. The ECU feeds the
-body's position sensor from its 5 V reference, reads both wipers through its input resistors, and
-its `ThrottleController` drives the motor through an H-bridge toward the commanded opening.
+Electronic throttle (drive by wire): a `ThrottleBody`, the ECU's `ThrottleDriver` stage that drives
+its motor and reads its position sensor, and the ECU's `ThrottleController` that closes the loop.
 
-    u_cmd -> controller -> H-bridge -> body (motor, gearbox, plate) -> u_thr
-                 ^                          | wipers
-                 +---- V1, V2 <- ECU inputs +
+    u_cmd -> controller -> driver -> body (motor, gearbox, plate) -> u_thr
+                 ^           ^          | sensor
+                 +- r1, r2 --+----------+
 
-The controller reads the tracks as loaded by the ECU inputs, so the span it scales its estimate
-by is the loaded one: at either end of its travel a wiper sits behind the Thevenin resistance
-R_end (R_track + R_end)/(R_track + 2 R_end) of its track and its contact resistance, into
-`R_in`, so
+Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `u_thr`
+the plate's true opening, in the meaning of `Throttle.u_thr`, so it can drive an `AirPath`. What the
+ECU believes is `controller.u_est`; on a worn track the two differ.
 
-    V_window = V_ref R_track/(R_track + 2 R_end) R_in/(R_end (R_track + R_end)/(R_track + 2 R_end) + R_wiper + R_in)
-
-which with the defaults is 4 · 1e5/100235 = 3.990622 V, not the unloaded 4 V.
-
-Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop;
-`u_thr` the plate's true opening, in the meaning of `Throttle.u_thr`, so it can drive an `AirPath`.
-What the ECU believes is `controller.u_thr`; on a worn track the two differ.
-
-Assumptions: the H-bridge is an ideal voltage source standing for the averaged PWM output, and the
-ECU's reference is ideal. The controller is calibrated for the healthy wiper resistance `R_wiper`;
-`R_wiper1` and `R_wiper2` are the resistances the tracks have, to simulate a worn one. The body
-and controller keep their other defaults and starts: set them on the parts,
-`ElectronicThrottle(body(J_p = 8e-5))`.
-
-## Parameters:
-
-| Name         | Description                         | Units  |   Default value |
-| ------------ | ----------------------------------- | ------ | --------------- |
-| `V_ref`         | ECU sensor reference voltage                         | V  |   5.0 |
-| `R_in`         | ECU input resistance (assumed)                         | Ω  |   100e3 |
-| `R_track`         | Resistance of one sensor track (assumed)                         | Ω  |   2000.0 |
-| `R_end`         | End resistor at each end of a sensor track (assumed)                         | Ω  |   250.0 |
-| `R_wiper`         | Healthy wiper contact resistance, which the ECU is calibrated for (assumed)                         | Ω  |   10.0 |
-| `R_wiper1`         | Track 1 wiper contact resistance                         | Ω  |   R_wiper |
-| `R_wiper2`         | Track 2 wiper contact resistance                         | Ω  |   R_wiper |
+Assumptions: the driver reads the tracks with its calibration for a healthy sensor. Set a part's own
+values on it: `ElectronicThrottle(body(tps(R_wiper1 = 200.0)))` for a worn track,
+`ElectronicThrottle(controller(k = 30.0))` for another gain.
 
 ## Connectors
 
  * `u_cmd` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `u_thr` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function ElectronicThrottle(; name = nothing, var"V_ref"=Float64(5.0), var"R_in"=Float64(100000.0), var"R_track"=Float64(2000.0), var"R_end"=Float64(250.0), var"R_wiper"=Float64(10.0), var"R_wiper1"=nothing, var"R_wiper2"=nothing, __overrides = Dict{String, Any}())
+@component function ElectronicThrottle(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -69,19 +45,6 @@ and controller keep their other defaults and starts: set them on the parts,
   __eqs = Equation[]
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
-  ### Keyword argument overrides
-  haskey(__overrides, "V_ref") && (V_ref = pop!(__overrides, "V_ref"))
-  haskey(__overrides, "R_in") && (R_in = pop!(__overrides, "R_in"))
-  haskey(__overrides, "R_track") && (R_track = pop!(__overrides, "R_track"))
-  haskey(__overrides, "R_end") && (R_end = pop!(__overrides, "R_end"))
-  haskey(__overrides, "R_wiper") && (R_wiper = pop!(__overrides, "R_wiper"))
-  haskey(__overrides, "R_wiper1") && (R_wiper1 = pop!(__overrides, "R_wiper1"))
-  haskey(__overrides, "R_wiper2") && (R_wiper2 = pop!(__overrides, "R_wiper2"))
-
-  ### Deferred keyword defaults (defaults referencing other keyword arguments)
-  isnothing(R_wiper1) && (R_wiper1 = R_wiper)
-  isnothing(R_wiper2) && (R_wiper2 = R_wiper)
-
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
@@ -91,35 +54,12 @@ and controller keep their other defaults and starts: set them on the parts,
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
-  append!(__params, @parameters (V_window::Real), [description = "Span the ECU reads across a healthy track's travel", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__V_ref = V_ref
-  append!(__params, @parameters (V_ref::Real), [description = "ECU sensor reference voltage"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, V_ref, __local__V_ref)
-  __local__R_in = R_in
-  append!(__params, @parameters (R_in::Real), [description = "ECU input resistance (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_in, __local__R_in)
-  __local__R_track = R_track
-  append!(__params, @parameters (R_track::Real), [description = "Resistance of one sensor track (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_track, __local__R_track)
-  __local__R_end = R_end
-  append!(__params, @parameters (R_end::Real), [description = "End resistor at each end of a sensor track (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_end, __local__R_end)
-  __local__R_wiper = R_wiper
-  append!(__params, @parameters (R_wiper::Real), [description = "Healthy wiper contact resistance, which the ECU is calibrated for (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_wiper, __local__R_wiper)
-  __local__R_wiper1 = R_wiper1
-  append!(__params, @parameters (R_wiper1::Real), [description = "Track 1 wiper contact resistance"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_wiper1, __local__R_wiper1)
-  __local__R_wiper2 = R_wiper2
-  append!(__params, @parameters (R_wiper2::Real), [description = "Track 2 wiper contact resistance"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_wiper2, __local__R_wiper2)
 
   ### Final Parameters (assignments)
-  __bindings[V_window] = V_ref * R_track / (R_track + 2 * R_end) * R_in / (R_end * (R_track + R_end) / (R_track + 2 * R_end) + R_wiper + R_in)
 
   ### Final Path Parameters
   append!(__vars, @variables (u_cmd(t)::Real), [input = true])
@@ -135,34 +75,13 @@ and controller keep their other defaults and starts: set them on the parts,
   ### Components
   # Subcomponent controller of type VehicleComponents.Powertrain.Engine.ThrottleController
   controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.ThrottleController(; V_window=V_window, __overrides = controller_overrides))
-  # Subcomponent bridge of type ElectricalComponents.Analog.Sources.VoltageSource
-  bridge_overrides = __pop_subcomponent_overrides!(__overrides, "bridge")
-  push!(__systems, @named bridge = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = bridge_overrides))
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.ThrottleController(; __overrides = controller_overrides))
+  # Subcomponent driver of type VehicleComponents.Powertrain.Engine.ThrottleDriver
+  driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
+  push!(__systems, @named driver = VehicleComponents.Powertrain.Engine.ThrottleDriver(; __overrides = driver_overrides))
   # Subcomponent body of type VehicleComponents.Powertrain.Engine.ThrottleBody
   body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
-  push!(__systems, @named body = VehicleComponents.Powertrain.Engine.ThrottleBody(; R_track=R_track, R_end=R_end, R_wiper1=R_wiper1, R_wiper2=R_wiper2, __overrides = body_overrides))
-  # Subcomponent reference_level of type BlockComponents.Sources.Constant
-  reference_level_overrides = __pop_subcomponent_overrides!(__overrides, "reference_level")
-  push!(__systems, @named reference_level = BlockComponents.Sources.Constant(; k=V_ref, __overrides = reference_level_overrides))
-  # Subcomponent reference of type ElectricalComponents.Analog.Sources.VoltageSource
-  reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
-  push!(__systems, @named reference = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = reference_overrides))
-  # Subcomponent input1 of type ElectricalComponents.Analog.Basic.Resistor
-  input1_overrides = __pop_subcomponent_overrides!(__overrides, "input1")
-  push!(__systems, @named input1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_in, __overrides = input1_overrides))
-  # Subcomponent input2 of type ElectricalComponents.Analog.Basic.Resistor
-  input2_overrides = __pop_subcomponent_overrides!(__overrides, "input2")
-  push!(__systems, @named input2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_in, __overrides = input2_overrides))
-  # Subcomponent sense1 of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sense1_overrides = __pop_subcomponent_overrides!(__overrides, "sense1")
-  push!(__systems, @named sense1 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sense1_overrides))
-  # Subcomponent sense2 of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sense2_overrides = __pop_subcomponent_overrides!(__overrides, "sense2")
-  push!(__systems, @named sense2 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sense2_overrides))
-  # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  push!(__systems, @named body = VehicleComponents.Powertrain.Engine.ThrottleBody(; __overrides = body_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -176,24 +95,15 @@ and controller keep their other defaults and starts: set them on the parts,
 
   ### Equations
   push!(__eqs, connect(u_cmd, controller.u_cmd))
-  push!(__eqs, connect(controller.v, bridge.V))
-  push!(__eqs, connect(bridge.p, body.p))
-  push!(__eqs, connect(body.n, bridge.n))
-  push!(__eqs, connect(bridge.n, ground.g))
-  push!(__eqs, connect(reference_level.y, reference.V))
-  push!(__eqs, connect(reference.p, body.supply))
-  push!(__eqs, connect(reference.n, ground.g))
-  push!(__eqs, connect(body.ground, ground.g))
-  push!(__eqs, connect(body.wiper1, input1.p))
-  push!(__eqs, connect(input1.n, ground.g))
-  push!(__eqs, connect(body.wiper1, sense1.p))
-  push!(__eqs, connect(sense1.n, ground.g))
-  push!(__eqs, connect(body.wiper2, input2.p))
-  push!(__eqs, connect(input2.n, ground.g))
-  push!(__eqs, connect(body.wiper2, sense2.p))
-  push!(__eqs, connect(sense2.n, ground.g))
-  push!(__eqs, connect(sense1.v, controller.V1))
-  push!(__eqs, connect(sense2.v, controller.V2))
+  push!(__eqs, connect(controller.v, driver.v))
+  push!(__eqs, connect(driver.r1, controller.r1))
+  push!(__eqs, connect(driver.r2, controller.r2))
+  push!(__eqs, connect(driver.motor_p, body.p))
+  push!(__eqs, connect(driver.motor_n, body.n))
+  push!(__eqs, connect(driver.supply, body.supply))
+  push!(__eqs, connect(driver.ground, body.ground))
+  push!(__eqs, connect(driver.wiper1, body.wiper1))
+  push!(__eqs, connect(driver.wiper2, body.wiper2))
   push!(__eqs, connect(body.u_thr, u_thr))
 
   # Return completely constructed System

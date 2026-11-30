@@ -1,0 +1,43 @@
+"""
+One `Gas.Volume` of 1e-3 m³ at 298.15 K starting at 30 kPa, fed from the atmosphere through a
+`Gas.Tests.Leak` with C_leak = 2e-8 kg/(s Pa).
+
+The leak passes C_leak (p_atm - p), so V/(R T) dp/dt = C_leak (p_atm - p): the pressure closes on
+p_atm = 101325 Pa with the time constant tau = V/(R T C_leak) = 1e-3/(287.05 · 298.15 · 2e-8) =
+0.584222 s. After 1 s p = 101325 - (101325 - 30000) e^(-1/0.584222) = 88446.39 Pa.
+"""
+test component Volume
+  leak = VehicleComponents.Gas.Tests.Leak(C_leak = 2e-8) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  volume = VehicleComponents.Gas.Volume(p = initial 30e3) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+relations
+  connect(leak.port, volume.port) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 150, "y": 250}, {"x": 150, "y": 350}, {"x": 500, "y": 350}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "fill": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "atol": {"volume.p": 0.01},
+        "expect": {"initial": {"volume.p": 30e3}, "final": {"volume.p": 88446.39}}
+      }
+    }
+  }
+}
+end
