@@ -1,0 +1,428 @@
+"""
+The mapped 1.5 L petrol engine without its ECU functions: air path, maps and crankshaft, driven by a
+throttle plate shaft and a fuel-cut fraction.
+
+    intake, plate -> AirPath -> p_m -> TorqueMap -> torque source -> crankshaft -> spline
+                                    -> FuelMap x fired fraction -> mdot_fuel
+                                    -> Emissions
+    cut -> TorqueMap
+
+The manifold pressure the air path settles at, with the crankshaft speed, is the load the maps are
+read at. `Helpers.TorqueMap` blends the torque to the motored curve under the fuel cut and gives the
+fired fraction, which scales the fuel and the engine-out flows, so a cut or stopped engine burns
+nothing. The engine-out flows are `emissions`' outputs.
+
+Ports: `intake` the air the engine draws, as `Air.AirPath.intake`, a capped inlet when left
+unconnected; `plate` the throttle plate shaft, as `Air.AirPath.plate`; `cut` the fuel-cut fraction,
+0 fired to 1 cut; `vacuum` the intake manifold's take-off to the brake booster, capped when left
+open; `spline` the crankshaft; `support` the engine mounts, which take the reaction; `tau_e` the
+brake torque the maps give; `available_torque` the full-load torque at the present speed; `omega`
+the crankshaft speed; `mdot_fuel` the fuel mass flow.
+
+Assumptions: the maps are EPA ALPHA's 2014 Mazda 2.0 L Skyactiv scaled to 1.5 L, under
+`data/engine/`. The crankshaft starts at rest and the manifold at the atmosphere, and the engine
+stays at rest: it needs cranking. Slowed with the throttle closed, it drags down to rest from below
+about 190 rpm, where with the manifold settled the unfired share's drag outweighs the fired share's
+torque (186 rpm on the maps), and fires back up to idle from above. Its free idle, throttle closed,
+fuel on and the intake at 101325 Pa, is 775.98 rpm at 33.59 kPa (`Tests.MappedCore`); start it there
+with `MappedCore(crankshaft(w = initial 81.26), air(manifold(receiver(p = initial 33593.0))))`. A
+coupling that prescribes the crankshaft speed, a dyno, must override `crankshaft.w`'s start to
+match, or the initialization is overdetermined.
+"""
+component MappedCore
+  "Air the engine draws"
+  intake = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "gas_port_a", "x1": -50, "x2": 50, "y1": 450, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 350, "y2": 450}
+      }
+    }
+  }
+  "Throttle plate shaft, its angle from the closed stop"
+  plate = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 250, "y2": 350},
+        "diagram": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}
+      }
+    }
+  }
+  "Fuel-cut fraction, 0 fired to 1 cut"
+  cut = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750},
+        "diagram": {"x1": -50, "x2": 50, "y1": 550, "y2": 650}
+      }
+    }
+  }
+  "Vacuum take-off to the brake booster"
+  vacuum = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "gas_port_a", "x1": 150, "x2": 250, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 200, "x2": 300, "y1": 1950, "y2": 2050}
+      }
+    }
+  }
+  "Crankshaft"
+  spline = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "spline_b", "x1": 950, "x2": 1050, "y1": 750, "y2": 850},
+        "diagram": {"x1": 1950, "x2": 2050, "y1": 350, "y2": 450}
+      }
+    }
+  }
+  "Engine mounts"
+  support = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "support", "x1": 450, "x2": 550, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 900, "x2": 1000, "y1": 1950, "y2": 2050}
+      }
+    }
+  }
+  "Brake torque"
+  tau_e = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 50, "y2": 150},
+        "diagram": {"x1": 1950, "x2": 2050, "y1": 100, "y2": 200}
+      }
+    }
+  }
+  "Full-load torque at the present speed"
+  available_torque = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300},
+        "diagram": {"x1": 1950, "x2": 2050, "y1": 200, "y2": 300}
+      }
+    }
+  }
+  "Crankshaft speed"
+  omega = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 350, "y2": 450},
+        "diagram": {"x1": 1950, "x2": 2050, "y1": 550, "y2": 650}
+      }
+    }
+  }
+  "Fuel mass flow"
+  mdot_fuel = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 500, "y2": 600},
+        "diagram": {"x1": 1950, "x2": 2050, "y1": 750, "y2": 850}
+      }
+    }
+  }
+  air = VehicleComponents.Powertrain.Engine.Air.AirPath() {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 350, "y2": 450}}}
+  }
+  torque_map = VehicleComponents.Powertrain.Engine.Helpers.TorqueMap() {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 350, "y2": 450}}}
+  }
+  torque_source = RotationalComponents.Sources.TorqueSource() {
+    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 350, "y2": 450}}}
+  }
+  "Crankshaft and flywheel"
+  crankshaft = RotationalComponents.Components.Inertia(J = J_e, phi = initial 0.0, w = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 350, "y2": 450}}}
+  }
+  speed = RotationalComponents.Sensors.VelocitySensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 1500, "x2": 1600, "y1": 550, "y2": 650}}}
+  }
+  fuel_map = VehicleComponents.Powertrain.Engine.Helpers.FuelMap() {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 750, "y2": 850}}}
+  }
+  "Fuel the firing cylinders burn"
+  fuel = BlockComponents.Math.Product() {
+    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 750, "y2": 850}}}
+  }
+  emissions = VehicleComponents.Powertrain.Engine.Helpers.Emissions() {
+    "Dyad": {"placement": {"diagram": {"x1": 1150, "x2": 1450, "y1": 1050, "y2": 1350}}}
+  }
+  "Engine plus flywheel inertia (assumed)"
+  parameter J_e::MomentOfInertia = 0.15
+relations
+  connect(intake, air.intake) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 400}, {"x": 150, "y": 388}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(plate, air.plate) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 250}, {"x": 150, "y": 370}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(air.vacuum, vacuum) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(air.p_m, torque_map.p_m) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 400, "y": 400},
+            {"x": 400, "y": 450},
+            {"x": 450, "y": 450},
+            {"x": 450, "y": 400}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(air.p_m, fuel_map.p_m) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 400, "y": 400},
+            {"x": 400, "y": 800},
+            {"x": 500, "y": 800},
+            {"x": 500, "y": 819.9999999999999}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(air.p_m, emissions.p_m) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 400, "y": 400},
+            {"x": 400, "y": 1150},
+            {"x": 1100, "y": 1150},
+            {"x": 1100, "y": 1179.8999999999999}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(speed.w, omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(speed.w, air.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 600},
+            {"x": 1650, "y": 250},
+            {"x": 350, "y": 250},
+            {"x": 350, "y": 500},
+            {"x": 280, "y": 500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(speed.w, torque_map.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 600},
+            {"x": 1650, "y": 250},
+            {"x": 500, "y": 250},
+            {"x": 500, "y": 375}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(speed.w, fuel_map.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 600},
+            {"x": 1650, "y": 700},
+            {"x": 500, "y": 700},
+            {"x": 500, "y": 780}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(speed.w, emissions.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 600},
+            {"x": 1650, "y": 1000},
+            {"x": 1100, "y": 1000},
+            {"x": 1100, "y": 1110}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(cut, torque_map.cut) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 500, "y": 600}, {"x": 500, "y": 425}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(fuel_map.y, fuel.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 800}, {"x": 850, "y": 770}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(torque_map.fired_fraction, fuel.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 700, "y": 425},
+            {"x": 700, "y": 650},
+            {"x": 450, "y": 650},
+            {"x": 450, "y": 950},
+            {"x": 850, "y": 950},
+            {"x": 850, "y": 830.0000000000001}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(torque_map.fired_fraction, emissions.fired) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 700, "y": 425},
+            {"x": 700, "y": 650},
+            {"x": 450, "y": 650},
+            {"x": 450, "y": 1200},
+            {"x": 1100, "y": 1200},
+            {"x": 1100, "y": 1234.8000000000002}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(fuel.y, mdot_fuel) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(fuel.y, emissions.mdot_fuel) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1050, "y": 800},
+            {"x": 1050, "y": 1250},
+            {"x": 1100, "y": 1250},
+            {"x": 1100, "y": 1290}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(torque_map.y, torque_source.tau) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 700, "y": 375},
+            {"x": 700, "y": 350},
+            {"x": 850, "y": 350},
+            {"x": 850, "y": 400}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(torque_map.y, tau_e) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 375}, {"x": 700, "y": 150}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(torque_map.available_torque, available_torque) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 750, "y": 400},
+            {"x": 750, "y": 450},
+            {"x": 800, "y": 450},
+            {"x": 800, "y": 200},
+            {"x": 1950, "y": 200},
+            {"x": 1950, "y": 250}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(torque_source.spline, crankshaft.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(crankshaft.spline_b, spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(crankshaft.spline_b, speed.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1450, "y": 400}, {"x": 1450, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(torque_source.support, support) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 650},
+            {"x": 1400, "y": 650},
+            {"x": 1400, "y": 950},
+            {"x": 1550, "y": 950},
+            {"x": 1550, "y": 1950},
+            {"x": 950, "y": 1950}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/MappedCore.svg"}
+  }
+}
+end

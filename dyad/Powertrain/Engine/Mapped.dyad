@@ -1,0 +1,274 @@
+"""
+Map-based 1.5 L petrol engine with its ECU functions: a `MappedCore` driven by a progressive pedal
+map, a throttle actuator lag and the fuel-cut controller.
+
+    pedal -> clamp to 0..1 -> ^1.5 (the commanded opening u_cmd) -> throttle lag x (pi/2 - alpha_0)
+          -> Position source -> core.plate
+    pedal, core.omega, fuel_enable -> FuelCutController -> core.cut
+
+The pedal map's exponent above 1 gives fine control at small openings, where a little throttle area
+changes the manifold pressure the most. Build an engine with another throttle actuator (an
+`Throttle.Electronic`) or another cut strategy from a `MappedCore` and those parts.
+
+Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel permission,
+1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); the rest are
+`MappedCore`'s, `intake` a capped inlet when left unconnected.
+
+Assumptions: those of `MappedCore`, which starts at rest and needs cranking; a coupling that
+prescribes the crankshaft speed overrides `core.crankshaft.w`'s start. The throttle lag is a
+first-order lag starting closed, whose gain pi/2 - alpha_0, the valve's travel from its closed stop
+to wide open, turns the opening into the plate angle; an exact `Position` source sets the plate
+shaft to it, against the engine mounts, which are fixed: the valve reads the plate's absolute angle.
+`alpha_0` is set here and passed to the valve, so full pedal opens it fully for any
+`Mapped(alpha_0 = ...)`. Set a part's own values on it:
+`Mapped(pedal_curve(exponent = 2.0), throttle_lag(T = 0.1))`.
+"""
+component Mapped
+  "Air the engine draws"
+  intake = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "gas_port_a", "x1": -50, "x2": 50, "y1": 450, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 550, "y2": 650}
+      }
+    }
+  }
+  "Driver pedal, 0 released to 1 fully pressed"
+  pedal = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 250, "y2": 350},
+        "diagram": {"x1": -50, "x2": 50, "y1": 400, "y2": 500}
+      }
+    }
+  }
+  "Fuel permission, 0 stopped to 1 fired"
+  fuel_enable = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750},
+        "diagram": {"x1": -50, "x2": 50, "y1": 900, "y2": 1000}
+      }
+    }
+  }
+  "Vacuum take-off to the brake booster"
+  vacuum = VehicleComponents.Gas.Port() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "gas_port_a", "x1": 150, "x2": 250, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 850, "x2": 950, "y1": 1550, "y2": 1650}
+      }
+    }
+  }
+  "Crankshaft"
+  spline = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "spline_b", "x1": 950, "x2": 1050, "y1": 750, "y2": 850},
+        "diagram": {"x1": 1550, "x2": 1650, "y1": 800, "y2": 900}
+      }
+    }
+  }
+  "Engine mounts"
+  support = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "support", "x1": 450, "x2": 550, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 950, "x2": 1050, "y1": 1550, "y2": 1650}
+      }
+    }
+  }
+  "Brake torque"
+  tau_e = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 50, "y2": 150},
+        "diagram": {"x1": 1550, "x2": 1650, "y1": 350, "y2": 450}
+      }
+    }
+  }
+  "Full-load torque at the present speed"
+  available_torque = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300},
+        "diagram": {"x1": 1550, "x2": 1650, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Crankshaft speed"
+  omega = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 350, "y2": 450},
+        "diagram": {"x1": 1550, "x2": 1650, "y1": 550, "y2": 650}
+      }
+    }
+  }
+  "Fuel mass flow"
+  mdot_fuel = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 500, "y2": 600},
+        "diagram": {"x1": 1550, "x2": 1650, "y1": 650, "y2": 750}
+      }
+    }
+  }
+  "Pedal held to its travel"
+  pedal_clamp = BlockComponents.Nonlinear.Limiter(y_max = 1.0, y_min = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 400, "y2": 500}}}
+  }
+  "Progressive pedal map (assumed exponent)"
+  pedal_curve = BlockComponents.Math.Exponentiation(exponent = 1.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 400, "y2": 500}}}
+  }
+  "Drive-by-wire throttle actuator (assumed time constant), from opening to plate angle"
+  throttle_lag = BlockComponents.Continuous.FirstOrder(T = 0.05, k = pi / 2 - alpha_0, x = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 400, "y2": 500}}}
+  }
+  "Sets the plate shaft to the actuator's angle"
+  plate_drive = RotationalComponents.Sources.Position(ref_type = RotationalComponents.Sources.ReferenceType.Exact()) {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 400, "y2": 500}}}
+  }
+  cut_controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController() {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 850, "y2": 950}}}
+  }
+  core = VehicleComponents.Powertrain.Engine.MappedCore(air(throttle(alpha_0 = alpha_0))) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1250, "y1": 450, "y2": 750}}}
+  }
+  "Throttle plate angle at the closed stop, 7 deg, set on the valve (assumed)"
+  parameter alpha_0::Angle = 0.122173
+relations
+  connect(pedal, pedal_clamp.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pedal, cut_controller.pedal) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 50, "y": 450},
+            {"x": 50, "y": 850},
+            {"x": 500, "y": 850},
+            {"x": 500, "y": 875}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(fuel_enable, cut_controller.enable) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 500, "y": 950}, {"x": 500, "y": 925}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(pedal_clamp.y, pedal_curve.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pedal_curve.y, throttle_lag.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(throttle_lag.y, plate_drive.phi_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(plate_drive.spline, core.plate) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 450}, {"x": 900, "y": 540}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(plate_drive.support, support) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 1550}, {"x": 1000, "y": 1550}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(cut_controller.cut, core.cut) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 900}, {"x": 900, "y": 660}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(core.omega, cut_controller.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1300, "y": 570},
+            {"x": 1300, "y": 600},
+            {"x": 1350, "y": 600},
+            {"x": 1350, "y": 1000},
+            {"x": 450, "y": 1000},
+            {"x": 450, "y": 900}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(intake, core.intake) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(core.vacuum, vacuum) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1010, "y": 800},
+            {"x": 1000, "y": 800},
+            {"x": 1000, "y": 1500},
+            {"x": 900, "y": 1500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(core.spline, spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1300, "y": 690}, {"x": 1300, "y": 850}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(core.support, support) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1100, "y": 1550}, {"x": 1000, "y": 1550}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(core.tau_e, tau_e) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1300, "y": 480}, {"x": 1300, "y": 400}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(core.available_torque, available_torque) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1300, "y": 525}, {"x": 1300, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(core.omega, omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1300, "y": 570}, {"x": 1300, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(core.mdot_fuel, mdot_fuel) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1300, "y": 615},
+            {"x": 1300, "y": 650},
+            {"x": 1550, "y": 650},
+            {"x": 1550, "y": 700}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Mapped.svg"}}
+}
+end

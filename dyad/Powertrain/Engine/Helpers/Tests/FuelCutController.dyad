@@ -1,0 +1,91 @@
+"""
+One default `Helpers.FuelCutController` (deceleration cut above 1300 rpm with the pedal closed,
+resume below 1000 rpm; rev limiter cut above 6500 rpm, resume below 6300 rpm) at a constant pedal
+and fuel permission per case, with the speed ramping linearly over 3 s from 1 s, from `speed.offset`
+by `speed.height`.
+
+- `partial_permission`, pedal 0.3, 2000 rpm held, permission 0.25: the pedal is open, so neither
+  latch sets, and cut = 1 - 0.25 (1 - 0) = 0.75.
+- `decel_hold`, pedal 0, 2000 rpm falling to 800 rpm, stopped at 3.125 s: 2000 - 1200 · 2.125/3 =
+  1150 rpm, below the cut speed but above the resume speed. The closed pedal above 1300 rpm set the
+  deceleration latch at the start and nothing has reset it, so cut = 1.
+- `decel_resume`, the same ramp to 5 s: the speed passed 1000 rpm at 1 + 3 · 1000/1200 = 3.5 s and
+  reset the latch, so cut = 0.
+- `rev_hold`, pedal 1, 6600 rpm falling to 6400 rpm, to 5 s: above 6500 rpm at the start the rev
+  latch set, and 6400 rpm is above the resume speed, so it holds: cut = 1.
+"""
+test component FuelCutController
+  "Pedal, overridden per case"
+  pedal = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  "Engine speed, from 2000 rpm by -1200 rpm unless overridden"
+  speed = BlockComponents.Sources.Ramp(offset = 209.439510239320, height = -125.663706143592, duration = 3.0, start_time = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  "Fuel permission, overridden per case"
+  enable = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
+  }
+  controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(pedal.y, controller.pedal) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 475}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, controller.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(enable.y, controller.enable) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 525}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "partial_permission": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "params": {"pedal.k": 0.3, "enable.k": 0.25, "speed.height": 0.0},
+        "atol": {"controller.cut": 1e-9},
+        "expect": {"final": {"controller.cut": 0.75}}
+      },
+      "decel_hold": {
+        "stop": 3.125,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "atol": {"controller.cut": 1e-9},
+        "expect": {"initial": {"controller.cut": 1.0}, "final": {"controller.cut": 1.0}}
+      },
+      "decel_resume": {
+        "stop": 5,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "atol": {"controller.cut": 1e-9},
+        "expect": {"final": {"controller.cut": 0.0}}
+      },
+      "rev_hold": {
+        "stop": 5,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "params": {
+          "pedal.k": 1.0,
+          "speed.offset": 691.150383789754,
+          "speed.height": -20.943951023932
+        },
+        "atol": {"controller.cut": 1e-9},
+        "expect": {"initial": {"controller.cut": 1.0}, "final": {"controller.cut": 1.0}}
+      }
+    }
+  }
+}
+end

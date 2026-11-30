@@ -1,0 +1,88 @@
+"""
+Brake torque of the mapped 1.5 L petrol engine, read at engine speed and manifold pressure, capped
+at the full-load curve and blended to the motored torque by the fuel cut, and the fraction of the
+engine that fires.
+
+    fired_fraction = (1 - cut) clamp(N / N_1, 0, 1)
+    y              = fired_fraction min(map(clamp(N), clamp(p_m)), full_load(N))
+                     + (1 - fired_fraction) closed_throttle(N) tanh(omega / w_drag)
+
+The fired map runs to manifold pressures the air path never reaches at full load, and its last
+columns are extrapolated past what EPA ALPHA measured, so alone it overshoots what the engine
+delivers wide open; the full-load curve holds what the engine delivers at each speed. Whatever share
+of the engine does not fire is motored: the wheels drive it and it takes the measured
+closed-throttle (motoring) torque, so under a full cut the torque is that curve. The factor
+`tanh(omega / w_drag)` takes the drag to zero at standstill, so a stopped engine is not driven
+backward by its own friction. Below the grid's first speed `N_1` (500 rpm) the fired fraction fades
+linearly to zero at standstill: the map's lowest row would otherwise hold at any speed down to zero,
+and a stopped engine would burn fuel and start itself. The unfired share then drags it, so at rest
+it stays at rest, and slowed far enough below `N_1` it coasts down to rest (below about 190 rpm for
+the mapped engine with a closed throttle). Every fired flow of the engine scales by the same
+`fired_fraction`.
+
+Ports: `omega` the engine speed; `p_m` the manifold absolute pressure; `cut` the fuel-cut fraction,
+0 fired to 1 cut, clamped to that range; `y` the brake torque; `available_torque` the full-load
+torque at this speed, the most the engine can deliver; `fired_fraction` the share of the fired map
+the engine delivers, 1 fired above `N_1`, 0 cut or stopped.
+
+Assumptions: the grid is `data/engine/torque_Nm.csv` (a `Helpers.PartialGridMap` over speed and
+manifold pressure) and the curves `full_load.csv` and `closed_throttle.csv` (`torque_Nm` against
+`rpm`, a `BlockComponents.Tables.Interpolation` each), from EPA ALPHA's 2014 Mazda 2.0 L Skyactiv
+scaled to 1.5 L. The map holds its edge outside its grid, the curves their end values outside
+theirs.
+"""
+component TorqueMap
+  extends VehicleComponents.Powertrain.Engine.Helpers.PartialGridMap(file = "dyad://VehicleComponents/data/engine/torque_Nm.csv", axis2 = "p_m_kPa", quantity = "torque_Nm")
+  "Engine speed"
+  omega = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}}
+  "Manifold absolute pressure"
+  p_m = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Fuel-cut fraction, 0 fired to 1 cut"
+  cut = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}}
+  "Brake torque"
+  y = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300}}}}
+  "Full-load torque at this speed"
+  available_torque = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  "Share of the fired map the engine delivers"
+  fired_fraction = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 700, "y2": 800}}}}
+  "Full-load torque curve"
+  structural parameter full_load_file::String = "dyad://VehicleComponents/data/engine/full_load.csv"
+  "Closed-throttle (motoring) torque curve"
+  structural parameter closed_throttle_file::String = "dyad://VehicleComponents/data/engine/closed_throttle.csv"
+  structural parameter full_load_data::DyadData.DyadTimeseries = DyadData.DyadTimeseries(full_load_file, independent_var = "rpm", dependent_vars = ["torque_Nm"])
+  structural parameter closed_throttle_data::DyadData.DyadTimeseries = DyadData.DyadTimeseries(closed_throttle_file, independent_var = "rpm", dependent_vars = ["torque_Nm"])
+  to_rpm = VehicleComponents.Blocks.ToRPM() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  }
+  full_load = BlockComponents.Tables.Interpolation(dataset = full_load_data, interpolation_type = BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type = BlockComponents.Tables.ExtrapolationType.Constant()) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 200, "y2": 300}}}
+  }
+  closed_throttle = BlockComponents.Tables.Interpolation(dataset = closed_throttle_data, interpolation_type = BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type = BlockComponents.Tables.ExtrapolationType.Constant()) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
+  }
+  "Speed below which the motored drag fades out"
+  parameter w_drag::AngularVelocity(min = 1e-6) = 2.0
+relations
+  assert(x1_min > 0, "TorqueMap: the grid's first speed must be above 0")
+  connect(omega, to_rpm.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(to_rpm.y, full_load.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(to_rpm.y, closed_throttle.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(full_load.y, available_torque) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 250}, {"x": 950, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  fired_fraction = (1 - clamp(cut, 0, 1)) * clamp(to_rpm.y / x1_min, 0, 1)
+  y = fired_fraction * min(table(clamp(to_rpm.y, x1_min, x1_max), clamp(p_m / 1000, x2_min, x2_max)), full_load.y) + (1 - fired_fraction) * closed_throttle.y * tanh(omega / w_drag)
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Helpers/TorqueMap.svg"}
+  }
+}
+end

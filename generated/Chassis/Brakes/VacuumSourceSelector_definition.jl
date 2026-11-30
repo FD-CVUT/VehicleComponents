@@ -41,7 +41,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -58,7 +59,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 
@@ -75,7 +77,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 

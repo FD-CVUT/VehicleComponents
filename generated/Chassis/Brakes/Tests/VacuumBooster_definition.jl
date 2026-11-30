@@ -10,7 +10,8 @@
 The vacuum booster at a constant vacuum source: a trapezoid of pushrod force through a default
 `VacuumBooster` into a default `MasterCylinder`, which feeds a front-axle `Caliper` through a
 default `Line` and a rear-axle one through a 4 m line, with both discs held still. The source holds
-33 kPa absolute, PATH's idle manifold pressure, and the chambers start there.
+33 kPa absolute, PATH's idle manifold pressure, and the chambers start there; the booster's
+atmosphere port draws from a `Gas.Atmosphere` at the standard p_atm = 101325 Pa.
 
 The pedal lever ratio is 1, so its `F_max`, set per case, is the peak pushrod force. The command
 rises from 0 to 1 over 0.5 to 1.5 s and falls back to 0 over 1 s from 2.5 s, the sum of two ramps.
@@ -108,6 +109,9 @@ out, p_f = (1.26e-7 · 33000 + 1.4e-10 · 101325)/(1.26e-7 + 1.4e-10) = 33075.83
   # Subcomponent pedal of type VehicleComponents.Chassis.Brakes.Pedal
   pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
   push!(__systems, @named pedal = VehicleComponents.Chassis.Brakes.Pedal(; i_p=Float64(1.0), F_max=Float64(1200.0), __overrides = pedal_overrides))
+  # Subcomponent atmosphere of type VehicleComponents.Gas.Atmosphere
+  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = atmosphere_overrides))
   # Subcomponent booster of type VehicleComponents.Chassis.Brakes.VacuumBooster
   booster_overrides = __pop_subcomponent_overrides!(__overrides, "booster")
   push!(__systems, @named booster = VehicleComponents.Chassis.Brakes.VacuumBooster(; __overrides = booster_overrides))
@@ -159,6 +163,7 @@ out, p_f = (1.26e-7 · 33000 + 1.4e-10 · 101325)/(1.26e-7 + 1.4e-10) = 33075.83
   __assertions = []
 
   ### Equations
+  push!(__eqs, connect(atmosphere.port, booster.atmosphere))
   push!(__eqs, connect(rise.y, command.u1))
   push!(__eqs, connect(fall.y, command.u2))
   push!(__eqs, connect(command.y, pedal.u))

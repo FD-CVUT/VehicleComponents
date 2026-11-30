@@ -1,0 +1,128 @@
+"""
+A default `MappedCore` with its throttle plate turned by a default `Throttle.Electronic` through its
+shaft and its fuel cut by a default `Helpers.FuelCutController`, the pedal released and the fuel
+permitted: the engine idles on the electronic throttle as it does on a closed mechanical one. The
+crankshaft is free, the mounts fixed, the intake on a `Gas.Atmosphere` at 101325 Pa; the engine
+starts at 800 rpm with its manifold at 33 kPa, the plate at limp home.
+
+With the pedal at 0 the throttle settles with the plate on its closed stop, opening 0
+(`etc.body.tps.opening.y`, as in `Throttle.Tests.Electronic`, `released`), so the air path sees the
+closed plate it is calibrated for, and the engine settles at the free idle of `Tests.MappedCore`:
+omega = 81.2607 rad/s (775.98 rpm), air.p_m = 33593.16 Pa. That is below the 1000 rpm fuel-resume
+speed, so at the end the deceleration cut is reset and the cut is 0.
+"""
+test component ThrottledIdle
+  "Pedal released"
+  pedal = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 400, "y2": 500}}}
+  }
+  "Fuel permitted"
+  enable = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 850, "y2": 950}}}
+  }
+  etc = VehicleComponents.Powertrain.Engine.Throttle.Electronic() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 400, "y2": 500}}}
+  }
+  cut_controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 800, "y2": 900}}}
+  }
+  "Open air at the standard atmosphere, 101325 Pa"
+  atmosphere = VehicleComponents.Gas.Atmosphere() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 600, "y2": 700}}}
+  }
+  engine = VehicleComponents.Powertrain.Engine.MappedCore(crankshaft(w = initial 83.7758040957278), air(manifold(receiver(p = initial 33e3)))) {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1300, "y1": 450, "y2": 750}}}
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 950, "y2": 1050}}}
+  }
+relations
+  connect(pedal.y, etc.u_cmd) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pedal.y, cut_controller.pedal) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 300, "y": 450},
+            {"x": 300, "y": 800},
+            {"x": 450, "y": 800},
+            {"x": 450, "y": 825}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(enable.y, cut_controller.enable) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 900}, {"x": 450, "y": 875}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(engine.omega, cut_controller.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1350, "y": 570},
+            {"x": 1350, "y": 300},
+            {"x": 50, "y": 300},
+            {"x": 50, "y": 750},
+            {"x": 250, "y": 750},
+            {"x": 250, "y": 850}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(etc.plate, engine.plate) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 450}, {"x": 950, "y": 540}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(cut_controller.cut, engine.cut) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 850}, {"x": 950, "y": 660}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(atmosphere.port, engine.intake) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 650}, {"x": 950, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(engine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "idle": {
+        "stop": 20,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "atol": {
+          "engine.omega": 1e-3,
+          "engine.air.p_m": 0.05,
+          "etc.body.tps.opening.y": 1e-6,
+          "cut_controller.cut": 1e-9
+        },
+        "expect": {
+          "final": {
+            "engine.omega": 81.2607,
+            "engine.air.p_m": 33593.16,
+            "etc.body.tps.opening.y": 0.0,
+            "cut_controller.cut": 0.0
+          }
+        }
+      }
+    }
+  }
+}
+end

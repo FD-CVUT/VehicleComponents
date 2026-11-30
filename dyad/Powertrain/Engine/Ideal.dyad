@@ -1,0 +1,65 @@
+"""
+Ideal engine: a torque command in, shaft torque out, through a transport delay, a first-order lag
+and a torque ceiling.
+
+    tau_cmd -> PadeDelay(T_delay) -> FirstOrder(T_lag) -> Limiter(0, T_max) -> shaft
+
+Injection to torque is a transport delay of roughly one engine cycle, manifold filling a
+first-order lag of a few tenths of a second.
+
+Ports: `tau_cmd` the commanded torque; `spline` the output shaft; `support` the engine mounts, which
+take the reaction.
+
+Assumptions: the engine delivers no braking torque. The delay is a Pade approximation of order
+(5, 6): the lower numerator order avoids direct feedthrough, but the approximation can ring
+before the nominal delay has elapsed. The delay starts in equilibrium with the command, the lag
+at 0.
+"""
+component Ideal
+  "Commanded torque"
+  tau_cmd = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Output shaft"
+  spline = Spline() {
+    "Dyad": {
+      "placement": {"icon": {"iconName": "spline_b", "x1": 950, "x2": 1050, "y1": 450, "y2": 550}}
+    }
+  }
+  "Engine mounts"
+  support = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "support", "x1": 450, "x2": 550, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 700, "x2": 800, "y1": 950, "y2": 1050}
+      }
+    }
+  }
+  delay = BlockComponents.Nonlinear.PadeDelay(n = 6, m = 5, delayTime = T_delay) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 450, "y2": 550}}}
+  }
+  lag = BlockComponents.Continuous.FirstOrder(T = T_lag, x = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 450, "y2": 550}}}
+  }
+  limiter = BlockComponents.Nonlinear.Limiter(y_max = T_max, y_min = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
+  }
+  torque = RotationalComponents.Sources.TorqueSource() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+  }
+  # Structural because PadeDelay computes its coefficients from the delay when it is compiled.
+  "Injection-to-torque transport delay"
+  structural parameter T_delay::Time = 0.3
+  "Manifold-filling first-order lag"
+  parameter T_lag::Time = 0.3
+  "Peak deliverable torque"
+  parameter T_max::Torque = 150.0
+relations
+  connect(tau_cmd, delay.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(delay.y, lag.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(lag.y, limiter.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(limiter.y, torque.tau) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque.spline, spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque.support, support) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Ideal.svg"}}
+}
+end

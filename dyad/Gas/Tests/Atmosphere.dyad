@@ -1,0 +1,32 @@
+"""
+A `Gas.Atmosphere` at 95 kPa on a hose that a `Gas.Tests.Leak` feeds from its own fixed 101325 Pa,
+C_leak = 1e-9 kg/(s Pa).
+
+The atmosphere holds the hose at p = 95000 Pa whatever flows, so the leak passes
+1e-9 (101325 - 95000) = 6.325e-6 kg/s, and the atmosphere takes all of it:
+`atmosphere.port.mdot` = 6.325e-6 kg/s, positive into the atmosphere.
+"""
+test component Atmosphere
+  atmosphere = VehicleComponents.Gas.Atmosphere(p = 95e3) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  leak = VehicleComponents.Gas.Tests.Leak() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+relations
+  connect(atmosphere.port, leak.port) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "holds": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-12,
+        "reltol": 1e-10,
+        "atol": {"atmosphere.port.p": 1e-6, "atmosphere.port.mdot": 1e-15},
+        "expect": {"final": {"atmosphere.port.p": 95000.0, "atmosphere.port.mdot": 6.325e-6}}
+      }
+    }
+  }
+}
+end

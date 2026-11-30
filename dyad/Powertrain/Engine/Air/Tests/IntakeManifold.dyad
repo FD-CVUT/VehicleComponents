@@ -1,0 +1,66 @@
+"""
+One default `Air.IntakeManifold` (V_m = 1e-3 m³, T_m = 298.15 K) starting at 30 kPa, fed from the
+atmosphere through two leaks, `Gas.Tests.Leak` with C_leak = 1e-8 kg/(s Pa) each, one on the
+`inlet` and one on the `vacuum` take-off; the `runners` are capped.
+
+Each leak passes C_leak (p_atm - p), so the manifold fills as
+V_m/(R T_m) dp/dt = 2 C_leak (p_atm - p): the pressure closes on p_atm = 101325 Pa with the time
+constant tau = V_m/(R T_m 2 C_leak) = 1e-3/(287.05 · 298.15 · 2e-8) = 0.584222 s. After 1 s
+p_m = 101325 - (101325 - 30000) e^(-1/0.584222) = 88446.39 Pa, which checks that both hoses
+feed the one receiver and that `p_m` reports it.
+"""
+test component IntakeManifold
+  intake_leak = VehicleComponents.Gas.Tests.Leak(C_leak = 1e-8) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  booster_leak = VehicleComponents.Gas.Tests.Leak(C_leak = 1e-8) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
+  }
+  manifold = VehicleComponents.Powertrain.Engine.Air.IntakeManifold(receiver(p = initial 30e3)) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+relations
+  connect(intake_leak.port, manifold.inlet) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 150, "y": 250},
+            {"x": 150, "y": 350},
+            {"x": 400, "y": 350},
+            {"x": 400, "y": 250}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(booster_leak.port, manifold.vacuum) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 600, "y": 250}, {"x": 600, "y": 350}, {"x": 500, "y": 350}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "fill": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "atol": {"manifold.p_m": 0.01},
+        "expect": {"initial": {"manifold.p_m": 30e3}, "final": {"manifold.p_m": 88446.39}}
+      }
+    }
+  }
+}
+end

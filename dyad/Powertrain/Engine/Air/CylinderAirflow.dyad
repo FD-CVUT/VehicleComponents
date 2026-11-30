@@ -1,0 +1,68 @@
+"""
+Air drawn by the cylinders of a four-stroke petrol engine, by speed-density: the engine fills its
+displacement once every two revolutions.
+
+    mdot  = eta_v p V_d max(N, 0) / (120 R T_m)   N in rpm, p = port.p
+    eta_v = eta_fl(N) (1 - k + k p / p_ref)
+    eta_fl = c0 + c1 nu + c2 nu^2,  nu = clamp(N, n_min, n_max) / 1000 rpm
+
+Ports: `port` the hose from the manifold's runners, which takes `mdot` into the cylinders; `omega`
+the engine speed.
+
+Assumptions: this is the volumetric efficiency the engine maps under `data/engine/` were derived
+with, so the air the cylinders draw and the fuel `Helpers.FuelMap` meters give the map's lambda.
+`eta_fl` is the full-load breathing curve; the load factor lowers `eta_v` at part load, to about
+0.37 at idle. With 0 < k < 1 the air flow rises strictly with the manifold pressure; an engine
+turning backward draws none. The air side follows `Gas.Port`'s conventions.
+"""
+component CylinderAirflow
+  "Hose from the manifold's runners"
+  port = VehicleComponents.Gas.Port() {^port}
+  "Engine speed"
+  omega = RealInput() {^omega}
+  "Displacement (MathWorks)"
+  parameter V_d::Volume = 1.5e-3
+  "Manifold air temperature (MathWorks)"
+  parameter T_m::Temperature = 298.15
+  "Gas constant of air [J/(kg K)]"
+  parameter R::Real = 287.05
+  "Full-load breathing, constant term (derived)"
+  parameter c0::Real = 0.777026
+  "Full-load breathing, linear term [1/krpm] (derived)"
+  parameter c1::Real = 0.148753
+  "Full-load breathing, quadratic term [1/krpm²] (derived)"
+  parameter c2::Real = -0.020452
+  "Load sensitivity of eta_v (derived)"
+  parameter k::Real = 0.898877
+  "Full-load manifold pressure the breathing curve refers to (assumed)"
+  parameter p_ref::Pressure = 95000.0
+  "Lowest speed of the breathing fit [rpm] (assumed)"
+  parameter n_min::Real = 500.0
+  "Highest speed of the breathing fit [rpm] (assumed)"
+  parameter n_max::Real = 6750.0
+  "Engine speed [rpm]"
+  variable N::Real
+  "Speed within the breathing fit [krpm]"
+  variable nu::Real
+  "Full-load volumetric efficiency"
+  variable eta_fl::Real
+  "Volumetric efficiency"
+  variable eta_v::Real
+relations
+  assert(k > 0, "CylinderAirflow: k must be above 0")
+  assert(k < 1, "CylinderAirflow: k must be below 1")
+  N = omega * 30 / pi
+  nu = clamp(N, n_min, n_max) / 1000
+  eta_fl = c0 + c1 * nu + c2 * nu^2
+  eta_v = eta_fl * (1 - k + k * port.p / p_ref)
+  port.mdot = eta_v * port.p * V_d * max(N, 0) / (120 * R * T_m)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Air/CylinderAirflow.svg"}},
+  "_links": {
+    "port": {
+      "Dyad": {"placement": {"icon": {"iconName": "gas_port_b", "x1": -50, "x2": 50, "y1": 450, "y2": 550}}}
+    },
+    "omega": {"Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": 950, "y2": 1050, "rot": 270}}}}
+  }
+}
+end

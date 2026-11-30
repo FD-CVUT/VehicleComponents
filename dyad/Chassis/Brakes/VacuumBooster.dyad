@@ -1,11 +1,13 @@
 """
-Dynamic vacuum booster: two air chambers on either side of the diaphragm, a static poppet valve,
-and a check valve to the vacuum source.
+Dynamic vacuum booster: two air chambers on either side of the diaphragm, a static poppet valve, and
+a check valve to the vacuum source.
 
 The rods, the housing, the flange signs and the shared parameters are
-`Chassis.Brakes.PartialBooster`'s, as for `StaticBooster`. Ports of its own: `vacuum` the hose
-from the check valve to the vacuum source, the intake manifold or a vacuum pump; `p_vac` the
-front-chamber pressure, what a booster vacuum sensor reads.
+`Chassis.Brakes.PartialBooster`'s, as for `StaticBooster`. Ports of its own: `vacuum` the hose from
+the check valve to the vacuum source, the intake manifold or a vacuum pump; `atmosphere` the air the
+atmospheric valve admits and the front chamber leaks in, which the model connects to a
+`Gas.Atmosphere` (left unconnected it is a capped inlet, and the booster loses its assist with no
+warning); `p_vac` the front-chamber pressure, what a booster vacuum sensor reads.
 
 The front (vacuum) chamber p_f drains through the check valve into the `vacuum` hose. The valve
 compares the input force F_in with the reaction-disc force F_r: above the apply threshold it lets
@@ -22,8 +24,8 @@ piston travel x_p, the output rod's travel relative to the housing since the sta
     dp_f/dt = n/V_f (R T (mdot_av - mdot_out + mdot_leak) + p_f A_d dx_p/dt)
     mdot_out = C_vm max(0, p_f - vacuum.p),  vacuum.mdot = -mdot_out
 
-The valve openings ramp linearly over `F_w` beyond each threshold. The air side follows
-`Gas.Port`'s conventions: absolute pressures, the atmosphere `p_atm`, ideal air.
+The valve openings ramp linearly over `F_w` beyond each threshold. The air side follows `Gas.Port`'s
+conventions: absolute pressures, ideal air.
 
 Assumptions: the chamber air is an ideal gas at the fixed temperature `T`, isothermal at the default
 `n` = 1; the valves have no dynamics of their own. The run starts with the rods at rest, where the
@@ -31,17 +33,19 @@ chambers hold `V_f0` and `V_r0`. Both chambers start at 33 kPa, a booster at idl
 give another start at the declaration, `VacuumBooster(p_f = initial 101325.0, p_r = initial
 101325.0)`.
 
-PATH (UCB-ITS-PRR-97-21, Table 2.1) tabulates the flow coefficients in m s, which read as
-kg/(s Pa) give a rear-chamber time constant near 0.2 ms, a thousand times faster than PATH's own
-traces. Read per kPa they give 0.1 to 0.2 s, which matches, so the defaults are PATH's numbers
-divided by 1000 Pa/kPa. `K_rs`, `V_f0`, `V_r0` are PATH's; `T` MathWorks'; `F_app` and `F_rel`
-are assumed at 10 N where PATH gives 50 N, which would put the apply branch 250 N under
-`StaticBooster`'s; `F_w` is assumed.
+PATH (UCB-ITS-PRR-97-21, Table 2.1) tabulates the flow coefficients in m s, which read as kg/(s Pa)
+give a rear-chamber time constant near 0.2 ms, a thousand times faster than PATH's own traces. Read
+per kPa they give 0.1 to 0.2 s, which matches, so the defaults are PATH's numbers divided by 1000
+Pa/kPa. `K_rs`, `V_f0`, `V_r0` are PATH's; `T` MathWorks'; `F_app` and `F_rel` are assumed at 10 N
+where PATH gives 50 N, which would put the apply branch 250 N under `StaticBooster`'s; `F_w` is
+assumed.
 """
 component VacuumBooster
   extends VehicleComponents.Chassis.Brakes.PartialBooster
   "Hose from the check valve to the vacuum source"
   vacuum = VehicleComponents.Gas.Port() {^vacuum}
+  "Air inlet of the atmospheric valve and the front chamber's leak"
+  atmosphere = VehicleComponents.Gas.Port() {^atmosphere}
   "Front-chamber absolute pressure, what a booster vacuum sensor reads"
   p_vac = RealOutput() {^p_vac}
   "Return-spring rate [N/m]"
@@ -105,9 +109,10 @@ relations
   e = F_in - F_cut - F_r
   u_atm = min(max((e - F_app) / F_w, 0.0), 1.0)
   u_vac = min(max(max(-e - F_rel, F_cut - F_in) / F_w, 0.0), 1.0)
-  mdot_aa = C_aa * u_atm * (p_atm - p_r)
+  mdot_aa = C_aa * u_atm * (atmosphere.p - p_r)
   mdot_av = C_av * u_vac * (p_r - p_f)
-  mdot_leak = C_leak * (p_atm - p_f)
+  mdot_leak = C_leak * (atmosphere.p - p_f)
+  atmosphere.mdot = mdot_aa + mdot_leak
   mdot_out = C_vm * max(0.0, p_f - vacuum.p)
   vacuum.mdot = -mdot_out
   der(p_r) = n / V_r * (R * T * (mdot_aa - mdot_av) - p_r * A_d * der(x_p))
@@ -118,6 +123,9 @@ metadata {
   "_links": {
     "vacuum": {
       "Dyad": {"placement": {"icon": {"iconName": "gas_port_a", "x1": 200, "x2": 300, "y1": -50, "y2": 50}}}
+    },
+    "atmosphere": {
+      "Dyad": {"placement": {"icon": {"iconName": "gas_port_a", "x1": 200, "x2": 300, "y1": 950, "y2": 1050}}}
     },
     "p_vac": {
       "Dyad": {"placement": {"icon": {"x1": 700, "x2": 800, "y1": -50, "y2": 50, "rot": 270}}}

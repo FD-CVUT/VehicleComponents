@@ -4,7 +4,8 @@ structural. Each joins its own default `VacuumBooster` at rest to its own vacuum
 `Gas.PressureSource`s: a manifold held at 30 kPa and a pump held at 20 kPa for the first, wired
 both, and only a pump at 20 kPa for the second, wired as an EV with its `manifold` port open.
 Each booster's output rod is held still, so its chamber volumes do not change; the chambers start
-at 33 kPa.
+at 33 kPa. Both boosters' atmosphere ports draw from one `Gas.Atmosphere` at the standard
+p_atm = 101325 Pa.
 
 At rest the input force is 0, below F_cut - F_w = 20 N, so the booster's vacuum valve is fully open
 and joins the rear chamber to the front one; the atmospheric valve is shut. Air leaks into the
@@ -41,57 +42,57 @@ test component VacuumSourceSelector
   }
   "Takes the manifold"
   m_selector = VehicleComponents.Chassis.Brakes.VacuumSourceSelector(use_pump = false) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 350, "y2": 450}}}
+  }
+  "Open air at the standard atmosphere, p_atm = 101325 Pa"
+  atmosphere = VehicleComponents.Gas.Atmosphere() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 1000, "y2": 1100}}}
   }
   m_booster = VehicleComponents.Chassis.Brakes.VacuumBooster() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 650, "y2": 750}}}
   }
   "Output rod held still"
   m_rod = TranslationalComponents.Components.Fixed() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 600, "y2": 700}}}
   }
   m_housing = TranslationalComponents.Components.Fixed() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 700, "y2": 800}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 900, "y2": 1000}}}
   }
   "Pump pressure, absolute"
   p_pump_pressure = BlockComponents.Sources.Constant(k = 20e3) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 950, "y2": 1050}}}
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 1050, "y2": 1150}}}
   }
   p_pump = VehicleComponents.Gas.PressureSource() {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 950, "y2": 1050}}}
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 1050, "y2": 1150}}}
   }
   "Takes the pump"
   p_selector = VehicleComponents.Chassis.Brakes.VacuumSourceSelector(use_pump = true) {
-    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 700, "y1": 950, "y2": 1050}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 1150, "y2": 1250}}}
   }
   p_booster = VehicleComponents.Chassis.Brakes.VacuumBooster() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 1200, "y2": 1300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 1400, "y2": 1500}}}
   }
   "Output rod held still"
   p_rod = TranslationalComponents.Components.Fixed() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 1200, "y2": 1300, "rot": 270}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 1300, "y2": 1400}}}
   }
   p_housing = TranslationalComponents.Components.Fixed() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 1450, "y2": 1550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 1650, "y2": 1750}}}
   }
 relations
-  connect(m_manifold_pressure.y, m_manifold.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(m_pump_pressure.y, m_pump.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(m_manifold.port, m_selector.manifold) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(m_pump.port, m_selector.pump) {
+  connect(atmosphere.port, m_booster.atmosphere) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
           "M": [
-            {"x": 600, "y": 500},
-            {"x": 600, "y": 850},
-            {"x": 1150, "y": 850},
-            {"x": 1150, "y": 250}
+            {"x": 1100, "y": 1050},
+            {"x": 1100, "y": 950},
+            {"x": 900, "y": 950},
+            {"x": 900, "y": 1050},
+            {"x": 650, "y": 1050},
+            {"x": 650, "y": 800},
+            {"x": 725, "y": 800}
           ],
           "E": 2
         }
@@ -99,24 +100,115 @@ relations
       "path": {}
     }
   }
+  connect(atmosphere.port, p_booster.atmosphere) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1150, "y": 1050},
+            {"x": 1150, "y": 1850},
+            {"x": 600, "y": 1850},
+            {"x": 600, "y": 1550},
+            {"x": 725, "y": 1550}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(m_manifold_pressure.y, m_manifold.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(m_pump_pressure.y, m_pump.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(m_manifold.port, m_selector.manifold) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 250}, {"x": 650, "y": 400}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(m_pump.port, m_selector.pump) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 500}, {"x": 850, "y": 400}], "E": 2}],
+      "path": {}
+    }
+  }
   connect(m_selector.booster, m_booster.vacuum) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 750, "y": 400}, {"x": 725, "y": 400}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 750, "y": 600}, {"x": 725, "y": 600}], "E": 2}],
       "path": {}
     }
   }
-  connect(m_booster.rod_out, m_rod.flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(m_booster.support, m_housing.flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(m_booster.rod_out, m_rod.flange) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 900, "y": 700}, {"x": 900, "y": 550}, {"x": 1000, "y": 550}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(m_booster.support, m_housing.flange) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 750, "y": 800},
+            {"x": 800, "y": 800},
+            {"x": 800, "y": 850},
+            {"x": 750, "y": 850}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
   connect(p_pump_pressure.y, p_pump.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(p_pump.port, p_selector.pump) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(p_pump.port, p_selector.pump) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 1100}, {"x": 850, "y": 1200}], "E": 2}],
+      "path": {}
+    }
+  }
   connect(p_selector.booster, p_booster.vacuum) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 750, "y": 1150}, {"x": 725, "y": 1150}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 750, "y": 1350}, {"x": 725, "y": 1350}], "E": 2}],
       "path": {}
     }
   }
-  connect(p_booster.rod_out, p_rod.flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(p_booster.support, p_housing.flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(p_booster.rod_out, p_rod.flange) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 900, "y": 1450}, {"x": 900, "y": 1250}, {"x": 1000, "y": 1250}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(p_booster.support, p_housing.flange) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 750, "y": 1550},
+            {"x": 800, "y": 1550},
+            {"x": 800, "y": 1600},
+            {"x": 750, "y": 1600}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
 metadata {
   "Dyad": {
     "tests": {

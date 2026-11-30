@@ -1,0 +1,38 @@
+"""
+Test fixture: counts how often a signal crosses the band from `low` to `high`, either way, so a rig
+can assert that a signal keeps cycling, whatever its phase at the end.
+
+    count = travel of clamp(u, low, high) / (high - low)
+
+Port: `u` the counted signal.
+
+It is not a library part: it stands in for the event counter a test model's end values cannot
+express. A crossing adds 1, a visit into the band that turns back inside it adds less than 2. The
+travel is taken from a copy of the clamped signal that follows it with the time constant `T`, so a
+crossing counts fully once the signal has stayed beyond the band for a few `T`.
+"""
+component BandCrossings
+  "Counted signal"
+  u = RealInput() {^u}
+  "Lower edge of the band"
+  parameter low::Real
+  "Upper edge of the band"
+  parameter high::Real
+  "Following time constant"
+  parameter T::Time(min = 1e-9) = 1e-5
+  "Clamped signal, followed with the time constant `T`"
+  variable x::Real
+  "Band crossings"
+  variable count::Real
+relations
+  assert(low < high, "BandCrossings: low must be below high")
+  initial x = clamp(u, low, high)
+  initial count = 0
+  der(x) = (clamp(u, low, high) - x) / T
+  der(count) = abs(clamp(u, low, high) - x) / (T * (high - low))
+metadata {
+  "_links": {
+    "u": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  }
+}
+end

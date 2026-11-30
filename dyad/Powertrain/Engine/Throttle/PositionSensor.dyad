@@ -1,0 +1,218 @@
+"""
+Dual-track throttle position sensor: two potentiometers whose wipers the throttle shaft turns, each
+between the supply and ground through an end resistor at either end.
+
+    shaft angle / phi_span = r, the wipers' position along their tracks
+
+    supply -> R_end -> track 1 -> R_end -> ground       wiper 1 rises with the opening
+    supply -> R_end -> track 2 -> R_end -> ground       wiper 2 falls: the track runs the other way
+
+The end resistors keep a wiper from reaching the supply or ground, so a reading outside the window
+they leave means a fault, not a position. Each wiper reaches its pin through its contact resistance;
+raising `R_wiper1` simulates a worn track 1.
+
+The sensor sits on the plate shaft: its rotor (`angle`) reads the shaft's angle from the closed
+stop, and the wipers sweep their tracks over `phi_span`, so `opening.y` is the plate's opening, 0 at
+the closed stop and 1 at `phi_span`, clamped to the track by the potentiometers.
+
+Ports: `shaft` the throttle plate shaft, its angle from the closed stop; `supply` and `ground` the
+ECU's sensor supply and its return; `wiper1`, `wiper2` the wiper outputs, which the ECU reads
+against `ground`.
+
+Assumptions: the wipers put no torque on the shaft, and the sensor's housing is fixed, so it reads
+the shaft's absolute angle. All resistances are assumed: no supplier publishes those of a
+throttle-body sensor.
+"""
+component PositionSensor
+  "Throttle plate shaft, its angle from the closed stop"
+  shaft = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 650, "y2": 750}
+      }
+    }
+  }
+  "Sensor supply from the ECU"
+  supply = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "pos", "x1": 250, "x2": 350, "y1": -50, "y2": 50},
+        "diagram": {"x1": 150, "x2": 250, "y1": -50, "y2": 50}
+      }
+    }
+  }
+  "Sensor return to the ECU"
+  ground = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "neg", "x1": 250, "x2": 350, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 150, "x2": 250, "y1": 1350, "y2": 1450}
+      }
+    }
+  }
+  "Track 1 wiper, rising with the opening"
+  wiper1 = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "pos", "x1": 950, "x2": 1050, "y1": 250, "y2": 350},
+        "diagram": {"x1": 1350, "x2": 1450, "y1": 400, "y2": 500}
+      }
+    }
+  }
+  "Track 2 wiper, falling with the opening"
+  wiper2 = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "pos", "x1": 950, "x2": 1050, "y1": 650, "y2": 750},
+        "diagram": {"x1": 1350, "x2": 1450, "y1": 1050, "y2": 1150}
+      }
+    }
+  }
+  "Sensor rotor on the shaft"
+  angle = RotationalComponents.Sensors.AngleSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 50, "x2": 150, "y1": 650, "y2": 750}}}
+  }
+  "Wiper position: the shaft angle over the swept angle"
+  opening = BlockComponents.Math.Gain(k = 1 / phi_span) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 650, "y2": 750}}}
+  }
+  track1 = ElectricalComponents.Analog.Basic.Potentiometer(R = R_track) {
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 200, "y2": 300}}}
+  }
+  track2 = ElectricalComponents.Analog.Basic.Potentiometer(R = R_track) {
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 850, "y2": 950}}}
+  }
+  top1 = ElectricalComponents.Analog.Basic.Resistor(R = R_end) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 200, "y2": 300}}}
+  }
+  bottom1 = ElectricalComponents.Analog.Basic.Resistor(R = R_end) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300}}}
+  }
+  top2 = ElectricalComponents.Analog.Basic.Resistor(R = R_end) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 850, "y2": 950}}}
+  }
+  bottom2 = ElectricalComponents.Analog.Basic.Resistor(R = R_end) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 850, "y2": 950}}}
+  }
+  "Wiper 1 contact resistance"
+  contact1 = ElectricalComponents.Analog.Basic.Resistor(R = R_wiper1) {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 400, "y2": 500}}}
+  }
+  "Wiper 2 contact resistance"
+  contact2 = ElectricalComponents.Analog.Basic.Resistor(R = R_wiper2) {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 1050, "y2": 1150}}}
+  }
+  "Sink for track 1's heat"
+  ambient1 = ThermalComponents.Sources.FixedTemperature(T = 293.15) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
+  }
+  "Sink for track 2's heat"
+  ambient2 = ThermalComponents.Sources.FixedTemperature(T = 293.15) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 1100, "y2": 1200}}}
+  }
+  "Shaft angle over which the wipers sweep their tracks, the throttle's travel, 83 deg"
+  parameter phi_span::Angle = 1.448623
+  "Resistance of one track (assumed)"
+  parameter R_track::Resistance = 2000.0
+  "End resistor at each end of a track, sets the 0.5-4.5 V window (assumed)"
+  parameter R_end::Resistance = 250.0
+  "Wiper 1 contact resistance, healthy (assumed)"
+  parameter R_wiper1::Resistance = 10.0
+  "Wiper 2 contact resistance, healthy (assumed)"
+  parameter R_wiper2::Resistance = 10.0
+relations
+  connect(shaft, angle.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(angle.phi, opening.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(opening.y, track1.r) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 400, "y": 700}, {"x": 400, "y": 350}, {"x": 650, "y": 350}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(opening.y, track2.r) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 600, "y": 700}, {"x": 600, "y": 1000}, {"x": 650, "y": 1000}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(supply, top1.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 200, "y": 250}], "E": 2}], "path": {}}}
+  connect(top1.n, track1.pin_p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(track1.pin_n, bottom1.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(bottom1.n, ground) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1300, "y": 250}, {"x": 1300, "y": 1350}, {"x": 200, "y": 1350}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(supply, top2.n) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 200, "y": 600}, {"x": 1100, "y": 600}, {"x": 1100, "y": 900}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(track2.pin_n, top2.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(bottom2.n, track2.pin_p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(ground, bottom2.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 200, "y": 900}], "E": 2}], "path": {}}}
+  connect(track1.contact, contact1.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 450}], "E": 2}], "path": {}}}
+  connect(contact1.n, wiper1) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(track2.contact, contact2.p) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 1100}], "E": 2}], "path": {}}
+  }
+  connect(contact2.n, wiper2) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(ambient1.port, track1.heat_port) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 700, "y": 500}, {"x": 700, "y": 350}, {"x": 701, "y": 350}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(ambient2.port, track2.heat_port) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 700, "y": 1150}, {"x": 700, "y": 1000}, {"x": 701, "y": 1000}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "icons": {
+      "default": "dyad://VehicleComponents/Powertrain/Engine/Throttle/PositionSensor.svg"
+    }
+  }
+}
+end

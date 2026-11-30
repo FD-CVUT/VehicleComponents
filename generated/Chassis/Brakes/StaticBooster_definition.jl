@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   StaticBooster(; name, SR, F_cut, F_jump, A_d, F_rs0, p_atm, p_f, __overrides)
+   StaticBooster(; name, SR, F_cut, F_jump, A_d, F_rs0, p_f, p_atm, __overrides)
 
 Static vacuum booster: the pushrod force the booster passes to the master cylinder, as a static
 function of the force on its input rod.
@@ -18,12 +18,13 @@ the input force F_in:
     F_out = min(F_jump + SR (F_in - F_cut), F_in + F_assist_max)  otherwise
 
 no output below the cut-in `F_cut`, the jump-in `F_jump` at cut-in, the servo ratio `SR` above it,
-and run-out once the diaphragm's whole pressure difference is used: F_assist_max =
-A_d (p_atm - p_f) - F_rs0. With little vacuum F_assist_max turns negative, the return spring
-holds back part of the input, and F_out stops at 0 rather than pull on the master cylinder.
+and run-out once the diaphragm's whole pressure difference is used: F_assist_max = A_d (p_atm - p_f)
+- F_rs0. With little vacuum F_assist_max turns negative, the return spring holds back part of the
+input, and F_out stops at 0 rather than pull on the master cylinder.
 
 Assumptions: the front (vacuum) chamber holds `p_f` whatever the assist draws; the valve and the
-chambers have no dynamics (see `VacuumBooster` for both). `p_f` defaults to PATH's idle 33 kPa.
+chambers have no dynamics (see `VacuumBooster` for both). `p_f` defaults to PATH's idle 33 kPa and
+the rear chamber's atmosphere `p_atm` to the standard 101325 Pa.
 
 ## Parameters:
 
@@ -34,8 +35,8 @@ chambers have no dynamics (see `VacuumBooster` for both). `p_f` defaults to PATH
 | `F_jump`         | Output force at cut-in, the jump-in                         | N  |   500.0 |
 | `A_d`         | Effective diaphragm area                         | m2  |   0.0533 |
 | `F_rs0`         | Return-spring preload                         | N  |   97.0 |
-| `p_atm`         | Atmospheric absolute pressure                         | Pa  |   101325.0 |
 | `p_f`         | Front (vacuum) chamber absolute pressure                         | Pa  |   33e3 |
+| `p_atm`         | Atmospheric absolute pressure in the rear chamber                         | Pa  |   101325.0 |
 
 ## Connectors
 
@@ -50,7 +51,7 @@ chambers have no dynamics (see `VacuumBooster` for both). `p_f` defaults to PATH
 | `F_in`         | Input-force magnitude                         | N  |
 | `F_out`         | Output-force magnitude                         | N  |
 """
-@component function StaticBooster(; name = nothing, var"SR"=Float64(5.0), var"F_cut"=Float64(40.0), var"F_jump"=Float64(500.0), var"A_d"=0.0533, var"F_rs0"=Float64(97.0), var"p_atm"=Float64(101325.0), var"p_f"=Float64(33000.0), __overrides = Dict{String, Any}())
+@component function StaticBooster(; name = nothing, var"SR"=Float64(5.0), var"F_cut"=Float64(40.0), var"F_jump"=Float64(500.0), var"A_d"=0.0533, var"F_rs0"=Float64(97.0), var"p_f"=Float64(33000.0), var"p_atm"=Float64(101325.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -74,8 +75,8 @@ chambers have no dynamics (see `VacuumBooster` for both). `p_f` defaults to PATH
   haskey(__overrides, "F_jump") && (F_jump = pop!(__overrides, "F_jump"))
   haskey(__overrides, "A_d") && (A_d = pop!(__overrides, "A_d"))
   haskey(__overrides, "F_rs0") && (F_rs0 = pop!(__overrides, "F_rs0"))
-  haskey(__overrides, "p_atm") && (p_atm = pop!(__overrides, "p_atm"))
   haskey(__overrides, "p_f") && (p_f = pop!(__overrides, "p_f"))
+  haskey(__overrides, "p_atm") && (p_atm = pop!(__overrides, "p_atm"))
 
   ### Structural Parameters (functions)
 
@@ -106,12 +107,12 @@ chambers have no dynamics (see `VacuumBooster` for both). `p_f` defaults to PATH
   __local__F_rs0 = F_rs0
   append!(__params, @parameters (F_rs0::Real), [description = "Return-spring preload"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, F_rs0, __local__F_rs0)
-  __local__p_atm = p_atm
-  append!(__params, @parameters (p_atm::Real), [description = "Atmospheric absolute pressure"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, p_atm, __local__p_atm)
   __local__p_f = p_f
   append!(__params, @parameters (p_f::Real), [description = "Front (vacuum) chamber absolute pressure"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, p_f, __local__p_f)
+  __local__p_atm = p_atm
+  append!(__params, @parameters (p_atm::Real), [description = "Atmospheric absolute pressure in the rear chamber"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, p_atm, __local__p_atm)
 
   ### Final Parameters (assignments)
   __bindings[F_assist_max] = A_d * (p_atm - p_f) - F_rs0

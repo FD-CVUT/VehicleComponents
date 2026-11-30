@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" d="M4 4h992v992H4z"/>
+  <path fill="#84bfed" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
+  <g fill="none" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+
+    <path stroke="#5757db" d="M0 300 H220"/>
+    <path stroke="#5757db" d="M0 700 H220"/>
+    <path stroke-width="8" d="M220 200 H780 V800 H220 Z M220 400 H780 M220 600 H780 M407 200 V800 M593 200 V800"/>
+    <path stroke="#bf0000" stroke-width="12" d="M250 760 L420 560 L600 470 L760 250"/>
+    <path stroke="#5757db" d="M780 500 H1000"/>
+  </g>
+  <text x="500" y="140" fill="#939598" font-family="sans-serif" font-size="80" text-anchor="middle">N, p_m</text>
+</svg>

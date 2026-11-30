@@ -1,0 +1,26 @@
+"""
+The open air around the vehicle: holds a hose at the ambient pressure `p` whatever air flows in or
+out of it.
+
+Port: `port` the hose to the open air, an engine's intake or a brake booster's atmospheric valve.
+
+Assumptions: the atmosphere is too large to be drawn down or filled. A model places one for every
+part that breathes, as it places a multibody `World`, so all of them share one ambient pressure;
+the default is the standard atmosphere, 101325 Pa.
+"""
+component Atmosphere
+  "Hose to the open air"
+  port = VehicleComponents.Gas.Port() {^port}
+  "Ambient absolute pressure"
+  parameter p::Pressure = 101325.0
+relations
+  port.p = p
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Gas/Atmosphere.svg"}},
+  "_links": {
+    "port": {
+      "Dyad": {"placement": {"icon": {"iconName": "gas_port_b", "x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
+    }
+  }
+}
+end

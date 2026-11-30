@@ -24,7 +24,7 @@ ultimate pressure `p_min`:
     V_h/(R T) dp_h/dt = vacuum.mdot - mdot_pump
 
 with the latch state y relaxing to its target over `T_latch`. The air side follows `Gas.Port`'s
-conventions: absolute pressures, the atmosphere at 101325 Pa, ideal air.
+conventions: absolute pressures, ideal air.
 
 Assumptions: the hose air is at the fixed temperature `T`; the latch's transition time stands in
 for the switch and the motor spin-up. The hose starts at the atmosphere and the pump running, as a
@@ -61,7 +61,8 @@ unconnected carries no flow: a capped hose.
 
 The air side's conventions, which every part with a `Gas.Port` follows:
 - `p` is absolute.
-- Ambient is the standard atmosphere, 101325 Pa; a pressure meant as gauge has it added.
+- Ambient is what the model sets by placing a `Gas.Atmosphere` (101325 Pa by default) wherever a
+  part draws from or vents to the open air; a pressure meant as gauge has it added.
 - Air is an ideal gas with the gas constant R = 287.05 J/(kg K), at a fixed temperature the part
   states.
 

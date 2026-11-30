@@ -8,6 +8,7 @@
     <path d="M500 840 V1000"/>
     <path d="M420 930 H580"/>
     <path d="M250 0 V380" stroke="#00897b" stroke-width="24"/>
+    <path d="M250 1000 V770" stroke="#00897b" stroke-width="24"/>
     <path d="M750 0 V380" stroke="#5757db"/>
     <path d="M300 640 H440 M400 600 L440 640 L400 680" stroke="#5757db"/>
   </g>

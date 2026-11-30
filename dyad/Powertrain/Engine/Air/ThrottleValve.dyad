@@ -1,0 +1,92 @@
+"""
+Throttle plate of a petrol engine as a compressible orifice between the air filter and the intake
+manifold.
+
+    alpha = alpha_0 + clamp(plate.phi, 0, pi/2 - alpha_0)
+    A_thr = A_idle + (pi D_thr^2 / 4) (1 - cos(alpha) / cos(alpha_0))
+    mdot  = C_d A_thr / sqrt(R T_a) * f
+    f     = port_a.p Psi(max(port_b.p / port_a.p, Pi_cr))   for port_b.p < Pi_lin port_a.p
+          = Psi_lin (port_a.p - port_b.p) / (1 - Pi_lin)    otherwise
+
+`Psi` is the isentropic flow function. Below the critical ratio `Pi_cr` = 0.528 the throttle is
+choked and the flow does not depend on the manifold pressure, which is why the idle manifold
+pressure is set by `A_idle` alone. Above `Pi_lin` = 0.95 the model uses a linear pressure-drop law:
+the exact `Psi` has an infinite slope at equal pressures, and the linear law also represents
+backflow when manifold pressure exceeds filter pressure.
+
+The plate angle is `plate.phi`, measured from the closed stop, where the plate stands at `alpha_0`
+from the bore's cross-section; it is wide open at pi/2 - alpha_0 (83 deg by default), parallel to
+the flow, and the area holds there for any angle beyond.
+
+Ports: `plate` the plate shaft, its angle from the closed stop; `port_a` the upstream hose, from the
+air filter; `port_b` the downstream hose, into the manifold. `mdot` flows from `port_a` to `port_b`,
+what a mass-airflow sensor upstream reads.
+
+Assumptions: the air upstream is at the fixed temperature `T_a`; `A_idle` is the closed-throttle
+leakage plus the idle bypass, calibrated so the closed `Air.AirPath` holds about 33 kPa at 800 rpm.
+The air side follows `Gas.Port`'s conventions. The plate takes no torque from the air,
+`plate.tau = 0`: the airflow torque on a throttle plate is left out, and the housing the angle is
+read against is fixed.
+"""
+component ThrottleValve
+  "Plate shaft, its angle from the closed stop"
+  plate = Spline() {^plate}
+  "Upstream hose, from the air filter"
+  port_a = VehicleComponents.Gas.Port() {^port_a}
+  "Downstream hose, into the intake manifold"
+  port_b = VehicleComponents.Gas.Port() {^port_b}
+  "Throttle bore diameter (MathWorks)"
+  parameter D_thr::Length = 0.05
+  "Plate angle at the closed stop, 7 deg (assumed)"
+  parameter alpha_0::Angle = 0.122173
+  "Leakage plus idle-bypass area, sets 33 kPa closed at 800 rpm (derived)"
+  parameter A_idle::Area = 7.4e-6
+  "Discharge coefficient (assumed)"
+  parameter C_d::Real = 0.8
+  "Upstream air temperature (MathWorks)"
+  parameter T_a::Temperature = 298.15
+  "Gas constant of air [J/(kg K)]"
+  parameter R::Real = 287.05
+  "Ratio of specific heats of air"
+  parameter gamma::Real = 1.4
+  "Pressure ratio above which Psi is linearized (MathWorks)"
+  parameter Pi_lin::Real = 0.95
+  "Critical pressure ratio, choked below it"
+  final parameter Pi_cr::Real = (2 / (gamma + 1))^(gamma / (gamma - 1))
+  "Flow function at Pi_lin"
+  final parameter Psi_lin::Real = sqrt(2 * gamma / (gamma - 1) * (Pi_lin^(2 / gamma) - Pi_lin^((gamma + 1) / gamma)))
+  "Plate angle"
+  variable alpha::Angle
+  "Effective open area"
+  variable A_thr::Area
+  "Pressure ratio across the throttle, floored at the choked value"
+  variable Pi::Real
+  "Isentropic flow function"
+  variable Psi::Real
+  "Air mass flow from port_a to port_b"
+  variable mdot::MassFlowRate
+relations
+  assert(Pi_cr < Pi_lin, "ThrottleValve: Pi_lin must be above the critical ratio")
+  assert(Pi_lin < 1, "ThrottleValve: Pi_lin must be below 1")
+  plate.tau = 0
+  alpha = alpha_0 + clamp(plate.phi, 0, pi / 2 - alpha_0)
+  A_thr = A_idle + (pi * D_thr^2 / 4) * (1 - cos(alpha) / cos(alpha_0))
+  # The inactive orifice branch must also stay finite at zero upstream pressure.
+  Pi = ifelse(port_b.p >= Pi_lin * port_a.p, Pi_lin, clamp(port_b.p / ifelse(port_a.p > 0, port_a.p, 1.0), Pi_cr, Pi_lin))
+  Psi = sqrt(2 * gamma / (gamma - 1) * (Pi^(2 / gamma) - Pi^((gamma + 1) / gamma)))
+  mdot = C_d * A_thr / sqrt(R * T_a) * ifelse(port_b.p >= Pi_lin * port_a.p, Psi_lin * (port_a.p - port_b.p) / (1 - Pi_lin), port_a.p * Psi)
+  port_a.mdot = mdot
+  port_b.mdot = -mdot
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Air/ThrottleValve.svg"}},
+  "_links": {
+    "plate": {"Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}}}},
+    "port_a": {
+      "Dyad": {"placement": {"icon": {"iconName": "gas_port_a", "x1": -50, "x2": 50, "y1": 450, "y2": 550}}}
+    },
+    "port_b": {
+      "Dyad": {"placement": {"icon": {"iconName": "gas_port_b", "x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
+    }
+  }
+}
+end

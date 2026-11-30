@@ -1,0 +1,35 @@
+"""
+A rigid air volume at uniform pressure: the receiver every hose on its port fills or drains.
+
+    V / (R T) dp/dt = port.mdot,   port.p = p
+
+Port: `port` the hose connection; every hose wired to it shares the volume's pressure, and their
+flows add.
+
+Assumptions: the air is an ideal gas at the fixed temperature `T`, so the filling is isothermal,
+and the pressure is the same everywhere in the volume. It starts at the standard atmosphere; give
+another start at the declaration, `Volume(p = initial 33e3)`.
+"""
+component Volume
+  "Hose connection"
+  port = VehicleComponents.Gas.Port() {^port}
+  "Volume"
+  parameter V::Dyad.Volume(min = eps(Float64)) = 1e-3
+  "Air temperature"
+  parameter T::Temperature(min = eps(Float64)) = 298.15
+  "Gas constant of air [J/(kg K)]"
+  parameter R::Real = 287.05
+  "Absolute pressure"
+  variable p::Pressure = initial 101325.0
+relations
+  V / (R * T) * der(p) = port.mdot
+  port.p = p
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Gas/Volume.svg"}},
+  "_links": {
+    "port": {
+      "Dyad": {"placement": {"icon": {"iconName": "gas_port_a", "x1": 450, "x2": 550, "y1": 950, "y2": 1050}}}
+    }
+  }
+}
+end

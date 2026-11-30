@@ -31,11 +31,15 @@ FD-CVUT/VehicleComponents#1.
 Body.Longitudinal, Body.Planar
 Chassis.Wheel, Chassis.Brakes
 Powertrain.Engine, Powertrain.Transmission, Powertrain.Hybrid
+  Engine.Air       the throttle valve, intake manifold and cylinders, and the air path they make
+  Engine.Throttle  the electronic throttle: body, springs and stops, position sensor, ECU driver
+                   stage and controller
+  Engine.Helpers   the maps and the fuel-cut controller the mapped engine places
 Electrical.Machines, Electrical.PowerElectronics, Electrical.Battery
   Helpers          signal blocks one domain's components share; any domain may have one
 Control            ABS, ESP, TCS, Cruise, brake allocation, regen blend
 CanBus, Driver, Road, Sensors, Blocks
-Gas                air hoses: the port, its conventions and its boundary sources, which the
+Gas                air hoses: the port, its conventions, its boundary sources and a volume, which the
                    brakes' vacuum and the engine's air path share
 Examples
   Powertrain       ICE, BEV, Hybrid.Series, Hybrid.Parallel.P1/P2/P3/P4

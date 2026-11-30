@@ -1,0 +1,115 @@
+"""
+One default `MappedCore` with its throttle plate held at the closed stop by a `Fixed`, its fuel on
+(cut 0), its crankshaft free, its mounts fixed and its intake held at the standard atmosphere,
+101325 Pa, by a `Gas.Atmosphere`, so it runs at whatever speed its own torque settles it at.
+
+- `at_rest`, the default start (at rest, manifold at the atmosphere): at standstill the fired flows
+  and torque fade to zero and the motored drag is tanh(0) = 0, so nothing moves and no fuel flows:
+  omega = 0, mdot_fuel = 0.
+- `spins_down`, started at 1 rad/s (9.55 rpm): the fired fraction is only N/500 = 0.019, on at most
+  the full-load 104.474 · 9.55/1039.2 = 0.96 N m, while the unfired share drags with the
+  closed-throttle -10.3636 N m times tanh(omega/2), -4.79 N m at 1 rad/s. The drag wins at every
+  speed down to rest, and near rest the torque is about -10.3636 omega/2, a time constant of
+  0.15/5.18 = 0.029 s, so by 2 s omega = 0 and no fuel flows.
+- `free_idle`, starting at 800 rpm with the manifold at 33 kPa: the engine settles at its free idle,
+  where the fired torque is zero. Closed, the throttle chokes and passes m_c = 1.403985e-3 kg/s
+  (`Air.Tests.ThrottleValve`), and the cylinders draw K ((1 - k) p + k p²/p_ref) with K = eta_fl(N)
+  V_d N/(120 R T), so at each speed the manifold sits at the root p(N) of K k/p_ref p² + K (1 - k) p
+  - m_c = 0. The torque grid on the cell 750..1000 rpm by 32.5..35 kPa holds -2.03588, 1.67373 (750
+  rpm) and 1.79727, 5.84622 N m (1000 rpm); its bilinear torque is zero along p(N) at N = 775.98
+  rpm, where eta_fl = 0.880141, K = 9.975195e-8 kg/(s Pa) and p = 33593.16 Pa (cell fractions
+  0.103929 and 0.437266). So omega = 81.2607 rad/s and air.p_m = 33593.16 Pa. The speed is above the
+  500 rpm where the fade ends, so the fade is 1.
+"""
+test component MappedCore
+  "Plate held at the closed stop"
+  throttle = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  "Fuel on"
+  cut = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  "Open air at the standard atmosphere, 101325 Pa"
+  atmosphere = VehicleComponents.Gas.Atmosphere() {
+    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 300, "y2": 400}}}
+  }
+  engine = VehicleComponents.Powertrain.Engine.MappedCore() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 750, "y1": 200, "y2": 500}}}
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 700, "y2": 800}}}
+  }
+relations
+  connect(atmosphere.port, engine.intake) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1050, "y": 350},
+            {"x": 1050, "y": 150},
+            {"x": 150, "y": 150},
+            {"x": 150, "y": 350}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(throttle.spline, engine.plate) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 250, "y": 180}, {"x": 400, "y": 180}, {"x": 400, "y": 290}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(cut.y, engine.cut) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 400, "y": 500}, {"x": 400, "y": 409.99999999999994}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(engine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "at_rest": {
+        "stop": 2,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "atol": {"engine.omega": 1e-9, "engine.mdot_fuel": 1e-12},
+        "expect": {"final": {"engine.omega": 0.0, "engine.mdot_fuel": 0.0}}
+      },
+      "spins_down": {
+        "stop": 2,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "initial": {"engine.crankshaft.w": 1.0},
+        "atol": {"engine.omega": 1e-6, "engine.mdot_fuel": 1e-12},
+        "expect": {"final": {"engine.omega": 0.0, "engine.mdot_fuel": 0.0}}
+      },
+      "free_idle": {
+        "stop": 20,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "initial": {
+          "engine.crankshaft.w": 83.7758040957278,
+          "engine.air.manifold.receiver.p": 33e3
+        },
+        "atol": {"engine.omega": 1e-3, "engine.air.p_m": 0.05},
+        "expect": {"final": {"engine.omega": 81.2607, "engine.air.p_m": 33593.16}}
+      }
+    }
+  }
+}
+end

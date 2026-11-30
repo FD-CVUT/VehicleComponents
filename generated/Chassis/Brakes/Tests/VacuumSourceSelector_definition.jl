@@ -12,7 +12,8 @@ structural. Each joins its own default `VacuumBooster` at rest to its own vacuum
 `Gas.PressureSource`s: a manifold held at 30 kPa and a pump held at 20 kPa for the first, wired
 both, and only a pump at 20 kPa for the second, wired as an EV with its `manifold` port open.
 Each booster's output rod is held still, so its chamber volumes do not change; the chambers start
-at 33 kPa.
+at 33 kPa. Both boosters' atmosphere ports draw from one `Gas.Atmosphere` at the standard
+p_atm = 101325 Pa.
 
 At rest the input force is 0, below F_cut - F_w = 20 N, so the booster's vacuum valve is fully open
 and joins the rear chamber to the front one; the atmospheric valve is shut. Air leaks into the
@@ -91,6 +92,9 @@ drain with a time constant of about (V_f0 + V_r0)/(R T C_vm) = 2.83e-3/(287.05 Â
   # Subcomponent m_selector of type VehicleComponents.Chassis.Brakes.VacuumSourceSelector
   m_selector_overrides = __pop_subcomponent_overrides!(__overrides, "m_selector")
   push!(__systems, @named m_selector = VehicleComponents.Chassis.Brakes.VacuumSourceSelector(; use_pump=false, __overrides = m_selector_overrides))
+  # Subcomponent atmosphere of type VehicleComponents.Gas.Atmosphere
+  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = atmosphere_overrides))
   # Subcomponent m_booster of type VehicleComponents.Chassis.Brakes.VacuumBooster
   m_booster_overrides = __pop_subcomponent_overrides!(__overrides, "m_booster")
   push!(__systems, @named m_booster = VehicleComponents.Chassis.Brakes.VacuumBooster(; __overrides = m_booster_overrides))
@@ -130,6 +134,8 @@ drain with a time constant of about (V_f0 + V_r0)/(R T C_vm) = 2.83e-3/(287.05 Â
   __assertions = []
 
   ### Equations
+  push!(__eqs, connect(atmosphere.port, m_booster.atmosphere))
+  push!(__eqs, connect(atmosphere.port, p_booster.atmosphere))
   push!(__eqs, connect(m_manifold_pressure.y, m_manifold.p))
   push!(__eqs, connect(m_pump_pressure.y, m_pump.p))
   push!(__eqs, connect(m_manifold.port, m_selector.manifold))

@@ -1,0 +1,59 @@
+"""
+One default `Helpers.TorqueToPedal` at 2000 rpm and a constant torque request per case, read from
+`data/engine/torque_to_pedal.csv` on its 2000 rpm row.
+
+- `full_blend`, 100 N m: past the 5 N m blend, s = 1, and the grid point holds 0.313100548, so
+  pedal = 0.313101.
+- `blending`, 2.5 N m: halfway through the blend, s(0.5) = 0.25 (3 - 1) = 0.5. The row holds
+  0.092922772 at 2 N m and 0.096275705 at 3 N m, so the table reads 0.094599239 and
+  pedal = 0.5 · 0.094599239 = 0.047299619.
+"""
+test component TorqueToPedal
+  "Torque request, overridden per case"
+  request = BlockComponents.Sources.Constant(k = 100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  "2000 rpm"
+  speed = BlockComponents.Sources.Constant(k = 2000 * pi / 30) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  inverse = VehicleComponents.Powertrain.Engine.Helpers.TorqueToPedal() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 350, "y2": 450}}}
+  }
+relations
+  connect(request.y, inverse.tau) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 380}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, inverse.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 420}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "full_blend": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "atol": {"inverse.pedal": 1e-6},
+        "expect": {"final": {"inverse.pedal": 0.313101}}
+      },
+      "blending": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "params": {"request.k": 2.5},
+        "atol": {"inverse.pedal": 1e-8},
+        "expect": {"final": {"inverse.pedal": 0.047299619}}
+      }
+    }
+  }
+}
+end
