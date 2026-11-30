@@ -2,9 +2,13 @@
   <path fill="#fff" d="M4 4h992v992H4z"/>
   <path fill="#008a19" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
   <g fill="none" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="#5757db" d="M0 500 H200 V300 H700 M200 500 V700 H700"/>
-    <path stroke="#0000ff" d="M300 0 V150 H560 V850 H300 V1000"/>
-    <path stroke="#0000ff" d="M560 300 H620 l25 -40 l50 80 l50 -80 l50 80 l25 -40 H1000 M560 700 H620 l25 -40 l50 80 l50 -80 l50 80 l25 -40 H1000"/>
+    <rect x="200" y="160" width="640" height="680" rx="35" fill="#c4c6f5"/>
+    <path stroke="#5757db" d="M0 500 H200"/>
+    <path stroke="#0000ff" d="M300 0 V160 M300 840 V1000 M840 300 H1000 M840 700 H1000"/>
+    <path d="M335 310 H385 l25 -45 l50 90 l50 -90 l50 90 l50 -90 l50 90 l25 -45 H735
+             M335 690 H385 l25 -45 l50 90 l50 -90 l50 90 l50 -90 l50 90 l25 -45 H735"/>
+    <path d="M575 440 L520 365 l-2 37 m2 -37 l35 12
+             M465 560 L520 635 l2 -37 m-2 37 l-35 -12"/>
   </g>
   <text x="500" y="940" fill="#939598" font-family="sans-serif" font-size="80" text-anchor="middle">TPS</text>
 </svg>
