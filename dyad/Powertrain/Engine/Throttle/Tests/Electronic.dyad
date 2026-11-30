@@ -50,8 +50,8 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-9,
         "reltol": 1e-9,
-        "atol": {"etc.body.tps.opening.y": 1e-6, "etc.body.plate.phi": 1e-6},
-        "expect": {"final": {"etc.body.tps.opening.y": 0.5, "etc.body.plate.phi": 0.724312}}
+        "atol": {"etc.body.tps.opening.y": 1e-6, "etc.body.shaft.phi": 1e-6},
+        "expect": {"final": {"etc.body.tps.opening.y": 0.5, "etc.body.shaft.phi": 0.724312}}
       },
       "quarter_open": {
         "stop": 2,
@@ -86,8 +86,8 @@ metadata {
         "abstol": 1e-9,
         "reltol": 1e-9,
         "params": {"command.k": 0.0, "etc.body.tps.R_wiper2": 200.0},
-        "atol": {"etc.controller.u_est": 1e-6, "etc.body.armature_R.i": 1e-6, "etc.body.plate.phi": 1e-6},
-        "expect": {"final": {"etc.controller.u_est": 0.001064, "etc.body.armature_R.i": -2.0, "etc.body.plate.phi": -0.001394}}
+        "atol": {"etc.controller.u_est": 1e-6, "etc.body.armature_R.i": 1e-6, "etc.body.shaft.phi": 1e-6},
+        "expect": {"final": {"etc.controller.u_est": 0.001064, "etc.body.armature_R.i": -2.0, "etc.body.shaft.phi": -0.001394}}
       }
     }
   }

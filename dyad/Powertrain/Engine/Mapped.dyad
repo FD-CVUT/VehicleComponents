@@ -2,7 +2,7 @@
 Map-based 1.5 L petrol engine with its ECU functions: a `MappedCore` driven by a progressive pedal
 map, a throttle actuator lag and the fuel-cut controller.
 
-    pedal -> clamp to 0..1 -> ^1.5 (the commanded opening u_cmd) -> throttle lag x phi_span
+    pedal -> clamp to 0..1 -> ^1.5 (the commanded opening u_cmd) -> throttle lag x (pi/2 - alpha_0)
           -> Position source -> core.plate
     pedal, core.omega, fuel_enable -> FuelCutController -> core.cut
 
@@ -16,9 +16,11 @@ Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` 
 
 Assumptions: those of `MappedCore`, which starts at rest and needs cranking; a coupling that
 prescribes the crankshaft speed overrides `core.crankshaft.w`'s start. The throttle lag is a
-first-order lag starting closed, whose gain `phi_span` turns the opening into the plate angle; an
-exact `Position` source sets the plate shaft to it, against the engine mounts. The default
-`phi_span` is the default valve's wide-open angle, pi/2 - alpha_0. Set a part's own values on it:
+first-order lag starting closed, whose gain pi/2 - alpha_0, the valve's travel from its closed stop
+to wide open, turns the opening into the plate angle; an exact `Position` source sets the plate
+shaft to it, against the engine mounts, which are fixed: the valve reads the plate's absolute angle.
+`alpha_0` is set here and passed to the valve, so full pedal opens it fully for any
+`Mapped(alpha_0 = ...)`. Set a part's own values on it:
 `Mapped(pedal_curve(exponent = 2.0), throttle_lag(T = 0.1))`.
 """
 component Mapped
@@ -121,7 +123,7 @@ component Mapped
     "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 400, "y2": 500}}}
   }
   "Drive-by-wire throttle actuator (assumed time constant), from opening to plate angle"
-  throttle_lag = BlockComponents.Continuous.FirstOrder(T = 0.05, k = phi_span, x = initial 0.0) {
+  throttle_lag = BlockComponents.Continuous.FirstOrder(T = 0.05, k = pi / 2 - alpha_0, x = initial 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 400, "y2": 500}}}
   }
   "Sets the plate shaft to the actuator's angle"
@@ -131,11 +133,11 @@ component Mapped
   cut_controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController() {
     "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 850, "y2": 950}}}
   }
-  core = VehicleComponents.Powertrain.Engine.MappedCore() {
+  core = VehicleComponents.Powertrain.Engine.MappedCore(air(throttle(alpha_0 = alpha_0))) {
     "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1250, "y1": 450, "y2": 750}}}
   }
-  "Plate angle at full pedal, wide open for the default valve"
-  parameter phi_span::Angle = 1.4486233267948966
+  "Throttle plate angle at the closed stop, 7 deg, set on the valve (assumed)"
+  parameter alpha_0::Angle = 0.122173
 relations
   connect(pedal, pedal_clamp.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(pedal, cut_controller.pedal) {

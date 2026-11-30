@@ -10,9 +10,9 @@
 Electronic throttle body: the DC motor, its gearbox and the throttle plate with its springs, stops
 and position sensor, from the motor terminals to the plate.
 
-    p, n -> armature R, L -> EMF -> rotor -> gearbox -> plate <- LimpHomeSpring, EndStops,
+    p, n -> armature R, L -> EMF -> rotor -> gearbox -> shaft <- LimpHomeSpring, EndStops,
                                                                bearing friction
-                                                         plate -> PositionSensor, plate port
+                                                         shaft -> PositionSensor, plate port
 
 The motor is a `RotationalEMF` behind its armature resistance and inductance, with its rotor
 inertia. The gearbox multiplies its torque onto the plate shaft, where the plate inertia, the
@@ -20,7 +20,9 @@ inertia. The gearbox multiplies its torque onto the plate shaft, where the plate
 `Throttle.PositionSensor` sits on the plate shaft, and its supply, return and wipers come out to the
 ECU connector. The plate shaft itself comes out as `plate`, to turn an `Air.ThrottleValve`.
 `phi_span`, the plate's travel from the closed stop to the open stop, is set here once and passed to
-the stops and the sensor.
+the stops and the sensor. Its default matches the default `Air.ThrottleValve`'s wide-open angle,
+`pi/2 - alpha_0`, to 3.3e-7 rad; a model that changes the valve's `alpha_0` must set `phi_span` to
+match.
 
 Ports: `p`, `n` the motor terminals, positive `p` turning the plate open; `supply`, `ground`,
 `wiper1`, `wiper2` the position sensor's pins; `plate` the plate shaft, its angle from the closed
