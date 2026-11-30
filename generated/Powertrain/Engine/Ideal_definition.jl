@@ -19,9 +19,9 @@ Ports: `tau_cmd` the commanded torque; `spline` the output shaft; `support` the 
 take the reaction.
 
 Assumptions: the engine delivers no braking torque. The delay is a Pade approximation of order
-(5, 6): with its numerator below its denominator it has no direct feedthrough, so a command step
-cannot reach the shaft before the delay has passed, and its ringing inside the delay window stays
-near 1.3 % of `T_max`. The delay starts in equilibrium with the command, the lag at 0.
+(5, 6): the lower numerator order avoids direct feedthrough, but the approximation can ring
+before the nominal delay has elapsed. The delay starts in equilibrium with the command, the lag
+at 0.
 
 ## Parameters:
 

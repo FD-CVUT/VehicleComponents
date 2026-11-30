@@ -16,8 +16,8 @@ The driver reads track i as r_i = (V_i - V_lo)/V_window, and the estimate is 1/2
 2000 (2r - 1)/2500, and R_th(r) = (250 + 2000 (1 - r)) (250 + 2000 r)/2500, read through 10 ohm into
 100 kohm, a factor L(r) = 1e5/(R_th(r) + 10 + 1e5). V_window is the same span at the ends, 4 L(0) =
 4 · 1e5/100235 = 3.990622 V, so the estimate is 1/2 + (r - 1/2) L(r)/L(0), and the true opening r
-for a setpoint s is the fixed point of r = 1/2 + (s - 1/2) L(0)/L(r), (1e5 + 235)/(1e5 + R_th(r) +
-10) for the ratio. The motor then holds the plate against the limp-home spring alone (at rest, on or
+for a setpoint s is the fixed point of r = 1/2 + (s - 1/2) L(0)/L(r), where L(0)/L(r) =
+(1e5 + R_th(r) + 10)/(1e5 + 235). The motor then holds the plate against the limp-home spring (on or
 inside the stops, where the stops push nothing), so the armature carries i = tau_spring/(n_gear k_m)
 = tau_spring/0.2 A.
 

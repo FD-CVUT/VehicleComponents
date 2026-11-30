@@ -8,8 +8,8 @@ coupled through the check valve to the booster's joined chambers, C_b = (V_f0 + 
 3.3067e-8 kg/Pa, has a time constant of 0.81 s at idle and 0.50 s on overrun, so the 15 s run
 settles to well under the 0.01 Pa tolerance.
 
-Closed, the throttle chokes (the manifold stays below Pi_cr p_atm = 53.5 kPa), so it passes the
-constant m_c = C_d A_idle p_atm/sqrt(R T) Psi(Pi_cr) = 0.8 · 7.4e-6 · 101325/292.548 · 0.684731 =
+The throttle starts at equal pressures and zero flow. Once the manifold falls below
+Pi_cr p_atm = 53.5 kPa, the closed throttle chokes and passes the constant m_c = C_d A_idle p_atm/sqrt(R T) Psi(Pi_cr) = 0.8 · 7.4e-6 · 101325/292.548 · 0.684731 =
 1.403985e-3 kg/s (`Air.Tests.ThrottleValve` has the numbers). The cylinders draw K ((1 - k) p + k
 p²/p_ref) with K = eta_fl V_d N/(120 R T). The booster at rest has its vacuum valve open and its
 atmospheric valve shut, so its leak C_leak (p_atm - p_f) passes through the check valve, C_vm (p_f -

@@ -3,10 +3,11 @@ One default `Ideal` engine (T_delay = 0.3 s, T_lag = 0.3 s, T_max = 150 N m) wit
 mounts held still, the shaft through a torque sensor. The command steps from 0 to 200 N m at
 0.5 s.
 
-The torque reaches the shaft after the 0.3 s delay and then rises with the 0.3 s lag toward
-200 N m: 200 (1 - e^(-(t - 0.8)/0.3)), which the limiter caps at T_max once it passes 150 N m,
-at t = 0.8 + 0.3 ln 4 = 1.216 s. So the shaft torque starts at 0 and ends at 150 N m. The
-snapshot shows the dead time before the rise, which the end values cannot.
+The delay starts in equilibrium at the zero command and the lag starts at zero, so the sensor
+initially reads 0 N m. Both stages have unity steady-state gain, so the limiter caps the settled
+200 N m request at 150 N m. An exact delay followed by this lag would reach the cap at
+0.5 + 0.3 + 0.3 ln 4 = 1.216 s; the snapshot instead shows the Padé approximation's rise and
+small pre-delay ringing, which the end values cannot show.
 """
 test component Ideal
   command = BlockComponents.Sources.Step(height = 200.0, start_time = 0.5) {
