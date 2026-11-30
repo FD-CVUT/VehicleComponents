@@ -11,9 +11,10 @@ area changes the manifold pressure the most. Build an engine with another thrott
 
 Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `fuel_enable` the fuel
 permission, 1 to fire and 0 to stop the engine (feed 1 where nothing supervises it); the rest are
-`MappedCore`'s.
+`MappedCore`'s, `intake` a capped inlet when left unconnected.
 
-Assumptions: those of `MappedCore`, which starts at rest and needs cranking. The throttle lag is a
+Assumptions: those of `MappedCore`, which starts at rest and needs cranking; a coupling that
+prescribes the crankshaft speed overrides `core.crankshaft.w`'s start. The throttle lag is a
 first-order lag starting closed. Set a part's own values on it:
 `Mapped(pedal_curve(exponent = 2.0), throttle_lag(T = 0.1))`.
 """

@@ -20,8 +20,8 @@ negation of released), the combination is stdlib arithmetic, and each cut is a
 `Blocks.HysteresisLatch`, so between its set and reset conditions it holds, and it starts set when
 its set condition holds at the start: a run begun on overrun starts cut.
 
-Ports: `pedal` the driver's pedal, 0 closed to 1 fully open; `omega` the engine speed; `enable` the
-fuel permission from a supervisor, 1 to fire and 0 to stop the engine (feed 1 where nothing
+Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `omega` the engine speed; `enable`
+the fuel permission from a supervisor, 1 to fire and 0 to stop the engine (feed 1 where nothing
 supervises it); `cut` the fuel-cut fraction, 0 fired to 1 cut.
 
 Assumptions: the thresholds are assumed for a 1.5 L petrol engine.
@@ -179,6 +179,8 @@ Assumptions: the thresholds are assumed for a 1.5 L petrol engine.
 
   ### Assertions
   __assertions = []
+  push!(__assertions, (fuel_resume_rpm < fuel_cut_rpm => "FuelCutController: fuel_resume_rpm must be below fuel_cut_rpm (at FuelCutController.dyad:107:3)"))
+  push!(__assertions, (rev_resume_rpm < rev_cut_rpm => "FuelCutController: rev_resume_rpm must be below rev_cut_rpm (at FuelCutController.dyad:108:3)"))
 
   ### Equations
   push!(__eqs, connect(pedal, pedal_released.u))

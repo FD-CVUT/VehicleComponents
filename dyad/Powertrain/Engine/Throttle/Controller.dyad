@@ -3,11 +3,12 @@ ECU position control of an electronic throttle: estimates the plate opening from
 sensor's two tracks and drives the throttle motor toward the commanded opening.
 
     u_est = 1/2 + (r1 - r2) / 2
-    v     = LimPID(clamp(u_cmd, u_min, u_max) - u_est), limited to +/- U_batt
+    v     = LimPID(clamp(u_cmd, u_min, u_max) - u_est), limited to -U_close..U_batt
 
 The tracks come in as read by a `Throttle.Driver`, track 1 rising from 0 at the closed stop to 1
-wide open and track 2 falling, so the estimate is 0 at the closed stop and 1 wide open. It uses half
-of each track, so an error on one track moves it half as much.
+wide open and track 2 falling, so the estimate is 0 at the closed stop and 1 wide open; between the
+stops the input loading bends it slightly, so it is exact only at the two stops. It uses half of
+each track, so an error on one track moves it half as much.
 
 The setpoint runs from the closed stop, `u_min` = 0: the idle air the engine is calibrated with
 (`Air.ThrottleValve.A_idle`) passes a closed plate, so a released pedal has to close it. There the
@@ -17,12 +18,18 @@ the wide-open end the spring pulls the plate closed against the motor; a plate t
 that stop reads 1 however far it goes, which would freeze the integrator at whatever it held, so the
 setpoint stops just inside, `u_max` = 0.99.
 
+A sensor that reads the closed stop a little open (a worn track 2) leaves the estimate above 0 with
+the plate already on the stop, and the integral action would wind the motor voltage down to the
+supply. Closing is therefore limited to `U_close`, 3 V, about 1.5 times the 1.95 V that holds the
+plate on the closed stop against the limp-home preload: LimPID's back-calculation keeps the
+integrator at that limit, within reach of a tip-in.
+
 Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `r1`,
 `r2` the position sensor's tracks as read; `v` the motor voltage the H-bridge is to apply; `u_est`
 the estimated opening.
 
-Assumptions: the H-bridge applies `v` averaged over its PWM period, so its supply `U_batt` is the
-only limit. The gains are assumed and tuned for `Throttle.Body`'s defaults.
+Assumptions: the H-bridge applies `v` averaged over its PWM period, so its supply `U_batt` limits
+the opening drive. The gains are assumed and tuned for `Throttle.Body`'s defaults.
 """
 component Controller
   "Commanded opening, 0 at the closed stop and 1 wide open"
@@ -43,7 +50,7 @@ component Controller
   estimate = BlockComponents.Math.LinearDependency(y0 = 0.5, k1 = 0.5, k2 = -0.5) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 650, "y2": 750}}}
   }
-  controller = BlockComponents.Continuous.LimPID(k = k, Ti = Ti, Td = Td, Nd = Nd, y_max = U_batt, y_min = -U_batt) {
+  controller = BlockComponents.Continuous.LimPID(k = k, Ti = Ti, Td = Td, Nd = Nd, y_max = U_batt, y_min = -U_close) {
     "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 300, "y2": 400}}}
   }
   no_feed_forward = BlockComponents.Sources.Constant(k = 0.0) {
@@ -55,6 +62,8 @@ component Controller
   parameter u_max::Real = 0.99
   "Supply voltage the H-bridge can apply"
   parameter U_batt::Voltage = 14.0
+  "Largest closing voltage, about 1.5 times what holds the plate on the closed stop (assumed)"
+  parameter U_close::Voltage(min = 0) = 3.0
   "Position controller gain [V per unit opening] (assumed, tuned)"
   parameter k::Real = 40.0
   "Position controller integral time (assumed, tuned)"
@@ -64,6 +73,7 @@ component Controller
   "Derivative filter ratio (assumed)"
   parameter Nd::Real = 10.0
 relations
+  assert(u_min < u_max, "Controller: u_min must be below u_max")
   connect(u_cmd, setpoint.u) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 150, "y": 200}, {"x": 150, "y": 350}], "E": 2}],

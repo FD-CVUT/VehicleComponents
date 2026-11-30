@@ -205,4 +205,6 @@ end
 include("Ideal_definition.jl")
 include("MappedCore_definition.jl")
 include("Mapped_definition.jl")
+include("RevLimit_definition.jl")
+include("SignalRange_definition.jl")
 include("ThrottledIdle_definition.jl")

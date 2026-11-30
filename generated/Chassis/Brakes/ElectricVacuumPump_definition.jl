@@ -24,7 +24,7 @@ ultimate pressure `p_min`:
     V_h/(R T) dp_h/dt = vacuum.mdot - mdot_pump
 
 with the latch state y relaxing to its target over `T_latch`. The air side follows `Gas.Port`'s
-conventions: absolute pressures, the atmosphere at 101325 Pa, ideal air.
+conventions: absolute pressures, ideal air.
 
 Assumptions: the hose air is at the fixed temperature `T`; the latch's transition time stands in
 for the switch and the motor spin-up. The hose starts at the atmosphere and the pump running, as a

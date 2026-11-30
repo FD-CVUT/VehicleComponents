@@ -26,6 +26,26 @@ __dyad_run_test_case!(
 )
 __dyad_run_test_case!(
   VehicleComponents.Powertrain.Engine.Tests.MappedCore,
+  "spins_down for VehicleComponents.Powertrain.Engine.Tests.MappedCore";
+  case_name="spins_down",
+  component_stem="MappedCore",
+  module_path=String["Powertrain", "Engine", "Tests"],
+  start=0e+0,
+  stop=2e+0,
+  abstol=1e-10,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}(),
+  initial_conditions=Tuple[(m -> m.engine.crankshaft.w, 1.0)],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.engine.omega, "engine.omega", 0, 0.000001, 1e-9),
+    (m -> m.engine.mdot_fuel, "engine.mdot_fuel", 0, 1e-12, 1e-9),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Powertrain.Engine.Tests.MappedCore,
   "free_idle for VehicleComponents.Powertrain.Engine.Tests.MappedCore";
   case_name="free_idle",
   component_stem="MappedCore",

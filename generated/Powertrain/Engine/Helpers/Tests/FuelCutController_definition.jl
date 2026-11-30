@@ -75,9 +75,9 @@ by `speed.height`.
   # Subcomponent enable of type BlockComponents.Sources.Constant
   enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
   push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = enable_overrides))
-  # Subcomponent logic of type VehicleComponents.Powertrain.Engine.Helpers.FuelCutController
-  logic_overrides = __pop_subcomponent_overrides!(__overrides, "logic")
-  push!(__systems, @named logic = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController(; __overrides = logic_overrides))
+  # Subcomponent controller of type VehicleComponents.Powertrain.Engine.Helpers.FuelCutController
+  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController(; __overrides = controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -90,9 +90,9 @@ by `speed.height`.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(pedal.y, logic.pedal))
-  push!(__eqs, connect(speed.y, logic.omega))
-  push!(__eqs, connect(enable.y, logic.enable))
+  push!(__eqs, connect(pedal.y, controller.pedal))
+  push!(__eqs, connect(speed.y, controller.omega))
+  push!(__eqs, connect(enable.y, controller.enable))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

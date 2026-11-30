@@ -1,0 +1,80 @@
+"""
+Closed-loop rev limiter: a default `Mapped` engine at full pedal with its crankshaft free, its
+fuel permitted and its intake on a `Gas.Atmosphere`, started at its free idle. It runs up to the
+rev limiter (`Helpers.FuelCutController`: cut above 6500 rpm, resume below 6300 rpm, latch time
+0.01 s) and cycles on it; a `SignalRange` tracks the speed in rpm from the first time it passes
+6400 rpm.
+
+At the cut speed the latch's memory switches within its 1e-4 s switch time, and the cut fraction
+then rises with the 0.01 s latch time. Until it is complete the engine still fires part of its
+torque, at most the full-load torque there, 120.12 + (97.5976 - 120.12) 250/312.5 = 102.102 N m
+at 6500 rpm and less above, so the speed overshoots 6500 rpm by at most that torque over the latch
+and switch times, on the 0.15 kg m² crankshaft: 102.102 · 0.01007/0.15 = 6.854 rad/s, 65.46 rpm.
+At the resume speed the cut fades the same way and the engine still motors, at most the
+closed-throttle drag at 6300 rpm, -25.8559 + (-34.0313 + 25.8559) 1799.8/2374.8 = -32.052 N m,
+so it undershoots 6300 rpm by at most 32.052 · 0.01007/0.15 = 2.152 rad/s, 20.55 rpm. Since it
+must cross both thresholds to cycle, the highest speed lies in 6500..6565.46 rpm and the lowest
+after the run-up in 6279.45..6300 rpm: hi = 6532.73 ± 32.73 and lo = 6289.73 ± 10.28.
+"""
+test component RevLimit
+  "Full pedal"
+  pedal = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 400, "y2": 500}}}
+  }
+  "Fuel permitted"
+  enable = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 700, "y2": 800}}}
+  }
+  "Open air at the standard atmosphere, 101325 Pa"
+  atmosphere = VehicleComponents.Gas.Atmosphere() {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 550, "y2": 650}}}
+  }
+  engine = VehicleComponents.Powertrain.Engine.Mapped(core(crankshaft(w = initial 81.26), air(manifold(receiver(p = initial 33593.0))))) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 750, "y1": 450, "y2": 750}}}
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 900, "y2": 1000}}}
+  }
+  rpm = VehicleComponents.Blocks.ToRPM() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 500, "y2": 600}}}
+  }
+  range = VehicleComponents.Powertrain.Engine.Tests.SignalRange(arm = 6400.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 500, "y2": 600}}}
+  }
+relations
+  connect(pedal.y, engine.pedal) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 450}, {"x": 400, "y": 540}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(enable.y, engine.fuel_enable) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 660}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(atmosphere.port, engine.intake) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(engine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(engine.omega, rpm.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 570}, {"x": 800, "y": 550}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(rpm.y, range.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "cycles": {
+        "stop": 5,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"range.hi": 32.73, "range.lo": 10.28},
+        "expect": {"final": {"range.hi": 6532.73, "range.lo": 6289.73}, "signals": ["rpm.y"]}
+      }
+    }
+  }
+}
+end

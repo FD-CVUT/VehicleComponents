@@ -10,9 +10,9 @@
 Electronic throttle body: the DC motor, its gearbox and the throttle plate with its springs, stops
 and position sensor, from the motor terminals to the plate.
 
-    p, n -> armature R, L -> EMF -> rotor -> gearbox -> plate <- LimpHomeSpring, ThrottleEndStops,
+    p, n -> armature R, L -> EMF -> rotor -> gearbox -> plate <- LimpHomeSpring, EndStops,
                                                                bearing friction
-                                                         plate -> ThrottlePositionSensor
+                                                         plate -> PositionSensor
 
 The motor is a `RotationalEMF` behind its armature resistance and inductance, with its rotor
 inertia. The gearbox multiplies its torque onto the plate shaft, where the plate inertia, the
@@ -27,8 +27,8 @@ closed stop over `phi_span`, in the meaning of `Air.ThrottleValve.u_thr`, so it 
 
 Assumptions: the housing is fixed; each part that reacts on it has its own mount. The plate starts
 at rest at limp home with no armature current, the unpowered equilibrium; give another start at the
-declaration, `ThrottleBody(plate(phi = initial 0.0))`. Set a part's own values on it,
-`ThrottleBody(return_spring(T_pre = 0.3), tps(R_wiper1 = 200.0))`. Every value is assumed, at the
+declaration, `Body(plate(phi = initial 0.0))`. Set a part's own values on it,
+`Body(return_spring(T_pre = 0.3), tps(R_wiper1 = 200.0))`. Every value is assumed, at the
 scale of a passenger-car throttle body with a 50 mm bore: no supplier publishes its motor and spring
 data.
 

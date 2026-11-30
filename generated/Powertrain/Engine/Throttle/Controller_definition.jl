@@ -5,17 +5,18 @@
 
 
 @doc Markdown.doc"""
-   Controller(; name, u_min, u_max, U_batt, k, Ti, Td, Nd, __overrides)
+   Controller(; name, u_min, u_max, U_batt, U_close, k, Ti, Td, Nd, __overrides)
 
 ECU position control of an electronic throttle: estimates the plate opening from the position
 sensor's two tracks and drives the throttle motor toward the commanded opening.
 
     u_est = 1/2 + (r1 - r2) / 2
-    v     = LimPID(clamp(u_cmd, u_min, u_max) - u_est), limited to +/- U_batt
+    v     = LimPID(clamp(u_cmd, u_min, u_max) - u_est), limited to -U_close..U_batt
 
 The tracks come in as read by a `Throttle.Driver`, track 1 rising from 0 at the closed stop to 1
-wide open and track 2 falling, so the estimate is 0 at the closed stop and 1 wide open. It uses half
-of each track, so an error on one track moves it half as much.
+wide open and track 2 falling, so the estimate is 0 at the closed stop and 1 wide open; between the
+stops the input loading bends it slightly, so it is exact only at the two stops. It uses half of
+each track, so an error on one track moves it half as much.
 
 The setpoint runs from the closed stop, `u_min` = 0: the idle air the engine is calibrated with
 (`Air.ThrottleValve.A_idle`) passes a closed plate, so a released pedal has to close it. There the
@@ -25,12 +26,18 @@ the wide-open end the spring pulls the plate closed against the motor; a plate t
 that stop reads 1 however far it goes, which would freeze the integrator at whatever it held, so the
 setpoint stops just inside, `u_max` = 0.99.
 
+A sensor that reads the closed stop a little open (a worn track 2) leaves the estimate above 0 with
+the plate already on the stop, and the integral action would wind the motor voltage down to the
+supply. Closing is therefore limited to `U_close`, 3 V, about 1.5 times the 1.95 V that holds the
+plate on the closed stop against the limp-home preload: LimPID's back-calculation keeps the
+integrator at that limit, within reach of a tip-in.
+
 Ports: `u_cmd` the commanded opening, a fraction of the plate's travel from the closed stop; `r1`,
 `r2` the position sensor's tracks as read; `v` the motor voltage the H-bridge is to apply; `u_est`
 the estimated opening.
 
-Assumptions: the H-bridge applies `v` averaged over its PWM period, so its supply `U_batt` is the
-only limit. The gains are assumed and tuned for `Throttle.Body`'s defaults.
+Assumptions: the H-bridge applies `v` averaged over its PWM period, so its supply `U_batt` limits
+the opening drive. The gains are assumed and tuned for `Throttle.Body`'s defaults.
 
 ## Parameters:
 
@@ -39,6 +46,7 @@ only limit. The gains are assumed and tuned for `Throttle.Body`'s defaults.
 | `u_min`         | Lowest opening the setpoint takes                         | --  |   0.0 |
 | `u_max`         | Highest opening the setpoint takes                         | --  |   0.99 |
 | `U_batt`         | Supply voltage the H-bridge can apply                         | V  |   14.0 |
+| `U_close`         | Largest closing voltage, about 1.5 times what holds the plate on the closed stop (assumed)                         | V  |   3.0 |
 | `k`         | Position controller gain [V per unit opening] (assumed, tuned)                         | --  |   40.0 |
 | `Ti`         | Position controller integral time (assumed, tuned)                         | s  |   0.1 |
 | `Td`         | Position controller derivative time (assumed, tuned)                         | s  |   0.02 |
@@ -52,7 +60,7 @@ only limit. The gains are assumed and tuned for `Throttle.Body`'s defaults.
  * `v` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `u_est` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function Controller(; name = nothing, var"u_min"=Float64(0.0), var"u_max"=0.99, var"U_batt"=Float64(14.0), var"k"=Float64(40.0), var"Ti"=0.1, var"Td"=0.02, var"Nd"=Float64(10.0), __overrides = Dict{String, Any}())
+@component function Controller(; name = nothing, var"u_min"=Float64(0.0), var"u_max"=0.99, var"U_batt"=Float64(14.0), var"U_close"=Float64(3.0), var"k"=Float64(40.0), var"Ti"=0.1, var"Td"=0.02, var"Nd"=Float64(10.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -74,6 +82,7 @@ only limit. The gains are assumed and tuned for `Throttle.Body`'s defaults.
   haskey(__overrides, "u_min") && (u_min = pop!(__overrides, "u_min"))
   haskey(__overrides, "u_max") && (u_max = pop!(__overrides, "u_max"))
   haskey(__overrides, "U_batt") && (U_batt = pop!(__overrides, "U_batt"))
+  haskey(__overrides, "U_close") && (U_close = pop!(__overrides, "U_close"))
   haskey(__overrides, "k") && (k = pop!(__overrides, "k"))
   haskey(__overrides, "Ti") && (Ti = pop!(__overrides, "Ti"))
   haskey(__overrides, "Td") && (Td = pop!(__overrides, "Td"))
@@ -101,6 +110,9 @@ only limit. The gains are assumed and tuned for `Throttle.Body`'s defaults.
   __local__U_batt = U_batt
   append!(__params, @parameters (U_batt::Real), [description = "Supply voltage the H-bridge can apply"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, U_batt, __local__U_batt)
+  __local__U_close = U_close
+  append!(__params, @parameters (U_close::Real), [description = "Largest closing voltage, about 1.5 times what holds the plate on the closed stop (assumed)", bounds = (0, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, U_close, __local__U_close)
   __local__k = k
   append!(__params, @parameters (k::Real), [description = "Position controller gain [V per unit opening] (assumed, tuned)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, k, __local__k)
@@ -139,7 +151,7 @@ only limit. The gains are assumed and tuned for `Throttle.Body`'s defaults.
   push!(__systems, @named estimate = BlockComponents.Math.LinearDependency(; y0=0.5, k1=0.5, k2=-0.5, __overrides = estimate_overrides))
   # Subcomponent controller of type BlockComponents.Continuous.LimPID
   controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = BlockComponents.Continuous.LimPID(; k=k, Ti=Ti, Td=Td, Nd=Nd, y_max=U_batt, y_min=-U_batt, __overrides = controller_overrides))
+  push!(__systems, @named controller = BlockComponents.Continuous.LimPID(; k=k, Ti=Ti, Td=Td, Nd=Nd, y_max=U_batt, y_min=-U_close, __overrides = controller_overrides))
   # Subcomponent no_feed_forward of type BlockComponents.Sources.Constant
   no_feed_forward_overrides = __pop_subcomponent_overrides!(__overrides, "no_feed_forward")
   push!(__systems, @named no_feed_forward = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = no_feed_forward_overrides))
@@ -153,6 +165,7 @@ only limit. The gains are assumed and tuned for `Throttle.Body`'s defaults.
 
   ### Assertions
   __assertions = []
+  push!(__assertions, (u_min < u_max => "Controller: u_min must be below u_max (at Controller.dyad:76:3)"))
 
   ### Equations
   push!(__eqs, connect(u_cmd, setpoint.u))

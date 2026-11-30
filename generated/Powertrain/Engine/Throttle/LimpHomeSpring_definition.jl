@@ -127,6 +127,7 @@ Assumptions: all values are assumed, at the scale of a 50 mm passenger-car throt
 
   ### Assertions
   __assertions = []
+  push!(__assertions, (eps > 0 => "LimpHomeSpring: eps must be above 0 (at LimpHomeSpring.dyad:28:3)"))
 
   ### Equations
   push!(__eqs, phi_rel ~ spline_b.phi - spline_a.phi)

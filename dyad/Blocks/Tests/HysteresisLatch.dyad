@@ -1,13 +1,13 @@
 """
-One default `Blocks.HysteresisLatch` (latch_time = 0.01 s) as a hysteresis switch on a signal that
-rises from 0 to 1 over the first second, holds 1 until 2 s and falls back to 0 by 3 s: set above
-0.6, reset below 0.4.
+One default `Blocks.HysteresisLatch` (latch_time = 0.01 s, switch_time = 1e-4 s) as a hysteresis
+switch on a signal that rises from 0 to 1 over the first second, holds 1 until 2 s and falls back to
+0 by 3 s: set above 0.6, reset below 0.4.
 
 - `rising`, stopped at 0.5 s, u = 0.5: the latch starts reset (u = 0 is not above 0.6) and the
   signal has not reached the set threshold, so y = 0.
-- `holds`, stopped at 2.5 s, u = 0.5: the latch set at 0.6 s and the falling signal has not yet
-  reached the reset threshold, so y = 1, 1.9 s after the set, e^-190 from it.
-- `resets`, stopped at 4 s, u = 0: the latch reset at 2.6 s, so y = 0.
+- `holds`, stopped at 2.5 s, u = 0.5: the memory set at 0.6 s, within 1e-4 s, and the falling signal
+  has not yet reached the reset threshold, so y = 1, 1.9 s after the set, e^-190 from it.
+- `resets`, stopped at 4 s, u = 0: the memory reset at 2.6 s, so y = 0, 1.4 s later.
 """
 test component HysteresisLatch
   rise = BlockComponents.Sources.Ramp(height = 1.0, duration = 1.0, start_time = 0.0) {

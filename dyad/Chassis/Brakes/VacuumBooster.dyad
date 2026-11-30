@@ -6,7 +6,8 @@ The rods, the housing, the flange signs and the shared parameters are
 `Chassis.Brakes.PartialBooster`'s, as for `StaticBooster`. Ports of its own: `vacuum` the hose from
 the check valve to the vacuum source, the intake manifold or a vacuum pump; `atmosphere` the air the
 atmospheric valve admits and the front chamber leaks in, which the model connects to a
-`Gas.Atmosphere`; `p_vac` the front-chamber pressure, what a booster vacuum sensor reads.
+`Gas.Atmosphere` (left unconnected it is a capped inlet, and the booster loses its assist with no
+warning); `p_vac` the front-chamber pressure, what a booster vacuum sensor reads.
 
 The front (vacuum) chamber p_f drains through the check valve into the `vacuum` hose. The valve
 compares the input force F_in with the reaction-disc force F_r: above the apply threshold it lets

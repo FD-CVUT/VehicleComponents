@@ -27,18 +27,18 @@ test component FuelCutController
   enable = BlockComponents.Sources.Constant(k = 1.0) {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
   }
-  logic = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController() {
+  controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController() {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
   }
 relations
-  connect(pedal.y, logic.pedal) {
+  connect(pedal.y, controller.pedal) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 475}], "E": 2}],
       "path": {}
     }
   }
-  connect(speed.y, logic.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(enable.y, logic.enable) {
+  connect(speed.y, controller.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(enable.y, controller.enable) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 525}], "E": 2}],
       "path": {}
@@ -53,24 +53,24 @@ metadata {
         "abstol": 1e-10,
         "reltol": 1e-10,
         "params": {"pedal.k": 0.3, "enable.k": 0.25, "speed.height": 0.0},
-        "atol": {"logic.cut": 1e-9},
-        "expect": {"final": {"logic.cut": 0.75}}
+        "atol": {"controller.cut": 1e-9},
+        "expect": {"final": {"controller.cut": 0.75}}
       },
       "decel_hold": {
         "stop": 3.125,
         "solver": "Auto",
         "abstol": 1e-10,
         "reltol": 1e-10,
-        "atol": {"logic.cut": 1e-9},
-        "expect": {"initial": {"logic.cut": 1.0}, "final": {"logic.cut": 1.0}}
+        "atol": {"controller.cut": 1e-9},
+        "expect": {"initial": {"controller.cut": 1.0}, "final": {"controller.cut": 1.0}}
       },
       "decel_resume": {
         "stop": 5,
         "solver": "Auto",
         "abstol": 1e-10,
         "reltol": 1e-10,
-        "atol": {"logic.cut": 1e-9},
-        "expect": {"final": {"logic.cut": 0.0}}
+        "atol": {"controller.cut": 1e-9},
+        "expect": {"final": {"controller.cut": 0.0}}
       },
       "rev_hold": {
         "stop": 5,
@@ -82,8 +82,8 @@ metadata {
           "speed.offset": 691.150383789754,
           "speed.height": -20.943951023932
         },
-        "atol": {"logic.cut": 1e-9},
-        "expect": {"initial": {"logic.cut": 1.0}, "final": {"logic.cut": 1.0}}
+        "atol": {"controller.cut": 1e-9},
+        "expect": {"initial": {"controller.cut": 1.0}, "final": {"controller.cut": 1.0}}
       }
     }
   }

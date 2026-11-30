@@ -90,10 +90,10 @@ atmosphere. ([`Port`](@ref))
 
   ### Symbolic Parameters
   __local__V = V
-  append!(__params, @parameters (V::Real), [description = "Volume"])
+  append!(__params, @parameters (V::Real), [description = "Volume", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, V, __local__V)
   __local__T = T
-  append!(__params, @parameters (T::Real), [description = "Air temperature", bounds = (0, Inf)])
+  append!(__params, @parameters (T::Real), [description = "Air temperature", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T, __local__T)
   __local__R = R
   append!(__params, @parameters (R::Real), [description = "Gas constant of air [J/(kg K)]"])

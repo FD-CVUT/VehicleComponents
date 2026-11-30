@@ -1,0 +1,33 @@
+"""
+Test fixture: tracks the highest value a signal reaches, `hi`, and the lowest it reaches once `hi`
+has passed `arm`, `lo`, so a rig can assert that a signal stays in a band after it first enters
+it.
+
+Port: `u` the tracked signal.
+
+It is not a library part: it stands in for the running extrema a test model's end values cannot
+express. Each extremum follows the signal with the time constant `T` while the signal is beyond
+it, so it lags a moving signal by about its rate times `T`.
+"""
+component SignalRange
+  "Tracked signal"
+  u = RealInput() {^u}
+  "Value `hi` must pass before `lo` starts tracking"
+  parameter arm::Real
+  "Tracking time constant"
+  parameter T::Time(min = 1e-9) = 1e-5
+  "Highest value reached"
+  variable hi::Real
+  "Lowest value reached once `hi` passed `arm`"
+  variable lo::Real
+relations
+  initial hi = u
+  initial lo = 1e9
+  der(hi) = ifelse(u > hi, (u - hi) / T, 0.0)
+  der(lo) = ifelse(hi >= arm and u < lo, (u - lo) / T, 0.0)
+metadata {
+  "_links": {
+    "u": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  }
+}
+end

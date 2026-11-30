@@ -10,7 +10,7 @@
 Air drawn by the cylinders of a four-stroke petrol engine, by speed-density: the engine fills its
 displacement once every two revolutions.
 
-    mdot  = eta_v p V_d N / (120 R T_m)          N in rpm, p = port.p
+    mdot  = eta_v p V_d max(N, 0) / (120 R T_m)   N in rpm, p = port.p
     eta_v = eta_fl(N) (1 - k + k p / p_ref)
     eta_fl = c0 + c1 nu + c2 nu^2,  nu = clamp(N, n_min, n_max) / 1000 rpm
 
@@ -20,8 +20,8 @@ the engine speed.
 Assumptions: this is the volumetric efficiency the engine maps under `data/engine/` were derived
 with, so the air the cylinders draw and the fuel `Helpers.FuelMap` meters give the map's lambda.
 `eta_fl` is the full-load breathing curve; the load factor lowers `eta_v` at part load, to about
-0.37 at idle. With 0 < k < 1 the air flow rises strictly with the manifold pressure. The air side
-follows `Gas.Port`'s conventions.
+0.37 at idle. With 0 < k < 1 the air flow rises strictly with the manifold pressure; an engine
+turning backward draws none. The air side follows `Gas.Port`'s conventions.
 
 ## Parameters:
 
@@ -187,13 +187,15 @@ atmosphere. ([`Port`](@ref))
 
   ### Assertions
   __assertions = []
+  push!(__assertions, (k > 0 => "CylinderAirflow: k must be above 0 (at CylinderAirflow.dyad:52:3)"))
+  push!(__assertions, (k < 1 => "CylinderAirflow: k must be below 1 (at CylinderAirflow.dyad:53:3)"))
 
   ### Equations
   push!(__eqs, N ~ omega * 30 / pi)
   push!(__eqs, nu ~ clamp(N, n_min, n_max) / 1000)
   push!(__eqs, eta_fl ~ c0 + c1 * nu + c2 * nu ^ 2)
   push!(__eqs, eta_v ~ eta_fl * (1 - k + k * port.p / p_ref))
-  push!(__eqs, port.mdot ~ eta_v * port.p * V_d * N / (120 * R * T_m))
+  push!(__eqs, port.mdot ~ eta_v * port.p * V_d * max(N, 0) / (120 * R * T_m))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

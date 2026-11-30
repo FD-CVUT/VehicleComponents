@@ -5,7 +5,7 @@ Ports: `p` the pressure to hold, absolute (`Gas.Port` has the air side's convent
 hose connection, which passes whatever air the circuit sends.
 
 Assumptions: the reservoir is too large to be drawn down, such as an engine's intake manifold at a
-fixed operating point or the atmosphere.
+fixed operating point; the open air is a `Gas.Atmosphere`.
 """
 component PressureSource
   "Absolute pressure the source holds"

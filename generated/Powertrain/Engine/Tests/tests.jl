@@ -19,5 +19,7 @@ end
 include("Ideal_test.jl")
 include("MappedCore_test.jl")
 include("Mapped_test.jl")
+include("RevLimit_test.jl")
+include("SignalRange_test.jl")
 include("ThrottledIdle_test.jl")
 end

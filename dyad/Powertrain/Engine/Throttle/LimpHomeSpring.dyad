@@ -25,6 +25,7 @@ component LimpHomeSpring
   "Angle over which the preload changes sign (assumed)"
   parameter eps::Angle = 0.0035
 relations
+  assert(eps > 0, "LimpHomeSpring: eps must be above 0")
   tau = T_pre * tanh((phi_rel - phi_lh) / eps) + c * (phi_rel - phi_lh)
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Engine/Throttle/LimpHomeSpring.svg"}},

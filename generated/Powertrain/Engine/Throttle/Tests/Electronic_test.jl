@@ -84,3 +84,24 @@ __dyad_run_test_case!(
   ],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Powertrain.Engine.Throttle.Tests.Electronic,
+  "worn_released for VehicleComponents.Powertrain.Engine.Throttle.Tests.Electronic";
+  case_name="worn_released",
+  component_stem="Electronic",
+  module_path=String["Powertrain", "Engine", "Throttle", "Tests"],
+  start=0e+0,
+  stop=8e+0,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("command.k" => 0.0, "etc.body.tps.R_wiper2" => 200.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.etc.controller.u_est, "etc.controller.u_est", 0.001064, 0.000001, 1e-8),
+    (m -> m.etc.body.armature_R.i, "etc.body.armature_R.i", -2, 0.000001, 1e-8),
+    (m -> m.etc.body.plate.phi, "etc.body.plate.phi", -0.001394, 0.000001, 1e-8),
+  ],
+  signals=Tuple[],
+)

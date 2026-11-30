@@ -12,17 +12,20 @@ read at. `Helpers.TorqueMap` blends the torque to the motored curve under the fu
 fired fraction, which scales the fuel and the engine-out flows, so a cut or stopped engine burns
 nothing. The engine-out flows are `emissions`' outputs.
 
-Ports: `intake` the air the engine draws, as `Air.AirPath.intake`; `u_thr` the throttle opening, 0
-closed to 1 wide open; `cut` the fuel-cut fraction, 0 fired to 1 cut; `vacuum` the intake manifold's
-take-off to the brake booster, capped when left open; `spline` the crankshaft; `support` the engine
-mounts, which take the reaction; `tau_e` the brake torque the maps give; `available_torque` the
-full-load torque at the present speed; `omega` the crankshaft speed; `mdot_fuel` the fuel mass flow.
+Ports: `intake` the air the engine draws, as `Air.AirPath.intake`, a capped inlet when left
+unconnected; `u_thr` the throttle opening, 0 closed to 1 wide open; `cut` the fuel-cut fraction, 0
+fired to 1 cut; `vacuum` the intake manifold's take-off to the brake booster, capped when left open;
+`spline` the crankshaft; `support` the engine mounts, which take the reaction; `tau_e` the brake
+torque the maps give; `available_torque` the full-load torque at the present speed; `omega` the
+crankshaft speed; `mdot_fuel` the fuel mass flow.
 
 Assumptions: the maps are EPA ALPHA's 2014 Mazda 2.0 L Skyactiv scaled to 1.5 L, under
 `data/engine/`. The crankshaft starts at rest and the manifold at the atmosphere, and the engine
-stays at rest: it needs cranking. Its free idle, throttle closed, fuel on and the intake at 101325
-Pa, is 775.98 rpm at 33.59 kPa (`Tests.MappedCore`); start it there with `MappedCore(crankshaft(w =
-initial 81.26), air(manifold(receiver(p = initial 33593.0))))`.
+stays at rest, and slowed below 500 rpm it drags down to rest: it needs cranking. Its free idle,
+throttle closed, fuel on and the intake at 101325 Pa, is 775.98 rpm at 33.59 kPa
+(`Tests.MappedCore`); start it there with `MappedCore(crankshaft(w = initial 81.26),
+air(manifold(receiver(p = initial 33593.0))))`. A coupling that prescribes the crankshaft speed, a
+dyno, must override `crankshaft.w`'s start to match, or the initialization is overdetermined.
 """
 component MappedCore
   "Air the engine draws"

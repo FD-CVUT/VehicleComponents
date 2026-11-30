@@ -5,38 +5,50 @@
 
 
 @doc Markdown.doc"""
-   HysteresisLatch(; name, latch_time, __overrides)
+   HysteresisLatch(; name, latch_time, switch_time, __overrides)
 
-Set/reset latch with a continuous output: `y` relaxes toward 1 once `set` is true and toward 0
-once `reset` is true, and holds between them.
+Set/reset latch with a continuous output: a memory that sets when `set` is true and resets when
+`reset` is true, holding between them, and an output `y` that follows the memory smoothly.
 
-    request = set    while y < 1/2
-    request = !reset while y >= 1/2
-    der(y)  = (request - y) / latch_time
+    request = set    while m < 1/2
+    request = !reset while m >= 1/2
+    der(m)  = (request - m) / switch_time
+    der(y)  = (m - y) / latch_time
 
-The output moves to its new value over `latch_time` instead of jumping, so the solver steps across
-no discontinuity. While neither request is true the latch holds; with both true it leaves the
-state it is in. Fed from two thresholds on one signal, it is a hysteresis switch: set above the
-upper threshold, reset below the lower one.
+The memory `m` alone decides which request counts, and it commits within `switch_time`, far faster
+than `y` moves. A loop that `y` feeds back into, a rev limiter cutting fuel by `y`, cannot then
+hold `m` balanced on a threshold: by the time `y` has changed the signal enough to recross it, `m`
+has switched and the other threshold applies, so the loop cycles between the two. `y` moves over
+`latch_time` instead of jumping, so the solver steps across no discontinuity. While neither request
+is true the latch holds; with both true it leaves the state it is in. Fed from two thresholds on one
+signal, it is a hysteresis switch: set above the upper threshold, reset below the lower one.
 
 Ports: `set` the set request; `reset` the reset request; `y` the latched value, 0 to 1.
 
-Assumptions: the latch starts set when `set` is true at the start, else reset, so a run begun
-inside the set region starts latched.
+Assumptions: Dyad has no event to hold a discrete state, so the memory is a fast continuous state.
+The latch starts set when `set` is true at the start, else reset, so a run begun inside the set
+region starts latched.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `latch_time`         | Time constant of a transition                         | s  |   0.01 |
+| `latch_time`         | Time constant of the output's transition                         | s  |   0.01 |
+| `switch_time`         | Time constant of the memory, far below latch_time                         | s  |   1e-4 |
 
 ## Connectors
 
  * `set` - This connector represents a boolean signal as an input to a component ([`BooleanInput`](@ref))
  * `reset` - This connector represents a boolean signal as an input to a component ([`BooleanInput`](@ref))
  * `y` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+
+## Variables
+
+| Name         | Description                         | Units  | 
+| ------------ | ----------------------------------- | ------ |
+| `m`         | Memory: 1 set, 0 reset                         | --  |
 """
-@component function HysteresisLatch(; name = nothing, var"latch_time"=0.01, __overrides = Dict{String, Any}())
+@component function HysteresisLatch(; name = nothing, var"latch_time"=0.01, var"switch_time"=0.0001, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -56,6 +68,7 @@ inside the set region starts latched.
 
   ### Keyword argument overrides
   haskey(__overrides, "latch_time") && (latch_time = pop!(__overrides, "latch_time"))
+  haskey(__overrides, "switch_time") && (switch_time = pop!(__overrides, "switch_time"))
 
   ### Structural Parameters (functions)
 
@@ -71,8 +84,11 @@ inside the set region starts latched.
 
   ### Symbolic Parameters
   __local__latch_time = latch_time
-  append!(__params, @parameters (latch_time::Real), [description = "Time constant of a transition", bounds = (0.000001, Inf)])
+  append!(__params, @parameters (latch_time::Real), [description = "Time constant of the output's transition", bounds = (0.000001, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, latch_time, __local__latch_time)
+  __local__switch_time = switch_time
+  append!(__params, @parameters (switch_time::Real), [description = "Time constant of the memory, far below latch_time", bounds = (1e-9, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, switch_time, __local__switch_time)
 
   ### Final Parameters (assignments)
 
@@ -82,8 +98,12 @@ inside the set region starts latched.
   append!(__vars, @variables (y(t)::Real), [output = true])
 
   ### Variables (declarations)
+  append!(__vars, @variables (m(t)::Real), [description = "Memory: 1 set, 0 reset"])
 
   ### Variables (assignments)
+  __ovr_m = pop!(__overrides, "m", nothing); isnothing(__ovr_m) || push!(__eqs, m ~ __ovr_m)
+  __ovr_m__initial = pop!(__overrides, "m.initial", nothing); isnothing(__ovr_m__initial) || (__initial_conditions[m] = __ovr_m__initial)
+  __ovr_m__guess = pop!(__overrides, "m.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -94,15 +114,19 @@ inside the set region starts latched.
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
+  isnothing(__ovr_m__guess) || (__guesses[m] = __ovr_m__guess)
 
   ### Initialization Equations
+  push!(__initialization_eqs, m ~ ifelse(set, 1.0, 0.0))
   push!(__initialization_eqs, y ~ ifelse(set, 1.0, 0.0))
 
   ### Assertions
   __assertions = []
+  push!(__assertions, (switch_time < latch_time => "HysteresisLatch: switch_time must be below latch_time (at HysteresisLatch.dyad:38:3)"))
 
   ### Equations
-  push!(__eqs, ModelingToolkit.D_nounits(y) ~ (ifelse(y < 0.5, ifelse(set, 1.0, 0.0), ifelse(reset, 0.0, 1.0)) - y) / latch_time)
+  push!(__eqs, ModelingToolkit.D_nounits(m) ~ (ifelse(m < 0.5, ifelse(set, 1.0, 0.0), ifelse(reset, 0.0, 1.0)) - m) / switch_time)
+  push!(__eqs, ModelingToolkit.D_nounits(y) ~ (m - y) / latch_time)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

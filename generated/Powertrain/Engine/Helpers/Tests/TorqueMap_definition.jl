@@ -10,19 +10,21 @@
 One default `Helpers.TorqueMap` at a constant speed, manifold pressure and fuel-cut fraction per
 case.
 
-- `half_cut`, 2000 rpm, 50 kPa, cut 0.5. The grid point holds 34.6137 N m. The full-load curve
-  between 1999.95 rpm (139.719 N m) and 2400.3 rpm (135.638 N m) gives 139.719 - 4.081 · 0.05/400.35
-  = 139.718490 N m, above the map, so fired = 34.6137 N m. The closed-throttle curve between 1408.1
-  rpm (-15.2111 N m) and 2800.01 rpm (-17.9391 N m) gives -15.2111 - 2.728 · 591.9/1391.91 =
-  -16.371163 N m, and tanh(209.44/2) = 1, so motored = -16.371163 N m. y = 0.5 · 34.6137 + 0.5 ·
-  (-16.371163) = 9.121269 N m; available_torque = 139.718490 N m.
+- `half_cut`, 2000 rpm, 50 kPa, cut 0.5, so the fired fraction is 0.5. The grid point holds 34.6137
+  N m. The full-load curve between 1999.95 rpm (139.719 N m) and 2400.3 rpm (135.638 N m) gives
+  139.719 - 4.081 · 0.05/400.35 = 139.718490 N m, above the map, so fired = 34.6137 N m. The
+  closed-throttle curve between 1408.1 rpm (-15.2111 N m) and 2800.01 rpm (-17.9391 N m) gives
+  -15.2111 - 2.728 · 591.9/1391.91 = -16.371163 N m, and tanh(209.44/2) = 1, so motored = -16.371163
+  N m. y = 0.5 · 34.6137 + 0.5 · (-16.371163) = 9.121269 N m; available_torque = 139.718490 N m.
 - `capped`, 3000 rpm, 105 kPa, cut 0. The grid point holds 176.772 N m, above the full-load curve
   between 2899.43 rpm (147.775 N m) and 3199.77 rpm (149.592 N m): 147.775 + 1.817 · 100.57/300.34 =
   148.383429 N m, so y = available_torque = 148.383429 N m.
 - `fading`, 250 rpm, 50 kPa, cut 0: below the grid's first row the map holds the 500 rpm row,
   17.6822 N m at 50 kPa, under the full-load curve from (0, 0) to (1039.2 rpm, 104.474 N m), 104.474
-  · 250/1039.2 = 25.133276 N m. Halfway to the first row the fade is 250/500 = 0.5, so y = 0.5 ·
-  17.6822 = 8.8411 N m.
+  · 250/1039.2 = 25.133276 N m. Halfway to the first row the fired fraction is 250/500 = 0.5, and
+  the other half is motored: the closed-throttle curve between 0 rpm (-10.3636 N m) and 1408.1 rpm
+  (-15.2111 N m) gives -10.3636 - 4.8475 · 250/1408.1 = -11.224246 N m, with tanh(26.18/2) = 1. So y
+  = 0.5 · 17.6822 + 0.5 · (-11.224246) = 3.228977 N m.
 """
 @component function TorqueMap(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

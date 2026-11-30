@@ -58,6 +58,6 @@ __dyad_run_test_case!(
   params=Dict{String, Any}("speed.k" => 26.1799387799149, "cut.k" => 0.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.map.y, "map.y", 8.8411, 0.000001, 1e-9)],
+  expected_final=Tuple[(m -> m.map.y, "map.y", 3.228977, 0.000001, 1e-9)],
   signals=Tuple[],
 )

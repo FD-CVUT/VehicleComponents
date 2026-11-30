@@ -14,7 +14,8 @@ Throttle position and engine speed set the manifold pressure `p_m`, the load the
 read at and the vacuum the brake booster draws on.
 
 Ports: `intake` the air the throttle draws, from the open air or an air filter; the model that
-places the air path connects it to a `Gas.Atmosphere` or to the filter; `u_thr` the throttle plate
+places the air path connects it to a `Gas.Atmosphere` or to the filter (left unconnected it is a
+capped inlet and the engine draws no air); `u_thr` the throttle plate
 position, 0 closed to 1 wide open; `omega` the engine speed, from below; `vacuum` the manifold's
 take-off to the brake booster, `Chassis.Brakes.VacuumBooster.vacuum`, capped when left open; `p_m`
 the manifold absolute pressure.

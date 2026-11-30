@@ -14,9 +14,9 @@ component Volume
   "Hose connection"
   port = VehicleComponents.Gas.Port() {^port}
   "Volume"
-  parameter V::Dyad.Volume = 1e-3
+  parameter V::Dyad.Volume(min = eps(Float64)) = 1e-3
   "Air temperature"
-  parameter T::Temperature = 298.15
+  parameter T::Temperature(min = eps(Float64)) = 298.15
   "Gas constant of air [J/(kg K)]"
   parameter R::Real = 287.05
   "Absolute pressure"

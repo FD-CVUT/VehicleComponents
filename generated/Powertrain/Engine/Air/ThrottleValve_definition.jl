@@ -12,8 +12,8 @@ manifold.
 
     alpha = alpha_0 + clamp(u_thr, 0, 1) (pi/2 - alpha_0)
     A_thr = A_idle + (pi D_thr^2 / 4) (1 - cos(alpha) / cos(alpha_0))
-    Pi    = max(p_b / p_a, Pi_cr)
-    mdot  = C_d A_thr p_a / sqrt(R T_a) Psi(Pi)
+    Pi    = max(port_b.p / port_a.p, Pi_cr)
+    mdot  = C_d A_thr port_a.p / sqrt(R T_a) Psi(Pi)
 
 `Psi` is the isentropic flow function. Below the critical ratio `Pi_cr` = 0.528 the throttle is
 choked and the flow does not depend on the manifold pressure, which is why the idle manifold
@@ -212,6 +212,8 @@ atmosphere. ([`Port`](@ref))
 
   ### Assertions
   __assertions = []
+  push!(__assertions, (Pi_cr < Pi_lin => "ThrottleValve: Pi_lin must be above the critical ratio (at ThrottleValve.dyad:62:3)"))
+  push!(__assertions, (Pi_lin < 1 => "ThrottleValve: Pi_lin must be below 1 (at ThrottleValve.dyad:63:3)"))
 
   ### Equations
   push!(__eqs, alpha ~ alpha_0 + clamp(u_thr, 0, 1) * (pi / 2 - alpha_0))

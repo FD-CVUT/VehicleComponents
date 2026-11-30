@@ -14,6 +14,11 @@ runs at whatever speed its own torque settles it at.
 - `at_rest`, the default start (at rest, manifold at the atmosphere): at standstill the fired flows
   and torque fade to zero and the motored drag is tanh(0) = 0, so nothing moves and no fuel flows:
   omega = 0, mdot_fuel = 0.
+- `spins_down`, started at 1 rad/s (9.55 rpm): the fired fraction is only N/500 = 0.019, on at most
+  the full-load 104.474 · 9.55/1039.2 = 0.96 N m, while the unfired share drags with the
+  closed-throttle -10.3636 N m times tanh(omega/2), -4.79 N m at 1 rad/s. The drag wins at every
+  speed down to rest, and near rest the torque is about -10.3636 omega/2, a time constant of
+  0.15/5.18 = 0.029 s, so by 2 s omega = 0 and no fuel flows.
 - `free_idle`, starting at 800 rpm with the manifold at 33 kPa: the engine settles at its free idle,
   where the fired torque is zero. Closed, the throttle chokes and passes m_c = 1.403985e-3 kg/s
   (`Air.Tests.ThrottleValve`), and the cylinders draw K ((1 - k) p + k p²/p_ref) with K = eta_fl(N)

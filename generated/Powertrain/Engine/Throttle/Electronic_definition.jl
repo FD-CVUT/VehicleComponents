@@ -20,8 +20,8 @@ the plate's true opening, in the meaning of `Air.ThrottleValve.u_thr`, so it can
 `Air.AirPath`. What the ECU believes is `controller.u_est`; on a worn track the two differ.
 
 Assumptions: the driver reads the tracks with its calibration for a healthy sensor. Set a part's own
-values on it: `ElectronicThrottle(body(tps(R_wiper1 = 200.0)))` for a worn track,
-`ElectronicThrottle(controller(k = 30.0))` for another gain.
+values on it: `Electronic(body(tps(R_wiper1 = 200.0)))` for a worn track,
+`Electronic(controller(k = 30.0))` for another gain.
 
 ## Connectors
 

@@ -18,7 +18,7 @@ __dyad_run_test_case!(
   params=Dict{String, Any}("pedal.k" => 0.3, "enable.k" => 0.25, "speed.height" => 0.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.logic.cut, "logic.cut", 0.75, 1e-9, 1e-9)],
+  expected_final=Tuple[(m -> m.controller.cut, "controller.cut", 0.75, 1e-9, 1e-9)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -34,8 +34,8 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.logic.cut, "logic.cut", 1, 1e-9, 1e-9)],
-  expected_final=Tuple[(m -> m.logic.cut, "logic.cut", 1, 1e-9, 1e-9)],
+  expected_initial=Tuple[(m -> m.controller.cut, "controller.cut", 1, 1e-9, 1e-9)],
+  expected_final=Tuple[(m -> m.controller.cut, "controller.cut", 1, 1e-9, 1e-9)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -52,7 +52,7 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.logic.cut, "logic.cut", 0, 1e-9, 1e-9)],
+  expected_final=Tuple[(m -> m.controller.cut, "controller.cut", 0, 1e-9, 1e-9)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -68,7 +68,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("pedal.k" => 1.0, "speed.offset" => 691.150383789754, "speed.height" => -20.943951023932),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.logic.cut, "logic.cut", 1, 1e-9, 1e-9)],
-  expected_final=Tuple[(m -> m.logic.cut, "logic.cut", 1, 1e-9, 1e-9)],
+  expected_initial=Tuple[(m -> m.controller.cut, "controller.cut", 1, 1e-9, 1e-9)],
+  expected_final=Tuple[(m -> m.controller.cut, "controller.cut", 1, 1e-9, 1e-9)],
   signals=Tuple[],
 )

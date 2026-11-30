@@ -8,29 +8,37 @@
    Electronic(; name, __overrides)
 
 One default `Throttle.Electronic` at a constant commanded opening per case, with the plate starting
-at rest at limp home. The loop has integral action, so once it settles the ECU's estimate equals
-the setpoint, the command held to 0..0.99.
+at rest at limp home. The loop has integral action, so once it settles the ECU's estimate equals the
+setpoint, the command held to 0..0.99, unless the estimate cannot reach it.
 
-The driver reads track i as r_i = (V_i - V_lo)/V_window, and the estimate is 1/2 + (r1 - r2)/2 =
-1/2 + (V1 - V2)/(2 V_window). Each wiper sits behind its track's Thevenin source,
-V_th1 - V_th2 = 5 · 2000 (2r - 1)/2500, and R_th(r) = (250 + 2000 (1 - r)) (250 + 2000 r)/2500,
-read through 10 ohm into 100 kohm, a factor L(r) = 1e5/(R_th(r) + 10 + 1e5). V_window is the same
-span at the ends, 4 L(0) = 4 · 1e5/100235 = 3.990622 V, so the estimate is
-1/2 + (r - 1/2) L(r)/L(0), and the true opening r for a setpoint s is the fixed point of
-r = 1/2 + (s - 1/2) L(0)/L(r), (1e5 + 235)/(1e5 + R_th(r) + 10) for the ratio. The motor then
-holds the plate against the limp-home spring alone (at rest, on or inside the stops, where the
-stops push nothing), so the armature carries i = tau_spring/(n_gear k_m) = tau_spring/0.2 A.
+The driver reads track i as r_i = (V_i - V_lo)/V_window, and the estimate is 1/2 + (r1 - r2)/2 = 1/2
++ (V1 - V2)/(2 V_window). Each wiper sits behind its track's Thevenin source, V_th1 - V_th2 = 5 ·
+2000 (2r - 1)/2500, and R_th(r) = (250 + 2000 (1 - r)) (250 + 2000 r)/2500, read through 10 ohm into
+100 kohm, a factor L(r) = 1e5/(R_th(r) + 10 + 1e5). V_window is the same span at the ends, 4 L(0) =
+4 · 1e5/100235 = 3.990622 V, so the estimate is 1/2 + (r - 1/2) L(r)/L(0), and the true opening r
+for a setpoint s is the fixed point of r = 1/2 + (s - 1/2) L(0)/L(r), (1e5 + 235)/(1e5 + R_th(r) +
+10) for the ratio. The motor then holds the plate against the limp-home spring alone (at rest, on or
+inside the stops, where the stops push nothing), so the armature carries i = tau_spring/(n_gear k_m)
+= tau_spring/0.2 A.
 
-- `half_open`, 0.5: R_th = 625 ohm on both sides of the fixed point, so r = 0.5: u_thr = 0.5 and
-  the plate angle is 0.5 · 1.448623 = 0.724312 rad.
+- `half_open`, 0.5: R_th = 625 ohm on both sides of the fixed point, so r = 0.5: u_thr = 0.5 and the
+  plate angle is 0.5 · 1.448623 = 0.724312 rad.
 - `quarter_open`, 0.25: the first step at R_th(0.25) = 525 ohm gives r = 0.249252, R_th = 524.40,
   and the next r = 0.249253 holds to 1e-9: u_thr = 0.249253, where the estimate reads 0.25.
 - `released`, 0: L(r)/L(0) = 1 at r = 0, so the fixed point is the closed stop itself, r = 0 and
-  u_thr = 0. There the stop pushes nothing and the spring pushes open with its full preload,
-  -0.25 + 0.1 (0 - 0.10472) = -0.260472 N m (tanh(-29.9) = -1), so i = -1.302360 A.
-- `wide_open`, 1, held at 0.99: from r = 0.99 the fixed point settles in two steps at
-  r = 0.990077 (R_th = 240.72 ohm), phi = 1.434248 rad, inside the 1.448623 rad stop; the spring
-  pulls closed with 0.25 + 0.1 (1.434248 - 0.10472) = 0.382953 N m, so i = 1.914764 A.
+  u_thr = 0. There the stop pushes nothing and the spring pushes open with its full preload, -0.25 +
+  0.1 (0 - 0.10472) = -0.260472 N m (tanh(-29.9) = -1), so i = -1.302360 A.
+- `wide_open`, 1, held at 0.99: from r = 0.99 the fixed point settles in two steps at r = 0.990077
+  (R_th = 240.72 ohm), phi = 1.434248 rad, inside the 1.448623 rad stop; the spring pulls closed
+  with 0.25 + 0.1 (1.434248 - 0.10472) = 0.382953 N m, so i = 1.914764 A.
+- `worn_released`, 0, with track 2's wiper worn to 200 ohm: at the closed stop track 1 reads as
+  calibrated, r1 = 0, but track 2 reads 4.5 · 1e5/(1e5 + 225 + 200) = 4.480956 V, r2 = (4.480956 -
+  0.498828)/3.990622 = 0.997872, so the estimate stays at (1 - 0.997872)/2 = 0.001064 with the plate
+  on the stop. The error stays negative, so the integral action winds the voltage down, at k e/Ti =
+  40 · 0.001064/0.1 = 0.43 V/s from the 1.95 V that held the plate, and by the end of the 8 s run
+  sits at its closing limit, -U_close = -3 V. The plate is still, so the armature carries i = -3/1.5
+  = -2 A, and its 20 · 0.01 · 2 = 0.4 N m presses the plate into the stop against the spring's 0.25
+  + 0.1 (0.10472 - phi): phi = -(0.4 - 0.260472)/100.1 = -0.001394 rad.
 """
 @component function Electronic(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

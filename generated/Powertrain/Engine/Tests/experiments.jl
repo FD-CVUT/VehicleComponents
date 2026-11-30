@@ -12,4 +12,6 @@ end
 include("Ideal_experiment.jl")
 include("MappedCore_experiment.jl")
 include("Mapped_experiment.jl")
+include("RevLimit_experiment.jl")
+include("SignalRange_experiment.jl")
 include("ThrottledIdle_experiment.jl")

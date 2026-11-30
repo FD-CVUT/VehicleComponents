@@ -13,17 +13,18 @@ engine that fires.
 
     fired_fraction = (1 - cut) clamp(N / N_1, 0, 1)
     y              = fired_fraction min(map(clamp(N), clamp(p_m)), full_load(N))
-                     + cut closed_throttle(N) tanh(omega / w_drag)
+                     + (1 - fired_fraction) closed_throttle(N) tanh(omega / w_drag)
 
 The fired map runs to manifold pressures the air path never reaches at full load, and its last
 columns are extrapolated past what EPA ALPHA measured, so alone it overshoots wide open by up to 10
-%; the full-load curve holds what the engine delivers at each speed. With the fuel cut no fuel
-burns, the wheels drive the engine, and the torque is the measured closed-throttle (motoring) curve.
-`tanh(omega / w_drag)` takes that drag to zero at standstill, so a stopped engine is not driven
-backward by its own friction. Below the grid's first speed `N_1` (500 rpm) the fired fraction fades
-linearly to zero at standstill: the map's lowest row would otherwise hold at any speed down to zero,
-and a stopped engine would burn fuel and start itself. Every fired flow of the engine scales by the
-same `fired_fraction`.
+%; the full-load curve holds what the engine delivers at each speed. Whatever share of the engine
+does not fire is motored: the wheels drive it and it takes the measured closed-throttle (motoring)
+torque, so under a full cut the torque is that curve. `tanh(omega / w_drag)` takes the drag to zero
+at standstill, so a stopped engine is not driven backward by its own friction. Below the grid's
+first speed `N_1` (500 rpm) the fired fraction fades linearly to zero at standstill: the map's
+lowest row would otherwise hold at any speed down to zero, and a stopped engine would burn fuel and
+start itself. The unfired share then drags it, so an engine that is not cranked coasts down to rest.
+Every fired flow of the engine scales by the same `fired_fraction`.
 
 Ports: `omega` the engine speed; `p_m` the manifold absolute pressure; `cut` the fuel-cut fraction,
 0 fired to 1 cut, clamped to that range; `y` the brake torque; `available_torque` the full-load
@@ -163,10 +164,11 @@ theirs.
 
   ### Assertions
   __assertions = []
+  push!(__assertions, (x1_min > 0 => "TorqueMap: the grid's first speed must be above 0 (at TorqueMap.dyad:64:3)"))
 
   ### Equations
   push!(__eqs, fired_fraction ~ (1 - clamp(cut, 0, 1)) * clamp(to_rpm.y / x1_min, 0, 1))
-  push!(__eqs, y ~ fired_fraction * min(table(clamp(to_rpm.y, x1_min, x1_max), clamp(p_m / 1000, x2_min, x2_max)), full_load.y) + clamp(cut, 0, 1) * closed_throttle.y * tanh(omega / w_drag))
+  push!(__eqs, y ~ fired_fraction * min(table(clamp(to_rpm.y, x1_min, x1_max), clamp(p_m / 1000, x2_min, x2_max)), full_load.y) + (1 - fired_fraction) * closed_throttle.y * tanh(omega / w_drag))
   push!(__eqs, connect(omega, to_rpm.u))
   push!(__eqs, connect(to_rpm.y, full_load.u))
   push!(__eqs, connect(to_rpm.y, closed_throttle.u))
