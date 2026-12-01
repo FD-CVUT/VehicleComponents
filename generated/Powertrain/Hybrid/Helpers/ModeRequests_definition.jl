@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   ModeRequests(; name, electric_drive, P_on, P_off, tau_coupled_on, tau_coupled_off, P_line_max, dP_boost, SoC_on, SoC_off, SoC_dis_on, SoC_dis_off, P_rated, w_on, w_off, dtau, __overrides)
+   ModeRequests(; name, electric_drive, P_on, P_off, tau_coupled_on, tau_coupled_off, P_line_max, dP_boost, SoC_on, SoC_off, SoC_dis_on, SoC_dis_off, P_rated, omega_power_floor, w_on, w_off, dtau, __overrides)
 
 Set and reset requests of `EnergyController`'s four mode latches, from the driver's torque demand
 at the transmission input, the shaft speed and the battery's state of charge.
@@ -15,15 +15,18 @@ low battery once the shaft turns faster than `w_on`, and resets below `P_off` wi
 under the limit and the low battery let go below `w_off`; without `electric_drive` it sets and
 resets on the traction torque alone. Boost sets above `P_line_max` and resets `dP_boost` below it;
 charge sets below `SoC_on` and resets above `SoC_off`; discharge sets above `SoC_dis_on` and resets
-below `SoC_dis_off`. The machine's limit is min(max(T_lim, 0), P_rated / max(|omega_shaft|, 1
-rad/s)), the floor keeping it finite at standstill.
+below `SoC_dis_off`. The machine limit is min(max(T_lim, 0), P_rated / max(|omega_shaft|,
+`omega_power_floor`)). At low machine limits, the torque start releases at zero traction
+demand rather than requiring negative traction torque.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving;
 `omega_shaft` the transmission input speed; `SoC` the battery's state of charge; `T_lim` the
 machine's torque envelope referred to the transmission input; `charge` the charge latch's output;
 the eight Boolean outputs the latches' requests.
 
-Assumptions: the thresholds are `EnergyController`'s, which passes them down.
+Assumptions: forward driving; SoC is a fraction. `EnergyController` passes down its thresholds.
+For independent use, keep `P_off < P_on`, `tau_coupled_off < tau_coupled_on`, `w_off < w_on`,
+`SoC_on < SoC_off`, `SoC_dis_off < SoC_dis_on`, `dP_boost > 0`, and `dtau > 0`.
 
 ## Parameters:
 
@@ -34,13 +37,14 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
 | `P_off`         | Engine stop threshold on demand power                         | W  |   8.0e3 |
 | `tau_coupled_on`         | Engine start threshold on demand torque without electric drive                         | N.m  |   5.0 |
 | `tau_coupled_off`         | Engine stop threshold on demand torque without electric drive                         | N.m  |   -5.0 |
-| `P_line_max`         | Engine power cap while boosting                         | W  |   60.0e3 |
+| `P_line_max`         | Engine power cap while boosting                         | W  |   30.0e3 |
 | `dP_boost`         | Boost release band below P_line_max                         | W  |   5.0e3 |
-| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.55 |
-| `SoC_off`         | SoC above which charging stops                         | --  |   0.6 |
+| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.52 |
+| `SoC_off`         | SoC above which charging stops                         | --  |   0.55 |
 | `SoC_dis_on`         | SoC above which discharge starts, without electric drive                         | --  |   0.62 |
 | `SoC_dis_off`         | SoC below which discharge stops, without electric drive                         | --  |   0.60 |
 | `P_rated`         | Machine rated power                         | W  |   30.0e3 |
+| `omega_power_floor`         | Positive shaft-speed floor for the machine power limit                         | rad/s  |   1.0 |
 | `w_on`         | Shaft speed above which a low battery starts the engine                         | rad/s  |   1000.0 * pi / 30 |
 | `w_off`         | Shaft speed below which a low battery lets the engine go                         | rad/s  |   850.0 * pi / 30 |
 | `dtau`         | Release band of the torque start below the machine limit                         | N.m  |   20.0 |
@@ -69,7 +73,7 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
 | `tau_drive`         | Driving part of the demand                         | N.m  |
 | `tau_lim`         | Machine torque limit at the shaft speed                         | N.m  |
 """
-@component function ModeRequests(; name = nothing, var"electric_drive"=true, var"P_on"=Float64(12000.0), var"P_off"=Float64(8000.0), var"tau_coupled_on"=Float64(5.0), var"tau_coupled_off"=-5.0, var"P_line_max"=Float64(60000.0), var"dP_boost"=Float64(5000.0), var"SoC_on"=0.55, var"SoC_off"=0.6, var"SoC_dis_on"=0.62, var"SoC_dis_off"=0.6, var"P_rated"=Float64(30000.0), var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"dtau"=Float64(20.0), __overrides = Dict{String, Any}())
+@component function ModeRequests(; name = nothing, var"electric_drive"=true, var"P_on"=Float64(12000.0), var"P_off"=Float64(8000.0), var"tau_coupled_on"=Float64(5.0), var"tau_coupled_off"=-5.0, var"P_line_max"=Float64(30000.0), var"dP_boost"=Float64(5000.0), var"SoC_on"=0.52, var"SoC_off"=0.55, var"SoC_dis_on"=0.62, var"SoC_dis_off"=0.6, var"P_rated"=Float64(30000.0), var"omega_power_floor"=Float64(1.0), var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"dtau"=Float64(20.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -100,6 +104,7 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   haskey(__overrides, "SoC_dis_on") && (SoC_dis_on = pop!(__overrides, "SoC_dis_on"))
   haskey(__overrides, "SoC_dis_off") && (SoC_dis_off = pop!(__overrides, "SoC_dis_off"))
   haskey(__overrides, "P_rated") && (P_rated = pop!(__overrides, "P_rated"))
+  haskey(__overrides, "omega_power_floor") && (omega_power_floor = pop!(__overrides, "omega_power_floor"))
   haskey(__overrides, "w_on") && (w_on = pop!(__overrides, "w_on"))
   haskey(__overrides, "w_off") && (w_off = pop!(__overrides, "w_off"))
   haskey(__overrides, "dtau") && (dtau = pop!(__overrides, "dtau"))
@@ -150,6 +155,9 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   __local__P_rated = P_rated
   append!(__params, @parameters (P_rated::Real), [description = "Machine rated power"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, P_rated, __local__P_rated)
+  __local__omega_power_floor = omega_power_floor
+  append!(__params, @parameters (omega_power_floor::Real), [description = "Positive shaft-speed floor for the machine power limit", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, omega_power_floor, __local__omega_power_floor)
   __local__w_on = w_on
   append!(__params, @parameters (w_on::Real), [description = "Shaft speed above which a low battery starts the engine"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, w_on, __local__w_on)
@@ -212,9 +220,9 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   __assertions = []
 
   ### Equations
-  push!(__eqs, P_dem ~ tau_dem * omega_shaft)
+  push!(__eqs, P_dem ~ tau_dem * max(omega_shaft, 0))
   push!(__eqs, tau_drive ~ max(tau_dem, 0))
-  push!(__eqs, tau_lim ~ min(max(T_lim, 0), P_rated / max(abs(omega_shaft), 1.0)))
+  push!(__eqs, tau_lim ~ min(max(T_lim, 0), P_rated / max(abs(omega_shaft), omega_power_floor)))
   push!(__eqs, discharge_set ~ SoC > SoC_dis_on)
   push!(__eqs, discharge_reset ~ SoC < SoC_dis_off)
   push!(__eqs, boost_set ~ P_dem > P_line_max)
@@ -225,7 +233,7 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   ### Control Structures
   if electric_drive
     push!(__eqs, engine_set ~ ((P_dem > P_on) | (tau_drive > tau_lim)) | (((charge > 0.5) & (omega_shaft > w_on))))
-    push!(__eqs, engine_reset ~ ((P_dem < P_off) & (tau_drive < tau_lim - dtau)) & (((charge <= 0.5) | (omega_shaft <= w_off))))
+    push!(__eqs, engine_reset ~ ((P_dem < P_off) & (((tau_drive == 0) | (tau_drive < tau_lim - dtau)))) & (((charge <= 0.5) | (omega_shaft <= w_off))))
   else
     push!(__eqs, engine_set ~ tau_dem > tau_coupled_on)
     push!(__eqs, engine_reset ~ tau_dem < tau_coupled_off)

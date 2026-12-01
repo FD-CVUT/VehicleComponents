@@ -12,14 +12,14 @@ The method is the linear correction of SAE J1711 and UN ECE R101 Annex 8: fuel i
 proportion to the net battery energy over the run. Those procedures take the slope from a
 regression over several tests; here a stated engine-to-battery efficiency `eta_eb` fixes it.
 
-`P_stored` is the power out of the battery's store, its open-circuit voltage times its current
+`P_stored` is the power out of the battery's store, its open-circuit voltage times its discharge-positive current
 (`Battery.Rint.ocv` times a current sensor's reading), not the terminal power: a run that returns
 the charge to its start reports `E_batt = 0` and corrected fuel equal to raw fuel, where terminal
 energy would credit the car with fuel for its own resistive loss. `E_batt` is positive when the run
 ends with less charge than it started.
 
 Ports: `mdot_fuel` the engine's fuel mass flow; `P_stored` the power out of the battery's store,
-positive discharging; `v` the vehicle speed along its path; `fuel_raw` and `fuel_corr` the raw and
+positive discharging; `v` the nonnegative vehicle path speed in m/s (use speed magnitude if the run includes reverse); `fuel_raw` and `fuel_corr` the raw and
 corrected fuel volume per distance [m^3/m]; `E_batt` the net energy out of the store since t = 0;
 `energy_corr` the corrected fuel energy per distance [J/m]. 1e-8 m^3/m is 1 L/100 km, so a
 `BlockComponents.Math.Gain(k = 1e8)` shows either fuel output in L/100 km.
@@ -28,7 +28,8 @@ Assumptions: the integrals start at zero at t = 0. Dividing by `d` in place of `
 outputs finite at standstill without an event; until the car has covered many `d_reg` they are
 totals spread over that length and mean nothing, and at the end of a WLTC (23.3 km) the guard
 changes them by 1e-9 of their value: read them at the end of a run. Fuel constants are petrol's,
-`rho_f` 0.745 kg/L and `H_u` 43.4 MJ/kg (textbook). `eta_eb` 0.30 is 34.7 % on the mapped engine's
+`rho_f` 0.745 kg/L and `H_u` 43.4 MJ/kg (textbook). Choose `eta_eb` from measured or modeled fuel-to-stored-energy efficiency at the charging point,
+or fit it to several charge-balance runs. The default 0.30 is 34.7 % on the mapped engine's
 best-BSFC line at 15 kW (238.75 g/kWh), times 0.90 for machine and inverter generating and 0.97 for
 the battery's charging loss (derived).
 """

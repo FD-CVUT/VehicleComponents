@@ -21,7 +21,9 @@ one above peak power for the peak-power speed.
 
 Ports: `P` the requested engine power; `omega` the engine speed on the line.
 
-Assumptions: the line holds only for the default `Mapped` engine and its maps. The output is
+Use the default file with the default `Mapped` engine maps only. For a different engine, set
+`file` to a matching CSV with strictly increasing `power_kW` and corresponding `speed_rpm`
+columns; `P` and `omega` still use W and rad/s. The output is
 continuous, with kinks at the rows; a lag downstream, a CVT's ratio actuator, keeps what follows it
 smooth through them.
 

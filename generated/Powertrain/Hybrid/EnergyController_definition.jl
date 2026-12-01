@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   EnergyController(; name, electric_drive, P_on, P_off, tau_coupled_on, tau_coupled_off, P_line_max, dP_boost, P_peak, P_chg, P_dis, SoC_dis_on, SoC_dis_off, SoC_on, SoC_off, SoC_full, dSoC_full, dSoC_boost, P_rated, P_regen, v_fade, w_idle, w_on, w_off, tau_traction, dtau, latch_time, __overrides)
+   EnergyController(; name, electric_drive, P_on, P_off, tau_coupled_on, tau_coupled_off, P_line_max, dP_boost, P_peak, P_chg, P_dis, SoC_dis_on, SoC_dis_off, SoC_on, SoC_off, SoC_full, dSoC_full, dSoC_boost, P_rated, omega_power_floor, P_regen, v_fade, w_idle, w_on, w_off, tau_traction, dtau, latch_time, __overrides)
 
 Rule-based energy management of a parallel hybrid: picks the mode from the driver's demand, the
 shaft speed and the battery, and splits the demand at the transmission input between the engine,
@@ -20,7 +20,7 @@ latch.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving;
 `omega_shaft` the transmission input speed; `v` the vehicle speed; `SoC` the battery's state of
-charge; `omega_engine` the engine speed; `T_lim` the machine's torque envelope referred to the
+charge as a fraction; `omega_engine` the engine speed; `T_lim` the machine's torque envelope referred to the
 transmission input (a constant `T_max` for a P2 machine); `available_torque` the engine's
 full-load torque at its measured speed, which caps the engine's share during CVT transients;
 `P_engine` the engine power request, to a `LineSpeedController`; `tau_engine` the engine torque
@@ -36,9 +36,11 @@ machine on the crank) runs the engine in traction, releases it while braking, an
 engine's load above `SoC_dis_on`. The discharge latch follows the SoC in both, and only the
 crank-coupled split reads it. Defaults are sized for the 30 kW, 1.4 kWh Sonata-class P2 machine and
 pack and the mapped engine's best-BSFC line (`Engine.Helpers.OperatingLine`): its BSFC is 240 g/kWh
-at `P_on` 12 kW, climbs from 247 to 361 g/kWh below `P_off` 8 kW, and is 250 g/kWh at `P_line_max`
-60 kW; `P_peak` is the line's top (derived); the rest is the course's Lecture 5 calibration
-(assumed). The latches start from the requests at t = 0, and their memories switch in a hundredth
+at `P_on` 12 kW and climbs from 247 to 361 g/kWh below `P_off` 8 kW. The WLTC calibration uses
+`P_line_max` 30 kW and a charge band from `SoC_on` 0.52 to `SoC_off` 0.55. `P_peak` is the
+line's top. For another vehicle, match the machine and pack ceilings and keep the threshold
+ordering in `Helpers.ModeRequests`. This controller assumes forward driving. The latches start
+from their requests at t = 0 (off inside the hold band); their memories switch in a hundredth
 of `latch_time`.
 
 ## Parameters:
@@ -50,19 +52,20 @@ of `latch_time`.
 | `P_off`         | Engine stop threshold on demand power                         | W  |   8.0e3 |
 | `tau_coupled_on`         | Engine start threshold on demand torque without electric drive                         | N.m  |   5.0 |
 | `tau_coupled_off`         | Engine stop threshold on demand torque without electric drive                         | N.m  |   -5.0 |
-| `P_line_max`         | Engine power cap while boosting                         | W  |   60.0e3 |
+| `P_line_max`         | Engine power cap while boosting                         | W  |   30.0e3 |
 | `dP_boost`         | Boost release band below P_line_max                         | W  |   5.0e3 |
 | `P_peak`         | Engine peak power, the top of the line                         | W  |   85.607e3 |
 | `P_chg`         | Charging power added to the demand                         | W  |   10.0e3 |
 | `P_dis`         | Discharging power taken off the demand, without electric drive                         | W  |   10.0e3 |
 | `SoC_dis_on`         | SoC above which discharge starts, without electric drive                         | --  |   0.62 |
 | `SoC_dis_off`         | SoC below which discharge stops, without electric drive                         | --  |   0.60 |
-| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.55 |
-| `SoC_off`         | SoC above which charging stops                         | --  |   0.6 |
+| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.52 |
+| `SoC_off`         | SoC above which charging stops                         | --  |   0.55 |
 | `SoC_full`         | SoC at which regen stops                         | --  |   0.8 |
 | `dSoC_full`         | SoC band over which regen fades out below SoC_full                         | --  |   0.05 |
 | `dSoC_boost`         | SoC band below SoC_on over which boost assist fades out                         | --  |   0.05 |
 | `P_rated`         | Machine rated power                         | W  |   30.0e3 |
+| `omega_power_floor`         | Positive shaft-speed floor shared by mode requests and torque allocation                         | rad/s  |   1.0 |
 | `P_regen`         | Charge-power ceiling for regen                         | W  |   30.0e3 |
 | `v_fade`         | Speed below which regen fades to zero                         | m/s  |   10.0 / 3.6 |
 | `w_idle`         | Engine speed floor for the torque request                         | rad/s  |   800.0 * pi / 30 |
@@ -88,7 +91,7 @@ of `latch_time`.
  * `tau_friction` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `P_drive` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function EnergyController(; name = nothing, var"electric_drive"=true, var"P_on"=Float64(12000.0), var"P_off"=Float64(8000.0), var"tau_coupled_on"=Float64(5.0), var"tau_coupled_off"=-5.0, var"P_line_max"=Float64(60000.0), var"dP_boost"=Float64(5000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_dis_on"=0.62, var"SoC_dis_off"=0.6, var"SoC_on"=0.55, var"SoC_off"=0.6, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_rated"=Float64(30000.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), var"dtau"=Float64(20.0), var"latch_time"=0.2, __overrides = Dict{String, Any}())
+@component function EnergyController(; name = nothing, var"electric_drive"=true, var"P_on"=Float64(12000.0), var"P_off"=Float64(8000.0), var"tau_coupled_on"=Float64(5.0), var"tau_coupled_off"=-5.0, var"P_line_max"=Float64(30000.0), var"dP_boost"=Float64(5000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_dis_on"=0.62, var"SoC_dis_off"=0.6, var"SoC_on"=0.52, var"SoC_off"=0.55, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_rated"=Float64(30000.0), var"omega_power_floor"=Float64(1.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), var"dtau"=Float64(20.0), var"latch_time"=0.2, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -125,6 +128,7 @@ of `latch_time`.
   haskey(__overrides, "dSoC_full") && (dSoC_full = pop!(__overrides, "dSoC_full"))
   haskey(__overrides, "dSoC_boost") && (dSoC_boost = pop!(__overrides, "dSoC_boost"))
   haskey(__overrides, "P_rated") && (P_rated = pop!(__overrides, "P_rated"))
+  haskey(__overrides, "omega_power_floor") && (omega_power_floor = pop!(__overrides, "omega_power_floor"))
   haskey(__overrides, "P_regen") && (P_regen = pop!(__overrides, "P_regen"))
   haskey(__overrides, "v_fade") && (v_fade = pop!(__overrides, "v_fade"))
   haskey(__overrides, "w_idle") && (w_idle = pop!(__overrides, "w_idle"))
@@ -198,6 +202,9 @@ of `latch_time`.
   __local__P_rated = P_rated
   append!(__params, @parameters (P_rated::Real), [description = "Machine rated power"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, P_rated, __local__P_rated)
+  __local__omega_power_floor = omega_power_floor
+  append!(__params, @parameters (omega_power_floor::Real), [description = "Positive shaft-speed floor shared by mode requests and torque allocation", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, omega_power_floor, __local__omega_power_floor)
   __local__P_regen = P_regen
   append!(__params, @parameters (P_regen::Real), [description = "Charge-power ceiling for regen"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, P_regen, __local__P_regen)
@@ -250,7 +257,7 @@ of `latch_time`.
   ### Components
   # Subcomponent requests of type VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests
   requests_overrides = __pop_subcomponent_overrides!(__overrides, "requests")
-  push!(__systems, @named requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(; electric_drive=electric_drive, P_on=P_on, P_off=P_off, tau_coupled_on=tau_coupled_on, tau_coupled_off=tau_coupled_off, P_line_max=P_line_max, dP_boost=dP_boost, SoC_on=SoC_on, SoC_off=SoC_off, SoC_dis_on=SoC_dis_on, SoC_dis_off=SoC_dis_off, P_rated=P_rated, w_on=w_on, w_off=w_off, dtau=dtau, __overrides = requests_overrides))
+  push!(__systems, @named requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(; electric_drive=electric_drive, P_on=P_on, P_off=P_off, tau_coupled_on=tau_coupled_on, tau_coupled_off=tau_coupled_off, P_line_max=P_line_max, dP_boost=dP_boost, SoC_on=SoC_on, SoC_off=SoC_off, SoC_dis_on=SoC_dis_on, SoC_dis_off=SoC_dis_off, P_rated=P_rated, omega_power_floor=omega_power_floor, w_on=w_on, w_off=w_off, dtau=dtau, __overrides = requests_overrides))
   # Subcomponent engine of type VehicleComponents.Blocks.HysteresisLatch
   engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
   push!(__systems, @named engine = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = engine_overrides))
@@ -265,7 +272,7 @@ of `latch_time`.
   push!(__systems, @named discharge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = discharge_overrides))
   # Subcomponent split of type VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit
   split_overrides = __pop_subcomponent_overrides!(__overrides, "split")
-  push!(__systems, @named split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(; electric_drive=electric_drive, P_line_max=P_line_max, P_peak=P_peak, P_chg=P_chg, P_dis=P_dis, SoC_on=SoC_on, SoC_full=SoC_full, dSoC_full=dSoC_full, dSoC_boost=dSoC_boost, P_rated=P_rated, P_regen=P_regen, v_fade=v_fade, w_idle=w_idle, w_on=w_on, w_off=w_off, tau_traction=tau_traction, __overrides = split_overrides))
+  push!(__systems, @named split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(; electric_drive=electric_drive, P_line_max=P_line_max, P_peak=P_peak, P_chg=P_chg, P_dis=P_dis, SoC_on=SoC_on, SoC_full=SoC_full, dSoC_full=dSoC_full, dSoC_boost=dSoC_boost, P_rated=P_rated, omega_power_floor=omega_power_floor, P_regen=P_regen, v_fade=v_fade, w_idle=w_idle, w_on=w_on, w_off=w_off, tau_traction=tau_traction, __overrides = split_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

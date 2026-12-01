@@ -82,9 +82,29 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.split.P_engine, "split.P_engine", 60000, 0.000001, 1e-8),
-    (m -> m.split.tau_engine, "split.tau_engine", 300, 1e-9, 1e-8),
-    (m -> m.split.tau_machine, "split.tau_machine", 100, 1e-9, 1e-8),
+    (m -> m.split.P_engine, "split.P_engine", 50000, 0.000001, 1e-8),
+    (m -> m.split.tau_engine, "split.tau_engine", 250, 1e-9, 1e-8),
+    (m -> m.split.tau_machine, "split.tau_machine", 150, 1e-9, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Powertrain.Hybrid.Helpers.Tests.TorqueSplit,
+  "limited_absorption for VehicleComponents.Powertrain.Hybrid.Helpers.Tests.TorqueSplit";
+  case_name="limited_absorption",
+  component_stem="TorqueSplit",
+  module_path=String["Powertrain", "Hybrid", "Helpers", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("demand.k" => 100.0, "engine_latch.k" => 1.0, "engine_speed.k" => 100.0, "envelope.k" => 10.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.split.tau_engine, "split.tau_engine", 110, 1e-8, 1e-8),
+    (m -> m.split.tau_machine, "split.tau_machine", -10, 1e-8, 1e-8),
   ],
   signals=Tuple[],
 )

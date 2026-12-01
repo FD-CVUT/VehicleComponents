@@ -20,9 +20,9 @@ over 5 N m both charge gates are 1.
   `P_engine` = 30 kW, but 150 N m is past its 140 N m full load, so `tau_engine` = 140 N m and the
   machine generates the rest, `tau_machine` = 100 - 140 = -40 N m.
 - `boost`, engine and boost latches at 1, 400 N m at 200 rad/s (80 kW), full load 400 N m, SoC
-  0.6 (boost share 1): cap = min(85.607e3, max(60e3, 80e3 - 150 · 200)) = 60 kW, the excess over
-  the machine is (400 - 150) · 200 = 50 kW, so `P_engine` = 60 kW, `tau_engine` = 300 N m and the
-  machine adds `tau_machine` = 100 N m.
+  0.6 (boost share 1): cap = min(85.607e3, max(30e3, 80e3 - 150 · 200)) = 50 kW, the same as the
+  excess over the machine, (400 - 150) · 200 = 50 kW. So `P_engine` = 50 kW,
+  `tau_engine` = 250 N m and the machine adds `tau_machine` = 150 N m.
 - `regen`, engine off, -200 N m at 200 rad/s and 20 m/s: the machine takes min(150, 30e3 / 200,
   205) = 150 N m, `tau_machine` = -150 N m, and the friction brakes the rest, `tau_friction` = 50 N m.
 - `regen_faded`, the `regen` demand at 1 m/s with SoC 0.775: the low-speed fade 1 / (10 / 3.6) =
@@ -31,6 +31,10 @@ over 5 N m both charge gates are 1.
 - `launch`, engine latch 1, 250 N m at standstill with the engine stopped: tau_lim = 205 N m, the
   engine is asked for the 45 N m beyond it at idle, `P_engine` = 45 · 800 pi / 30 = 3769.911 W,
   `tau_engine` = 45 N m, and the machine gives its 205 N m.
+- `limited_absorption`, 100 N m at 200 rad/s, engine on at 100 rad/s, machine derated to 10 N m:
+  the 20 kW demand gives a nominal 200 N m engine request, above both the 140 N m full load
+  and the 100 + 10 = 110 N m that can be used. The engine is asked for 110 N m and the machine
+  absorbs 10 N m, giving 100 N m net.
 """
 @component function TorqueSplit(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

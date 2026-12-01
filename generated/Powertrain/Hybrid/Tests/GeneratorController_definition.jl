@@ -15,15 +15,21 @@ kWh with 0.0462 Ohm (the course's 1.4 kWh, 0.33 Ohm pack with strings in paralle
 barely moves over the run. The engine starts at 3000 rpm with its throttle closed; the power command
 ramps from 30 kW by a height set per case between 1 s and 3 s.
 
-At the end both loops have integrated their error away: the bus takes `P_elec` = `P_ref`, the trim
-has made up the losses, and the shaft turns at the line's speed for `P_engine` = P_ref + P_trim.
+At steady state the speed and power errors are nearly zero. The smooth unload clamp is short
+of 1 by about 1.25e-7 at the speed target. Even at 42 kW this leaves a bus error of about
+42e3 · 1.25e-7 · T_P / T_aw_P = 0.021 W, below the 1 W check. The calculation below neglects
+that rounding and the pedal clamp rounding. The bus takes `P_elec` ≈ `P_ref`, and the shaft
+turns at the line's speed for `P_engine` = P_ref + P_trim.
 With the generator's R = 0.0545510 Ohm, k = 0.6858232 V s and I_max = 234.9418 A
 (`Electrical.Machines.Tests.DriveOnBattery`), the battery's terminal voltage is
 v = (270 + sqrt(270^2 + 4 · 0.0462 P_elec)) / 2; the bus gets the air-gap power -k w i less R i^2
 and the converter's (1.2 + 0.005 v) |i|; the current i is the converter's clip of the request
 i_ref = -P_engine / (w_r k), w_r = sqrt(w^2 + 10^2),
 (sqrt((i_ref + I_max)^2 + 1) - sqrt((i_ref - I_max)^2 + 1)) / 2,
-which it trims by 2 to 3 mA here. Solving these with the line gives:
+which it trims by 2 to 3 mA here. For a generating current magnitude I = |i|,
+let B = k w - (1.2 + 0.005 v). The low-current root is
+I = 2 P_ref / (B + sqrt(B^2 - 4 R P_ref)), and the clip inverts to
+|i_ref| = I sqrt(1 + 1 / (I_max^2 - I^2)), with currents in A. Solving these with the line gives:
 
 - `best_point`, 30 kW held: v = 275.0393 V; i = -146.41621 A, so copper 1169.45 W and converter
   377.05 W, and the air gap converts 31546.50 W = -k w i at w = 314.15927 rad/s. Unclipped, i_ref =

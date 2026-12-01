@@ -14,7 +14,9 @@ the excess at no less than `w_idle`. Regen: braking goes to the machine first, u
 left after generating, the charge power `P_regen / omega_shaft` and its envelope, faded out below
 `v_fade` (and, without `electric_drive`, below `w_off` on the shaft) and over `dSoC_full` below
 `SoC_full`; the friction brakes take the rest. The engine's torque request is its power over its
-speed floored at `w_idle`, capped at `available_torque`. The fades are smoothsteps x^2 (3 - 2 x).
+speed floored at `w_idle`, capped at `available_torque` and at the demand plus the torque the
+machine can absorb. The charge, boost and SoC fades use smoothsteps; the low-speed regen fade
+is linear.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input; `omega_shaft` the
 transmission input speed; `v` the vehicle speed; `SoC` the battery's state of charge;
@@ -25,9 +27,10 @@ torque request; `engine_on` the engine latch held to [0, 1]; `tau_machine` the m
 request at the transmission input; `tau_friction` the friction brakes' share at the transmission
 input, 0 or more; `P_drive` the driving power demand.
 
-Assumptions: the machine's limit is min(max(T_lim, 0), P_rated / max(|omega_shaft|, 1 rad/s)), the
-floor keeping it finite at standstill. The thresholds are `EnergyController`'s, which passes them
-down.
+Assumptions: forward driving; SoC is a fraction. The machine limit is min(max(T_lim, 0),
+P_rated / max(|omega_shaft|, `omega_power_floor`)). Choose `w_on > w_off > 0` and keep the latch
+inputs in [0, 1]. `EnergyController` passes down its thresholds. The engine and machine torques
+are requests, not delivered torque through a slipping clutch.
 """
 component TorqueSplit
   "Driver torque demand at the transmission input"
@@ -67,7 +70,7 @@ component TorqueSplit
   "Allow electric-only traction; without it the engine runs in traction"
   structural parameter electric_drive::Boolean = true
   "Engine power cap while boosting"
-  parameter P_line_max::Power = 60.0e3
+  parameter P_line_max::Power = 30.0e3
   "Engine peak power, the top of the line"
   parameter P_peak::Power = 85.607e3
   "Charging power added to the demand"
@@ -75,7 +78,7 @@ component TorqueSplit
   "Discharging power taken off the demand, without electric drive"
   parameter P_dis::Power = 10.0e3
   "SoC below which the engine charges the battery"
-  parameter SoC_on::Real = 0.55
+  parameter SoC_on::Real = 0.52
   "SoC at which regen stops"
   parameter SoC_full::Real = 0.8
   "SoC band over which regen fades out below SoC_full"
@@ -84,6 +87,8 @@ component TorqueSplit
   parameter dSoC_boost::Real(min = eps(Float64)) = 0.05
   "Machine rated power"
   parameter P_rated::Power = 30.0e3
+  "Positive shaft-speed floor for the machine and regen power limits"
+  parameter omega_power_floor::AngularVelocity(min = eps(Float64)) = 1.0
   "Charge-power ceiling for regen"
   parameter P_regen::Power = 30.0e3
   "Speed below which regen fades to zero"
@@ -140,7 +145,7 @@ relations
   tau_drive = max(tau_dem, 0)
   tau_brake = max(-tau_dem, 0)
   P_drive = tau_drive * max(omega_shaft, 0)
-  tau_lim = min(max(T_lim, 0), P_rated / max(abs(omega_shaft), 1.0))
+  tau_lim = min(max(T_lim, 0), P_rated / max(abs(omega_shaft), omega_power_floor))
   engine_on = clamp(engine, 0, 1)
   x_speed = clamp((omega_shaft - w_off) / (w_on - w_off), 0, 1)
   gate_speed = x_speed^2 * (3 - 2 * x_speed)
@@ -152,7 +157,8 @@ relations
   tau_excess = max(tau_drive - tau_lim, 0)
   w_e = max(omega_engine, w_idle)
   P_engine = engine_on * min(max(min(P_shift, cap), tau_excess * w_e), P_peak)
-  tau_engine = min(P_engine / w_e, max(available_torque, 0))
+  # Engine torque beyond demand must have a load the generator can absorb.
+  tau_engine = min(min(P_engine / w_e, max(available_torque, 0)), tau_drive + tau_lim)
   tau_assist = clamp(tau_drive - tau_engine, -tau_lim, tau_lim)
   soc_x = clamp((SoC - SoC_full + dSoC_full) / dSoC_full, 0, 1)
   soc_allow = 1 - soc_x^2 * (3 - 2 * soc_x)
@@ -165,7 +171,7 @@ relations
     P_shift = max(0, P_charged - discharge * gate * P_dis)
     fade = clamp(v / v_fade, 0, 1) * clamp(omega_shaft / w_off, 0, 1)
   end
-  tau_regen = min(tau_brake, soc_allow * min(tau_lim + min(tau_assist, 0), min(P_regen / max(abs(omega_shaft), 1.0), fade * max(T_lim, 0))))
+  tau_regen = min(tau_brake, soc_allow * min(tau_lim + min(tau_assist, 0), min(P_regen / max(abs(omega_shaft), omega_power_floor), fade * max(T_lim, 0))))
   tau_machine = tau_assist - tau_regen
   tau_friction = tau_brake - tau_regen
 metadata {

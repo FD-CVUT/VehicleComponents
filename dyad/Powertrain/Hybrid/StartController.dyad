@@ -15,7 +15,10 @@ the fuel permission, to `Engine.Mapped.fuel_enable`; `fired` the firing fraction
 `firing_rpm` to 1 above the band; `crank` the cranking request, 0 to 1.
 
 Assumptions: the band, 400 to 700 rpm, sits above the speed the mapped engine coasts down to rest
-from (about 190 rpm) and below its 800 rpm idle (assumed).
+from (about 190 rpm) and below its 800 rpm idle. For another engine, set the lower end
+and width in rpm so the band ends below stable idle. `omega` is in rad/s. `fired` depends
+only on speed; use `fuel_enable` for the gated fuel command and `crank` to command a starter
+actuator or weight torque compensation.
 """
 component StartController
   "Engine request, 0 off to 1 running"

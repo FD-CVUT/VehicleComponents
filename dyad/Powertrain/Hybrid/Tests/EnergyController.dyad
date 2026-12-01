@@ -15,9 +15,10 @@ is min(205, 30e3 / 200) = 150 N m.
   `tau_machine` = -150 N m, and the friction brakes the other `tau_friction` = 50 N m.
 - `boost`, 350 N m at 200 rad/s (P_dem = 70 kW, past `P_line_max`), SoC 0.6: the engine and boost
   latches set. With the full boost share above `SoC_on`, the engine's cap is min(85.607e3,
-  max(60e3, 70e3 - 150 · 200)) = 60 kW and the excess over the machine (350 - 150) · 200 = 40 kW is
-  under it, so `P_engine` = 60 kW; 60e3 / 200 = 300 N m is past the 140 N m full load, so
-  `tau_engine` = 140 N m, and the machine gives its limit, `tau_machine` = 150 N m.
+  max(30e3, 70e3 - 150 · 200)) = 40 kW, the same as the excess over the machine, (350 - 150) ·
+  200 = 40 kW. The engine gets a 40 kW request; 40e3 / 200 = 200 N m is past the 140 N m full
+  load, so `tau_engine` = 140 N m and the machine gives its limit, `tau_machine` = 150 N m. The
+  combined sources cannot supply the remaining 60 N m.
 
 A second controller, `coupled`, has `electric_drive` false and fixed inputs: 100 N m at 200 rad/s,
 engine at 200 rad/s, SoC 0.65, the same envelope and full load. Past `tau_coupled_on` the engine
@@ -170,7 +171,7 @@ metadata {
         },
         "expect": {
           "final": {
-            "controller.P_engine": 60000.0,
+            "controller.P_engine": 40000.0,
             "controller.tau_engine": 140.0,
             "controller.tau_machine": 150.0
           }

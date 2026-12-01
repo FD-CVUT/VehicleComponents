@@ -15,8 +15,9 @@ engine request, 0 to 1; `omega_target` the input speed target, to
 `Transmission.RatioController.omega_target`.
 
 Assumptions: both lines are an `Engine.Helpers.OperatingLine` read from `file`, the default mapped
-engine's best-BSFC line unless set. The floor, 1000 rpm, is the course's Lecture 5 lock-up
-calibration (assumed).
+engine's best-BSFC line unless set. Use the same `power_kW` / `speed_rpm` CSV format for
+a replacement. Set `omega_locked` above the clutch lock-in speed, in rad/s; the default is
+1000 rpm. The floor is a controller target, not a guarantee of speed at a saturated ratio.
 """
 component LineSpeedController
   "Engine power request"

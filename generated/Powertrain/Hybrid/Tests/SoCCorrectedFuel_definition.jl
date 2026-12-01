@@ -16,8 +16,9 @@ the stored power taken from a default `Battery.Rint` (350 V) carrying a current 
   the raw. With d = sqrt(10000^2 + 1) m, fuel_raw = 0.5 / (745 d) = 6.711409e-8 m^3/m (6.711 L/100
   km), and energy_corr = 0.5 · 43.4e6 / d = 2169.999989 J/m.
 - `discharging`: a constant 10 A drawn, so E_batt = 350 · 10 · 500 = 1.75e6 J,
-  m_eq = 1.75e6 / (0.30 · 43.4e6) = 0.134409 kg, fuel_corr = 0.634409 / (745 d) =
-  8.515552e-8 m^3/m, and energy_corr = 0.634409 · 43.4e6 / d = 2753.333320 J/m.
+  m_eq = 1.75e6 / (0.30 · 43.4e6) ≈ 0.134409 kg, and the same fuel mass and distance give
+  the same raw fuel as in `balanced`. Using the unrounded m_eq, fuel_corr = (0.5 + m_eq) / (745 d) =
+  8.515552e-8 m^3/m, and energy_corr = (0.5 + m_eq) · 43.4e6 / d = 2753.333320 J/m.
 """
 @component function SoCCorrectedFuel(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

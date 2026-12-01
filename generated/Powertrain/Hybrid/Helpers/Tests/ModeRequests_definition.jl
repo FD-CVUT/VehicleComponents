@@ -11,14 +11,20 @@ The latch requests at constant inputs per case, with the default thresholds and 
 machine envelope. A true request reads 1, a false one 0.
 
 - `engine_start`, 100 N m at 200 rad/s, P_dem = 20 kW, SoC 0.6, charge latch 0: above `P_on` (12 kW)
-  the engine is set; under `P_line_max - dP_boost` (55 kW) boost is reset; SoC 0.6 lies between
-  `SoC_on` and `SoC_off`, so charge is neither set nor reset, and at `SoC_dis_off` (0.60), below
-  `SoC_dis_on`, neither is discharge.
+  the engine is set; under `P_line_max - dP_boost` (25 kW) boost is reset; SoC 0.6 is above `SoC_off`
+  (0.55), so charge resets, and at `SoC_dis_off` (0.60), below `SoC_dis_on`, neither discharge
+  request is true.
 - `low_battery_standstill`, no demand at standstill, SoC 0.5, charge latch 1: the low battery sets
   charge, but the shaft is below `w_on`, so the engine is not set, and at standstill below `w_off`
   it is reset; below `SoC_dis_off` (0.60) discharge is reset.
-- `boost`, 350 N m at 200 rad/s, P_dem = 70 kW: past `P_line_max` (60 kW) boost is set, and the
+- `boost`, 350 N m at 200 rad/s, P_dem = 70 kW: past `P_line_max` (30 kW) boost is set, and the
   engine with it.
+- `rollback`, a -200 N m brake demand while the shaft rolls backwards at -200 rad/s: the
+  forward-only speed used for demand power is zero, so neither the engine nor boost starts.
+- `derated_release`, 0 N m at standstill, with a 10 N m envelope and no charge request: zero
+  demand is below `P_off` and not beyond the machine limit. The torque-start release would
+  otherwise be 10 - 20 = -10 N m, unreachable by the nonnegative traction demand. At zero
+  traction the engine can reset.
 """
 @component function ModeRequests(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

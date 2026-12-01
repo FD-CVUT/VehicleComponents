@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   GeneratorController(; name, T_max, P_rated, T_P, T_aw_P, dw_unload, w_min, K_N, T_N, T_aw, clamp_width, __overrides)
+   GeneratorController(; name, T_max, P_rated, T_P, T_aw_P, dw_unload, w_min, omega_power_floor, K_N, T_N, T_aw, clamp_width, __overrides)
 
 Controller of an engine-generator (a series hybrid's genset): an engine and a generator drive on one
 shaft, delivering a commanded electrical power to a DC bus at a commanded speed. The generator
@@ -39,7 +39,9 @@ negative generating; `pedal` the engine pedal, to `Engine.Mapped.pedal`.
 Assumptions: the generator's envelope is its torque below base speed and its rated power above;
 set `T_max` and `P_rated` to the drive's. Defaults are the 60 kW generator of
 `Drive/EngineGenerator60kW.toml` and the course's bench tuning for the mapped engine (assumed). The
-speed loop starts at a part-load pedal, `x_N` 0.2, and the trim at 0. `P_engine` leaves out the
+speed-loop integrator starts at `x_N` 0.2 and the trim at 0. To set the integrator start for
+a different engine, use `GeneratorController(x_N = initial 0.2)` with the desired value. Use
+nonnegative `P_ref` with a forward-spinning shaft; this is not a start/stop supervisor. `P_engine` leaves out the
 generator's friction, iron, windage and constant losses, a few hundred watts, so the line puts the
 engine that little below its best-BSFC speed.
 
@@ -53,6 +55,7 @@ engine that little below its best-BSFC speed.
 | `T_aw_P`         | Power-trim back-calculation time, shorter than T_P                         | s  |   0.05 |
 | `dw_unload`         | Under-speed band over which the generator unloads                         | rad/s  |   20.0 |
 | `w_min`         | Speed below which the torque request stops rising as 1/omega                         | rad/s  |   10.0 |
+| `omega_power_floor`         | Positive shaft-speed floor for the generator power envelope                         | rad/s  |   1.0 |
 | `K_N`         | Speed-loop gain, pedal per rad/s of speed error [s/rad]                         | --  |   0.01 |
 | `T_N`         | Speed-loop integral time                         | s  |   0.5 |
 | `T_aw`         | Pedal back-calculation time, shorter than T_N                         | s  |   0.1 |
@@ -81,7 +84,7 @@ engine that little below its best-BSFC speed.
 | `limit`         | Generator torque limit at the present speed                         | N.m  |
 | `u`         | Speed-loop output before the clamp                         | --  |
 """
-@component function GeneratorController(; name = nothing, var"T_max"=Float64(160.0), var"P_rated"=Float64(60000.0), var"T_P"=0.2, var"T_aw_P"=0.05, var"dw_unload"=Float64(20.0), var"w_min"=Float64(10.0), var"K_N"=0.01, var"T_N"=0.5, var"T_aw"=0.1, var"clamp_width"=0.001, __overrides = Dict{String, Any}())
+@component function GeneratorController(; name = nothing, var"T_max"=Float64(160.0), var"P_rated"=Float64(60000.0), var"T_P"=0.2, var"T_aw_P"=0.05, var"dw_unload"=Float64(20.0), var"w_min"=Float64(10.0), var"omega_power_floor"=Float64(1.0), var"K_N"=0.01, var"T_N"=0.5, var"T_aw"=0.1, var"clamp_width"=0.001, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -106,6 +109,7 @@ engine that little below its best-BSFC speed.
   haskey(__overrides, "T_aw_P") && (T_aw_P = pop!(__overrides, "T_aw_P"))
   haskey(__overrides, "dw_unload") && (dw_unload = pop!(__overrides, "dw_unload"))
   haskey(__overrides, "w_min") && (w_min = pop!(__overrides, "w_min"))
+  haskey(__overrides, "omega_power_floor") && (omega_power_floor = pop!(__overrides, "omega_power_floor"))
   haskey(__overrides, "K_N") && (K_N = pop!(__overrides, "K_N"))
   haskey(__overrides, "T_N") && (T_N = pop!(__overrides, "T_N"))
   haskey(__overrides, "T_aw") && (T_aw = pop!(__overrides, "T_aw"))
@@ -142,6 +146,9 @@ engine that little below its best-BSFC speed.
   __local__w_min = w_min
   append!(__params, @parameters (w_min::Real), [description = "Speed below which the torque request stops rising as 1/omega"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, w_min, __local__w_min)
+  __local__omega_power_floor = omega_power_floor
+  append!(__params, @parameters (omega_power_floor::Real), [description = "Positive shaft-speed floor for the generator power envelope", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, omega_power_floor, __local__omega_power_floor)
   __local__K_N = K_N
   append!(__params, @parameters (K_N::Real), [description = "Speed-loop gain, pedal per rad/s of speed error [s/rad]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, K_N, __local__K_N)
@@ -232,7 +239,7 @@ engine that little below its best-BSFC speed.
   push!(__eqs, w_r ~ sqrt(omega ^ 2 + w_min ^ 2))
   push!(__eqs, a_unload ~ (omega - omega_ref + dw_unload) / (dw_unload / 2))
   push!(__eqs, unload ~ 0.5 * (1 + sqrt(a_unload ^ 2 + clamp_width ^ 2) - sqrt((a_unload - 1) ^ 2 + clamp_width ^ 2)))
-  push!(__eqs, limit ~ min(T_max, P_rated / max(abs(omega), 1.0)))
+  push!(__eqs, limit ~ min(T_max, P_rated / max(abs(omega), omega_power_floor)))
   push!(__eqs, tau_ref ~ clamp(-unload * P_engine / w_r, -limit, limit))
   push!(__eqs, P_held ~ -tau_ref * w_r)
   push!(__eqs, ModelingToolkit.D_nounits(P_trim) ~ (P_ref - P_elec) / T_P + (P_held - P_engine) / T_aw_P)

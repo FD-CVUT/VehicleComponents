@@ -3,13 +3,13 @@ Torque command of a hybrid's electric machine: the energy management's request, 
 that keeps an engine start from reaching the wheels, referred to the machine shaft and held to the
 machine's envelope.
 
-    limit  = min(T_max, P_rated / max(|omega|, 1 rad/s))
+    limit  = min(T_max, P_rated / max(|omega|, omega_power_floor))
     tau_ref = clamp(ratio (tau_request + gate (tau_target - tau_measured)), -limit, limit)
 
 While the engine starts, what it takes or gives at its coupling differs from what the energy
 management planned for it, `tau_target`; the machine makes up the difference, `tau_target -
 tau_measured`, so the driveline sees the planned torque. `ratio` refers the request and the
-compensation, both in the energy management's coordinates, to the machine shaft. The 1 rad/s floor
+compensation, both in the energy management's coordinates, to the machine shaft. The positive `omega_power_floor`
 keeps the power limit finite at standstill, where `T_max` binds anyway.
 
 The machine's position sets what the model feeds:
@@ -50,10 +50,12 @@ component MachineTorqueController
   parameter T_max::Torque = 205.0
   "Machine rated power"
   parameter P_rated::Power = 30.0e3
+  "Positive machine-speed floor for the power envelope"
+  parameter omega_power_floor::AngularVelocity(min = eps(Float64)) = 1.0
   "Machine torque limit at the present speed"
   variable limit::Torque
 relations
-  limit = min(T_max, P_rated / max(abs(omega), 1.0))
+  limit = min(T_max, P_rated / max(abs(omega), omega_power_floor))
   tau_ref = clamp(ratio * (tau_request + gate * (tau_target - tau_measured)), -limit, limit)
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Hybrid/MachineTorqueController.svg"}}

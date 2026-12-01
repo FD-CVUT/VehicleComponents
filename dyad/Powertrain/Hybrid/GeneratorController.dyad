@@ -31,7 +31,9 @@ negative generating; `pedal` the engine pedal, to `Engine.Mapped.pedal`.
 Assumptions: the generator's envelope is its torque below base speed and its rated power above;
 set `T_max` and `P_rated` to the drive's. Defaults are the 60 kW generator of
 `Drive/EngineGenerator60kW.toml` and the course's bench tuning for the mapped engine (assumed). The
-speed loop starts at a part-load pedal, `x_N` 0.2, and the trim at 0. `P_engine` leaves out the
+speed-loop integrator starts at `x_N` 0.2 and the trim at 0. To set the integrator start for
+a different engine, use `GeneratorController(x_N = initial 0.2)` with the desired value. Use
+nonnegative `P_ref` with a forward-spinning shaft; this is not a start/stop supervisor. `P_engine` leaves out the
 generator's friction, iron, windage and constant losses, a few hundred watts, so the line puts the
 engine that little below its best-BSFC speed.
 """
@@ -62,6 +64,8 @@ component GeneratorController
   parameter dw_unload::AngularVelocity = 20.0
   "Speed below which the torque request stops rising as 1/omega"
   parameter w_min::AngularVelocity = 10.0
+  "Positive shaft-speed floor for the generator power envelope"
+  parameter omega_power_floor::AngularVelocity(min = eps(Float64)) = 1.0
   "Speed-loop gain, pedal per rad/s of speed error [s/rad]"
   parameter K_N::Real = 0.01
   "Speed-loop integral time"
@@ -91,7 +95,7 @@ relations
   w_r = sqrt(omega^2 + w_min^2)
   a_unload = (omega - omega_ref + dw_unload) / (dw_unload / 2)
   unload = 0.5 * (1 + sqrt(a_unload^2 + clamp_width^2) - sqrt((a_unload - 1)^2 + clamp_width^2))
-  limit = min(T_max, P_rated / max(abs(omega), 1.0))
+  limit = min(T_max, P_rated / max(abs(omega), omega_power_floor))
   tau_ref = clamp(-unload * P_engine / w_r, -limit, limit)
   P_held = -tau_ref * w_r
   der(P_trim) = (P_ref - P_elec) / T_P + (P_held - P_engine) / T_aw_P

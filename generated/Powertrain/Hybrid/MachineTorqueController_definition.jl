@@ -5,19 +5,19 @@
 
 
 @doc Markdown.doc"""
-   MachineTorqueController(; name, T_max, P_rated, __overrides)
+   MachineTorqueController(; name, T_max, P_rated, omega_power_floor, __overrides)
 
 Torque command of a hybrid's electric machine: the energy management's request, plus the torque
 that keeps an engine start from reaching the wheels, referred to the machine shaft and held to the
 machine's envelope.
 
-    limit  = min(T_max, P_rated / max(|omega|, 1 rad/s))
+    limit  = min(T_max, P_rated / max(|omega|, omega_power_floor))
     tau_ref = clamp(ratio (tau_request + gate (tau_target - tau_measured)), -limit, limit)
 
 While the engine starts, what it takes or gives at its coupling differs from what the energy
 management planned for it, `tau_target`; the machine makes up the difference, `tau_target -
 tau_measured`, so the driveline sees the planned torque. `ratio` refers the request and the
-compensation, both in the energy management's coordinates, to the machine shaft. The 1 rad/s floor
+compensation, both in the energy management's coordinates, to the machine shaft. The positive `omega_power_floor`
 keeps the power limit finite at standstill, where `T_max` binds anyway.
 
 The machine's position sets what the model feeds:
@@ -45,6 +45,7 @@ Assumptions: the envelope is the drive's torque below base speed and its rated p
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `T_max`         | Machine peak torque                         | N.m  |   205.0 |
 | `P_rated`         | Machine rated power                         | W  |   30.0e3 |
+| `omega_power_floor`         | Positive machine-speed floor for the power envelope                         | rad/s  |   1.0 |
 
 ## Connectors
 
@@ -62,7 +63,7 @@ Assumptions: the envelope is the drive's torque below base speed and its rated p
 | ------------ | ----------------------------------- | ------ |
 | `limit`         | Machine torque limit at the present speed                         | N.m  |
 """
-@component function MachineTorqueController(; name = nothing, var"T_max"=Float64(205.0), var"P_rated"=Float64(30000.0), __overrides = Dict{String, Any}())
+@component function MachineTorqueController(; name = nothing, var"T_max"=Float64(205.0), var"P_rated"=Float64(30000.0), var"omega_power_floor"=Float64(1.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -83,6 +84,7 @@ Assumptions: the envelope is the drive's torque below base speed and its rated p
   ### Keyword argument overrides
   haskey(__overrides, "T_max") && (T_max = pop!(__overrides, "T_max"))
   haskey(__overrides, "P_rated") && (P_rated = pop!(__overrides, "P_rated"))
+  haskey(__overrides, "omega_power_floor") && (omega_power_floor = pop!(__overrides, "omega_power_floor"))
 
   ### Structural Parameters (functions)
 
@@ -103,6 +105,9 @@ Assumptions: the envelope is the drive's torque below base speed and its rated p
   __local__P_rated = P_rated
   append!(__params, @parameters (P_rated::Real), [description = "Machine rated power"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, P_rated, __local__P_rated)
+  __local__omega_power_floor = omega_power_floor
+  append!(__params, @parameters (omega_power_floor::Real), [description = "Positive machine-speed floor for the power envelope", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, omega_power_floor, __local__omega_power_floor)
 
   ### Final Parameters (assignments)
 
@@ -140,7 +145,7 @@ Assumptions: the envelope is the drive's torque below base speed and its rated p
   __assertions = []
 
   ### Equations
-  push!(__eqs, limit ~ min(T_max, P_rated / max(abs(omega), 1.0)))
+  push!(__eqs, limit ~ min(T_max, P_rated / max(abs(omega), omega_power_floor)))
   push!(__eqs, tau_ref ~ clamp(ratio * (tau_request + gate * (tau_target - tau_measured)), -limit, limit))
 
   # Return completely constructed System

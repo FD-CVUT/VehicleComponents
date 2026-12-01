@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   TorqueSplit(; name, electric_drive, P_line_max, P_peak, P_chg, P_dis, SoC_on, SoC_full, dSoC_full, dSoC_boost, P_rated, P_regen, v_fade, w_idle, w_on, w_off, tau_traction, __overrides)
+   TorqueSplit(; name, electric_drive, P_line_max, P_peak, P_chg, P_dis, SoC_on, SoC_full, dSoC_full, dSoC_boost, P_rated, omega_power_floor, P_regen, v_fade, w_idle, w_on, w_off, tau_traction, __overrides)
 
 Torque split of `EnergyController`: given the mode latches, divides the driver's torque demand at
 the transmission input between the engine, the machine and the friction brakes.
@@ -22,7 +22,9 @@ the excess at no less than `w_idle`. Regen: braking goes to the machine first, u
 left after generating, the charge power `P_regen / omega_shaft` and its envelope, faded out below
 `v_fade` (and, without `electric_drive`, below `w_off` on the shaft) and over `dSoC_full` below
 `SoC_full`; the friction brakes take the rest. The engine's torque request is its power over its
-speed floored at `w_idle`, capped at `available_torque`. The fades are smoothsteps x^2 (3 - 2 x).
+speed floored at `w_idle`, capped at `available_torque` and at the demand plus the torque the
+machine can absorb. The charge, boost and SoC fades use smoothsteps; the low-speed regen fade
+is linear.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input; `omega_shaft` the
 transmission input speed; `v` the vehicle speed; `SoC` the battery's state of charge;
@@ -33,24 +35,26 @@ torque request; `engine_on` the engine latch held to [0, 1]; `tau_machine` the m
 request at the transmission input; `tau_friction` the friction brakes' share at the transmission
 input, 0 or more; `P_drive` the driving power demand.
 
-Assumptions: the machine's limit is min(max(T_lim, 0), P_rated / max(|omega_shaft|, 1 rad/s)), the
-floor keeping it finite at standstill. The thresholds are `EnergyController`'s, which passes them
-down.
+Assumptions: forward driving; SoC is a fraction. The machine limit is min(max(T_lim, 0),
+P_rated / max(|omega_shaft|, `omega_power_floor`)). Choose `w_on > w_off > 0` and keep the latch
+inputs in [0, 1]. `EnergyController` passes down its thresholds. The engine and machine torques
+are requests, not delivered torque through a slipping clutch.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `electric_drive`         | Allow electric-only traction; without it the engine runs in traction                         | --  |   true |
-| `P_line_max`         | Engine power cap while boosting                         | W  |   60.0e3 |
+| `P_line_max`         | Engine power cap while boosting                         | W  |   30.0e3 |
 | `P_peak`         | Engine peak power, the top of the line                         | W  |   85.607e3 |
 | `P_chg`         | Charging power added to the demand                         | W  |   10.0e3 |
 | `P_dis`         | Discharging power taken off the demand, without electric drive                         | W  |   10.0e3 |
-| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.55 |
+| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.52 |
 | `SoC_full`         | SoC at which regen stops                         | --  |   0.8 |
 | `dSoC_full`         | SoC band over which regen fades out below SoC_full                         | --  |   0.05 |
 | `dSoC_boost`         | SoC band below SoC_on over which boost assist fades out                         | --  |   0.05 |
 | `P_rated`         | Machine rated power                         | W  |   30.0e3 |
+| `omega_power_floor`         | Positive shaft-speed floor for the machine and regen power limits                         | rad/s  |   1.0 |
 | `P_regen`         | Charge-power ceiling for regen                         | W  |   30.0e3 |
 | `v_fade`         | Speed below which regen fades to zero                         | m/s  |   10.0 / 3.6 |
 | `w_idle`         | Engine speed floor for the torque request                         | rad/s  |   800.0 * pi / 30 |
@@ -103,7 +107,7 @@ down.
 | `soc_allow`         | Regen allowance from SoC, 0 to 1                         | --  |
 | `tau_regen`         | Braking torque the machine takes                         | N.m  |
 """
-@component function TorqueSplit(; name = nothing, var"electric_drive"=true, var"P_line_max"=Float64(60000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_on"=0.55, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_rated"=Float64(30000.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), __overrides = Dict{String, Any}())
+@component function TorqueSplit(; name = nothing, var"electric_drive"=true, var"P_line_max"=Float64(30000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_on"=0.52, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_rated"=Float64(30000.0), var"omega_power_floor"=Float64(1.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -132,6 +136,7 @@ down.
   haskey(__overrides, "dSoC_full") && (dSoC_full = pop!(__overrides, "dSoC_full"))
   haskey(__overrides, "dSoC_boost") && (dSoC_boost = pop!(__overrides, "dSoC_boost"))
   haskey(__overrides, "P_rated") && (P_rated = pop!(__overrides, "P_rated"))
+  haskey(__overrides, "omega_power_floor") && (omega_power_floor = pop!(__overrides, "omega_power_floor"))
   haskey(__overrides, "P_regen") && (P_regen = pop!(__overrides, "P_regen"))
   haskey(__overrides, "v_fade") && (v_fade = pop!(__overrides, "v_fade"))
   haskey(__overrides, "w_idle") && (w_idle = pop!(__overrides, "w_idle"))
@@ -179,6 +184,9 @@ down.
   __local__P_rated = P_rated
   append!(__params, @parameters (P_rated::Real), [description = "Machine rated power"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, P_rated, __local__P_rated)
+  __local__omega_power_floor = omega_power_floor
+  append!(__params, @parameters (omega_power_floor::Real), [description = "Positive shaft-speed floor for the machine and regen power limits", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, omega_power_floor, __local__omega_power_floor)
   __local__P_regen = P_regen
   append!(__params, @parameters (P_regen::Real), [description = "Charge-power ceiling for regen"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, P_regen, __local__P_regen)
@@ -342,7 +350,7 @@ down.
   push!(__eqs, tau_drive ~ max(tau_dem, 0))
   push!(__eqs, tau_brake ~ max(-tau_dem, 0))
   push!(__eqs, P_drive ~ tau_drive * max(omega_shaft, 0))
-  push!(__eqs, tau_lim ~ min(max(T_lim, 0), P_rated / max(abs(omega_shaft), 1.0)))
+  push!(__eqs, tau_lim ~ min(max(T_lim, 0), P_rated / max(abs(omega_shaft), omega_power_floor)))
   push!(__eqs, engine_on ~ clamp(engine, 0, 1))
   push!(__eqs, x_speed ~ clamp((omega_shaft - w_off) / (w_on - w_off), 0, 1))
   push!(__eqs, gate_speed ~ x_speed ^ 2 * (3 - 2 * x_speed))
@@ -354,13 +362,13 @@ down.
   push!(__eqs, tau_excess ~ max(tau_drive - tau_lim, 0))
   push!(__eqs, w_e ~ max(omega_engine, w_idle))
   push!(__eqs, P_engine ~ engine_on * min(max(min(P_shift, cap), tau_excess * w_e), P_peak))
-  push!(__eqs, tau_engine ~ min(P_engine / w_e, max(available_torque, 0)))
+  push!(__eqs, tau_engine ~ min(min(P_engine / w_e, max(available_torque, 0)), tau_drive + tau_lim))
   push!(__eqs, tau_assist ~ clamp(tau_drive - tau_engine, -tau_lim, tau_lim))
   push!(__eqs, soc_x ~ clamp((SoC - SoC_full + dSoC_full) / dSoC_full, 0, 1))
   push!(__eqs, soc_allow ~ 1 - soc_x ^ 2 * (3 - 2 * soc_x))
   push!(__eqs, gate ~ gate_speed * gate_traction)
   push!(__eqs, P_charged ~ max(P_drive, min(P_drive + charge * gate * P_chg, P_line_max)))
-  push!(__eqs, tau_regen ~ min(tau_brake, soc_allow * min(tau_lim + min(tau_assist, 0), min(P_regen / max(abs(omega_shaft), 1.0), fade * max(T_lim, 0)))))
+  push!(__eqs, tau_regen ~ min(tau_brake, soc_allow * min(tau_lim + min(tau_assist, 0), min(P_regen / max(abs(omega_shaft), omega_power_floor), fade * max(T_lim, 0)))))
   push!(__eqs, tau_machine ~ tau_assist - tau_regen)
   push!(__eqs, tau_friction ~ tau_brake - tau_regen)
 
