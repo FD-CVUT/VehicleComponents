@@ -1,0 +1,27 @@
+"""
+Bleed resistor of a passive balancer with its switch, a shunt wired across one cell. The switch
+is driven by a duty command; its average over a switching period is a conductance:
+
+    i = clamp(duty, 0, 1) v / R_bleed
+
+`i` flows from `p` to `n` through the resistor, so across a cell it drains that cell. A duty
+between 0 and 1 is the switch's time average, not a constant-current sink.
+
+Ports: `p`, `n` to the cell's terminals; `duty` the switch command, 0 open and 1 closed.
+
+Assumptions: isothermal resistor; no switching loss, ripple or junction capacitance. Default:
+3.7 V / 0.260 A = 14.2 Ohm, between the 240 mA of the TI BQ79616 and the 300 mA of the NXP
+MC33771C balancing stages (derived).
+"""
+component BleedResistor
+  extends ElectricalComponents.Analog.Interfaces.OnePort
+  "Switch command, 0 open and 1 closed"
+  duty = RealInput() {"Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50}}}}
+  "Resistance with the switch closed"
+  parameter R_bleed::Resistance = 3.7 / 0.260
+relations
+  i = min(max(duty, 0.0), 1.0) * v / R_bleed
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Battery/BleedResistor.svg"}}
+}
+end

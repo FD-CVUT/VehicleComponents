@@ -1,0 +1,86 @@
+"""
+The `Thevenin` rig's cell held at 0 C by a fixed-temperature boundary, drained at 30 A for 25.7 s.
+
+The Arrhenius factor is f = exp(12500 / 8.314 (1 / 273.15 - 1 / 298.15)) = exp(0.461527) =
+1.586506, so R_s = 0.0016 f = 2.538410 mOhm and R_p = 0.00134 f = 2.125918 mOhm. At the start
+v = 3.841 - 30 R_s = 3.7648477 V and the heat is R_s 30^2 = 2.2845691 W. After 25.7 s the
+open-circuit voltage is the `Thevenin` rig's 3.8351767 V and v1 = 30 R_p (1 - 1/e) = 0.0403151 V,
+so v = 3.8351767 - 0.0761523 - 0.0403151 = 3.7187093 V, and the heat is 2.2845691 + v1^2 / R_p =
+3.0490892 W. Held at the 25 C reference instead, f = 1 and v ends at the `Thevenin` rig's
+3.7617655 V, with 1.44 W of heat at the start and 1.44 + 0.0254112^2 / 0.00134 = 1.9218891 W at
+the end.
+"""
+test component ThermalThevenin
+  current = BlockComponents.Sources.Constant(k = 30.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  load = ElectricalComponents.Analog.Sources.CurrentSource() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300, "rot": 270}}
+    }
+  }
+  battery = VehicleComponents.Electrical.Battery.ThermalThevenin(Ns = 1.0, Q_nom = 33.1 * 3600.0, R0 = 0.0016, R1 = 0.00134, tau1 = 25.7, soc = initial 0.6) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 350, "y2": 450}}}
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 450, "y2": 550, "rot": 270}}
+    }
+  }
+  ambient = ThermalComponents.Sources.FixedTemperature(T = 273.15) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350, "rot": 180}}
+    }
+  }
+relations
+  connect(current.y, load.I) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(battery.p, load.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 400}], "E": 2}], "path": {}}}
+  connect(load.n, battery.n) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 500, "y": 150}, {"x": 1100, "y": 150}, {"x": 1100, "y": 400}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(battery.n, ground.g) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 400}, {"x": 850, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(battery.heat_port, ambient.port) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 300}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "cold": {
+        "stop": 25.7,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "atol": {"battery.v": 1e-6, "battery.dissipated": 1e-6},
+        "expect": {
+          "initial": {"battery.v": 3.7648477, "battery.dissipated": 2.2845691},
+          "final": {"battery.v": 3.7187093, "battery.dissipated": 3.0490892}
+        }
+      },
+      "reference": {
+        "stop": 25.7,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "params": {"ambient.T": 298.15},
+        "atol": {"battery.v": 1e-6, "battery.dissipated": 1e-6},
+        "expect": {
+          "initial": {"battery.dissipated": 1.44},
+          "final": {"battery.v": 3.7617655, "battery.dissipated": 1.9218891}
+        }
+      }
+    }
+  }
+}
+end

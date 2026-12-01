@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" d="M4 4h992v992H4z"/>
+  <path fill="#008a19" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
+  <g fill="none" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#0000ff" d="M0 500 H400 M600 500 H1000"/>
+    <path stroke-width="24" d="M400 300 V700"/>
+    <path stroke-width="48" d="M600 380 V620"/>
+    <text x="340" y="290" fill="#000" stroke="none" font-family="sans-serif" font-size="90" text-anchor="middle">+</text>
+    <path stroke="#5757db" d="M500 880 V1000"/>
+    <text x="500" y="860" fill="#939598" stroke="none" font-family="sans-serif" font-size="70" text-anchor="middle">Q</text>
+    <path stroke="#5757db" d="M300 880 V1000 M700 880 V1000"/>
+    <text x="300" y="860" fill="#939598" stroke="none" font-family="sans-serif" font-size="70" text-anchor="middle">SoC</text>
+    <text x="700" y="860" fill="#939598" stroke="none" font-family="sans-serif" font-size="70" text-anchor="middle">OCV</text>
+    <path stroke="#c62828" d="M500 0 V120"/>
+    <rect x="440" y="120" width="120" height="60" fill="#c62828" stroke="#c62828"/>
+    <path stroke="#c62828" d="M720 200 q30 -40 0 -80 q-30 -40 0 -80 M800 200 q30 -40 0 -80 q-30 -40 0 -80"/>
+  </g>
+  <text x="230" y="120" fill="#939598" font-family="sans-serif" font-size="70" text-anchor="middle">THERMAL</text>
+</svg>

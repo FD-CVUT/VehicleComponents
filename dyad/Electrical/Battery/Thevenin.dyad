@@ -1,0 +1,45 @@
+"""
+Battery cell or pack as a one-RC Thevenin equivalent circuit: an open-circuit voltage read from
+the state of charge, behind a series resistance and one RC polarization branch.
+
+    v = Ns ocv_cell(soc) - R0 i - v1
+    tau1 dv1/dt = R1 i - v1
+    dsoc/dt = -i / Q_nom
+
+`ocv_cell` interpolates `ocv_data` over `soc_axis` linearly and holds its end values outside
+them; the state of charge itself is not clamped. `v1` is the voltage across the RC branch, the
+resistance `R1` in parallel with `C1 = tau1 / R1`; with `R1 = 0` it stays 0 and the cell is an
+Rint cell with a state-of-charge dependent open-circuit voltage. It extends `PartialCell`, as
+`Rint` does; the polarization starts relaxed (`v1` = 0).
+
+Ports: `p`, `n` the terminals; `SoC` the state of charge, 1 full and 0 empty; `ocv` the
+open-circuit voltage [V]. The state of charge starts at 0.9; give another start at the
+declaration, `Thevenin(soc = initial 0.5)`.
+
+Defaults are the Nissan Leaf ZE1 40 kWh pack (96s2p). The per-cell curve is the NMC 811 /
+graphite-SiOx LG M50 OCV of PyBaMM's Chen2020 set at 10 % steps, a stand-in for the ZE1's own
+chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and `tau1` are the
+1-RC fit of an ORNL test of a 33.1 Ah Leaf cell at pulse 5, about 60 % SoC and 25 C (derived).
+"""
+component Thevenin
+  extends VehicleComponents.Electrical.Battery.PartialCell(v1 = initial 0.0)
+  "Cells in series"
+  parameter Ns::Real = 96.0
+  "Polarization resistance at the reference state"
+  parameter R1::Resistance = 0.1 * 1.34 / 1.60
+  "Polarization time constant"
+  parameter tau1::Time(min = 1e-9) = 25.7
+  "State-of-charge breakpoints of the cell's open-circuit voltage"
+  structural parameter soc_axis::Real[:] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  "Cell open-circuit voltage at each breakpoint [V]"
+  structural parameter ocv_data::Real[:] = [2.500, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.200]
+  final parameter ocv_cell::BlockComponents.Tables.Real2RealInterpolator = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationType.LinearInterpolation(), ocv_data, soc_axis, BlockComponents.Tables.ExtrapolationType.Constant())
+  "Polarization resistance"
+  variable R_p::Resistance = R1
+relations
+  E = Ns * ocv_cell(soc)
+  tau1 * der(v1) = R_p * i - v1
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Battery/Thevenin.svg"}}
+}
+end

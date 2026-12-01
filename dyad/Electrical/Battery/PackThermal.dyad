@@ -1,0 +1,43 @@
+"""
+Battery pack as one thermal mass, cooled by passive air and an optional coolant loop:
+
+    m cp dT/dt = Q_in - G_air (T - T_ambient) - G_coolant (T - T_coolant)
+
+`Q_in` is the heat flowing into `heat_port` from the cells wired to it, and `T` the temperature
+there. Ambient air and coolant are fixed temperatures; `G_coolant = 0` leaves the pack on air
+alone.
+
+Ports: `heat_port` the pack's thermal node.
+
+Assumptions: one temperature for the whole pack; no entropic heat, daily ambient swing or
+auxiliary heaters. `T` starts at 25 C; give another start at the declaration,
+`PackThermal(T = initial 308.15)`.
+
+Defaults are the Nissan Leaf ZE1 pack: 303 kg (Nissan, US specification), an effective 250 kJ/K
+(Steinhardt 2022 pouch-cell median with partial case coupling, derived), and 10 W/K to parked
+air, which reproduces INL's DC fast-charge cool-down of about seven hours (INL 2015, derived).
+"""
+component PackThermal
+  "Thermal node of the pack; heat from the cells enters here"
+  heat_port = HeatPort() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Pack mass"
+  parameter mass::Mass = 303.0
+  "Effective specific heat of the pack [J/(kg K)]"
+  parameter cp::Real = 250000.0 / 303.0
+  "Thermal conductance to ambient air"
+  parameter G_air::ThermalConductance = 10.0
+  "Thermal conductance to the coolant"
+  parameter G_coolant::ThermalConductance = 0.0
+  "Ambient air temperature"
+  parameter T_ambient::Temperature = 298.15
+  "Coolant temperature"
+  parameter T_coolant::Temperature = 298.15
+  "Pack temperature"
+  variable T::Temperature = initial 298.15
+relations
+  T = heat_port.T
+  mass * cp * der(T) = heat_port.Q_flow - G_air * (T - T_ambient) - G_coolant * (T - T_coolant)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Battery/PackThermal.svg"}}
+}
+end

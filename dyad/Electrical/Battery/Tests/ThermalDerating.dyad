@@ -1,0 +1,46 @@
+"""
+The default 50 kW ceiling derated between 305.15 K and 328.15 K: at 300 K the full 50000 W; at
+the midpoint, 316.65 K, half of it, 25000 W; at 330 K, past the stop, nothing.
+"""
+test component ThermalDerating
+  temperature = BlockComponents.Sources.Constant(k = 300.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  derating = VehicleComponents.Electrical.Battery.ThermalDerating() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+relations
+  connect(temperature.y, derating.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "full": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"derating.y": 1e-6},
+        "expect": {"final": {"derating.y": 50000.0}}
+      },
+      "half": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"temperature.k": 316.65},
+        "atol": {"derating.y": 1e-6},
+        "expect": {"final": {"derating.y": 25000.0}}
+      },
+      "stopped": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"temperature.k": 330.0},
+        "atol": {"derating.y": 1e-9},
+        "expect": {"final": {"derating.y": 0.0}}
+      }
+    }
+  }
+}
+end

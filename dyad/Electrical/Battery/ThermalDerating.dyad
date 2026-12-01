@@ -1,0 +1,27 @@
+"""
+Charging power ceiling of a battery management system from the pack temperature: the full
+rating up to `T_start`, falling linearly to zero at `T_stop`.
+
+    y = P_full clamp((T_stop - u) / (T_stop - T_start), 0, 1)
+
+Ports: `u` pack temperature [K], `y` the power ceiling [W], for a charger's power limit.
+
+The linear fall is assumed, not a reconstruction of Nissan's BMS. `T_stop` must be above
+`T_start`. Defaults: 50 kW, the Leaf's DC fast-charge rating (INL 2015); derating from 32 C
+(secondary source, rapidgate reports of 2019) to the 55 C charging pause (INL 2015, from Nissan
+service literature).
+"""
+component ThermalDerating
+  extends BlockComponents.Interfaces.SISO(u(units = "K"), y(units = "W"))
+  "Power ceiling below T_start"
+  parameter P_full::Power = 50000.0
+  "Temperature where derating begins"
+  parameter T_start::Temperature = 305.15
+  "Temperature where the ceiling reaches zero"
+  parameter T_stop::Temperature = 328.15
+relations
+  y = P_full * min(max((T_stop - u) / (T_stop - T_start), 0.0), 1.0)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Battery/ThermalDerating.svg"}}
+}
+end

@@ -1,0 +1,241 @@
+"""
+One channel of a minimum-referenced passive cell balancer: it closes its cell's bleed switch when
+the cell is near the top of charge and above the string's lowest cell, and opens it once the cell
+has come down to that cell or off the top.
+
+    set   = (voltage - minimum_voltage > delta_on)  and (voltage > V_active)
+    reset = (voltage - minimum_voltage < delta_off) or  (voltage < V_active - delta_on)
+    bleed = active latch(set, reset)
+
+The latch is a `Blocks.HysteresisLatch`: between its set and reset conditions it holds, so a cell
+inside the band keeps its last command and the bleed's own sag on the cell voltage cannot toggle
+it. Place one channel per cell, with a `BleedResistor` across the cell.
+
+Ports: `voltage` the cell's measured voltage [V]; `minimum_voltage` the lowest measured cell
+voltage of the string [V]; `active` the balancing permission, 0 to 1, from the pack's battery
+management; `bleed` the duty command for the cell's `BleedResistor`, 0 to `active`.
+
+Defaults (assumed): set 10 mV and reset 5 mV above the lowest cell; balancing from 4.05 V, an
+NMC top of charge; the command moves over 0.1 s.
+"""
+component BalancerController
+  "Measured cell voltage"
+  voltage = RealInput(units = "V") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250},
+        "diagram": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}
+      }
+    }
+  }
+  "Lowest measured cell voltage of the string"
+  minimum_voltage = RealInput(units = "V") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Balancing permission, 0 to 1"
+  active = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850},
+        "diagram": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}
+      }
+    }
+  }
+  "Bleed duty command"
+  bleed = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 1450, "x2": 1550, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Voltage above the lowest cell that starts bleeding"
+  parameter delta_on::Voltage = 0.010
+  "Voltage above the lowest cell that stops bleeding"
+  parameter delta_off::Voltage = 0.005
+  "Cell voltage above which balancing may start"
+  parameter V_active::Voltage = 4.05
+  "Time constant of the command's transition"
+  parameter latch_time::Time = 0.1
+  delta = BlockComponents.Math.Add(k2 = -1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 600, "y2": 700}}}
+  }
+  above_lowest = BlockComponents.Logical.GreaterThreshold(threshold = delta_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 500, "y2": 600}}}
+  }
+  near_lowest = BlockComponents.Logical.LessThreshold(threshold = delta_off) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 750, "y2": 850}}}
+  }
+  near_top = BlockComponents.Logical.GreaterThreshold(threshold = V_active) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 100, "y2": 200}}}
+  }
+  off_top = BlockComponents.Logical.LessThreshold(threshold = V_active - delta_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 350, "y2": 450}}}
+  }
+  set_request = BlockComponents.Logical.And() {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 250, "y2": 350}}}
+  }
+  reset_request = BlockComponents.Logical.Or() {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 750, "y2": 850}}}
+  }
+  latch = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 400, "y2": 500}}}
+  }
+  command = BlockComponents.Math.Product() {
+    "Dyad": {"placement": {"diagram": {"x1": 1250, "x2": 1350, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(voltage, delta.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 200, "y": 200}, {"x": 200, "y": 620}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(minimum_voltage, delta.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 150, "y": 500},
+            {"x": 150, "y": 650},
+            {"x": 200, "y": 650},
+            {"x": 200, "y": 680}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(delta.y, above_lowest.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 650}, {"x": 450, "y": 550}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(delta.y, near_lowest.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 650}, {"x": 400, "y": 800}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(voltage, near_top.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 200, "y": 200}, {"x": 200, "y": 150}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(voltage, off_top.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 200}, {"x": 150, "y": 400}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(above_lowest.y, set_request.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 650, "y": 550},
+            {"x": 650, "y": 300},
+            {"x": 700, "y": 300},
+            {"x": 700, "y": 270}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(near_top.y, set_request.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 600, "y": 150},
+            {"x": 600, "y": 350},
+            {"x": 700, "y": 350},
+            {"x": 700, "y": 326}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(near_lowest.y, reset_request.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 750, "y": 800}, {"x": 750, "y": 770}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(off_top.y, reset_request.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 700, "y": 400},
+            {"x": 700, "y": 850},
+            {"x": 750, "y": 850},
+            {"x": 750, "y": 826}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(set_request.y, latch.set) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 300}, {"x": 950, "y": 425}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(reset_request.y, latch.reset) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 800}, {"x": 950, "y": 475}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(latch.y, command.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1200, "y": 450}, {"x": 1200, "y": 470}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(active, command.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 800},
+            {"x": 350, "y": 950},
+            {"x": 1200, "y": 950},
+            {"x": 1200, "y": 530}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(command.y, bleed) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "icons": {
+      "default": "dyad://VehicleComponents/Electrical/Battery/BalancerController.svg"
+    }
+  }
+}
+end

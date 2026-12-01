@@ -1,0 +1,92 @@
+"""
+The default 14.23 Ohm (3.7 / 0.26) bleed resistor across a 4 V cell, an ideal voltage source. At
+half duty it draws 0.5 x 4 / 14.2308 = 0.1405405 A; a duty of 1.5 is clamped to 1 and draws
+0.2810811 A; a negative duty is clamped to 0 and draws nothing.
+"""
+test component BleedResistor
+  duty = BlockComponents.Sources.Constant(k = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  bleed = VehicleComponents.Electrical.Battery.BleedResistor() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 400, "x2": 500, "y1": 200, "y2": 300, "rot": 270}}
+    }
+  }
+  cell_voltage = BlockComponents.Sources.Constant(k = 4.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+  cell = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550, "rot": 270}}
+    }
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 350, "y2": 450, "rot": 270}}
+    }
+  }
+relations
+  connect(duty.y, bleed.duty) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 350, "y": 500}, {"x": 350, "y": 250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(cell_voltage.y, cell.V) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(cell.p, bleed.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 750, "y": 600},
+            {"x": 400, "y": 600},
+            {"x": 400, "y": 350},
+            {"x": 450, "y": 350}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(bleed.n, cell.n) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 150}, {"x": 750, "y": 150}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(cell.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 400}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "half": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"bleed.i": 1e-7},
+        "expect": {"final": {"bleed.i": 0.1405405}}
+      },
+      "clamped_on": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"duty.k": 1.5},
+        "atol": {"bleed.i": 1e-7},
+        "expect": {"final": {"bleed.i": 0.2810811}}
+      },
+      "clamped_off": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"duty.k": -0.5},
+        "atol": {"bleed.i": 1e-12},
+        "expect": {"final": {"bleed.i": 0.0}}
+      }
+    }
+  }
+}
+end

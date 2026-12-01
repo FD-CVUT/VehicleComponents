@@ -1,0 +1,46 @@
+"""
+`Thevenin` cell or pack whose resistances follow its temperature, with the heat they dissipate
+delivered to a heat port.
+
+    R_s = R0 f(T),  R_p = R1 f(T),  f(T) = exp(Ea / Rg (1 / T - 1 / Tref))
+    Q = R_s i^2 + v1^2 / R_p
+
+`T` is the temperature at `heat_port`, `Q` the heat flowing out of it into what it is wired to.
+The energy the RC branch stores is not heat; only the current through `R_p` dissipates. The
+open-circuit voltage does not depend on temperature, and reversible (entropic) heat is not
+modeled. `tau1` stays fixed, so a colder cell's polarization capacitance shrinks with its larger
+`R_p`. With `Ea = 0` the resistances keep their reference values.
+
+Ports: those of `Thevenin`; `heat_port` the cell's thermal node; `dissipated` the heat `Q` [W].
+
+Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the ORNL Leaf cell fit
+(derived); carrying them over to the ZE1 pack is assumed.
+"""
+component ThermalThevenin
+  extends VehicleComponents.Electrical.Battery.Thevenin(R_s = missing, R_p = missing)
+  "Thermal node of the cell; heat leaves through it"
+  heat_port = HeatPort() {^heat_port}
+  "Heat dissipated in the resistances"
+  dissipated = RealOutput(units = "W") {^dissipated}
+  "Activation energy of the resistances [J/mol]"
+  parameter Ea::Real = 12500.0
+  "Universal gas constant [J/(mol K)]"
+  parameter Rg::Real = 8.314
+  "Temperature at which the resistances are R0 and R1"
+  parameter Tref::Temperature = 298.15
+  "Arrhenius factor of the resistances, 1 at Tref"
+  variable f::Real
+relations
+  f = exp(Ea / Rg * (1 / heat_port.T - 1 / Tref))
+  R_s = R0 * f
+  R_p = R1 * f
+  dissipated = R_s * i ^ 2 + v1 ^ 2 / max(R_p, 1e-12)
+  heat_port.Q_flow = -dissipated
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Battery/ThermalThevenin.svg"}},
+  "_links": {
+    "heat_port": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": -50, "x2": 550, "y2": 50}}}},
+    "dissipated": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": 950, "x2": 550, "y2": 1050}}}}
+  }
+}
+end

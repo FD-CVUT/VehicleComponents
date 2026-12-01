@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" d="M4 4h992v992H4z"/>
+  <path fill="#008a19" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
+  <g fill="none" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#5757db" d="M0 500 H200 M500 800 V1000"/>
+    <path stroke="#0000ff" d="M800 300 H1000 M800 700 H1000"/>
+    <rect x="200" y="150" width="600" height="650" rx="40" fill="#c4c6f5"/>
+    <path stroke="#bf0000" stroke-width="10" d="M280 320 H480 L620 640 H720"/>
+    <path stroke-width="8" d="M280 250 V640 H720"/>
+    <text x="400" y="480" fill="#000" stroke="none" font-family="sans-serif" font-size="70" text-anchor="middle">CC</text>
+    <text x="640" y="430" fill="#000" stroke="none" font-family="sans-serif" font-size="70" text-anchor="middle">CV</text>
+    <text x="500" y="760" fill="#000" stroke="none" font-family="sans-serif" font-size="80" text-anchor="middle">CHARGER</text>
+    <text x="900" y="270" fill="#939598" stroke="none" font-family="sans-serif" font-size="80" text-anchor="middle">+</text>
+  </g>
+</svg>

@@ -1,0 +1,82 @@
+"""
+A 20 kW load on a 400 V source draws 20000 / 400 = 50 A. On a 0.5 V source the 1 V floor holds
+the current at 20000 / 1 = 20000 A.
+"""
+test component ConstantPowerLoad
+  power = BlockComponents.Sources.Constant(k = 20000.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  load = VehicleComponents.Electrical.Battery.ConstantPowerLoad() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 400, "x2": 500, "y1": 200, "y2": 300, "rot": 270}}
+    }
+  }
+  supply_voltage = BlockComponents.Sources.Constant(k = 400.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+  supply = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550, "rot": 270}}
+    }
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 350, "y2": 450, "rot": 270}}
+    }
+  }
+relations
+  connect(power.y, load.P) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 350, "y": 500}, {"x": 350, "y": 250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(supply_voltage.y, supply.V) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(supply.p, load.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 750, "y": 600},
+            {"x": 400, "y": 600},
+            {"x": 400, "y": 350},
+            {"x": 450, "y": 350}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(load.n, supply.n) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 150}, {"x": 750, "y": 150}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(supply.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 400}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "nominal": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"load.i": 1e-6},
+        "expect": {"final": {"load.i": 50.0}}
+      },
+      "floor": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"supply_voltage.k": 0.5},
+        "atol": {"load.i": 1e-6},
+        "expect": {"final": {"load.i": 20000.0}}
+      }
+    }
+  }
+}
+end

@@ -1,0 +1,95 @@
+"""
+The default charger (143 A, `V_max` 96 x 4.20 = 403.2 V, `R_reg` 10 microohm, `I_cut` 114.3 / 50
+= 2.286 A) on a stiff pack, an ideal voltage source, so the current into the pack is the
+charger's ceiling at that voltage. At 350 V with a 1 MW limit it is the full 143 A, phase 1. At
+403.199 V the regulator gives (403.2 - 403.199) / 1e-5 = 100 A, above the CC band's top of
+403.2 - 0.00143 V, so phase 2. At 350 V with a 35 kW limit the power gives 35000 / 350 = 100 A,
+still phase 1. At 403.19999 V the current is 1 A, below `I_cut`: phase 3.
+"""
+test component CCCVCharger
+  power = BlockComponents.Sources.Constant(k = 1.0e6) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 450, "y2": 550}}}
+  }
+  charger = VehicleComponents.Electrical.Battery.CCCVCharger() {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 450, "y2": 550}}}
+  }
+  pack_voltage = BlockComponents.Sources.Constant(k = 350.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  pack = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 400, "y2": 500}}}
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 500, "y2": 600}}}
+  }
+relations
+  connect(power.y, charger.P_max) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pack_voltage.y, pack.V) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 250}], "E": 2}], "path": {}}}
+  connect(charger.p, pack.p) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 480}, {"x": 700, "y": 450}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(charger.n, pack.n) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 700, "y": 520},
+            {"x": 700, "y": 550},
+            {"x": 950, "y": 550},
+            {"x": 950, "y": 450}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(pack.n, ground.g) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1100, "y": 450}], "E": 2}], "path": {}}
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "constant_current": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"pack.i": 1e-6, "charger.phase": 1e-9},
+        "expect": {"final": {"pack.i": 143.0, "charger.phase": 1.0}}
+      },
+      "constant_voltage": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"pack_voltage.k": 403.199},
+        "atol": {"pack.i": 1e-6, "charger.phase": 1e-9},
+        "expect": {"final": {"pack.i": 100.0, "charger.phase": 2.0}}
+      },
+      "power_limited": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"power.k": 35000.0},
+        "atol": {"pack.i": 1e-6, "charger.phase": 1e-9},
+        "expect": {"final": {"pack.i": 100.0, "charger.phase": 1.0}}
+      },
+      "done": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"pack_voltage.k": 403.19999},
+        "atol": {"pack.i": 1e-6, "charger.phase": 1e-9},
+        "expect": {"final": {"pack.i": 1.0, "charger.phase": 3.0}}
+      }
+    }
+  }
+}
+end
