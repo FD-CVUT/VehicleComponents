@@ -5,7 +5,7 @@ Set/reset latch with a continuous output: a memory that sets when `set` is true 
     request = set and !reset while m < 1/2
     request = !reset         while m >= 1/2
     der(m)  = (request - m) / switch_time
-    der(y)  = (m - y) / latch_time
+    der(x)  = (m - x) / latch_time,  y = x
 
 The memory `m` alone decides which request counts, and it commits within `switch_time`, far faster
 than `y` moves. A loop that `y` feeds back into, a rev limiter cutting fuel by `y`, cannot then hold

@@ -18,7 +18,7 @@ so v = 3.8351767 - 0.0761523 - 0.0403151 = 3.7187093 V, and the heat is 2.284569
 3.7617655 V, with 1.44 W of heat at the start and 1.44 + 0.0254112^2 / 0.00134 = 1.9218891 W at
 the end.
 
-For the warming case the cell is at open circuit, so SoC stays at 0.6 and E = 3.841 V.
+For the warming case the cell is at open circuit, so SoC stays at 0.6 and ocv = 3.841 V.
 At 298.15 K and v1 = 0.030 V it starts at 3.811 V and dissipates 0.030^2 / 0.00134 =
 0.6716418 W. The temperature climbs by 20 K in 20 s, giving f = 0.7283286 at 318.15 K.
 Since dq1/dt = -q1 / tau1 and v1 = R_p q1 / tau1, v1(20 s) = 0.030 f exp(-20 / 25.7) =
