@@ -35,10 +35,7 @@ as `1/w` at constant power. A field-oriented PMSM drive does the same with its d
 The field is the exponential of `log_field`, so it cannot go negative, and the solver meets no
 stationary point on its way there. These relations are odd in `field`, `i_out`, `d` and `v_out`
 together, and a field allowed below zero gives every operating point above base speed a mirror
-with the flux and the current reversed, on which initialization can land. The fourth relation
-therefore reads the field as `exp(log_field)`, not as `field`: written on `field`, it leaves the
-initialization a free `field` to solve for, and from a poor duty guess it lands on the mirror while
-`log_field` runs off to minus infinity.
+with the flux and the current reversed, on which initialization can land.
 
 The losses are conduction in the two devices that carry the current at any instant, `V_on |i_out|`,
 and switching, `f_s t_sw v_in |i_out|` (two edges per period, each costing `v_in |i_out| t_sw / 2`).

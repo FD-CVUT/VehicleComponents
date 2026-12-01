@@ -10,6 +10,7 @@ end
 
 
 include("DCMachine_experiment.jl")
+include("DriveOnBattery_experiment.jl")
 include("Drive_experiment.jl")
 include("FieldEMF_experiment.jl")
 include("PowerLimitedMotor_experiment.jl")

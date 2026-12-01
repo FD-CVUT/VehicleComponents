@@ -17,6 +17,7 @@ end
 
 @testset "`VehicleComponents.Electrical.Machines.Tests`" begin
 include("DCMachine_test.jl")
+include("DriveOnBattery_test.jl")
 include("Drive_test.jl")
 include("FieldEMF_test.jl")
 include("PowerLimitedMotor_test.jl")

@@ -45,17 +45,6 @@ C = 54.5455 W; base speed is 30e3 / 205 = 146.3415 rad/s, where the losses take
 R i + k w = 150.8 V, under the bus, so i = 150 / k = 104.7319 A, 104.7275 A after the clip; the
 machine makes 149.9922 N m and loses 0.409091 + 6.915e-4 + 0.545455 = 0.955237 N m, and the
 sensor reads 149.0370 N m.
-
-The third is the 60 kW engine-generator file spinning at 100 pi rad/s (3000 rpm) on a battery, a
-270 V `Battery.Rint` with 0.0462 Ohm, asked for -50 N m, unchanged across cases. It checks that a
-spinning drive on a battery bus starts from the defaults on the root with its field at 1, not on
-the mirror the relations also admit, the duty at -1 and the field at -V / (k w). With size_scale = 60/110 =
-0.545455 it has R = 0.05 (270/350)^2 / size_scale = 0.0545510 Ohm, base speed 60e3 / 160 = 375
-rad/s and losses there of 1.128540 N m, so k = (270 + sqrt(270^2 - 4 · 375 · 0.0545510 · 161.1285))
-/ (2 · 375) = 0.685823 V s and I_max = 161.1285 / k = 234.9418 A. At 314.1593 rad/s it needs
-R i + k w = 211.5 V, under the battery, so the field stays at 1; i = -50 / k = -72.9051 A,
--72.9044 A after the clip, the machine makes -49.9995 N m and loses 0.818182 + 0.013650 + 0.347247
-= 1.179079 N m, and the sensor reads -51.1786 N m.
 """
 test component Drive
   voltage = BlockComponents.Sources.Constant(k = 350.0) {
@@ -117,15 +106,6 @@ test component Drive
   mounts_p2 = RotationalComponents.Components.Fixed() {
     "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 1500, "y2": 1600}}}
   }
-  "60 kW generator's bus"
-  battery_gen = VehicleComponents.Electrical.Battery.Rint(V_oc = 270.0, R0 = 0.0462, Q_nom = 10.0e3 * 3600.0 / 270.0, soc = initial 0.5) {"Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 2000, "y2": 2100}}}}
-  ground_gen = ElectricalComponents.Analog.Basic.Ground() {"Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 2150, "y2": 2250}}}}
-  torque_gen = BlockComponents.Sources.Constant(k = -50.0) {"Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 1700, "y2": 1800}}}}
-  "The 60 kW engine-generator machine"
-  drive_gen = VehicleComponents.Electrical.Machines.Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/EngineGenerator60kW.toml") {"Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 2000, "y2": 2100}}}}
-  sensor_gen = RotationalComponents.Sensors.TorqueSensor() {"Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 2000, "y2": 2100}}}}
-  dyno_gen = RotationalComponents.Sources.ConstantVelocity(w_fixed = 100 * pi, phi = initial 0.0) {"Dyad": {"placement": {"diagram": {"x1": 1600, "x2": 1500, "y1": 2000, "y2": 2100}}}}
-  mounts_gen = RotationalComponents.Components.Fixed() {"Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 2300, "y2": 2400}}}}
 relations
   connect(voltage.y, bus.V) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 550, "y": 250}, {"x": 550, "y": 450}], "E": 2}], "path": {}}}
   connect(bus.p, drive.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 450, "y": 350}, {"x": 650, "y": 350}, {"x": 650, "y": 420}], "E": 2}], "path": {}}}
@@ -147,14 +127,6 @@ relations
   connect(sensor_p2.spline_b, dyno_p2.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(drive_p2.support, mounts_p2.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 1450}, {"x": 1250, "y": 1450}], "E": 2}], "path": {}}}
   connect(dyno_p2.support, mounts_p2.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1550, "y": 1450}, {"x": 1250, "y": 1450}], "E": 2}], "path": {}}}
-  connect(torque_gen.y, drive_gen.tau_ref) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 1750}, {"x": 850, "y": 1950}, {"x": 750, "y": 1950}], "E": 2}], "path": {}}}
-  connect(battery_gen.p, drive_gen.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 350, "y": 2050}, {"x": 350, "y": 1930}, {"x": 650, "y": 1930}, {"x": 650, "y": 2020}], "E": 2}], "path": {}}}
-  connect(battery_gen.n, drive_gen.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 600, "y": 2050}, {"x": 600, "y": 2080}], "E": 2}], "path": {}}}
-  connect(battery_gen.n, ground_gen.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 600, "y": 2050}], "E": 2}], "path": {}}}
-  connect(drive_gen.spline, sensor_gen.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(sensor_gen.spline_b, dyno_gen.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(drive_gen.support, mounts_gen.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 2250}, {"x": 1250, "y": 2250}], "E": 2}], "path": {}}}
-  connect(dyno_gen.support, mounts_gen.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1550, "y": 2250}, {"x": 1250, "y": 2250}], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "tests": {
@@ -163,8 +135,8 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-9,
         "reltol": 1e-9,
-        "atol": {"sensor.tau": 0.001, "drive.converter.field": 1e-6, "sensor_p2.tau": 0.001, "sensor_gen.tau": 0.001, "drive_gen.converter.field": 1e-6},
-        "expect": {"final": {"sensor.tau": 1619.506, "drive.converter.field": 1.0, "sensor_p2.tau": 149.0370, "sensor_gen.tau": -51.1786, "drive_gen.converter.field": 1.0}}
+        "atol": {"sensor.tau": 0.001, "drive.converter.field": 1e-6, "sensor_p2.tau": 0.001},
+        "expect": {"final": {"sensor.tau": 1619.506, "drive.converter.field": 1.0, "sensor_p2.tau": 149.0370}}
       },
       "above_base": {
         "stop": 0.05,

@@ -53,17 +53,6 @@ C = 54.5455 W; base speed is 30e3 / 205 = 146.3415 rad/s, where the losses take
 R i + k w = 150.8 V, under the bus, so i = 150 / k = 104.7319 A, 104.7275 A after the clip; the
 machine makes 149.9922 N m and loses 0.409091 + 6.915e-4 + 0.545455 = 0.955237 N m, and the
 sensor reads 149.0370 N m.
-
-The third is the 60 kW engine-generator file spinning at 100 pi rad/s (3000 rpm) on a battery, a
-270 V `Battery.Rint` with 0.0462 Ohm, asked for -50 N m, unchanged across cases. It checks that a
-spinning drive on a battery bus starts from the defaults on the root with its field at 1, not on
-the mirror the relations also admit, the duty at -1 and the field at -V / (k w). With size_scale = 60/110 =
-0.545455 it has R = 0.05 (270/350)^2 / size_scale = 0.0545510 Ohm, base speed 60e3 / 160 = 375
-rad/s and losses there of 1.128540 N m, so k = (270 + sqrt(270^2 - 4 · 375 · 0.0545510 · 161.1285))
-/ (2 · 375) = 0.685823 V s and I_max = 161.1285 / k = 234.9418 A. At 314.1593 rad/s it needs
-R i + k w = 211.5 V, under the battery, so the field stays at 1; i = -50 / k = -72.9051 A,
--72.9044 A after the clip, the machine makes -49.9995 N m and loses 0.818182 + 0.013650 + 0.347247
-= 1.179079 N m, and the sensor reads -51.1786 N m.
 """
 @component function Drive(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -281,148 +270,6 @@ R i + k w = 211.5 V, under the battery, so the field stays at 1; i = -50 / k = -
   # Subcomponent mounts_p2 of type RotationalComponents.Components.Fixed
   mounts_p2_overrides = __pop_subcomponent_overrides!(__overrides, "mounts_p2")
   push!(__systems, @named mounts_p2 = RotationalComponents.Components.Fixed(; __overrides = mounts_p2_overrides))
-  # Subcomponent battery_gen of type VehicleComponents.Electrical.Battery.Rint
-  battery_gen_overrides = __pop_subcomponent_overrides!(__overrides, "battery_gen")
-  battery_gen_dict = Dict{String, Any}()
-  battery_gen_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.5)
-  merge!(battery_gen_dict, battery_gen_overrides)
-  push!(__systems, @named battery_gen = VehicleComponents.Electrical.Battery.Rint(; V_oc=Float64(270.0), R0=0.0462, Q_nom=10000.0 * 3600.0 / 270.0, __overrides = battery_gen_dict))
-  # Subcomponent ground_gen of type ElectricalComponents.Analog.Basic.Ground
-  ground_gen_overrides = __pop_subcomponent_overrides!(__overrides, "ground_gen")
-  push!(__systems, @named ground_gen = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_gen_overrides))
-  # Subcomponent torque_gen of type BlockComponents.Sources.Constant
-  torque_gen_overrides = __pop_subcomponent_overrides!(__overrides, "torque_gen")
-  push!(__systems, @named torque_gen = BlockComponents.Sources.Constant(; k=-50.0, __overrides = torque_gen_overrides))
-  # Subcomponent drive_gen of type VehicleComponents.Electrical.Machines.Drive
-  drive_gen_overrides = __pop_subcomponent_overrides!(__overrides, "drive_gen")
-  __drive_gen_apply_exclude = Set{String}(["machine.friction.reg", "machine.iron.reg", "machine.windage.TorqueDirection", "machine.constant_loss.TorqueDirection"])
-  __drive_gen_apply_schema = Dict{String,NamedTuple}(
-    "T_max" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "P_rated" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "w_base" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "V_design" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "size_scale" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "R" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "L" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "J" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "T_f" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "K_i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "k_w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "C" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "tau_loss_base" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "I_max" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "converter.I_max" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "converter.d_max" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "converter.T_i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "converter.V_on" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "converter.f_s" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "converter.t_sw" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "converter.eps" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "converter.delta_i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "converter.v_in" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "converter.i_in" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "converter.v_out" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "converter.i_out" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "converter.d" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "converter.i_cmd" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "converter.P_in" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "converter.P_out" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "converter.P_loss" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "converter.log_field" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.T_max" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.w_base" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.V_nom" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.R" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.L" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.J" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.T_f" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.K_i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.k_w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.C" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.w_reg" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.tau_loss_base" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.v" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.tau_em" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.tau" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.P_elec" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.P_mech" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.P_loss" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.resistor.R" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.resistor.v" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.resistor.i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.inductor.L" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.inductor.v" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.inductor.i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.emf.k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.emf.v" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.emf.i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.emf.phi" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.emf.w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.emf.tau" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.rotor.J" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.rotor.phi" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.rotor.w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.rotor.a" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.friction.reg" => (base="opaque", dims=Int[], min=nothing, max=nothing, structural=true, final=false, initial=false, guess=false),
-    "machine.friction.tau_nominal" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.friction.w0" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.friction.phi_support" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.friction.phi" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.friction.w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.friction.tau" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.iron.reg" => (base="opaque", dims=Int[], min=nothing, max=nothing, structural=true, final=false, initial=false, guess=false),
-    "machine.iron.tau_nominal" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.iron.w0" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.iron.phi_support" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.iron.phi" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.iron.w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.iron.tau" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.windage.TorqueDirection" => (base="Boolean", dims=Int[], min=nothing, max=nothing, structural=true, final=false, initial=false, guess=false),
-    "machine.windage.tau_nominal" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.windage.w_nominal" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.windage.phi_support" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.windage.phi" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.windage.w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.windage.tau" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.constant_loss.TorqueDirection" => (base="Boolean", dims=Int[], min=nothing, max=nothing, structural=true, final=false, initial=false, guess=false),
-    "machine.constant_loss.tau_nominal" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.constant_loss.w_nominal" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.constant_loss.w0" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "machine.constant_loss.phi_support" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.constant_loss.phi" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.constant_loss.w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.constant_loss.tau" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "controller.k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "controller.T_i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "controller.torque_per_amp.k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "controller.lag.T" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "controller.lag.k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "controller.lag.x" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-  )
-  __drive_gen_apply_1 = __dyad_load_parameters(pkgdir(@__MODULE__), String(nameof(Base.moduleroot(@__MODULE__))), "dyad://VehicleComponents/Electrical/Machines/Drive/EngineGenerator60kW.toml")
-  __drive_gen_apply_1_flat = __dyad_flatten(__drive_gen_apply_1)
-  __dyad_check_apply(__drive_gen_apply_1_flat, __drive_gen_apply_schema, "dyad://VehicleComponents/Electrical/Machines/Drive/EngineGenerator60kW.toml")
-  __drive_gen_apply_1_ovr = __dyad_apply_overrides(__drive_gen_apply_1, __drive_gen_apply_1_flat, __drive_gen_apply_exclude, __drive_gen_apply_schema)
-  drive_gen_dict = Dict{String, Any}()
-  merge!(drive_gen_dict, __drive_gen_apply_1_ovr)
-  merge!(drive_gen_dict, drive_gen_overrides)
-  push!(__systems, @named drive_gen = VehicleComponents.Electrical.Machines.Drive(; __overrides = drive_gen_dict))
-  # Subcomponent sensor_gen of type RotationalComponents.Sensors.TorqueSensor
-  sensor_gen_overrides = __pop_subcomponent_overrides!(__overrides, "sensor_gen")
-  push!(__systems, @named sensor_gen = RotationalComponents.Sensors.TorqueSensor(; __overrides = sensor_gen_overrides))
-  # Subcomponent dyno_gen of type RotationalComponents.Sources.ConstantVelocity
-  dyno_gen_overrides = __pop_subcomponent_overrides!(__overrides, "dyno_gen")
-  dyno_gen_dict = Dict{String, Any}()
-  dyno_gen_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(dyno_gen_dict, dyno_gen_overrides)
-  push!(__systems, @named dyno_gen = RotationalComponents.Sources.ConstantVelocity(; w_fixed=100 * pi, __overrides = dyno_gen_dict))
-  # Subcomponent mounts_gen of type RotationalComponents.Components.Fixed
-  mounts_gen_overrides = __pop_subcomponent_overrides!(__overrides, "mounts_gen")
-  push!(__systems, @named mounts_gen = RotationalComponents.Components.Fixed(; __overrides = mounts_gen_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -455,14 +302,6 @@ R i + k w = 211.5 V, under the battery, so the field stays at 1; i = -50 / k = -
   push!(__eqs, connect(sensor_p2.spline_b, dyno_p2.spline))
   push!(__eqs, connect(drive_p2.support, mounts_p2.spline))
   push!(__eqs, connect(dyno_p2.support, mounts_p2.spline))
-  push!(__eqs, connect(torque_gen.y, drive_gen.tau_ref))
-  push!(__eqs, connect(battery_gen.p, drive_gen.p))
-  push!(__eqs, connect(battery_gen.n, drive_gen.n))
-  push!(__eqs, connect(battery_gen.n, ground_gen.g))
-  push!(__eqs, connect(drive_gen.spline, sensor_gen.spline_a))
-  push!(__eqs, connect(sensor_gen.spline_b, dyno_gen.spline))
-  push!(__eqs, connect(drive_gen.support, mounts_gen.spline))
-  push!(__eqs, connect(dyno_gen.support, mounts_gen.spline))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
