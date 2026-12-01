@@ -1,14 +1,15 @@
 """
-Two `Drive`s, each on a stiff bus, asked for a constant torque, with its shaft held at a constant
-speed by a dyno through a torque sensor. Each case runs 0.05 s, many times the 1 ms current
+Two `Drive`s, each on a stiff bus, asked for a torque, with its shaft held at a constant speed
+by a dyno through a torque sensor. Each case runs 0.05 s, many times the 1 ms current
 loop.
 
 The first is the default Leaf drive on 350 V, driving through the Leaf's single-speed reduction,
-an `IdealGear(ratio = 8.193)`; its torque and output speed are set per case. Its machine is that
-of `Machines.Tests.DCMachine`: R = 0.05 Ohm, k = 0.969874 V s, losses
+an `IdealGear(ratio = 8.193)`; its torque (a step) and output speed are set per case. Its
+machine is that of `Machines.Tests.DCMachine`: R = 0.05 Ohm, k = 0.969874 V s, losses
 loss(w) = 1.5 + k_w w^2 + 200 / w with k_w = 2.535545e-7 N m s2, and the drive sizes the
-converter's limit to the corner current, I_max = (320 + 2.111779) / k = 332.1172 A. The drive asks
-the converter for i_ref = tau_ref / (field k), trimmed by the converter's rounded clip
+converter's limit to the corner current, I_max = (320 + 2.111779) / k = 332.1172 A. The drive's
+`TorqueController` settles on i_ref = tau_ref / (field k) within its 1 ms lag, and the converter
+follows within its own 1 ms, trimmed by the converter's rounded clip
 (sqrt((i_ref + I_max)^2 + 1) - sqrt((i_ref - I_max)^2 + 1)) / 2. The machine turns 8.193 times
 the output, and the sensor reads 8.193 (field k i - loss(w)).
 
@@ -21,14 +22,19 @@ the output, and the sensor reads 8.193 (field k i - loss(w)).
   350 = R i + field k w with i = 100 / (field k), so k w field^2 - 350 field + 100 R = 0 and
   field = (350 + sqrt(350^2 - 4 · 983.16 · 0.05 · 100)) / (2 · 0.969874 · 983.16) =
   (350 + 320.6818) / 1907.0824 = 0.351680, the root with the smaller current; the clip's
-  1.6 mA moves it by under 1e-6. Then i = 293.1760 A. The machine makes 99.9979 N m and loses 1.948512 N m, and the
-  output carries 8.193 · 98.0494 = 803.319 N m. The relations also hold with the field, current
-  and duty all negated (field -0.3517, i -293.2 A); the converter's field cannot go negative, so
-  the run must land on the positive one.
+  1.6 mA moves it by under 1e-6. Then i = 293.1760 A. The machine makes 99.9979 N m and loses
+  1.948512 N m, and the output carries 8.193 · 98.0494 = 803.319 N m. The relations also hold
+  with the field, current and duty all negated (field -0.3517, i -293.2 A); the converter's field
+  cannot go negative, so the run must land on the positive one.
 - `regen_limit`, -400 N m asked at 30 rad/s out: i_ref = -412.42 A, past the limit, so the clip
   gives -332.1144 A, 2.8 mA inside I_max; at full field the machine needs 221.78 V. It makes
   -322.1091 N m and still loses 2.329021 N m, so the output carries
   8.193 · (-324.4381) = -2658.121 N m.
+- `torque_reversal`, 320 N m reversed to -320 N m at 0.02 s with the shaft held at standstill:
+  the lag turns the step into a current the converter can follow, so the run goes on. At rest
+  the speed losses are zero, so the settled current is the clip of -320 / k = -329.9398 A, which
+  this close to the limit trims to -329.8309 A; the machine makes k i = -319.8943 N m and the
+  output carries 8.193 · (-319.8943) = -2620.894 N m.
 
 The second is the 30 kW P2 parameter file on 220 V, asked for 150 N m at 100 rad/s, unchanged
 across cases. With size_scale = 30/110 = 0.272727 it has R = 0.05 (220/350)^2 / size_scale =
@@ -52,8 +58,8 @@ test component Drive
   ground = ElectricalComponents.Analog.Basic.Ground() {
     "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 600, "y2": 700}}}
   }
-  "Torque asked for, set per case"
-  torque = BlockComponents.Sources.Constant(k = 200.0) {
+  "Torque asked for, set per case: offset, and a step of height at start_time"
+  torque = BlockComponents.Sources.Step(height = 0.0, offset = 200.0, start_time = 0.02) {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 100, "y2": 200}}}
   }
   drive = VehicleComponents.Electrical.Machines.Drive() {
@@ -137,7 +143,7 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-9,
         "reltol": 1e-9,
-        "params": {"torque.k": 100.0, "dyno.w_fixed": 120.0},
+        "params": {"torque.offset": 100.0, "dyno.w_fixed": 120.0},
         "atol": {"sensor.tau": 0.001, "drive.converter.field": 1e-6, "drive.converter.i_out": 0.001},
         "expect": {"final": {"sensor.tau": 803.319, "drive.converter.field": 0.351680, "drive.converter.i_out": 293.1760}}
       },
@@ -146,9 +152,18 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-9,
         "reltol": 1e-9,
-        "params": {"torque.k": -400.0},
+        "params": {"torque.offset": -400.0},
         "atol": {"sensor.tau": 0.001, "drive.converter.i_out": 0.001},
         "expect": {"final": {"sensor.tau": -2658.121, "drive.converter.i_out": -332.1144}}
+      },
+      "torque_reversal": {
+        "stop": 0.05,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"torque.offset": 320.0, "torque.height": -640.0, "dyno.w_fixed": 0.0},
+        "atol": {"sensor.tau": 0.001, "drive.converter.i_out": 0.001},
+        "expect": {"final": {"sensor.tau": -2620.894, "drive.converter.i_out": -329.8309}}
       }
     }
   }

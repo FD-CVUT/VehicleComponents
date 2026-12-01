@@ -7,11 +7,10 @@
 @doc Markdown.doc"""
    PowerLimitedMotor(; name, T_max, P_max, w_eps, __overrides)
 
-Electric traction drive at its torque and power envelope, referred to the shaft it drives: it
-delivers the commanded torque up to a torque ceiling, and above base speed no more than its
-rated power allows, in either direction.
+Electric traction motor at its torque and power envelope: it delivers the torque asked for up to
+a torque ceiling, and above base speed no more than its rated power allows, in either direction.
 
-    tau = clamp(tau_cmd, -T_lim, T_lim)        T_lim = min(T_max, P_max / max(|w|, w_eps))
+    tau = clamp(tau_ref, -T_lim, T_lim)        T_lim = min(T_max, P_max / max(|w|, w_eps))
 
 The torque ceiling and the power ceiling meet at base speed `P_max / T_max`. Below it the drive
 is torque-limited, above it the available torque falls as `P_max / |w|`. The envelope is the
@@ -20,20 +19,20 @@ positive command still pushes forward, as a motor turning backwards does; it is 
 through w = 0.
 
 Ports:
-- `tau_cmd` the torque asked for at `spline`.
+- `tau_ref` the torque asked for at `spline`.
 - `spline` the driven shaft, `support` the housing, which takes the reaction.
 
 Assumptions: no electrical side, losses, inertia or lag: the drive is a torque source with an
 envelope, so the power it absorbs while braking goes nowhere. `w_eps` keeps the power ceiling
-finite at standstill. Defaults are a Roadster-class drive referred to the wheels: about
-1400 N m at the motor times an assumed 8.5:1 reduction, and the more than 1 MW press reports
-describe.
+finite at standstill. A reduction gear is a part the model places on `spline`. Defaults are a
+Roadster-class motor: about 1400 N m, and the more than 1 MW press reports describe; the course
+referred them to the wheels through an assumed `IdealGear(ratio = 8.5)`.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `T_max`         | Torque ceiling, rounded from 1400 N m at the motor times an assumed 8.5:1 reduction                         | N.m  |   12000.0 |
+| `T_max`         | Torque ceiling                         | N.m  |   1400.0 |
 | `P_max`         | Power ceiling; press reports describe the drive as over 1 MW                         | W  |   1.0e6 |
 | `w_eps`         | Speed floor for the power ceiling (numerical)                         | rad/s  |   1.0 |
 
@@ -41,7 +40,7 @@ describe.
 
  * `spline` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `support` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
- * `tau_cmd` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `tau_ref` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
 
 ## Variables
 
@@ -54,7 +53,7 @@ describe.
 | `tau`         | Delivered torque                         | N.m  |
 | `P`         | Delivered mechanical power                         | W  |
 """
-@component function PowerLimitedMotor(; name = nothing, var"T_max"=Float64(12000.0), var"P_max"=Float64(1000000.0), var"w_eps"=Float64(1.0), __overrides = Dict{String, Any}())
+@component function PowerLimitedMotor(; name = nothing, var"T_max"=Float64(1400.0), var"P_max"=Float64(1000000.0), var"w_eps"=Float64(1.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -91,7 +90,7 @@ describe.
 
   ### Symbolic Parameters
   __local__T_max = T_max
-  append!(__params, @parameters (T_max::Real), [description = "Torque ceiling, rounded from 1400 N m at the motor times an assumed 8.5:1 reduction"])
+  append!(__params, @parameters (T_max::Real), [description = "Torque ceiling"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_max, __local__T_max)
   __local__P_max = P_max
   append!(__params, @parameters (P_max::Real), [description = "Power ceiling; press reports describe the drive as over 1 MW"])
@@ -103,7 +102,7 @@ describe.
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (tau_cmd(t)::Real), [input = true])
+  append!(__vars, @variables (tau_ref(t)::Real), [input = true])
 
   ### Variables (declarations)
   append!(__vars, @variables (phi_support(t)::Real), [description = "Absolute angle of the support spline"])
@@ -163,7 +162,7 @@ describe.
   push!(__eqs, w ~ ModelingToolkit.D_nounits(phi))
   push!(__eqs, tau ~ -spline.tau)
   push!(__eqs, T_lim ~ min(T_max, P_max / max(abs(w), w_eps)))
-  push!(__eqs, tau ~ max(min(tau_cmd, T_lim), -T_lim))
+  push!(__eqs, tau ~ max(min(tau_ref, T_lim), -T_lim))
   push!(__eqs, P ~ tau * w)
 
   # Return completely constructed System

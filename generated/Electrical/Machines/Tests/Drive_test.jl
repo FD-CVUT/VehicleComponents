@@ -36,7 +36,7 @@ __dyad_run_test_case!(
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("torque.k" => 100.0, "dyno.w_fixed" => 120.0),
+  params=Dict{String, Any}("torque.offset" => 100.0, "dyno.w_fixed" => 120.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
@@ -57,12 +57,32 @@ __dyad_run_test_case!(
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("torque.k" => -400.0),
+  params=Dict{String, Any}("torque.offset" => -400.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
     (m -> m.sensor.tau, "sensor.tau", -2658.121, 0.001, 1e-8),
     (m -> m.drive.converter.i_out, "drive.converter.i_out", -332.1144, 0.001, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Machines.Tests.Drive,
+  "torque_reversal for VehicleComponents.Electrical.Machines.Tests.Drive";
+  case_name="torque_reversal",
+  component_stem="Drive",
+  module_path=String["Electrical", "Machines", "Tests"],
+  start=0e+0,
+  stop=5e-2,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("torque.offset" => 320.0, "torque.height" => -640.0, "dyno.w_fixed" => 0.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.sensor.tau, "sensor.tau", -2620.894, 0.001, 1e-8),
+    (m -> m.drive.converter.i_out, "drive.converter.i_out", -329.8309, 0.001, 1e-8),
   ],
   signals=Tuple[],
 )

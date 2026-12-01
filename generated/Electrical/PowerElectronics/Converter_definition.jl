@@ -12,52 +12,55 @@ DC link and the machine, with a current limit and a voltage limit, averaged over
 period.
 
     v_out = d v_in        i_in = d i_out + P_loss / v_in
-    T_i di_out/dt = i_cmd - i_out,   i_cmd = clamp(i_ref, -I_max, I_max), corners rounded
-    |d| <= d_max,   0 < field <= 1,   and one of them at its limit
+    T_i di_out/dt = i_cmd - i_out
+    i_cmd = (sqrt((i_ref + I_max)^2 + delta_i^2) - sqrt((i_ref - I_max)^2 + delta_i^2)) / 2
+    (1 - field) + (d_max - |d|) - sqrt(((1 - field) - (d_max - |d|))^2 + eps^2) = 0
+    P_loss = (V_on + f_s t_sw v_in) |i_out|
 
-The output current follows the command `i_ref`, clipped to `±I_max`, with the current loop's
-time constant `T_i`. The clip has its two corners rounded, `i_cmd = (sqrt((i_ref + I_max)^2 +
-delta_i^2) - sqrt((i_ref - I_max)^2 + delta_i^2)) / 2`: a drive that divides its torque by
+The output current follows the command `i_ref` with the current loop's time constant `T_i`,
+clipped to `±I_max`. The clip has its two corners rounded: a drive that divides its torque by
 `field` (`Machines.Drive`) closes a loop from `field` through `i_ref` and the clip to the voltage
 that sets `field`, and a kink in that loop, where the clip engages at base speed, can stall the
 solver. Asked for exactly `I_max` the converter gives `delta_i / 2` less.
 
 The duty `d` is then whatever the load needs to carry that current, and the converter can give at
 most `d_max` of its input voltage. Where the needed voltage would pass that, the converter weakens
-the field instead: `field` (flux as a fraction of full) goes to the machine's field input, and
-`min(1 - field, d_max - |d|) = 0` holds the field at 1 while the voltage has room, and holds `|d|`
-at `d_max` once it has none. The `min` has its corner rounded, `a + b - sqrt((a - b)^2 + eps^2) =
-0`, which is `a b = eps^2 / 4` with both positive, so the solver meets no kink at base speed. On a
-machine at full current this is the whole envelope: constant torque up to the speed where the
-voltage runs out (base speed), and above it a field, and so a torque, falling as `1/w` at
-constant power. A field-oriented PMSM drive does the same with its d-axis current.
+the field instead: `field` (flux as a fraction of full) goes to the machine's field input. The
+fourth relation is `min(1 - field, d_max - |d|) = 0` with its corner rounded, so the solver meets
+no kink at base speed: it holds the field at 1 while the voltage has room, and `|d|` at `d_max`
+once it has none. On a machine at full current this is the whole envelope: constant torque up to
+the speed where the voltage runs out (base speed), and above it a field, and so a torque, falling
+as `1/w` at constant power. A field-oriented PMSM drive does the same with its d-axis current.
 
 The field is the exponential of `log_field`, so it cannot go negative, and the solver meets no
-stationary point on its way there. These relations are odd in
-`field`, `i_out`, `d` and `v_out` together, and a field allowed below zero gives every operating
-point above base speed a mirror with the flux and the current reversed, on which initialization
-can land.
+stationary point on its way there. These relations are odd in `field`, `i_out`, `d` and `v_out`
+together, and a field allowed below zero gives every operating point above base speed a mirror
+with the flux and the current reversed, on which initialization can land.
 
-Each loss is its own term: conduction in the two devices that carry the current at any instant,
-`P_cond = V_on |i_out|`, and switching, `P_sw = f_s t_sw v_in |i_out|` (two edges per period, each
-costing `v_in |i_out| t_sw / 2`). Power is conserved apart from them: `P_in = P_out + P_loss` at
-every instant, in both directions. Returned power means `P_in < 0`; on a positive DC link
-this means `i_in < 0`. The sign of `i_out` alone does not determine the direction of power.
+The losses are conduction in the two devices that carry the current at any instant, `V_on |i_out|`,
+and switching, `f_s t_sw v_in |i_out|` (two edges per period, each costing `v_in |i_out| t_sw / 2`).
+Power is conserved apart from them: `P_in = P_out + P_loss` at every instant, in both directions.
+Returned power means `P_in < 0`; on a positive DC link this means `i_in < 0`. The sign of `i_out`
+alone does not determine the direction of power.
 
 Ports:
 - `p_in` the DC link's positive rail, `p_out` the machine's, `n` the negative rail common to both.
 - `i_ref` the signed output current command.
 - `field` the field command to the machine, flux as a fraction of full.
 
-Assumptions: the DC link voltage is positive. The current is imposed, so the load must be inductive, and the voltage limit is held
-only through `field`: on a load without a field input `|d|` is not limited. Near standstill the
-field cannot help, so the current loop must be slow enough that `R i + L di/dt` stays under the
-limit there. The output current and the load's current are one state, whose start the inductive
-load owns (`Machines.DCMachine` starts its armature at 0). Defaults are a Leaf ZE1-class
-inverter: 99.2 % efficient at 350 V out, ORNL's > 99 % at high speed, 97.5 % at 113 V (1000 rpm,
-220 N m), where ORNL's inverter falls into the 80s; one current-proportional loss cannot match
-both ends. Source tags: (ORNL) 2013 benchmarking of the 2012 Leaf; (derived) computed from other
-numbers, method given; (assumed) the course's choice.
+Assumptions: the DC link voltage is positive. The current is imposed, so the load must be
+inductive, and the voltage limit is held only through `field`: on a load without a field input
+`|d|` is not limited. Near standstill the field cannot help, so the command must change slowly
+enough that `R i + L di/dt` stays under the limit there. A step in `i_ref` makes `L di/dt` jump at
+once: reversing a machine at `I_max` asks `R I_max - 2 L I_max / T_i` of the output, which with
+the `DCMachine`'s `L = 0.01 R` and the default `T_i` is -19 R I_max, 316 V on the Leaf; a
+command that steps past what the link can give stops the solver, so `Machines.TorqueController`
+lags it. The output current and the load's current are one state, whose start the inductive load
+owns (`Machines.DCMachine` starts its armature at 0). Defaults are a Leaf ZE1-class inverter:
+99.2 % efficient at 350 V out, ORNL's > 99 % at high speed, 97.5 % at 113 V (1000 rpm, 220 N m),
+where ORNL's inverter falls into the 80s; one current-proportional loss cannot match both ends.
+Source tags: (ORNL) 2013 benchmarking of the 2012 Leaf; (derived) computed from other numbers,
+method given; (assumed) the course's choice.
 
 ## Parameters:
 
@@ -92,8 +95,6 @@ numbers, method given; (assumed) the course's choice.
 | `i_cmd`         | Current command after the limit                         | A  |
 | `P_in`         | Power drawn from the DC link                         | W  |
 | `P_out`         | Power delivered to the machine                         | W  |
-| `P_cond`         | Conduction loss                         | W  |
-| `P_sw`         | Switching loss                         | W  |
 | `P_loss`         | Sum of the losses                         | W  |
 | `log_field`         | Natural logarithm of the field                         | --  |
 """
@@ -178,8 +179,6 @@ numbers, method given; (assumed) the course's choice.
   append!(__vars, @variables (i_cmd(t)::Real), [description = "Current command after the limit"])
   append!(__vars, @variables (P_in(t)::Real), [description = "Power drawn from the DC link"])
   append!(__vars, @variables (P_out(t)::Real), [description = "Power delivered to the machine"])
-  append!(__vars, @variables (P_cond(t)::Real), [description = "Conduction loss"])
-  append!(__vars, @variables (P_sw(t)::Real), [description = "Switching loss"])
   append!(__vars, @variables (P_loss(t)::Real), [description = "Sum of the losses"])
   append!(__vars, @variables (log_field(t)::Real), [description = "Natural logarithm of the field"])
 
@@ -208,12 +207,6 @@ numbers, method given; (assumed) the course's choice.
   __ovr_P_out = pop!(__overrides, "P_out", nothing); isnothing(__ovr_P_out) || push!(__eqs, P_out ~ __ovr_P_out)
   __ovr_P_out__initial = pop!(__overrides, "P_out.initial", nothing); isnothing(__ovr_P_out__initial) || (__initial_conditions[P_out] = __ovr_P_out__initial)
   __ovr_P_out__guess = pop!(__overrides, "P_out.guess", nothing)
-  __ovr_P_cond = pop!(__overrides, "P_cond", nothing); isnothing(__ovr_P_cond) || push!(__eqs, P_cond ~ __ovr_P_cond)
-  __ovr_P_cond__initial = pop!(__overrides, "P_cond.initial", nothing); isnothing(__ovr_P_cond__initial) || (__initial_conditions[P_cond] = __ovr_P_cond__initial)
-  __ovr_P_cond__guess = pop!(__overrides, "P_cond.guess", nothing)
-  __ovr_P_sw = pop!(__overrides, "P_sw", nothing); isnothing(__ovr_P_sw) || push!(__eqs, P_sw ~ __ovr_P_sw)
-  __ovr_P_sw__initial = pop!(__overrides, "P_sw.initial", nothing); isnothing(__ovr_P_sw__initial) || (__initial_conditions[P_sw] = __ovr_P_sw__initial)
-  __ovr_P_sw__guess = pop!(__overrides, "P_sw.guess", nothing)
   __ovr_P_loss = pop!(__overrides, "P_loss", nothing); isnothing(__ovr_P_loss) || push!(__eqs, P_loss ~ __ovr_P_loss)
   __ovr_P_loss__initial = pop!(__overrides, "P_loss.initial", nothing); isnothing(__ovr_P_loss__initial) || (__initial_conditions[P_loss] = __ovr_P_loss__initial)
   __ovr_P_loss__guess = pop!(__overrides, "P_loss.guess", nothing)
@@ -243,8 +236,6 @@ numbers, method given; (assumed) the course's choice.
   isnothing(__ovr_i_cmd__guess) || (__guesses[i_cmd] = __ovr_i_cmd__guess)
   isnothing(__ovr_P_in__guess) || (__guesses[P_in] = __ovr_P_in__guess)
   isnothing(__ovr_P_out__guess) || (__guesses[P_out] = __ovr_P_out__guess)
-  isnothing(__ovr_P_cond__guess) || (__guesses[P_cond] = __ovr_P_cond__guess)
-  isnothing(__ovr_P_sw__guess) || (__guesses[P_sw] = __ovr_P_sw__guess)
   isnothing(__ovr_P_loss__guess) || (__guesses[P_loss] = __ovr_P_loss__guess)
   isnothing(__ovr_log_field__guess) || (__guesses[log_field] = __ovr_log_field__guess)
 
@@ -267,9 +258,7 @@ numbers, method given; (assumed) the course's choice.
   push!(__eqs, (1 - field) + (d_max - abs(d)) - sqrt(((1 - field) - (d_max - abs(d))) ^ 2 + eps ^ 2) ~ 0)
   push!(__eqs, P_in ~ v_in * i_in)
   push!(__eqs, P_out ~ v_out * i_out)
-  push!(__eqs, P_cond ~ V_on * abs(i_out))
-  push!(__eqs, P_sw ~ f_s * t_sw * v_in * abs(i_out))
-  push!(__eqs, P_loss ~ P_cond + P_sw)
+  push!(__eqs, P_loss ~ (V_on + f_s * t_sw * v_in) * abs(i_out))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

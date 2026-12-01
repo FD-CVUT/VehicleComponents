@@ -15,16 +15,15 @@ with the speed-dependent losses as parts on the shaft.
 
 `k` is KΦ at full flux, the torque and back-EMF constant. `i` flows into `p`, through the
 armature and out of `n`. Electrical power is negative when the machine exports power; for a
-positive terminal voltage, that means negative current. `tau` is the torque the
-shaft delivers at `spline`, measured against the housing `support`. Every loss is its own part,
-and its power is readable on its own: `P_cu = R i^2` in the resistor. For `abs(w) >= w_reg`, the other terms are
-`P_fric = T_f abs(w)` (bearing friction), `P_iron = K_i abs(w)` (hysteresis),
-`P_wind = k_w abs(w)^3` (windage) and `P_const = C`. They sum to `P_loss`, so `P_elec = P_mech + P_loss` in steady state.
-Below `w_reg` in either direction, the bearing, hysteresis and constant-power loss torques
-fade linearly to zero, so the machine has no infinite drag at standstill. Copper loss already lives
-in the resistor, so a measured efficiency map layered on this machine counts it twice. The
-inverter's losses belong to the inverter (`PowerElectronics.Converter`), which is why the
-coefficients follow the motor-only map.
+positive terminal voltage, that means negative current. `tau` is the torque the shaft delivers at
+`spline`, measured against the housing `support`. Every loss is its own part: copper loss in the
+resistor, bearing friction, hysteresis, windage and a constant loss on the shaft. For
+`abs(w) >= w_reg` they sum to `P_loss = R i^2 + (T_f + K_i) abs(w) + k_w abs(w)^3 + C`, so
+`P_elec = P_mech + P_loss` in steady state. Below `w_reg` in either direction, the bearing,
+hysteresis and constant-power loss torques fade linearly to zero, so the machine has no infinite
+drag at standstill. Copper loss already lives in the resistor, so a measured efficiency map
+layered on this machine counts it twice. The inverter's losses belong to the inverter
+(`PowerElectronics.Converter`), which is why the coefficients follow the motor-only map.
 
 The back-EMF element is a `FieldEMF`. Turning `field` down above base speed is what lets the
 back-EMF stay under a fixed supply voltage: `PowerElectronics.Converter` drives it.
@@ -38,8 +37,8 @@ Ports:
 Assumptions: the armature current starts at 0; the rotor's start comes from what turns it. `k`
 is derived so that at `V_nom` and base speed `w_base` the shaft delivers `T_max`. Defaults are a
 Nissan Leaf ZE1-class machine: 320 N m at base speed (110 kW) with 350 V across the armature
-and full field; the armature then draws 332 A. The converter, not the machine, sets the
-current and voltage limits that define the drive envelope. The loss coefficients are chosen to land the
+and full field; the armature then draws 332 A. The converter, not the machine, sets the current
+and voltage limits that define the drive envelope. The loss coefficients are chosen to land the
 motor-only efficiency near ORNL's measured map of the 2012 Leaf: 88 % at 220 N m and 1000 rpm,
 rising to 95 % at 3000 rpm; 97 % at 7300 rpm and 85 N m; about 70 % at 5 N m, where the speed
 losses dominate. Source tags: (Nissan) ZE1 specification sheet, catalog 1709; (ORNL) 2013
@@ -78,17 +77,11 @@ the course's choice.
 | ------------ | ----------------------------------- | ------ |
 | `v`         | Voltage between the pins                         | V  |
 | `i`         | Armature current, into p                         | A  |
-| `E`         | Back-EMF, E = field k w                         | V  |
 | `tau_em`         | Electromagnetic torque, tau_em = field k i                         | N.m  |
 | `w`         | Shaft speed relative to the housing                         | rad/s  |
 | `tau`         | Torque delivered at the shaft                         | N.m  |
 | `P_elec`         | Electrical power into the pins                         | W  |
 | `P_mech`         | Mechanical power out of the shaft                         | W  |
-| `P_cu`         | Copper loss, R i^2                         | W  |
-| `P_fric`         | Friction loss                         | W  |
-| `P_iron`         | Iron loss                         | W  |
-| `P_wind`         | Windage loss                         | W  |
-| `P_const`         | Constant loss                         | W  |
 | `P_loss`         | Sum of the losses                         | W  |
 """
 @component function DCMachine(; name = nothing, var"T_max"=Float64(320.0), var"w_base"=110000.0 / 320.0, var"V_nom"=Float64(350.0), var"R"=0.05, var"L"=0.0005, var"J"=0.05, var"T_f"=0.5, var"K_i"=Float64(1.0), var"k_w"=300.0 / (10100.0 * pi / 30.0) ^ 3, var"C"=Float64(200.0), var"w_reg"=Float64(10.0), var"tau_loss_base"=nothing, var"k"=nothing, __overrides = Dict{String, Any}())
@@ -189,17 +182,11 @@ the course's choice.
   ### Variables (declarations)
   append!(__vars, @variables (v(t)::Real), [description = "Voltage between the pins"])
   append!(__vars, @variables (i(t)::Real), [description = "Armature current, into p"])
-  append!(__vars, @variables (E(t)::Real), [description = "Back-EMF, E = field k w"])
   append!(__vars, @variables (tau_em(t)::Real), [description = "Electromagnetic torque, tau_em = field k i"])
   append!(__vars, @variables (w(t)::Real), [description = "Shaft speed relative to the housing"])
   append!(__vars, @variables (tau(t)::Real), [description = "Torque delivered at the shaft"])
   append!(__vars, @variables (P_elec(t)::Real), [description = "Electrical power into the pins"])
   append!(__vars, @variables (P_mech(t)::Real), [description = "Mechanical power out of the shaft"])
-  append!(__vars, @variables (P_cu(t)::Real), [description = "Copper loss, R i^2"])
-  append!(__vars, @variables (P_fric(t)::Real), [description = "Friction loss"])
-  append!(__vars, @variables (P_iron(t)::Real), [description = "Iron loss"])
-  append!(__vars, @variables (P_wind(t)::Real), [description = "Windage loss"])
-  append!(__vars, @variables (P_const(t)::Real), [description = "Constant loss"])
   append!(__vars, @variables (P_loss(t)::Real), [description = "Sum of the losses"])
 
   ### Variables (assignments)
@@ -209,9 +196,6 @@ the course's choice.
   __ovr_i = pop!(__overrides, "i", nothing); isnothing(__ovr_i) || push!(__eqs, i ~ __ovr_i)
   __ovr_i__initial = pop!(__overrides, "i.initial", nothing); isnothing(__ovr_i__initial) || (__initial_conditions[i] = __ovr_i__initial)
   __ovr_i__guess = pop!(__overrides, "i.guess", nothing)
-  __ovr_E = pop!(__overrides, "E", nothing); isnothing(__ovr_E) || push!(__eqs, E ~ __ovr_E)
-  __ovr_E__initial = pop!(__overrides, "E.initial", nothing); isnothing(__ovr_E__initial) || (__initial_conditions[E] = __ovr_E__initial)
-  __ovr_E__guess = pop!(__overrides, "E.guess", nothing)
   __ovr_tau_em = pop!(__overrides, "tau_em", nothing); isnothing(__ovr_tau_em) || push!(__eqs, tau_em ~ __ovr_tau_em)
   __ovr_tau_em__initial = pop!(__overrides, "tau_em.initial", nothing); isnothing(__ovr_tau_em__initial) || (__initial_conditions[tau_em] = __ovr_tau_em__initial)
   __ovr_tau_em__guess = pop!(__overrides, "tau_em.guess", nothing)
@@ -227,21 +211,6 @@ the course's choice.
   __ovr_P_mech = pop!(__overrides, "P_mech", nothing); isnothing(__ovr_P_mech) || push!(__eqs, P_mech ~ __ovr_P_mech)
   __ovr_P_mech__initial = pop!(__overrides, "P_mech.initial", nothing); isnothing(__ovr_P_mech__initial) || (__initial_conditions[P_mech] = __ovr_P_mech__initial)
   __ovr_P_mech__guess = pop!(__overrides, "P_mech.guess", nothing)
-  __ovr_P_cu = pop!(__overrides, "P_cu", nothing); isnothing(__ovr_P_cu) || push!(__eqs, P_cu ~ __ovr_P_cu)
-  __ovr_P_cu__initial = pop!(__overrides, "P_cu.initial", nothing); isnothing(__ovr_P_cu__initial) || (__initial_conditions[P_cu] = __ovr_P_cu__initial)
-  __ovr_P_cu__guess = pop!(__overrides, "P_cu.guess", nothing)
-  __ovr_P_fric = pop!(__overrides, "P_fric", nothing); isnothing(__ovr_P_fric) || push!(__eqs, P_fric ~ __ovr_P_fric)
-  __ovr_P_fric__initial = pop!(__overrides, "P_fric.initial", nothing); isnothing(__ovr_P_fric__initial) || (__initial_conditions[P_fric] = __ovr_P_fric__initial)
-  __ovr_P_fric__guess = pop!(__overrides, "P_fric.guess", nothing)
-  __ovr_P_iron = pop!(__overrides, "P_iron", nothing); isnothing(__ovr_P_iron) || push!(__eqs, P_iron ~ __ovr_P_iron)
-  __ovr_P_iron__initial = pop!(__overrides, "P_iron.initial", nothing); isnothing(__ovr_P_iron__initial) || (__initial_conditions[P_iron] = __ovr_P_iron__initial)
-  __ovr_P_iron__guess = pop!(__overrides, "P_iron.guess", nothing)
-  __ovr_P_wind = pop!(__overrides, "P_wind", nothing); isnothing(__ovr_P_wind) || push!(__eqs, P_wind ~ __ovr_P_wind)
-  __ovr_P_wind__initial = pop!(__overrides, "P_wind.initial", nothing); isnothing(__ovr_P_wind__initial) || (__initial_conditions[P_wind] = __ovr_P_wind__initial)
-  __ovr_P_wind__guess = pop!(__overrides, "P_wind.guess", nothing)
-  __ovr_P_const = pop!(__overrides, "P_const", nothing); isnothing(__ovr_P_const) || push!(__eqs, P_const ~ __ovr_P_const)
-  __ovr_P_const__initial = pop!(__overrides, "P_const.initial", nothing); isnothing(__ovr_P_const__initial) || (__initial_conditions[P_const] = __ovr_P_const__initial)
-  __ovr_P_const__guess = pop!(__overrides, "P_const.guess", nothing)
   __ovr_P_loss = pop!(__overrides, "P_loss", nothing); isnothing(__ovr_P_loss) || push!(__eqs, P_loss ~ __ovr_P_loss)
   __ovr_P_loss__initial = pop!(__overrides, "P_loss.initial", nothing); isnothing(__ovr_P_loss__initial) || (__initial_conditions[P_loss] = __ovr_P_loss__initial)
   __ovr_P_loss__guess = pop!(__overrides, "P_loss.guess", nothing)
@@ -288,17 +257,11 @@ the course's choice.
   ### Guesses
   isnothing(__ovr_v__guess) || (__guesses[v] = __ovr_v__guess)
   isnothing(__ovr_i__guess) || (__guesses[i] = __ovr_i__guess)
-  isnothing(__ovr_E__guess) || (__guesses[E] = __ovr_E__guess)
   isnothing(__ovr_tau_em__guess) || (__guesses[tau_em] = __ovr_tau_em__guess)
   isnothing(__ovr_w__guess) || (__guesses[w] = __ovr_w__guess)
   isnothing(__ovr_tau__guess) || (__guesses[tau] = __ovr_tau__guess)
   isnothing(__ovr_P_elec__guess) || (__guesses[P_elec] = __ovr_P_elec__guess)
   isnothing(__ovr_P_mech__guess) || (__guesses[P_mech] = __ovr_P_mech__guess)
-  isnothing(__ovr_P_cu__guess) || (__guesses[P_cu] = __ovr_P_cu__guess)
-  isnothing(__ovr_P_fric__guess) || (__guesses[P_fric] = __ovr_P_fric__guess)
-  isnothing(__ovr_P_iron__guess) || (__guesses[P_iron] = __ovr_P_iron__guess)
-  isnothing(__ovr_P_wind__guess) || (__guesses[P_wind] = __ovr_P_wind__guess)
-  isnothing(__ovr_P_const__guess) || (__guesses[P_const] = __ovr_P_const__guess)
   isnothing(__ovr_P_loss__guess) || (__guesses[P_loss] = __ovr_P_loss__guess)
 
   ### Initialization Equations
@@ -309,18 +272,12 @@ the course's choice.
   ### Equations
   push!(__eqs, v ~ p.v - n.v)
   push!(__eqs, i ~ p.i)
-  push!(__eqs, E ~ emf.v)
   push!(__eqs, tau_em ~ -emf.tau)
   push!(__eqs, w ~ emf.w)
   push!(__eqs, tau ~ -spline.tau)
   push!(__eqs, P_elec ~ v * i)
   push!(__eqs, P_mech ~ tau * w)
-  push!(__eqs, P_cu ~ resistor.v * resistor.i)
-  push!(__eqs, P_fric ~ -friction.tau * w)
-  push!(__eqs, P_iron ~ -iron.tau * w)
-  push!(__eqs, P_wind ~ -windage.tau * w)
-  push!(__eqs, P_const ~ -constant_loss.tau * w)
-  push!(__eqs, P_loss ~ P_cu + P_fric + P_iron + P_wind + P_const)
+  push!(__eqs, P_loss ~ resistor.v * resistor.i - (friction.tau + iron.tau + windage.tau + constant_loss.tau) * w)
   push!(__eqs, connect(p, resistor.p))
   push!(__eqs, connect(resistor.n, inductor.p))
   push!(__eqs, connect(inductor.n, emf.p))

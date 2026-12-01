@@ -5,21 +5,20 @@
 
 
 @doc Markdown.doc"""
-   Drive(; name, T_max, P_rated, w_base, V_design, size_scale, R, L, J, T_f, K_i, k_w, C, w_reg, tau_loss_base, k, I_max, __overrides)
+   Drive(; name, T_max, P_rated, w_base, V_design, size_scale, R, L, J, T_f, K_i, k_w, C, tau_loss_base, k, I_max, __overrides)
 
 Electric traction drive on a DC bus: the average converter and a DC-equivalent machine under
-torque control.
+the torque control of a `TorqueController`.
 
-    p, n -> converter -> machine -> spline
-    machine housing -> support
+    tau_ref -> controller -> converter -> machine -> spline
+    p, n -> converter;   converter field -> machine, controller;   machine housing -> support
 
 `tau_ref` is the signed electromagnetic torque asked of the machine. At positive speed,
-positive torque motors and negative torque brakes. The converter imposes a current, so the
-drive divides the torque by the torque per ampere at the present field,
-`i_ref = tau_ref / (field k)`: the machine's `tau_em` follows `tau_ref` at any speed, up to the
-converter's current limit. Below base speed `field = 1`; above it the converter weakens the
-field and the same torque takes more current, as a field-oriented drive's q-axis current does.
-`spline` gets `tau_em` less the machine's friction, iron, windage and constant losses and the
+positive torque motors and negative torque brakes. The controller turns it into the current
+for that torque at the present field, behind the current loop's lag, and the converter imposes
+that current: the machine's `tau_em` follows `tau_ref` at any speed, up to the converter's
+current limit. Below base speed `field = 1`; above it the converter weakens the field. `spline`
+gets `tau_em` less the machine's friction, iron, windage and constant losses and the
 rotor's `J dw/dt`. The drive returns power to the bus only when its generated power exceeds the
 electrical losses; at standstill even a negative command draws power to carry the current.
 
@@ -39,9 +38,9 @@ Ports:
 - `tau_ref` the electromagnetic torque asked for.
 - `spline` the machine shaft, `support` the machine housing.
 
-Assumptions: the converter and the machine are `PowerElectronics.Converter` and `DCMachine`; set
-the converter's own parameters at the declaration, `Drive(converter(V_on = 1.0))`. A reduction
-gear is a part the model places on `spline`: the Leaf's single-speed reduction is
+Assumptions: the converter and the machine are `PowerElectronics.Converter` and `DCMachine`;
+set their own parameters at the declaration, `Drive(converter(V_on = 1.0), machine(w_reg = 5.0))`.
+A reduction gear is a part the model places on `spline`: the Leaf's single-speed reduction is
 `RotationalComponents.Components.IdealGear(ratio = 8.193)`. Defaults are the Nissan Leaf ZE1:
 320 N m to base speed and 110 kW above it at 350 V. Two other machines ship as parameter files:
 `Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/SeriesHybrid80kW.toml")`,
@@ -67,7 +66,6 @@ choice.
 | `K_i`         | Iron-loss torque, the Leaf's 1 N m times size_scale (derived)                         | N.m  |   1.0 * size_scale |
 | `k_w`         | Windage coefficient, the Leaf's times size_scale [N m s2] (derived)                         | --  |   300.0 / (10... size_scale |
 | `C`         | Constant loss, the Leaf's 200 W times size_scale (derived)                         | W  |   200.0 * size_scale |
-| `w_reg`         | Speed below which the speed-independent loss torques fade to zero (assumed)                         | rad/s  |   10.0 |
 | `tau_loss_base`         | Torque the losses take at base speed (derived)                         | N.m  |   T_f + K_i +... C / w_base |
 | `k`         | Torque and back-EMF constant at full flux, the DCMachine relation at V_design (derived)                         | N.m/A  |   (V_design +...0 * w_base) |
 | `I_max`         | Converter current limit, the current for T_max at base speed (derived)                         | A  |   (T_max + ta...s_base) / k |
@@ -80,7 +78,7 @@ choice.
  * `spline` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `support` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
 """
-@component function Drive(; name = nothing, var"T_max"=Float64(320.0), var"P_rated"=Float64(110000.0), var"V_design"=Float64(350.0), var"w_reg"=Float64(10.0), var"w_base"=nothing, var"size_scale"=nothing, var"R"=nothing, var"J"=nothing, var"T_f"=nothing, var"K_i"=nothing, var"k_w"=nothing, var"C"=nothing, var"L"=nothing, var"tau_loss_base"=nothing, var"k"=nothing, var"I_max"=nothing, __overrides = Dict{String, Any}())
+@component function Drive(; name = nothing, var"T_max"=Float64(320.0), var"P_rated"=Float64(110000.0), var"V_design"=Float64(350.0), var"w_base"=nothing, var"size_scale"=nothing, var"R"=nothing, var"J"=nothing, var"T_f"=nothing, var"K_i"=nothing, var"k_w"=nothing, var"C"=nothing, var"L"=nothing, var"tau_loss_base"=nothing, var"k"=nothing, var"I_max"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -102,7 +100,6 @@ choice.
   haskey(__overrides, "T_max") && (T_max = pop!(__overrides, "T_max"))
   haskey(__overrides, "P_rated") && (P_rated = pop!(__overrides, "P_rated"))
   haskey(__overrides, "V_design") && (V_design = pop!(__overrides, "V_design"))
-  haskey(__overrides, "w_reg") && (w_reg = pop!(__overrides, "w_reg"))
   haskey(__overrides, "w_base") && (w_base = pop!(__overrides, "w_base"))
   haskey(__overrides, "size_scale") && (size_scale = pop!(__overrides, "size_scale"))
   haskey(__overrides, "R") && (R = pop!(__overrides, "R"))
@@ -179,9 +176,6 @@ choice.
   __local__C = C
   append!(__params, @parameters (C::Real), [description = "Constant loss, the Leaf's 200 W times size_scale (derived)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, C, __local__C)
-  __local__w_reg = w_reg
-  append!(__params, @parameters (w_reg::Real), [description = "Speed below which the speed-independent loss torques fade to zero (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, w_reg, __local__w_reg)
   __local__tau_loss_base = tau_loss_base
   append!(__params, @parameters (tau_loss_base::Real), [description = "Torque the losses take at base speed (derived)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, tau_loss_base, __local__tau_loss_base)
@@ -214,13 +208,10 @@ choice.
   push!(__systems, @named converter = VehicleComponents.Electrical.PowerElectronics.Converter(; I_max=I_max, __overrides = converter_overrides))
   # Subcomponent machine of type VehicleComponents.Electrical.Machines.DCMachine
   machine_overrides = __pop_subcomponent_overrides!(__overrides, "machine")
-  push!(__systems, @named machine = VehicleComponents.Electrical.Machines.DCMachine(; T_max=T_max, w_base=w_base, V_nom=V_design, R=R, L=L, J=J, T_f=T_f, K_i=K_i, k_w=k_w, C=C, w_reg=w_reg, tau_loss_base=tau_loss_base, k=k, __overrides = machine_overrides))
-  # Subcomponent torque_per_amp of type BlockComponents.Math.Gain
-  torque_per_amp_overrides = __pop_subcomponent_overrides!(__overrides, "torque_per_amp")
-  push!(__systems, @named torque_per_amp = BlockComponents.Math.Gain(; k=k, __overrides = torque_per_amp_overrides))
-  # Subcomponent current_command of type BlockComponents.Math.Division
-  current_command_overrides = __pop_subcomponent_overrides!(__overrides, "current_command")
-  push!(__systems, @named current_command = BlockComponents.Math.Division(; __overrides = current_command_overrides))
+  push!(__systems, @named machine = VehicleComponents.Electrical.Machines.DCMachine(; T_max=T_max, w_base=w_base, V_nom=V_design, R=R, L=L, J=J, T_f=T_f, K_i=K_i, k_w=k_w, C=C, tau_loss_base=tau_loss_base, k=k, __overrides = machine_overrides))
+  # Subcomponent controller of type VehicleComponents.Electrical.Machines.TorqueController
+  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Electrical.Machines.TorqueController(; k=k, __overrides = controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -238,10 +229,9 @@ choice.
   push!(__eqs, connect(converter.n, machine.n))
   push!(__eqs, connect(converter.p_out, machine.p))
   push!(__eqs, connect(converter.field, machine.field))
-  push!(__eqs, connect(converter.field, torque_per_amp.u))
-  push!(__eqs, connect(tau_ref, current_command.u1))
-  push!(__eqs, connect(torque_per_amp.y, current_command.u2))
-  push!(__eqs, connect(current_command.y, converter.i_ref))
+  push!(__eqs, connect(converter.field, controller.field))
+  push!(__eqs, connect(tau_ref, controller.tau_ref))
+  push!(__eqs, connect(controller.i_ref, converter.i_ref))
   push!(__eqs, connect(machine.spline, spline))
   push!(__eqs, connect(machine.support, support))
 

@@ -10,8 +10,8 @@ sags. Below `v_min` the load asks for `P / v_min`, so a collapsed or reversed li
 bounded current.
 
 The 12 V auxiliaries of a car on a test cycle with the climate control off, the DC-DC converter
-and the control units, pumps, fans and lights behind it, are
-`ConstantPowerLoad(P = 300.0, T = 0.01)`, the defaults (assumed).
+and the control units, pumps, fans and lights behind it, are `ConstantPowerLoad()`: 300 W
+with a 10 ms control (assumed).
 
 Ports: `p`, `n` the DC link's rails.
 

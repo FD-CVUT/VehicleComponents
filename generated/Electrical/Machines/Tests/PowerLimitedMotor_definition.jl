@@ -7,17 +7,17 @@
 @doc Markdown.doc"""
    PowerLimitedMotor(; name, __overrides)
 
-One default `PowerLimitedMotor` (T_max = 12000 N m, P_max = 1 MW, base speed 83.33 rad/s), asked
+One default `PowerLimitedMotor` (T_max = 1400 N m, P_max = 1 MW, base speed 714.29 rad/s), asked
 for a constant torque per case, with its shaft held at a constant speed per case by a dyno. The
-ceiling is T_lim = min(12000, 1e6 / max(|w|, 1)).
+ceiling is T_lim = min(1400, 1e6 / max(|w|, 1)).
 
-- `torque_limited`, 15000 N m at 50 rad/s: T_lim = min(12000, 20000) = 12000, so tau = 12000 N m
-  and P = 600 kW.
-- `below_envelope`, 3000 N m at 200 rad/s: T_lim = 1e6 / 200 = 5000 N m, over the command, so
-  tau = 3000 N m and P = 600 kW.
-- `negative_command`, -15000 N m at 200 rad/s: clamped at -T_lim = -5000 N m, P = -1 MW.
-- `plugging`, 15000 N m at -0.5 rad/s, turning backwards near standstill: |w| is under w_eps,
-  so T_lim = min(12000, 1e6 / 1) = 12000, tau = 12000 N m forward and P = -6 kW.
+- `torque_limited`, 2000 N m at 400 rad/s: T_lim = min(1400, 2500) = 1400, so tau = 1400 N m and
+  P = 560 kW.
+- `below_envelope`, 500 N m at 1000 rad/s: T_lim = 1e6 / 1000 = 1000 N m, over the command, so
+  tau = 500 N m and P = 500 kW.
+- `negative_command`, -2000 N m at 1000 rad/s: clamped at -T_lim = -1000 N m, P = -1 MW.
+- `plugging`, 2000 N m at -0.5 rad/s, turning backwards near standstill: |w| is under w_eps, so
+  T_lim = min(1400, 1e6 / 1) = 1400, tau = 1400 N m forward and P = -700 W.
 """
 @component function PowerLimitedMotor(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -65,7 +65,7 @@ ceiling is T_lim = min(12000, 1e6 / max(|w|, 1)).
   ### Components
   # Subcomponent command of type BlockComponents.Sources.Constant
   command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=Float64(15000.0), __overrides = command_overrides))
+  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=Float64(2000.0), __overrides = command_overrides))
   # Subcomponent motor of type VehicleComponents.Electrical.Machines.PowerLimitedMotor
   motor_overrides = __pop_subcomponent_overrides!(__overrides, "motor")
   push!(__systems, @named motor = VehicleComponents.Electrical.Machines.PowerLimitedMotor(; __overrides = motor_overrides))
@@ -74,7 +74,7 @@ ceiling is T_lim = min(12000, 1e6 / max(|w|, 1)).
   dyno_dict = Dict{String, Any}()
   dyno_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
   merge!(dyno_dict, dyno_overrides)
-  push!(__systems, @named dyno = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(50.0), __overrides = dyno_dict))
+  push!(__systems, @named dyno = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(400.0), __overrides = dyno_dict))
   # Subcomponent mounts of type RotationalComponents.Components.Fixed
   mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
   push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = mounts_overrides))
@@ -90,7 +90,7 @@ ceiling is T_lim = min(12000, 1e6 / max(|w|, 1)).
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(command.y, motor.tau_cmd))
+  push!(__eqs, connect(command.y, motor.tau_ref))
   push!(__eqs, connect(motor.spline, dyno.spline))
   push!(__eqs, connect(motor.support, mounts.spline))
   push!(__eqs, connect(dyno.support, mounts.spline))

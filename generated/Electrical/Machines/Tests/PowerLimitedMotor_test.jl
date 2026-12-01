@@ -19,8 +19,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.motor.tau, "motor.tau", 12000, 0.000001, 1e-8),
-    (m -> m.motor.P, "motor.P", 600000, 0.001, 1e-8),
+    (m -> m.motor.tau, "motor.tau", 1400, 0.000001, 1e-8),
+    (m -> m.motor.P, "motor.P", 560000, 0.001, 1e-8),
   ],
   signals=Tuple[],
 )
@@ -35,12 +35,12 @@ __dyad_run_test_case!(
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("command.k" => 3000.0, "dyno.w_fixed" => 200.0),
+  params=Dict{String, Any}("command.k" => 500.0, "dyno.w_fixed" => 1000.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.motor.tau, "motor.tau", 3000, 0.000001, 1e-8),
-    (m -> m.motor.P, "motor.P", 600000, 0.001, 1e-8),
+    (m -> m.motor.tau, "motor.tau", 500, 0.000001, 1e-8),
+    (m -> m.motor.P, "motor.P", 500000, 0.001, 1e-8),
   ],
   signals=Tuple[],
 )
@@ -55,11 +55,11 @@ __dyad_run_test_case!(
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("command.k" => -15000.0, "dyno.w_fixed" => 200.0),
+  params=Dict{String, Any}("command.k" => -2000.0, "dyno.w_fixed" => 1000.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.motor.tau, "motor.tau", -5000, 0.000001, 1e-8),
+    (m -> m.motor.tau, "motor.tau", -1000, 0.000001, 1e-8),
     (m -> m.motor.P, "motor.P", -1000000, 0.001, 1e-8),
   ],
   signals=Tuple[],
@@ -79,8 +79,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.motor.tau, "motor.tau", 12000, 0.000001, 1e-8),
-    (m -> m.motor.P, "motor.P", -6000, 0.001, 1e-8),
+    (m -> m.motor.tau, "motor.tau", 1400, 0.000001, 1e-8),
+    (m -> m.motor.P, "motor.P", -700, 0.001, 1e-8),
   ],
   signals=Tuple[],
 )

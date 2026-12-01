@@ -7,16 +7,15 @@ with the speed-dependent losses as parts on the shaft.
 
 `k` is KΦ at full flux, the torque and back-EMF constant. `i` flows into `p`, through the
 armature and out of `n`. Electrical power is negative when the machine exports power; for a
-positive terminal voltage, that means negative current. `tau` is the torque the
-shaft delivers at `spline`, measured against the housing `support`. Every loss is its own part,
-and its power is readable on its own: `P_cu = R i^2` in the resistor. For `abs(w) >= w_reg`, the other terms are
-`P_fric = T_f abs(w)` (bearing friction), `P_iron = K_i abs(w)` (hysteresis),
-`P_wind = k_w abs(w)^3` (windage) and `P_const = C`. They sum to `P_loss`, so `P_elec = P_mech + P_loss` in steady state.
-Below `w_reg` in either direction, the bearing, hysteresis and constant-power loss torques
-fade linearly to zero, so the machine has no infinite drag at standstill. Copper loss already lives
-in the resistor, so a measured efficiency map layered on this machine counts it twice. The
-inverter's losses belong to the inverter (`PowerElectronics.Converter`), which is why the
-coefficients follow the motor-only map.
+positive terminal voltage, that means negative current. `tau` is the torque the shaft delivers at
+`spline`, measured against the housing `support`. Every loss is its own part: copper loss in the
+resistor, bearing friction, hysteresis, windage and a constant loss on the shaft. For
+`abs(w) >= w_reg` they sum to `P_loss = R i^2 + (T_f + K_i) abs(w) + k_w abs(w)^3 + C`, so
+`P_elec = P_mech + P_loss` in steady state. Below `w_reg` in either direction, the bearing,
+hysteresis and constant-power loss torques fade linearly to zero, so the machine has no infinite
+drag at standstill. Copper loss already lives in the resistor, so a measured efficiency map
+layered on this machine counts it twice. The inverter's losses belong to the inverter
+(`PowerElectronics.Converter`), which is why the coefficients follow the motor-only map.
 
 The back-EMF element is a `FieldEMF`. Turning `field` down above base speed is what lets the
 back-EMF stay under a fixed supply voltage: `PowerElectronics.Converter` drives it.
@@ -30,8 +29,8 @@ Ports:
 Assumptions: the armature current starts at 0; the rotor's start comes from what turns it. `k`
 is derived so that at `V_nom` and base speed `w_base` the shaft delivers `T_max`. Defaults are a
 Nissan Leaf ZE1-class machine: 320 N m at base speed (110 kW) with 350 V across the armature
-and full field; the armature then draws 332 A. The converter, not the machine, sets the
-current and voltage limits that define the drive envelope. The loss coefficients are chosen to land the
+and full field; the armature then draws 332 A. The converter, not the machine, sets the current
+and voltage limits that define the drive envelope. The loss coefficients are chosen to land the
 motor-only efficiency near ORNL's measured map of the 2012 Leaf: 88 % at 220 N m and 1000 rpm,
 rising to 95 % at 3000 rpm; 97 % at 7300 rpm and 85 N m; about 70 % at 5 N m, where the speed
 losses dominate. Source tags: (Nissan) ZE1 specification sheet, catalog 1709; (ORNL) 2013
@@ -138,8 +137,6 @@ component DCMachine
   variable v::Voltage
   "Armature current, into p"
   variable i::Current
-  "Back-EMF, E = field k w"
-  variable E::Voltage
   "Electromagnetic torque, tau_em = field k i"
   variable tau_em::Torque
   "Shaft speed relative to the housing"
@@ -150,16 +147,6 @@ component DCMachine
   variable P_elec::Power
   "Mechanical power out of the shaft"
   variable P_mech::Power
-  "Copper loss, R i^2"
-  variable P_cu::Power
-  "Friction loss"
-  variable P_fric::Power
-  "Iron loss"
-  variable P_iron::Power
-  "Windage loss"
-  variable P_wind::Power
-  "Constant loss"
-  variable P_const::Power
   "Sum of the losses"
   variable P_loss::Power
 relations
@@ -201,18 +188,12 @@ relations
   }
   v = p.v - n.v
   i = p.i
-  E = emf.v
   tau_em = -emf.tau
   w = emf.w
   tau = -spline.tau
   P_elec = v * i
   P_mech = tau * w
-  P_cu = resistor.v * resistor.i
-  P_fric = -friction.tau * w
-  P_iron = -iron.tau * w
-  P_wind = -windage.tau * w
-  P_const = -constant_loss.tau * w
-  P_loss = P_cu + P_fric + P_iron + P_wind + P_const
+  P_loss = resistor.v * resistor.i - (friction.tau + iron.tau + windage.tau + constant_loss.tau) * w
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://VehicleComponents/Electrical/Machines/DCMachine.svg"}

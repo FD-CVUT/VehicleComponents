@@ -1,9 +1,8 @@
 """
-Electric traction drive at its torque and power envelope, referred to the shaft it drives: it
-delivers the commanded torque up to a torque ceiling, and above base speed no more than its
-rated power allows, in either direction.
+Electric traction motor at its torque and power envelope: it delivers the torque asked for up to
+a torque ceiling, and above base speed no more than its rated power allows, in either direction.
 
-    tau = clamp(tau_cmd, -T_lim, T_lim)        T_lim = min(T_max, P_max / max(|w|, w_eps))
+    tau = clamp(tau_ref, -T_lim, T_lim)        T_lim = min(T_max, P_max / max(|w|, w_eps))
 
 The torque ceiling and the power ceiling meet at base speed `P_max / T_max`. Below it the drive
 is torque-limited, above it the available torque falls as `P_max / |w|`. The envelope is the
@@ -12,21 +11,21 @@ positive command still pushes forward, as a motor turning backwards does; it is 
 through w = 0.
 
 Ports:
-- `tau_cmd` the torque asked for at `spline`.
+- `tau_ref` the torque asked for at `spline`.
 - `spline` the driven shaft, `support` the housing, which takes the reaction.
 
 Assumptions: no electrical side, losses, inertia or lag: the drive is a torque source with an
 envelope, so the power it absorbs while braking goes nowhere. `w_eps` keeps the power ceiling
-finite at standstill. Defaults are a Roadster-class drive referred to the wheels: about
-1400 N m at the motor times an assumed 8.5:1 reduction, and the more than 1 MW press reports
-describe.
+finite at standstill. A reduction gear is a part the model places on `spline`. Defaults are a
+Roadster-class motor: about 1400 N m, and the more than 1 MW press reports describe; the course
+referred them to the wheels through an assumed `IdealGear(ratio = 8.5)`.
 """
 component PowerLimitedMotor
   extends RotationalComponents.Interfaces.PartialTorque
   "Torque asked for at the shaft"
-  tau_cmd = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
-  "Torque ceiling, rounded from 1400 N m at the motor times an assumed 8.5:1 reduction"
-  parameter T_max::Torque = 12000.0
+  tau_ref = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Torque ceiling"
+  parameter T_max::Torque = 1400.0
   "Power ceiling; press reports describe the drive as over 1 MW"
   parameter P_max::Power = 1.0e6
   "Speed floor for the power ceiling (numerical)"
@@ -43,7 +42,7 @@ relations
   w = der(phi)
   tau = -spline.tau
   T_lim = min(T_max, P_max / max(abs(w), w_eps))
-  tau = max(min(tau_cmd, T_lim), -T_lim)
+  tau = max(min(tau_ref, T_lim), -T_lim)
   P = tau * w
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Machines/PowerLimitedMotor.svg"}}

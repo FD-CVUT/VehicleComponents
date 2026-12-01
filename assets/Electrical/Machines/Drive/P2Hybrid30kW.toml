@@ -1,5 +1,4 @@
-# 2011 Sonata-class P2 machine: 205 N m to base speed and 30 kW above it, designed for 220 V
-# (the course's Vehicle.Electric.HybridDrive).
+# 2011 Sonata-class P2 machine: 205 N m to base speed and 30 kW above it, designed for 220 V.
 T_max = 205.0
 P_rated = 30.0e3
 V_design = 220.0

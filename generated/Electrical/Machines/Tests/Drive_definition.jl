@@ -7,16 +7,17 @@
 @doc Markdown.doc"""
    Drive(; name, __overrides)
 
-Two `Drive`s, each on a stiff bus, asked for a constant torque, with its shaft held at a constant
-speed by a dyno through a torque sensor. Each case runs 0.05 s, many times the 1 ms current
+Two `Drive`s, each on a stiff bus, asked for a torque, with its shaft held at a constant speed
+by a dyno through a torque sensor. Each case runs 0.05 s, many times the 1 ms current
 loop.
 
 The first is the default Leaf drive on 350 V, driving through the Leaf's single-speed reduction,
-an `IdealGear(ratio = 8.193)`; its torque and output speed are set per case. Its machine is that
-of `Machines.Tests.DCMachine`: R = 0.05 Ohm, k = 0.969874 V s, losses
+an `IdealGear(ratio = 8.193)`; its torque (a step) and output speed are set per case. Its
+machine is that of `Machines.Tests.DCMachine`: R = 0.05 Ohm, k = 0.969874 V s, losses
 loss(w) = 1.5 + k_w w^2 + 200 / w with k_w = 2.535545e-7 N m s2, and the drive sizes the
-converter's limit to the corner current, I_max = (320 + 2.111779) / k = 332.1172 A. The drive asks
-the converter for i_ref = tau_ref / (field k), trimmed by the converter's rounded clip
+converter's limit to the corner current, I_max = (320 + 2.111779) / k = 332.1172 A. The drive's
+`TorqueController` settles on i_ref = tau_ref / (field k) within its 1 ms lag, and the converter
+follows within its own 1 ms, trimmed by the converter's rounded clip
 (sqrt((i_ref + I_max)^2 + 1) - sqrt((i_ref - I_max)^2 + 1)) / 2. The machine turns 8.193 times
 the output, and the sensor reads 8.193 (field k i - loss(w)).
 
@@ -29,14 +30,19 @@ the output, and the sensor reads 8.193 (field k i - loss(w)).
   350 = R i + field k w with i = 100 / (field k), so k w field^2 - 350 field + 100 R = 0 and
   field = (350 + sqrt(350^2 - 4 · 983.16 · 0.05 · 100)) / (2 · 0.969874 · 983.16) =
   (350 + 320.6818) / 1907.0824 = 0.351680, the root with the smaller current; the clip's
-  1.6 mA moves it by under 1e-6. Then i = 293.1760 A. The machine makes 99.9979 N m and loses 1.948512 N m, and the
-  output carries 8.193 · 98.0494 = 803.319 N m. The relations also hold with the field, current
-  and duty all negated (field -0.3517, i -293.2 A); the converter's field cannot go negative, so
-  the run must land on the positive one.
+  1.6 mA moves it by under 1e-6. Then i = 293.1760 A. The machine makes 99.9979 N m and loses
+  1.948512 N m, and the output carries 8.193 · 98.0494 = 803.319 N m. The relations also hold
+  with the field, current and duty all negated (field -0.3517, i -293.2 A); the converter's field
+  cannot go negative, so the run must land on the positive one.
 - `regen_limit`, -400 N m asked at 30 rad/s out: i_ref = -412.42 A, past the limit, so the clip
   gives -332.1144 A, 2.8 mA inside I_max; at full field the machine needs 221.78 V. It makes
   -322.1091 N m and still loses 2.329021 N m, so the output carries
   8.193 · (-324.4381) = -2658.121 N m.
+- `torque_reversal`, 320 N m reversed to -320 N m at 0.02 s with the shaft held at standstill:
+  the lag turns the step into a current the converter can follow, so the run goes on. At rest
+  the speed losses are zero, so the settled current is the clip of -320 / k = -329.9398 A, which
+  this close to the limit trims to -329.8309 A; the machine makes k i = -319.8943 N m and the
+  output carries 8.193 · (-319.8943) = -2620.894 N m.
 
 The second is the 30 kW P2 parameter file on 220 V, asked for 150 N m at 100 rad/s, unchanged
 across cases. With size_scale = 30/110 = 0.272727 it has R = 0.05 (220/350)^2 / size_scale =
@@ -101,9 +107,9 @@ sensor reads 149.0370 N m.
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
   ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
   push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
-  # Subcomponent torque of type BlockComponents.Sources.Constant
+  # Subcomponent torque of type BlockComponents.Sources.Step
   torque_overrides = __pop_subcomponent_overrides!(__overrides, "torque")
-  push!(__systems, @named torque = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = torque_overrides))
+  push!(__systems, @named torque = BlockComponents.Sources.Step(; height=Float64(0.0), offset=Float64(200.0), start_time=0.02, __overrides = torque_overrides))
   # Subcomponent drive of type VehicleComponents.Electrical.Machines.Drive
   drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
   push!(__systems, @named drive = VehicleComponents.Electrical.Machines.Drive(; __overrides = drive_overrides))
@@ -150,7 +156,6 @@ sensor reads 149.0370 N m.
     "K_i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
     "k_w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
     "C" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
-    "w_reg" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
     "tau_loss_base" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
     "k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
     "I_max" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
@@ -170,8 +175,6 @@ sensor reads 149.0370 N m.
     "converter.i_cmd" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "converter.P_in" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "converter.P_out" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "converter.P_cond" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "converter.P_sw" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "converter.P_loss" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "converter.log_field" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "machine.T_max" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
@@ -189,17 +192,11 @@ sensor reads 149.0370 N m.
     "machine.k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
     "machine.v" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "machine.i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.E" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "machine.tau_em" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "machine.w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "machine.tau" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "machine.P_elec" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "machine.P_mech" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.P_cu" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.P_fric" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.P_iron" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.P_wind" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "machine.P_const" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "machine.P_loss" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "machine.resistor.R" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
     "machine.resistor.v" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
@@ -246,7 +243,12 @@ sensor reads 149.0370 N m.
     "machine.constant_loss.phi" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "machine.constant_loss.w" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
     "machine.constant_loss.tau" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
-    "torque_per_amp.k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
+    "controller.k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
+    "controller.T_i" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
+    "controller.torque_per_amp.k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
+    "controller.lag.T" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
+    "controller.lag.k" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
+    "controller.lag.x" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=true, guess=true),
   )
   __drive_p2_apply_1 = __dyad_load_parameters(pkgdir(@__MODULE__), String(nameof(Base.moduleroot(@__MODULE__))), "dyad://VehicleComponents/Electrical/Machines/Drive/P2Hybrid30kW.toml")
   __drive_p2_apply_1_flat = __dyad_flatten(__drive_p2_apply_1)

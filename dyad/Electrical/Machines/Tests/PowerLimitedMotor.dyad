@@ -1,25 +1,25 @@
 """
-One default `PowerLimitedMotor` (T_max = 12000 N m, P_max = 1 MW, base speed 83.33 rad/s), asked
+One default `PowerLimitedMotor` (T_max = 1400 N m, P_max = 1 MW, base speed 714.29 rad/s), asked
 for a constant torque per case, with its shaft held at a constant speed per case by a dyno. The
-ceiling is T_lim = min(12000, 1e6 / max(|w|, 1)).
+ceiling is T_lim = min(1400, 1e6 / max(|w|, 1)).
 
-- `torque_limited`, 15000 N m at 50 rad/s: T_lim = min(12000, 20000) = 12000, so tau = 12000 N m
-  and P = 600 kW.
-- `below_envelope`, 3000 N m at 200 rad/s: T_lim = 1e6 / 200 = 5000 N m, over the command, so
-  tau = 3000 N m and P = 600 kW.
-- `negative_command`, -15000 N m at 200 rad/s: clamped at -T_lim = -5000 N m, P = -1 MW.
-- `plugging`, 15000 N m at -0.5 rad/s, turning backwards near standstill: |w| is under w_eps,
-  so T_lim = min(12000, 1e6 / 1) = 12000, tau = 12000 N m forward and P = -6 kW.
+- `torque_limited`, 2000 N m at 400 rad/s: T_lim = min(1400, 2500) = 1400, so tau = 1400 N m and
+  P = 560 kW.
+- `below_envelope`, 500 N m at 1000 rad/s: T_lim = 1e6 / 1000 = 1000 N m, over the command, so
+  tau = 500 N m and P = 500 kW.
+- `negative_command`, -2000 N m at 1000 rad/s: clamped at -T_lim = -1000 N m, P = -1 MW.
+- `plugging`, 2000 N m at -0.5 rad/s, turning backwards near standstill: |w| is under w_eps, so
+  T_lim = min(1400, 1e6 / 1) = 1400, tau = 1400 N m forward and P = -700 W.
 """
 test component PowerLimitedMotor
-  command = BlockComponents.Sources.Constant(k = 15000.0) {
+  command = BlockComponents.Sources.Constant(k = 2000.0) {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}}
   }
   motor = VehicleComponents.Electrical.Machines.PowerLimitedMotor() {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400}}}
   }
   "Shaft speed, set per case"
-  dyno = RotationalComponents.Sources.ConstantVelocity(w_fixed = 50.0, phi = initial 0.0) {
+  dyno = RotationalComponents.Sources.ConstantVelocity(w_fixed = 400.0, phi = initial 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 700, "y1": 300, "y2": 400}}}
   }
   mounts = RotationalComponents.Components.Fixed() {
@@ -28,7 +28,7 @@ test component PowerLimitedMotor
     }
   }
 relations
-  connect(command.y, motor.tau_cmd) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(command.y, motor.tau_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(motor.spline, dyno.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(motor.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 500}, {"x": 750, "y": 500}], "E": 2}], "path": {}}}
   connect(dyno.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
@@ -41,25 +41,25 @@ metadata {
         "abstol": 1e-9,
         "reltol": 1e-9,
         "atol": {"motor.tau": 1e-6, "motor.P": 1e-3},
-        "expect": {"final": {"motor.tau": 12000.0, "motor.P": 600000.0}}
+        "expect": {"final": {"motor.tau": 1400.0, "motor.P": 560000.0}}
       },
       "below_envelope": {
         "stop": 0.1,
         "solver": "Auto",
         "abstol": 1e-9,
         "reltol": 1e-9,
-        "params": {"command.k": 3000.0, "dyno.w_fixed": 200.0},
+        "params": {"command.k": 500.0, "dyno.w_fixed": 1000.0},
         "atol": {"motor.tau": 1e-6, "motor.P": 1e-3},
-        "expect": {"final": {"motor.tau": 3000.0, "motor.P": 600000.0}}
+        "expect": {"final": {"motor.tau": 500.0, "motor.P": 500000.0}}
       },
       "negative_command": {
         "stop": 0.1,
         "solver": "Auto",
         "abstol": 1e-9,
         "reltol": 1e-9,
-        "params": {"command.k": -15000.0, "dyno.w_fixed": 200.0},
+        "params": {"command.k": -2000.0, "dyno.w_fixed": 1000.0},
         "atol": {"motor.tau": 1e-6, "motor.P": 1e-3},
-        "expect": {"final": {"motor.tau": -5000.0, "motor.P": -1.0e6}}
+        "expect": {"final": {"motor.tau": -1000.0, "motor.P": -1.0e6}}
       },
       "plugging": {
         "stop": 0.1,
@@ -68,7 +68,7 @@ metadata {
         "reltol": 1e-9,
         "params": {"dyno.w_fixed": -0.5},
         "atol": {"motor.tau": 1e-6, "motor.P": 1e-3},
-        "expect": {"final": {"motor.tau": 12000.0, "motor.P": -6000.0}}
+        "expect": {"final": {"motor.tau": 1400.0, "motor.P": -700.0}}
       }
     }
   }

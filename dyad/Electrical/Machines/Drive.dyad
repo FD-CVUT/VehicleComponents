@@ -1,17 +1,16 @@
 """
 Electric traction drive on a DC bus: the average converter and a DC-equivalent machine under
-torque control.
+the torque control of a `TorqueController`.
 
-    p, n -> converter -> machine -> spline
-    machine housing -> support
+    tau_ref -> controller -> converter -> machine -> spline
+    p, n -> converter;   converter field -> machine, controller;   machine housing -> support
 
 `tau_ref` is the signed electromagnetic torque asked of the machine. At positive speed,
-positive torque motors and negative torque brakes. The converter imposes a current, so the
-drive divides the torque by the torque per ampere at the present field,
-`i_ref = tau_ref / (field k)`: the machine's `tau_em` follows `tau_ref` at any speed, up to the
-converter's current limit. Below base speed `field = 1`; above it the converter weakens the
-field and the same torque takes more current, as a field-oriented drive's q-axis current does.
-`spline` gets `tau_em` less the machine's friction, iron, windage and constant losses and the
+positive torque motors and negative torque brakes. The controller turns it into the current
+for that torque at the present field, behind the current loop's lag, and the converter imposes
+that current: the machine's `tau_em` follows `tau_ref` at any speed, up to the converter's
+current limit. Below base speed `field = 1`; above it the converter weakens the field. `spline`
+gets `tau_em` less the machine's friction, iron, windage and constant losses and the
 rotor's `J dw/dt`. The drive returns power to the bus only when its generated power exceeds the
 electrical losses; at standstill even a negative command draws power to carry the current.
 
@@ -31,9 +30,9 @@ Ports:
 - `tau_ref` the electromagnetic torque asked for.
 - `spline` the machine shaft, `support` the machine housing.
 
-Assumptions: the converter and the machine are `PowerElectronics.Converter` and `DCMachine`; set
-the converter's own parameters at the declaration, `Drive(converter(V_on = 1.0))`. A reduction
-gear is a part the model places on `spline`: the Leaf's single-speed reduction is
+Assumptions: the converter and the machine are `PowerElectronics.Converter` and `DCMachine`;
+set their own parameters at the declaration, `Drive(converter(V_on = 1.0), machine(w_reg = 5.0))`.
+A reduction gear is a part the model places on `spline`: the Leaf's single-speed reduction is
 `RotationalComponents.Components.IdealGear(ratio = 8.193)`. Defaults are the Nissan Leaf ZE1:
 320 N m to base speed and 110 kW above it at 350 V. Two other machines ship as parameter files:
 `Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/SeriesHybrid80kW.toml")`,
@@ -67,7 +66,7 @@ component Drive
     "Dyad": {
       "placement": {
         "icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90},
-        "diagram": {"x1": 250, "x2": 350, "y1": -50, "y2": 50, "rot": 90}
+        "diagram": {"x1": 50, "x2": 150, "y1": -50, "y2": 50, "rot": 90}
       }
     }
   }
@@ -92,16 +91,11 @@ component Drive
   converter = VehicleComponents.Electrical.PowerElectronics.Converter(I_max = I_max) {
     "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 450, "y2": 550}}}
   }
-  machine = VehicleComponents.Electrical.Machines.DCMachine(T_max = T_max, w_base = w_base, V_nom = V_design, R = R, L = L, J = J, T_f = T_f, K_i = K_i, k_w = k_w, C = C, w_reg = w_reg, tau_loss_base = tau_loss_base, k = k) {
+  machine = VehicleComponents.Electrical.Machines.DCMachine(T_max = T_max, w_base = w_base, V_nom = V_design, R = R, L = L, J = J, T_f = T_f, K_i = K_i, k_w = k_w, C = C, tau_loss_base = tau_loss_base, k = k) {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
   }
-  "Torque per ampere at the commanded field"
-  torque_per_amp = BlockComponents.Math.Gain(k = k) {
-    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 180, "y2": 280}}}
-  }
-  "Current command, the torque asked for over the torque per ampere"
-  current_command = BlockComponents.Math.Division() {
-    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 150, "y2": 250}}}
+  controller = VehicleComponents.Electrical.Machines.TorqueController(k = k) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 150, "y2": 250}}}
   }
   "Peak rated shaft torque at base speed, before current and field rounding (Nissan)"
   parameter T_max::Torque = 320.0
@@ -127,8 +121,7 @@ component Drive
   parameter k_w::Real = 300.0 / (10100.0 * pi / 30.0) ^ 3 * size_scale
   "Constant loss, the Leaf's 200 W times size_scale (derived)"
   parameter C::Power = 200.0 * size_scale
-  "Speed below which the speed-independent loss torques fade to zero (assumed)"
-  parameter w_reg::AngularVelocity = 10.0
+  # Repeats DCMachine's derivations: a parameter here cannot be bound to a part's parameter.
   "Torque the losses take at base speed (derived)"
   parameter tau_loss_base::Torque = T_f + K_i + k_w * w_base ^ 2 + C / w_base
   "Torque and back-EMF constant at full flux, the DCMachine relation at V_design (derived)"
@@ -153,27 +146,23 @@ relations
       "path": {}
     }
   }
-  connect(converter.field, torque_per_amp.u) {
+  connect(converter.field, controller.field) {
     "Dyad": {
       "edges": [
         {
           "S": 1,
-          "M": [{"x": 600, "y": 520}, {"x": 600, "y": 330}, {"x": 100, "y": 330}, {"x": 100, "y": 230}],
+          "M": [{"x": 600, "y": 520}, {"x": 600, "y": 330}, {"x": 100, "y": 330}, {"x": 100, "y": 220}],
           "E": 2
         }
       ],
       "path": {}
     }
   }
-  connect(tau_ref, current_command.u1) {
-    "Dyad": {"edges": [{"S": 1, "M": [{"x": 300, "y": 170}], "E": 2}], "path": {}}
+  connect(tau_ref, controller.tau_ref) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 100, "y": 180}], "E": 2}], "path": {}}
   }
-  connect(torque_per_amp.y, current_command.u2) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(current_command.y, converter.i_ref) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 550, "y": 200}, {"x": 550, "y": 400}, {"x": 450, "y": 400}], "E": 2}],
-      "path": {}
-    }
+  connect(controller.i_ref, converter.i_ref) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 450, "y": 200}], "E": 2}], "path": {}}
   }
   connect(machine.spline, spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(machine.support, support) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}

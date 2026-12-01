@@ -20,4 +20,5 @@ include("DCMachine_test.jl")
 include("Drive_test.jl")
 include("FieldEMF_test.jl")
 include("PowerLimitedMotor_test.jl")
+include("TorqueController_test.jl")
 end
