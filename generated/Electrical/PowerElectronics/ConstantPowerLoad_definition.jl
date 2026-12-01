@@ -5,32 +5,36 @@
 
 
 @doc Markdown.doc"""
-   AuxLoad(; name, P_aux, T, __overrides)
+   ConstantPowerLoad(; name, P, T, v_min, __overrides)
 
-The 12 V auxiliaries as a constant power drawn from the traction battery's DC link: the DC-DC
-converter and everything behind it (control units, pumps, fans, lights), lumped into one draw
-`P_aux`.
+A load that draws a constant power from a DC link through a lagged current control: a DC-DC
+converter and everything behind it, lumped into one draw `P`.
 
-    T di/dt = P_aux / v - i
+    T di/dt = P / max(v, v_min) - i
 
-`i` is the current drawn, into `p` and out of `n`. The DC-DC converter's control holds its draw
-at `P_aux` with the time constant `T`, so in steady state `v i = P_aux` and the current rises as
-the link voltage sags.
+`i` is the current drawn, into `p` and out of `n`. The load's control holds its draw at `P` with
+the time constant `T`, so in steady state `v i = P` and the current rises as the link voltage
+sags. Below `v_min` the load asks for `P / v_min`, so a collapsed or reversed link draws a
+bounded current.
+
+The 12 V auxiliaries of a car on a test cycle with the climate control off, the DC-DC converter
+and the control units, pumps, fans and lights behind it, are
+`ConstantPowerLoad(P = 300.0, T = 0.01)`, the defaults (assumed).
 
 Ports: `p`, `n` the DC link's rails.
 
-Assumptions: the DC-DC converter's own loss is inside `P_aux`. The current is a state starting at
-0, not solved from `v i = P_aux`: a constant power behind a source resistance has two operating
-points, the link near its open voltage with a small current and the link collapsed with a huge
-one, and initialization of the algebraic form can pick the collapsed one. The default is a car
-driven on a test cycle with the climate control off: 300 W (assumed).
+Assumptions: the load's own loss is inside `P`. The current is a state starting at 0, not solved
+from `v i = P`: a constant power behind a source resistance has two operating points, the link
+near its open voltage with a small current and the link collapsed with a huge one, and
+initialization of the algebraic form can pick the collapsed one.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `P_aux`         | Power drawn by the 12 V network through the DC-DC converter (assumed)                         | W  |   300.0 |
-| `T`         | Time constant of the DC-DC converter's power control (assumed)                         | s  |   0.01 |
+| `P`         | Power drawn (assumed: the 12 V network through its DC-DC converter)                         | W  |   300.0 |
+| `T`         | Time constant of the load's power control (assumed)                         | s  |   0.01 |
+| `v_min`         | Link voltage below which the load asks for P / v_min (numerical)                         | V  |   1.0 |
 
 ## Connectors
 
@@ -44,12 +48,12 @@ driven on a test cycle with the climate control off: 300 W (assumed).
 | `v`         | Voltage across the component (between pin p and pin n).                         | V  |
 | `i`         | Current flowing through the component (from pin p to pin n).                         | A  |
 """
-@component function AuxLoad(; name = nothing, var"P_aux"=Float64(300.0), var"T"=0.01, __overrides = Dict{String, Any}())
+@component function ConstantPowerLoad(; name = nothing, var"P"=Float64(300.0), var"T"=0.01, var"v_min"=Float64(1.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = AuxLoad()
+    @named model = ConstantPowerLoad()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -63,8 +67,9 @@ driven on a test cycle with the climate control off: 300 W (assumed).
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "P_aux") && (P_aux = pop!(__overrides, "P_aux"))
+  haskey(__overrides, "P") && (P = pop!(__overrides, "P"))
   haskey(__overrides, "T") && (T = pop!(__overrides, "T"))
+  haskey(__overrides, "v_min") && (v_min = pop!(__overrides, "v_min"))
 
   ### Structural Parameters (functions)
 
@@ -79,12 +84,15 @@ driven on a test cycle with the climate control off: 300 W (assumed).
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__P_aux = P_aux
-  append!(__params, @parameters (P_aux::Real), [description = "Power drawn by the 12 V network through the DC-DC converter (assumed)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, P_aux, __local__P_aux)
+  __local__P = P
+  append!(__params, @parameters (P::Real), [description = "Power drawn (assumed: the 12 V network through its DC-DC converter)"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, P, __local__P)
   __local__T = T
-  append!(__params, @parameters (T::Real), [description = "Time constant of the DC-DC converter's power control (assumed)"])
+  append!(__params, @parameters (T::Real), [description = "Time constant of the load's power control (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T, __local__T)
+  __local__v_min = v_min
+  append!(__params, @parameters (v_min::Real), [description = "Link voltage below which the load asks for P / v_min (numerical)"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, v_min, __local__v_min)
 
   ### Final Parameters (assignments)
 
@@ -126,9 +134,9 @@ driven on a test cycle with the climate control off: 300 W (assumed).
   push!(__eqs, v ~ p.v - n.v)
   push!(__eqs, i ~ p.i)
   push!(__eqs, p.i + n.i ~ 0)
-  push!(__eqs, T * ModelingToolkit.D_nounits(i) ~ P_aux / v - i)
+  push!(__eqs, T * ModelingToolkit.D_nounits(i) ~ P / max(v, v_min) - i)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export AuxLoad
+export ConstantPowerLoad

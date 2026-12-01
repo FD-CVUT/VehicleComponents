@@ -9,5 +9,5 @@ if isfile(joinpath((@__DIR__) |> Base.dirname |> Base.dirname |> Base.dirname |>
 end
 
 
-include("AuxLoad_experiment.jl")
+include("ConstantPowerLoad_experiment.jl")
 include("Converter_experiment.jl")

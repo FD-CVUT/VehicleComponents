@@ -202,5 +202,5 @@ component.
 end
 
 
-include("AuxLoad_definition.jl")
+include("ConstantPowerLoad_definition.jl")
 include("Converter_definition.jl")

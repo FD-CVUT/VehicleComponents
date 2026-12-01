@@ -16,7 +16,7 @@ end
 
 
 @testset "`VehicleComponents.Electrical.PowerElectronics`" begin
-include("AuxLoad_test.jl")
+include("ConstantPowerLoad_test.jl")
 include("Converter_test.jl")
 end
 include("Tests/tests.jl")

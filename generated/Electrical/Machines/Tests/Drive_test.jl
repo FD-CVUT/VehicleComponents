@@ -21,6 +21,7 @@ __dyad_run_test_case!(
   expected_final=Tuple[
     (m -> m.sensor.tau, "sensor.tau", 1619.506, 0.001, 1e-8),
     (m -> m.drive.converter.field, "drive.converter.field", 1, 0.000001, 1e-8),
+    (m -> m.sensor_p2.tau, "sensor_p2.tau", 149.037, 0.001, 1e-8),
   ],
   signals=Tuple[],
 )
@@ -35,12 +36,33 @@ __dyad_run_test_case!(
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("torque.k" => 100.0, "dyno.w_fixed" => 80.0),
+  params=Dict{String, Any}("torque.k" => 100.0, "dyno.w_fixed" => 120.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.sensor.tau, "sensor.tau", 803.612, 0.001, 1e-8),
-    (m -> m.drive.converter.field, "drive.converter.field", 0.535433, 0.000001, 1e-8),
+    (m -> m.sensor.tau, "sensor.tau", 803.319, 0.001, 1e-8),
+    (m -> m.drive.converter.field, "drive.converter.field", 0.35168, 0.000001, 1e-8),
+    (m -> m.drive.converter.i_out, "drive.converter.i_out", 293.176, 0.001, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Machines.Tests.Drive,
+  "regen_limit for VehicleComponents.Electrical.Machines.Tests.Drive";
+  case_name="regen_limit",
+  component_stem="Drive",
+  module_path=String["Electrical", "Machines", "Tests"],
+  start=0e+0,
+  stop=5e-2,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("torque.k" => -400.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.sensor.tau, "sensor.tau", -2658.121, 0.001, 1e-8),
+    (m -> m.drive.converter.i_out, "drive.converter.i_out", -332.1144, 0.001, 1e-8),
   ],
   signals=Tuple[],
 )

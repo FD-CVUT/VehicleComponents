@@ -7,15 +7,17 @@
 @doc Markdown.doc"""
    PowerLimitedMotor(; name, __overrides)
 
-One default `PowerLimitedMotor` (T_max = 12000 N m, P_max = 1 MW, base speed 83.33 rad/s) asked
-for 15000 N m, with its shaft held at a constant speed per case by a dyno.
+One default `PowerLimitedMotor` (T_max = 12000 N m, P_max = 1 MW, base speed 83.33 rad/s), asked
+for a constant torque per case, with its shaft held at a constant speed per case by a dyno. The
+ceiling is T_lim = min(12000, 1e6 / max(|w|, 1)).
 
-- `torque_limited`, at 50 rad/s: the torque ceiling holds, tau = 12000 N m, and the power ceiling,
-  1e6 / 50 = 20000 N m, does not bind; P = 600 kW.
-- `power_limited`, at 200 rad/s: the power ceiling 1e6 / 200 = 5000 N m binds; P = 1 MW.
-- `negative_command`, -100 N m at 50 rad/s: the lower torque bound gives 0 N m, so P = 0 W.
-- `reverse_speed`, 15000 N m at -50 rad/s: forward traction is disabled, so tau = 0 N m and
-  P = 0 W.
+- `torque_limited`, 15000 N m at 50 rad/s: T_lim = min(12000, 20000) = 12000, so tau = 12000 N m
+  and P = 600 kW.
+- `below_envelope`, 3000 N m at 200 rad/s: T_lim = 1e6 / 200 = 5000 N m, over the command, so
+  tau = 3000 N m and P = 600 kW.
+- `negative_command`, -15000 N m at 200 rad/s: clamped at -T_lim = -5000 N m, P = -1 MW.
+- `plugging`, 15000 N m at -0.5 rad/s, turning backwards near standstill: |w| is under w_eps,
+  so T_lim = min(12000, 1e6 / 1) = 12000, tau = 12000 N m forward and P = -6 kW.
 """
 @component function PowerLimitedMotor(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

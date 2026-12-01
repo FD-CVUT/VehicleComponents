@@ -8,9 +8,8 @@
     <path d="M80 640 L400 360" stroke-width="10"/>
     <path stroke="#0000ff" d="M400 500 H460"/>
     <circle cx="560" cy="500" r="100" fill="#c4c6f5" stroke="#0000ff"/>
-    <path d="M660 500 H720 M820 500 H1000"/>
-    <rect x="720" y="380" width="100" height="240" rx="10" fill="#c4c6f5"/>
-    <path d="M500 1000 V820 M240 640 V820 H770 V620"/>
+    <path d="M660 500 H1000" stroke-width="24"/>
+    <path d="M500 1000 V800 H560 V600"/>
     <text x="560" y="535" fill="#000" stroke="none" font-family="sans-serif" font-size="100" text-anchor="middle">M</text>
     <text x="170" y="450" fill="#000" stroke="none" font-family="sans-serif" font-size="70" text-anchor="middle">=</text>
     <text x="320" y="600" fill="#000" stroke="none" font-family="sans-serif" font-size="70" text-anchor="middle">~</text>

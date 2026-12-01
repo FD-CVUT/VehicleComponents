@@ -5,45 +5,51 @@
 
 
 @doc Markdown.doc"""
-   Drive(; name, T_max, P_rated, w_base, V_design, size_scale, R, L, J, T_f, K_i, k_w, C, w_reg, tau_loss_base, k, I_max, ratio, __overrides)
+   Drive(; name, T_max, P_rated, w_base, V_design, size_scale, R, L, J, T_f, K_i, k_w, C, w_reg, tau_loss_base, k, I_max, __overrides)
 
-Electric traction drive on a DC bus: the average converter, a DC-equivalent machine and its
-single-speed reduction, under torque control.
+Electric traction drive on a DC bus: the average converter and a DC-equivalent machine under
+torque control.
 
-    p, n -> converter -> machine -> reduction (ratio) -> spline
-    machine housing and gear case -> support
+    p, n -> converter -> machine -> spline
+    machine housing -> support
 
 `tau_ref` is the signed electromagnetic torque asked of the machine. At positive speed,
 positive torque motors and negative torque brakes. The converter imposes a current, so the
-drive divides the torque by the torque per ampere at the present field, `i_ref = tau_ref / (field k)`: the machine's `tau_em` follows
-`tau_ref` at any speed, up to the converter's current limit. Below base speed `field = 1`; above
-it the converter weakens the field and the same torque takes more current, as a field-oriented
-drive's q-axis current does. The shaft gets `tau_em` less the machine's friction, iron, windage
-and constant losses and the rotor's `J dw/dt`; `spline` turns `ratio` times slower than the
-machine and carries `ratio` times that torque. The drive returns power to the bus only when
-its generated power exceeds electrical losses. At standstill, even a negative command draws
-power to carry armature current.
+drive divides the torque by the torque per ampere at the present field,
+`i_ref = tau_ref / (field k)`: the machine's `tau_em` follows `tau_ref` at any speed, up to the
+converter's current limit. Below base speed `field = 1`; above it the converter weakens the
+field and the same torque takes more current, as a field-oriented drive's q-axis current does.
+`spline` gets `tau_em` less the machine's friction, iron, windage and constant losses and the
+rotor's `J dw/dt`. The drive returns power to the bus only when its generated power exceeds the
+electrical losses; at standstill even a negative command draws power to carry the current.
 
 The machine is the Leaf machine of `DCMachine` scaled to `P_rated` and redesigned for
 `V_design`: with `size_scale = P_rated / 110 kW`, `R = 0.05 (V_design / 350 V)^2 / size_scale`
 keeps the rated copper-loss share, `L = 0.01 R` the 10 ms electrical time constant, and `J`,
 `T_f`, `K_i`, `k_w`, `C` scale with `size_scale`. `k` is derived so that at `V_design` and base
 speed `P_rated / T_max` the shaft delivers `T_max`, and the converter's current limit `I_max` is
-the current that takes. On a bus at another voltage the corner moves with it.
+the current that takes. The limit's rounded corners keep `delta_i / 2` (0.5 A by default) of
+it back when exactly that current is asked for, so the corner request gets about 0.5 k N m less
+than `T_max` (0.48 N m on the Leaf); a request past the limit saturates at `I_max` itself. On a
+bus at another voltage the corner moves with it.
 
 Ports:
 - `p`, `n` the DC bus: a battery or another source on the bus sets its voltage, and whatever
   builds the bus grounds `n` once.
 - `tau_ref` the electromagnetic torque asked for.
-- `spline` the reduction's output shaft, `support` the machine housing and gear case.
+- `spline` the machine shaft, `support` the machine housing.
 
-Assumptions: the reduction is ideal. The converter and the machine are `Converter` and
-`DCMachine`; set the converter's own parameters at the declaration,
-`Drive(converter(V_on = 1.0))`. Defaults are the Nissan Leaf ZE1: 320 N m to base speed and 110 kW
-above it at 350 V, through an 8.193 reduction. A 2011 Sonata-class P2 machine is
-`Drive(T_max = 205.0, P_rated = 30.0e3, V_design = 220.0, ratio = 1.0)`. Source tags: (Nissan)
-ZE1 specification sheet, catalog 1709; (derived) computed from other numbers, method given;
-(assumed) the course's choice.
+Assumptions: the converter and the machine are `PowerElectronics.Converter` and `DCMachine`; set
+the converter's own parameters at the declaration, `Drive(converter(V_on = 1.0))`. A reduction
+gear is a part the model places on `spline`: the Leaf's single-speed reduction is
+`RotationalComponents.Components.IdealGear(ratio = 8.193)`. Defaults are the Nissan Leaf ZE1:
+320 N m to base speed and 110 kW above it at 350 V. Two other machines ship as parameter files:
+`Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/SeriesHybrid80kW.toml")`,
+250 N m and 80 kW at 220 V, and
+`Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/P2Hybrid30kW.toml")`, a 2011
+Sonata-class P2 machine, 205 N m and 30 kW at 220 V. Source tags: (Nissan) ZE1 specification
+sheet, catalog 1709; (derived) computed from other numbers, method given; (assumed) the course's
+choice.
 
 ## Parameters:
 
@@ -65,7 +71,6 @@ ZE1 specification sheet, catalog 1709; (derived) computed from other numbers, me
 | `tau_loss_base`         | Torque the losses take at base speed (derived)                         | N.m  |   T_f + K_i +... C / w_base |
 | `k`         | Torque and back-EMF constant at full flux, the DCMachine relation at V_design (derived)                         | N.m/A  |   (V_design +...0 * w_base) |
 | `I_max`         | Converter current limit, the current for T_max at base speed (derived)                         | A  |   (T_max + ta...s_base) / k |
-| `ratio`         | Single-speed reduction, machine to output shaft (Nissan)                         | --  |   8.193 |
 
 ## Connectors
 
@@ -75,7 +80,7 @@ ZE1 specification sheet, catalog 1709; (derived) computed from other numbers, me
  * `spline` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
  * `support` - This connector represents a rotational spline with angle and torque as the potential and flow variables, respectively. ([`Spline`](@ref))
 """
-@component function Drive(; name = nothing, var"T_max"=Float64(320.0), var"P_rated"=Float64(110000.0), var"V_design"=Float64(350.0), var"w_reg"=Float64(10.0), var"ratio"=8.193, var"w_base"=nothing, var"size_scale"=nothing, var"R"=nothing, var"J"=nothing, var"T_f"=nothing, var"K_i"=nothing, var"k_w"=nothing, var"C"=nothing, var"L"=nothing, var"tau_loss_base"=nothing, var"k"=nothing, var"I_max"=nothing, __overrides = Dict{String, Any}())
+@component function Drive(; name = nothing, var"T_max"=Float64(320.0), var"P_rated"=Float64(110000.0), var"V_design"=Float64(350.0), var"w_reg"=Float64(10.0), var"w_base"=nothing, var"size_scale"=nothing, var"R"=nothing, var"J"=nothing, var"T_f"=nothing, var"K_i"=nothing, var"k_w"=nothing, var"C"=nothing, var"L"=nothing, var"tau_loss_base"=nothing, var"k"=nothing, var"I_max"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -98,7 +103,6 @@ ZE1 specification sheet, catalog 1709; (derived) computed from other numbers, me
   haskey(__overrides, "P_rated") && (P_rated = pop!(__overrides, "P_rated"))
   haskey(__overrides, "V_design") && (V_design = pop!(__overrides, "V_design"))
   haskey(__overrides, "w_reg") && (w_reg = pop!(__overrides, "w_reg"))
-  haskey(__overrides, "ratio") && (ratio = pop!(__overrides, "ratio"))
   haskey(__overrides, "w_base") && (w_base = pop!(__overrides, "w_base"))
   haskey(__overrides, "size_scale") && (size_scale = pop!(__overrides, "size_scale"))
   haskey(__overrides, "R") && (R = pop!(__overrides, "R"))
@@ -187,9 +191,6 @@ ZE1 specification sheet, catalog 1709; (derived) computed from other numbers, me
   __local__I_max = I_max
   append!(__params, @parameters (I_max::Real), [description = "Converter current limit, the current for T_max at base speed (derived)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, I_max, __local__I_max)
-  __local__ratio = ratio
-  append!(__params, @parameters (ratio::Real), [description = "Single-speed reduction, machine to output shaft (Nissan)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, ratio, __local__ratio)
 
   ### Final Parameters (assignments)
 
@@ -214,9 +215,6 @@ ZE1 specification sheet, catalog 1709; (derived) computed from other numbers, me
   # Subcomponent machine of type VehicleComponents.Electrical.Machines.DCMachine
   machine_overrides = __pop_subcomponent_overrides!(__overrides, "machine")
   push!(__systems, @named machine = VehicleComponents.Electrical.Machines.DCMachine(; T_max=T_max, w_base=w_base, V_nom=V_design, R=R, L=L, J=J, T_f=T_f, K_i=K_i, k_w=k_w, C=C, w_reg=w_reg, tau_loss_base=tau_loss_base, k=k, __overrides = machine_overrides))
-  # Subcomponent reduction of type RotationalComponents.Components.IdealGear
-  reduction_overrides = __pop_subcomponent_overrides!(__overrides, "reduction")
-  push!(__systems, @named reduction = RotationalComponents.Components.IdealGear(; ratio=ratio, __overrides = reduction_overrides))
   # Subcomponent torque_per_amp of type BlockComponents.Math.Gain
   torque_per_amp_overrides = __pop_subcomponent_overrides!(__overrides, "torque_per_amp")
   push!(__systems, @named torque_per_amp = BlockComponents.Math.Gain(; k=k, __overrides = torque_per_amp_overrides))
@@ -244,10 +242,8 @@ ZE1 specification sheet, catalog 1709; (derived) computed from other numbers, me
   push!(__eqs, connect(tau_ref, current_command.u1))
   push!(__eqs, connect(torque_per_amp.y, current_command.u2))
   push!(__eqs, connect(current_command.y, converter.i_ref))
-  push!(__eqs, connect(machine.spline, reduction.spline_a))
-  push!(__eqs, connect(reduction.spline_b, spline))
+  push!(__eqs, connect(machine.spline, spline))
   push!(__eqs, connect(machine.support, support))
-  push!(__eqs, connect(reduction.support, support))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

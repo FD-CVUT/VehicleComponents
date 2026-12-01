@@ -5,21 +5,25 @@
 
 
 @doc Markdown.doc"""
-   AuxLoad(; name, __overrides)
+   ConstantPowerLoad(; name, __overrides)
 
-One default `AuxLoad` (300 W, T = 10 ms) on a 350 V source behind 10 Ohm, starting at rest.
+One default `ConstantPowerLoad` (300 W, T = 10 ms, v_min = 1 V) on a source behind 10 Ohm,
+starting at rest; the source voltage is set per case. Each run lasts 0.2 s, 20 time constants.
 
-The current starts at 0. In steady state v i = 300 W with v = 350 - 10 i, so
-10 i^2 - 350 i + 300 = 0 and i = (350 - sqrt(350^2 - 12000)) / 20 = 0.879230 A, the root with the
-link near its open voltage, at v = 341.2077 V: the sag raises the current above 300/350 =
-0.857143 A. The run lasts 0.2 s, 20 time constants.
+- `sag`, 350 V: the current starts at 0. In steady state v i = 300 W with v = 350 - 10 i, so
+  10 i^2 - 350 i + 300 = 0 and i = (350 - sqrt(350^2 - 12000)) / 20 = 0.879230 A, the root with
+  the link near its open voltage, at v = 341.2077 V: the sag raises the current above
+  300/350 = 0.857143 A.
+- `collapsed`, 0.5 V: the link starts under v_min, so the load asks for 300 / 1 = 300 A, which
+  pulls the link further down, v = 0.5 - 10 · 300 = -2999.5 V, still under v_min: the current
+  settles at 300 A.
 """
-@component function AuxLoad(; name = nothing, __overrides = Dict{String, Any}())
+@component function ConstantPowerLoad(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = AuxLoad()
+    @named model = ConstantPowerLoad()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -67,9 +71,9 @@ link near its open voltage, at v = 341.2077 V: the sag raises the current above 
   # Subcomponent resistance of type ElectricalComponents.Analog.Basic.Resistor
   resistance_overrides = __pop_subcomponent_overrides!(__overrides, "resistance")
   push!(__systems, @named resistance = ElectricalComponents.Analog.Basic.Resistor(; R=Float64(10.0), __overrides = resistance_overrides))
-  # Subcomponent aux of type VehicleComponents.Electrical.PowerElectronics.AuxLoad
-  aux_overrides = __pop_subcomponent_overrides!(__overrides, "aux")
-  push!(__systems, @named aux = VehicleComponents.Electrical.PowerElectronics.AuxLoad(; __overrides = aux_overrides))
+  # Subcomponent load of type VehicleComponents.Electrical.PowerElectronics.ConstantPowerLoad
+  load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
+  push!(__systems, @named load = VehicleComponents.Electrical.PowerElectronics.ConstantPowerLoad(; __overrides = load_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
   ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
   push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
@@ -87,11 +91,11 @@ link near its open voltage, at v = 341.2077 V: the sag raises the current above 
   ### Equations
   push!(__eqs, connect(voltage.y, source.V))
   push!(__eqs, connect(source.p, resistance.p))
-  push!(__eqs, connect(resistance.n, aux.p))
-  push!(__eqs, connect(aux.n, source.n))
+  push!(__eqs, connect(resistance.n, load.p))
+  push!(__eqs, connect(load.n, source.n))
   push!(__eqs, connect(source.n, ground.g))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export AuxLoad
+export ConstantPowerLoad

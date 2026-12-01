@@ -9,23 +9,25 @@
 
 Electric traction drive at its torque and power envelope, referred to the shaft it drives: it
 delivers the commanded torque up to a torque ceiling, and above base speed no more than its
-rated power allows.
+rated power allows, in either direction.
 
-    tau = if w >= 0: max(0, min(tau_cmd, T_max, P_max / max(w, w_eps))); otherwise 0
+    tau = clamp(tau_cmd, -T_lim, T_lim)        T_lim = min(T_max, P_max / max(|w|, w_eps))
 
 The torque ceiling and the power ceiling meet at base speed `P_max / T_max`. Below it the drive
-is torque-limited, above it the available torque falls as `P_max / w`.
+is torque-limited, above it the available torque falls as `P_max / |w|`. The envelope is the
+same for a negative command (braking, or driving backwards) and at negative speed, where a
+positive command still pushes forward, as a motor turning backwards does; it is continuous
+through w = 0.
 
 Ports:
 - `tau_cmd` the torque asked for at `spline`.
 - `spline` the driven shaft, `support` the housing, which takes the reaction.
 
 Assumptions: no electrical side, losses, inertia or lag: the drive is a torque source with an
-envelope. It models forward traction only: a negative command or negative shaft speed gives
-zero torque, so it does not model reverse drive or regenerative braking. `w_eps` keeps the power
-ceiling finite at standstill. Defaults are a Roadster-class drive referred to the wheels: about
-1400 N m at the motor times an assumed 8.5:1
-reduction, and the more than 1 MW press reports describe.
+envelope, so the power it absorbs while braking goes nowhere. `w_eps` keeps the power ceiling
+finite at standstill. Defaults are a Roadster-class drive referred to the wheels: about
+1400 N m at the motor times an assumed 8.5:1 reduction, and the more than 1 MW press reports
+describe.
 
 ## Parameters:
 
@@ -48,6 +50,7 @@ reduction, and the more than 1 MW press reports describe.
 | `phi_support`         | Absolute angle of the support spline                         | rad  |
 | `phi`         | Angle of spline with respect to support                         | --  |
 | `w`         | Shaft speed relative to the housing                         | rad/s  |
+| `T_lim`         | Torque ceiling at the present speed                         | N.m  |
 | `tau`         | Delivered torque                         | N.m  |
 | `P`         | Delivered mechanical power                         | W  |
 """
@@ -106,6 +109,7 @@ reduction, and the more than 1 MW press reports describe.
   append!(__vars, @variables (phi_support(t)::Real), [description = "Absolute angle of the support spline"])
   append!(__vars, @variables (phi(t)::Real), [description = "Angle of spline with respect to support"])
   append!(__vars, @variables (w(t)::Real), [description = "Shaft speed relative to the housing"])
+  append!(__vars, @variables (T_lim(t)::Real), [description = "Torque ceiling at the present speed"])
   append!(__vars, @variables (tau(t)::Real), [description = "Delivered torque"])
   append!(__vars, @variables (P(t)::Real), [description = "Delivered mechanical power"])
 
@@ -119,6 +123,9 @@ reduction, and the more than 1 MW press reports describe.
   __ovr_w = pop!(__overrides, "w", nothing); isnothing(__ovr_w) || push!(__eqs, w ~ __ovr_w)
   __ovr_w__initial = pop!(__overrides, "w.initial", nothing); isnothing(__ovr_w__initial) || (__initial_conditions[w] = __ovr_w__initial)
   __ovr_w__guess = pop!(__overrides, "w.guess", nothing)
+  __ovr_T_lim = pop!(__overrides, "T_lim", nothing); isnothing(__ovr_T_lim) || push!(__eqs, T_lim ~ __ovr_T_lim)
+  __ovr_T_lim__initial = pop!(__overrides, "T_lim.initial", nothing); isnothing(__ovr_T_lim__initial) || (__initial_conditions[T_lim] = __ovr_T_lim__initial)
+  __ovr_T_lim__guess = pop!(__overrides, "T_lim.guess", nothing)
   __ovr_tau = pop!(__overrides, "tau", nothing); isnothing(__ovr_tau) || push!(__eqs, tau ~ __ovr_tau)
   __ovr_tau__initial = pop!(__overrides, "tau.initial", nothing); isnothing(__ovr_tau__initial) || (__initial_conditions[tau] = __ovr_tau__initial)
   __ovr_tau__guess = pop!(__overrides, "tau.guess", nothing)
@@ -140,6 +147,7 @@ reduction, and the more than 1 MW press reports describe.
   isnothing(__ovr_phi_support__guess) || (__guesses[phi_support] = __ovr_phi_support__guess)
   isnothing(__ovr_phi__guess) || (__guesses[phi] = __ovr_phi__guess)
   isnothing(__ovr_w__guess) || (__guesses[w] = __ovr_w__guess)
+  isnothing(__ovr_T_lim__guess) || (__guesses[T_lim] = __ovr_T_lim__guess)
   isnothing(__ovr_tau__guess) || (__guesses[tau] = __ovr_tau__guess)
   isnothing(__ovr_P__guess) || (__guesses[P] = __ovr_P__guess)
 
@@ -154,7 +162,8 @@ reduction, and the more than 1 MW press reports describe.
   push!(__eqs, phi ~ spline.phi - phi_support)
   push!(__eqs, w ~ ModelingToolkit.D_nounits(phi))
   push!(__eqs, tau ~ -spline.tau)
-  push!(__eqs, tau ~ ifelse(w >= 0.0, max(0.0, min(min(tau_cmd, T_max), P_max / max(w, w_eps))), 0.0))
+  push!(__eqs, T_lim ~ min(T_max, P_max / max(abs(w), w_eps)))
+  push!(__eqs, tau ~ max(min(tau_cmd, T_lim), -T_lim))
   push!(__eqs, P ~ tau * w)
 
   # Return completely constructed System

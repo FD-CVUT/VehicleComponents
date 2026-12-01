@@ -26,8 +26,8 @@ __dyad_run_test_case!(
 )
 __dyad_run_test_case!(
   VehicleComponents.Electrical.Machines.Tests.PowerLimitedMotor,
-  "power_limited for VehicleComponents.Electrical.Machines.Tests.PowerLimitedMotor";
-  case_name="power_limited",
+  "below_envelope for VehicleComponents.Electrical.Machines.Tests.PowerLimitedMotor";
+  case_name="below_envelope",
   component_stem="PowerLimitedMotor",
   module_path=String["Electrical", "Machines", "Tests"],
   start=0e+0,
@@ -35,12 +35,12 @@ __dyad_run_test_case!(
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("dyno.w_fixed" => 200.0),
+  params=Dict{String, Any}("command.k" => 3000.0, "dyno.w_fixed" => 200.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.motor.tau, "motor.tau", 5000, 0.000001, 1e-8),
-    (m -> m.motor.P, "motor.P", 1000000, 0.001, 1e-8),
+    (m -> m.motor.tau, "motor.tau", 3000, 0.000001, 1e-8),
+    (m -> m.motor.P, "motor.P", 600000, 0.001, 1e-8),
   ],
   signals=Tuple[],
 )
@@ -55,19 +55,19 @@ __dyad_run_test_case!(
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("command.k" => -100.0),
+  params=Dict{String, Any}("command.k" => -15000.0, "dyno.w_fixed" => 200.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.motor.tau, "motor.tau", 0, 1e-8, 1e-8),
-    (m -> m.motor.P, "motor.P", 0, 1e-8, 1e-8),
+    (m -> m.motor.tau, "motor.tau", -5000, 0.000001, 1e-8),
+    (m -> m.motor.P, "motor.P", -1000000, 0.001, 1e-8),
   ],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
   VehicleComponents.Electrical.Machines.Tests.PowerLimitedMotor,
-  "reverse_speed for VehicleComponents.Electrical.Machines.Tests.PowerLimitedMotor";
-  case_name="reverse_speed",
+  "plugging for VehicleComponents.Electrical.Machines.Tests.PowerLimitedMotor";
+  case_name="plugging",
   component_stem="PowerLimitedMotor",
   module_path=String["Electrical", "Machines", "Tests"],
   start=0e+0,
@@ -75,12 +75,12 @@ __dyad_run_test_case!(
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("dyno.w_fixed" => -50.0),
+  params=Dict{String, Any}("dyno.w_fixed" => -0.5),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.motor.tau, "motor.tau", 0, 1e-8, 1e-8),
-    (m -> m.motor.P, "motor.P", 0, 1e-8, 1e-8),
+    (m -> m.motor.tau, "motor.tau", 12000, 0.000001, 1e-8),
+    (m -> m.motor.P, "motor.P", -6000, 0.001, 1e-8),
   ],
   signals=Tuple[],
 )

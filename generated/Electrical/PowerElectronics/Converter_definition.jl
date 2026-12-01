@@ -13,7 +13,7 @@ period.
 
     v_out = d v_in        i_in = d i_out + P_loss / v_in
     T_i di_out/dt = i_cmd - i_out,   i_cmd = clamp(i_ref, -I_max, I_max), corners rounded
-    |d| <= d_max,   field <= 1,   and one of them at its limit
+    |d| <= d_max,   0 < field <= 1,   and one of them at its limit
 
 The output current follows the command `i_ref`, clipped to `±I_max`, with the current loop's
 time constant `T_i`. The clip has its two corners rounded, `i_cmd = (sqrt((i_ref + I_max)^2 +
@@ -31,6 +31,12 @@ at `d_max` once it has none. The `min` has its corner rounded, `a + b - sqrt((a 
 machine at full current this is the whole envelope: constant torque up to the speed where the
 voltage runs out (base speed), and above it a field, and so a torque, falling as `1/w` at
 constant power. A field-oriented PMSM drive does the same with its d-axis current.
+
+The field is the exponential of `log_field`, so it cannot go negative, and the solver meets no
+stationary point on its way there. These relations are odd in
+`field`, `i_out`, `d` and `v_out` together, and a field allowed below zero gives every operating
+point above base speed a mirror with the flux and the current reversed, on which initialization
+can land.
 
 Each loss is its own term: conduction in the two devices that carry the current at any instant,
 `P_cond = V_on |i_out|`, and switching, `P_sw = f_s t_sw v_in |i_out|` (two edges per period, each
@@ -89,6 +95,7 @@ numbers, method given; (assumed) the course's choice.
 | `P_cond`         | Conduction loss                         | W  |
 | `P_sw`         | Switching loss                         | W  |
 | `P_loss`         | Sum of the losses                         | W  |
+| `log_field`         | Natural logarithm of the field                         | --  |
 """
 @component function Converter(; name = nothing, var"I_max"=332.2, var"d_max"=Float64(1.0), var"T_i"=0.001, var"V_on"=1.2, var"f_s"=Float64(5000.0), var"t_sw"=0.000001, var"eps"=0.0001, var"delta_i"=Float64(1.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -174,6 +181,7 @@ numbers, method given; (assumed) the course's choice.
   append!(__vars, @variables (P_cond(t)::Real), [description = "Conduction loss"])
   append!(__vars, @variables (P_sw(t)::Real), [description = "Switching loss"])
   append!(__vars, @variables (P_loss(t)::Real), [description = "Sum of the losses"])
+  append!(__vars, @variables (log_field(t)::Real), [description = "Natural logarithm of the field"])
 
   ### Variables (assignments)
   __ovr_v_in = pop!(__overrides, "v_in", nothing); isnothing(__ovr_v_in) || push!(__eqs, v_in ~ __ovr_v_in)
@@ -209,6 +217,9 @@ numbers, method given; (assumed) the course's choice.
   __ovr_P_loss = pop!(__overrides, "P_loss", nothing); isnothing(__ovr_P_loss) || push!(__eqs, P_loss ~ __ovr_P_loss)
   __ovr_P_loss__initial = pop!(__overrides, "P_loss.initial", nothing); isnothing(__ovr_P_loss__initial) || (__initial_conditions[P_loss] = __ovr_P_loss__initial)
   __ovr_P_loss__guess = pop!(__overrides, "P_loss.guess", nothing)
+  __ovr_log_field = pop!(__overrides, "log_field", nothing); isnothing(__ovr_log_field) || push!(__eqs, log_field ~ __ovr_log_field)
+  __ovr_log_field__initial = pop!(__overrides, "log_field.initial", nothing); isnothing(__ovr_log_field__initial) || (__initial_conditions[log_field] = __ovr_log_field__initial)
+  __ovr_log_field__guess = pop!(__overrides, "log_field.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -222,6 +233,8 @@ numbers, method given; (assumed) the course's choice.
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
+  __guesses[log_field] = (0.0)
+  __guesses[field] = (1.0)
   isnothing(__ovr_v_in__guess) || (__guesses[v_in] = __ovr_v_in__guess)
   isnothing(__ovr_i_in__guess) || (__guesses[i_in] = __ovr_i_in__guess)
   isnothing(__ovr_v_out__guess) || (__guesses[v_out] = __ovr_v_out__guess)
@@ -233,6 +246,7 @@ numbers, method given; (assumed) the course's choice.
   isnothing(__ovr_P_cond__guess) || (__guesses[P_cond] = __ovr_P_cond__guess)
   isnothing(__ovr_P_sw__guess) || (__guesses[P_sw] = __ovr_P_sw__guess)
   isnothing(__ovr_P_loss__guess) || (__guesses[P_loss] = __ovr_P_loss__guess)
+  isnothing(__ovr_log_field__guess) || (__guesses[log_field] = __ovr_log_field__guess)
 
   ### Initialization Equations
 
@@ -240,6 +254,7 @@ numbers, method given; (assumed) the course's choice.
   __assertions = []
 
   ### Equations
+  push!(__eqs, field ~ exp(log_field))
   push!(__eqs, v_in ~ p_in.v - n.v)
   push!(__eqs, v_out ~ p_out.v - n.v)
   push!(__eqs, i_in ~ p_in.i)

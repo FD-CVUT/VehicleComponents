@@ -1,0 +1,36 @@
+"""
+A load that draws a constant power from a DC link through a lagged current control: a DC-DC
+converter and everything behind it, lumped into one draw `P`.
+
+    T di/dt = P / max(v, v_min) - i
+
+`i` is the current drawn, into `p` and out of `n`. The load's control holds its draw at `P` with
+the time constant `T`, so in steady state `v i = P` and the current rises as the link voltage
+sags. Below `v_min` the load asks for `P / v_min`, so a collapsed or reversed link draws a
+bounded current.
+
+The 12 V auxiliaries of a car on a test cycle with the climate control off, the DC-DC converter
+and the control units, pumps, fans and lights behind it, are
+`ConstantPowerLoad(P = 300.0, T = 0.01)`, the defaults (assumed).
+
+Ports: `p`, `n` the DC link's rails.
+
+Assumptions: the load's own loss is inside `P`. The current is a state starting at 0, not solved
+from `v i = P`: a constant power behind a source resistance has two operating points, the link
+near its open voltage with a small current and the link collapsed with a huge one, and
+initialization of the algebraic form can pick the collapsed one.
+"""
+component ConstantPowerLoad
+  extends ElectricalComponents.Analog.Interfaces.OnePort(i = initial 0.0)
+  "Power drawn (assumed: the 12 V network through its DC-DC converter)"
+  parameter P::Power = 300.0
+  "Time constant of the load's power control (assumed)"
+  parameter T::Time = 0.01
+  "Link voltage below which the load asks for P / v_min (numerical)"
+  parameter v_min::Voltage = 1.0
+relations
+  T * der(i) = P / max(v, v_min) - i
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/PowerElectronics/ConstantPowerLoad.svg"}}
+}
+end
