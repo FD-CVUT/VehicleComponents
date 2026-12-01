@@ -15,6 +15,8 @@ include("types.jl")
 include("definitions.jl")
 include("experiments.jl")
 include("Battery/module.jl")
+include("Machines/module.jl")
+include("PowerElectronics/module.jl")
 include("precompilation.jl")
 
 end # module Electrical

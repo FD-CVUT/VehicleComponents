@@ -1,0 +1,123 @@
+"""
+Average converter: the traction inverter and its current control, as one duty ratio between the
+DC link and the machine, with a current limit and a voltage limit, averaged over a switching
+period.
+
+    v_out = d v_in        i_in = d i_out + P_loss / v_in
+    T_i di_out/dt = i_cmd - i_out,   i_cmd = clamp(i_ref, -I_max, I_max), corners rounded
+    |d| <= d_max,   field <= 1,   and one of them at its limit
+
+The output current follows the command `i_ref`, clipped to `±I_max`, with the current loop's
+time constant `T_i`. The clip has its two corners rounded, `i_cmd = (sqrt((i_ref + I_max)^2 +
+delta_i^2) - sqrt((i_ref - I_max)^2 + delta_i^2)) / 2`: a drive that divides its torque by
+`field` (`Machines.Drive`) closes a loop from `field` through `i_ref` and the clip to the voltage
+that sets `field`, and a kink in that loop, where the clip engages at base speed, can stall the
+solver. Asked for exactly `I_max` the converter gives `delta_i / 2` less.
+
+The duty `d` is then whatever the load needs to carry that current, and the converter can give at
+most `d_max` of its input voltage. Where the needed voltage would pass that, the converter weakens
+the field instead: `field` (flux as a fraction of full) goes to the machine's field input, and
+`min(1 - field, d_max - |d|) = 0` holds the field at 1 while the voltage has room, and holds `|d|`
+at `d_max` once it has none. The `min` has its corner rounded, `a + b - sqrt((a - b)^2 + eps^2) =
+0`, which is `a b = eps^2 / 4` with both positive, so the solver meets no kink at base speed. On a
+machine at full current this is the whole envelope: constant torque up to the speed where the
+voltage runs out (base speed), and above it a field, and so a torque, falling as `1/w` at
+constant power. A field-oriented PMSM drive does the same with its d-axis current.
+
+Each loss is its own term: conduction in the two devices that carry the current at any instant,
+`P_cond = V_on |i_out|`, and switching, `P_sw = f_s t_sw v_in |i_out|` (two edges per period, each
+costing `v_in |i_out| t_sw / 2`). Power is conserved apart from them: `P_in = P_out + P_loss` at
+every instant, in both directions; `i_in` and `i_out` are negative while the machine regenerates.
+
+Ports:
+- `p_in` the DC link's positive rail, `p_out` the machine's, `n` the negative rail common to both.
+- `i_ref` the output current command, positive motoring.
+- `field` the field command to the machine, flux as a fraction of full.
+
+Assumptions: the current is imposed, so the load must be inductive, and the voltage limit is held
+only through `field`: on a load without a field input `|d|` is not limited. Near standstill the
+field cannot help, so the current loop must be slow enough that `R i + L di/dt` stays under the
+limit there. The output current and the load's current are one state, whose start the inductive
+load owns (`Machines.DCMachine` starts its armature at 0). Defaults are a Leaf ZE1-class
+inverter: 99.2 % efficient at 350 V out, ORNL's > 99 % at high speed, 97.5 % at 113 V (1000 rpm,
+220 N m), where ORNL's inverter falls into the 80s; one current-proportional loss cannot match
+both ends. Source tags: (ORNL) 2013 benchmarking of the 2012 Leaf; (derived) computed from other
+numbers, method given; (assumed) the course's choice.
+"""
+component Converter
+  "DC link, positive rail"
+  p_in = Pin() {
+    "Dyad": {"placement": {"icon": {"iconName": "pos", "x1": -50, "x2": 50, "y1": 150, "y2": 250}}}
+  }
+  "Machine side, positive rail"
+  p_out = Pin() {
+    "Dyad": {"placement": {"icon": {"iconName": "pos", "x1": 950, "x2": 1050, "y1": 150, "y2": 250}}}
+  }
+  "Negative rail, common to input and output"
+  n = Pin() {
+    "Dyad": {"placement": {"icon": {"iconName": "neg", "x1": 450, "x2": 550, "y1": 950, "y2": 1050}}}
+  }
+  "Output current command, positive motoring"
+  i_ref = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}}}
+  }
+  "Field command to the machine, flux as a fraction of full"
+  field = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750}}}}
+  "Output current limit: just above the 332.12 A at which the default Machines.DCMachine gives 320 N m at base speed (derived)"
+  parameter I_max::Current = 332.2
+  "Largest duty, the voltage limit as a fraction of the input: an inverter cannot give more than its DC link (assumed)"
+  parameter d_max::Real = 1.0
+  "Current-loop time constant (assumed)"
+  parameter T_i::Time = 1.0e-3
+  "Conduction drop of the two devices that carry the current, calibrated to ORNL's > 99 % at high speed (derived)"
+  parameter V_on::Voltage = 1.2
+  "Switching frequency; ORNL tested the Leaf inverter at 5 kHz (ORNL)"
+  parameter f_s::Frequency = 5.0e3
+  "Duration of each switching edge (assumed)"
+  parameter t_sw::Time = 1.0e-6
+  "Rounding of the corner between full field and full duty: there (1 - field)(d_max - |d|) = eps^2 / 4 (numerical)"
+  parameter eps::Real = 1.0e-4
+  "Rounding of the current limit's corners: there i_cmd is delta_i / 2 short of I_max (numerical)"
+  parameter delta_i::Current = 1.0
+  "Input voltage, the DC link"
+  variable v_in::Voltage
+  "Input current, drawn from the DC link"
+  variable i_in::Current
+  "Output voltage, across the machine"
+  variable v_out::Voltage
+  "Output current, into the machine"
+  variable i_out::Current
+  "Duty ratio, v_out / v_in"
+  variable d::Real
+  "Current command after the limit"
+  variable i_cmd::Current
+  "Power drawn from the DC link"
+  variable P_in::Power
+  "Power delivered to the machine"
+  variable P_out::Power
+  "Conduction loss"
+  variable P_cond::Power
+  "Switching loss"
+  variable P_sw::Power
+  "Sum of the losses"
+  variable P_loss::Power
+relations
+  v_in = p_in.v - n.v
+  v_out = p_out.v - n.v
+  i_in = p_in.i
+  i_out = -p_out.i
+  p_in.i + p_out.i + n.i = 0
+  v_out = d * v_in
+  i_in = d * i_out + P_loss / v_in
+  i_cmd = (sqrt((i_ref + I_max) ^ 2 + delta_i ^ 2) - sqrt((i_ref - I_max) ^ 2 + delta_i ^ 2)) / 2
+  T_i * der(i_out) = i_cmd - i_out
+  (1 - field) + (d_max - abs(d)) - sqrt(((1 - field) - (d_max - abs(d))) ^ 2 + eps ^ 2) = 0
+  P_in = v_in * i_in
+  P_out = v_out * i_out
+  P_cond = V_on * abs(i_out)
+  P_sw = f_s * t_sw * v_in * abs(i_out)
+  P_loss = P_cond + P_sw
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/PowerElectronics/Converter.svg"}}
+}
+end

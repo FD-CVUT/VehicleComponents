@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" d="M4 4h992v992H4z"/>
+  <path fill="#008a19" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
+  <g fill="none" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#0000ff" d="M0 200 H460 V320 M0 800 H460 V680"/>
+        <path d="M640 500 H1000" stroke-width="28"/>
+    <path d="M320 880 H680 M500 1000 V880 M360 880 L330 920 M440 880 L410 920 M520 880 L490 920 M600 880 L570 920 M680 880 L650 920"/>
+    <circle cx="460" cy="500" r="180" fill="#c4c6f5" stroke="#0000ff"/>
+    <path stroke="#5757db" d="M0 500 H220 L330 640 L590 360 M590 360 L530 370 M590 360 L580 420"/>
+    <text x="460" y="545" fill="#000" stroke="none" font-family="sans-serif" font-size="130" text-anchor="middle">M</text>
+  </g>
+  <text x="760" y="160" fill="#939598" font-family="sans-serif" font-size="70" text-anchor="middle">DC</text>
+</svg>

@@ -1,0 +1,136 @@
+"""
+One default `DCMachine` (the Leaf machine) with its pins on a stiff 350 V supply, its field set by
+a constant per case and its shaft held at a constant speed per case by a dyno. The armature
+current starts at 0 and settles with L/R = 10 ms; each case runs 0.2 s, 20 time constants.
+
+With w_base = 110 kW / 320 N m = 343.75 rad/s, the losses at a speed w above w_reg are
+loss(w) = T_f + K_i + k_w w^2 + C / w, with k_w = 300 / (10100 pi / 30)^3 = 2.535545e-7 N m s2,
+so loss(w_base) = 1.5 + 0.029961 + 0.581818 = 2.111779 N m. Solving
+k w_base + R (T_max + loss(w_base)) / k = 350 V gives k = 0.969874 V s. In steady state
+i = (350 - field k w) / R and the shaft gives tau = field k i - loss(w).
+
+- `corner`, field 1 at w_base: i = (320 + 2.111779) / k = 332.1172 A and tau = 320 N m, the
+  point k is derived for.
+- `weakened`, field 0.5 at 2 w_base = 687.5 rad/s: the back-EMF is the corner's, so the current is
+  too, 332.1172 A, and the electromagnetic torque is half, 161.055890 N m. The losses are
+  1.5 + 0.119843 + 0.290909 = 1.910753 N m, so tau = 159.1451 N m.
+- `generating`, field 1 at 370 rad/s: the back-EMF, 358.8533 V, is over the supply, so
+  i = -8.8533 / 0.05 = -177.0666 A, and tau = k i - loss(370) = -171.7323 - 2.075252 =
+  -173.8075 N m: the shaft is braked.
+"""
+test component DCMachine
+  voltage = BlockComponents.Sources.Constant(k = 350.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}}
+  }
+  supply = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400, "rot": 270}}
+    }
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300, "rot": 270}}
+    }
+  }
+  "Field, set per case"
+  field = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}
+  }
+  machine = VehicleComponents.Electrical.Machines.DCMachine() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 900, "y1": 450, "y2": 650}}}
+  }
+  "Shaft speed, set per case"
+  dyno = RotationalComponents.Sources.ConstantVelocity(w_fixed = 343.75, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1150, "x2": 1050, "y1": 400, "y2": 500}}}
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 1150, "x2": 1250, "y1": 650, "y2": 750, "rot": 270}}
+    }
+  }
+relations
+  connect(voltage.y, supply.V) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(supply.p, machine.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 500, "y": 450},
+            {"x": 650, "y": 450},
+            {"x": 650, "y": 490.00000000000006}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(machine.n, supply.n) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 650, "y": 610},
+            {"x": 650, "y": 750},
+            {"x": 100, "y": 750},
+            {"x": 100, "y": 200},
+            {"x": 500, "y": 200}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(supply.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 250}], "E": 2}], "path": {}}}
+  connect(field.y, machine.field) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 600}, {"x": 600, "y": 550}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(machine.spline, dyno.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1000, "y": 550}, {"x": 1000, "y": 450}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(machine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 800, "y": 700}], "E": 2}], "path": {}}}
+  connect(dyno.support, mounts.spline) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1100, "y": 700}], "E": 2}], "path": {}}
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "corner": {
+        "stop": 0.2,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"machine.i": 0.001, "machine.tau": 0.001},
+        "expect": {"final": {"machine.i": 332.1172, "machine.tau": 320.0}}
+      },
+      "weakened": {
+        "stop": 0.2,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"field.k": 0.5, "dyno.w_fixed": 687.5},
+        "atol": {"machine.i": 0.001, "machine.tau": 0.001},
+        "expect": {"final": {"machine.i": 332.1172, "machine.tau": 159.1451}}
+      },
+      "generating": {
+        "stop": 0.2,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dyno.w_fixed": 370.0},
+        "atol": {"machine.i": 0.001, "machine.tau": 0.001},
+        "expect": {"final": {"machine.i": -177.0666, "machine.tau": -173.8075}}
+      }
+    }
+  }
+}
+end

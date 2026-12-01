@@ -1,0 +1,134 @@
+"""
+One default `Drive` (the Leaf drive, ratio 8.193) on a stiff 350 V bus, asked for a constant
+torque per case, with its output shaft held at a constant speed per case by a dyno through a
+torque sensor. Each case runs 0.05 s, many times the 1 ms current loop and the 10 ms armature.
+
+The defaults make the machine of `Machines.Tests.DCMachine`: R = 0.05 Ohm, k = 0.969874 V s,
+losses loss(w) = 1.5 + k_w w^2 + 200 / w with k_w = 2.535545e-7 N m s2, and the converter's
+limit is the corner current, I_max = 332.1172 A. The drive asks the converter for
+i_ref = tau_ref / (field k), which the converter's rounded clip trims by
+(1/(I_max + i_ref) - 1/(I_max - i_ref)) / 2, under 2 mA here. The machine turns 8.193 times the
+output, and the sensor reads 8.193 (field k i - loss(w)).
+
+- `below_base`, 200 N m asked at 30 rad/s out: the machine turns 245.79 rad/s, needs
+  R i + k w = 248.70 V, under the bus, so the field stays at 1; i = 206.2109 A after the clip,
+  the machine makes 199.9985 N m and loses 2.329021 N m, and the output carries
+  8.193 · 197.6695 = 1619.506 N m.
+- `above_base`, 100 N m asked at 80 rad/s out: the machine turns 655.44 rad/s, where full field
+  would need 640.8 V. The duty sits at 1 and 350 = R · 100 / (field k) + field k w, so
+  k w field^2 - 350 field + 100 R = 0 and field = (350 + sqrt(350^2 - 4 · 655.44 · 0.05 · 100)) /
+  (2 · 0.969874 · 655.44) = 680.7434 / 1271.3883 = 0.535433, the root with the smaller current.
+  Then i = 192.5646 A after the clip, the machine makes 99.9993 N m and loses 1.914066 N m, and
+  the output carries 8.193 · 98.0853 = 803.612 N m.
+"""
+test component Drive
+  voltage = BlockComponents.Sources.Constant(k = 350.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  bus = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 400, "x2": 500, "y1": 300, "y2": 400, "rot": 90}}
+    }
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 600, "y2": 700}}}
+  }
+  "Torque asked for, set per case"
+  torque = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 100, "y2": 200}}}
+  }
+  drive = VehicleComponents.Electrical.Machines.Drive() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 400, "y2": 500}}}
+  }
+  sensor = RotationalComponents.Sensors.TorqueSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 400, "y2": 500}}}
+  }
+  "Output shaft speed, set per case"
+  dyno = RotationalComponents.Sources.ConstantVelocity(w_fixed = 30.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 1300, "y1": 400, "y2": 500}}}
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 700, "y2": 800}}}
+  }
+relations
+  connect(voltage.y, bus.V) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 550, "y": 250}, {"x": 550, "y": 350}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(bus.p, drive.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 450, "y": 200}, {"x": 650, "y": 200}, {"x": 650, "y": 420}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(drive.n, bus.n) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 650, "y": 480}, {"x": 650, "y": 450}, {"x": 450, "y": 450}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(bus.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque.y, drive.tau_ref) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 850, "y": 150}, {"x": 850, "y": 350}, {"x": 750, "y": 350}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(drive.spline, sensor.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sensor.spline_b, dyno.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(drive.support, mounts.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 750, "y": 650}, {"x": 1050, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(dyno.support, mounts.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1350, "y": 650}, {"x": 1050, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "below_base": {
+        "stop": 0.05,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"sensor.tau": 0.001, "drive.converter.field": 1e-6},
+        "expect": {"final": {"sensor.tau": 1619.506, "drive.converter.field": 1.0}}
+      },
+      "above_base": {
+        "stop": 0.05,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"torque.k": 100.0, "dyno.w_fixed": 80.0},
+        "atol": {"sensor.tau": 0.001, "drive.converter.field": 1e-6},
+        "expect": {"final": {"sensor.tau": 803.612, "drive.converter.field": 0.535433}}
+      }
+    }
+  }
+}
+end

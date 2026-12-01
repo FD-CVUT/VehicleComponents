@@ -1,0 +1,58 @@
+"""
+One default `PowerLimitedMotor` (T_max = 12000 N m, P_max = 1 MW, base speed 83.33 rad/s) asked
+for 15000 N m, with its shaft held at a constant speed per case by a dyno.
+
+- `torque_limited`, at 50 rad/s: the torque ceiling holds, tau = 12000 N m, and the power ceiling,
+  1e6 / 50 = 20000 N m, does not bind; P = 600 kW.
+- `power_limited`, at 200 rad/s: the power ceiling 1e6 / 200 = 5000 N m binds; P = 1 MW.
+"""
+test component PowerLimitedMotor
+  command = BlockComponents.Sources.Constant(k = 15000.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}}
+  }
+  motor = VehicleComponents.Electrical.Machines.PowerLimitedMotor() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400}}}
+  }
+  "Shaft speed, set per case"
+  dyno = RotationalComponents.Sources.ConstantVelocity(w_fixed = 50.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 700, "y1": 200, "y2": 300}}}
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 800, "x2": 900, "y1": 450, "y2": 550, "rot": 270}}
+    }
+  }
+relations
+  connect(command.y, motor.tau_cmd) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(motor.spline, dyno.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 350}, {"x": 650, "y": 250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(motor.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 500}], "E": 2}], "path": {}}}
+  connect(dyno.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 500}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "torque_limited": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"motor.tau": 1e-6, "motor.P": 1e-3},
+        "expect": {"final": {"motor.tau": 12000.0, "motor.P": 600000.0}}
+      },
+      "power_limited": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dyno.w_fixed": 200.0},
+        "atol": {"motor.tau": 1e-6, "motor.P": 1e-3},
+        "expect": {"final": {"motor.tau": 5000.0, "motor.P": 1.0e6}}
+      }
+    }
+  }
+}
+end

@@ -1,0 +1,45 @@
+"""
+Electric traction drive at its torque and power envelope, referred to the shaft it drives: it
+delivers the commanded torque up to a torque ceiling, and above base speed no more than its
+rated power allows.
+
+    tau = min(tau_cmd, T_max, P_max / max(w, w_eps))
+
+The torque ceiling and the power ceiling meet at base speed `P_max / T_max`. Below it the drive
+is torque-limited, above it the available torque falls as `P_max / w`.
+
+Ports:
+- `tau_cmd` the torque asked for at `spline`.
+- `spline` the driven shaft, `support` the housing, which takes the reaction.
+
+Assumptions: no electrical side, losses, inertia or lag: the drive is a torque source with an
+envelope. It models forward traction only: a negative command passes unlimited, and there is no
+regenerative limit. `w_eps` keeps the power ceiling finite at standstill. Defaults are a
+Roadster-class drive referred to the wheels: 1400 N m at the motor times an assumed 8.5:1
+reduction, and the more than 1 MW press reports describe.
+"""
+component PowerLimitedMotor
+  extends RotationalComponents.Interfaces.PartialTorque
+  "Torque asked for at the shaft"
+  tau_cmd = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Torque ceiling, 1400 N m at the motor times an assumed 8.5:1 reduction"
+  parameter T_max::Torque = 12000.0
+  "Power ceiling; press reports describe the drive as over 1 MW"
+  parameter P_max::Power = 1.0e6
+  "Speed floor for the power ceiling (numerical)"
+  parameter w_eps::AngularVelocity = 1.0
+  "Shaft speed relative to the housing"
+  variable w::AngularVelocity
+  "Delivered torque"
+  variable tau::Torque
+  "Delivered mechanical power"
+  variable P::Power
+relations
+  w = der(phi)
+  tau = -spline.tau
+  tau = min(min(tau_cmd, T_max), P_max / max(w, w_eps))
+  P = tau * w
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Machines/PowerLimitedMotor.svg"}}
+}
+end

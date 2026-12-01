@@ -18,3 +18,5 @@ end
 @testset "`VehicleComponents.Electrical`" begin
 end
 include("Battery/tests.jl")
+include("Machines/tests.jl")
+include("PowerElectronics/tests.jl")

@@ -1,0 +1,89 @@
+"""
+One `FieldEMF` with k = 1 V s at half field, its rotor held at 100 rad/s by a dyno and its pins
+closed through a 10 Ohm resistor.
+
+The back-EMF is v = 0.5 · 1 · 100 = 50 V, so 5 A flows out of `p` through the resistor, i = -5 A,
+and the torque on the rotor is tau = -0.5 · 1 · (-5) = 2.5 N m, braking the dyno: the element
+takes v i = -250 W from the circuit and tau w = 250 W from the shaft, so power balances.
+"""
+test component FieldEMF
+  field = BlockComponents.Sources.Constant(k = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  emf = VehicleComponents.Electrical.Machines.FieldEMF(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400}}}
+  }
+  load = ElectricalComponents.Analog.Basic.Resistor(R = 10.0) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300, "rot": 90}}
+    }
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}
+  }
+  dyno = RotationalComponents.Sources.ConstantVelocity(w_fixed = 100.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 600, "y2": 700}}}
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 850, "y2": 950}}}
+  }
+relations
+  connect(field.y, emf.field) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 350, "y": 500}, {"x": 350, "y": 250}, {"x": 470, "y": 250}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(emf.p, load.p) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 500, "y": 150}, {"x": 750, "y": 150}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(load.n, emf.n) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 750, "y": 450}, {"x": 500, "y": 450}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(emf.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(emf.rotor, dyno.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 350}, {"x": 850, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(emf.housing, mounts.spline) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 400, "y": 350}, {"x": 400, "y": 800}, {"x": 750, "y": 800}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dyno.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "half_field": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"emf.v": 1e-6, "emf.i": 1e-6, "emf.tau": 1e-6},
+        "expect": {"final": {"emf.v": 50.0, "emf.i": -5.0, "emf.tau": 2.5}}
+      }
+    }
+  }
+}
+end
