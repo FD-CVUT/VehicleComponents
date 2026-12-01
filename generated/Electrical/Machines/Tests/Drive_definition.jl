@@ -29,9 +29,9 @@ the output, and the sensor reads 8.193 (field k i - loss(w)).
   983.16 rad/s, where full field would need 958.70 V. The duty sits at 1 and
   350 = R i + field k w with i = 100 / (field k), so k w field^2 - 350 field + 100 R = 0 and
   field = (350 + sqrt(350^2 - 4 · 983.16 · 0.05 · 100)) / (2 · 0.969874 · 983.16) =
-  (350 + 320.6818) / 1907.0824 = 0.351680, the root with the smaller current; the clip's
-  1.6 mA moves it by under 1e-6. Then i = 293.1760 A. The machine makes 99.9979 N m and loses
-  1.948512 N m, and the output carries 8.193 · 98.0494 = 803.319 N m. The relations also hold
+  (350 + 320.6818) / 1907.0824 = 0.351680, the root with the smaller current, which asks for
+  i_ref = 293.1820 A; the clip trims 6.0 mA, to i = 293.1760 A, and moves the field by under
+  1e-6. The machine makes 99.9979 N m and loses 1.948512 N m, and the output carries 8.193 · 98.0494 = 803.319 N m. The relations also hold
   with the field, current and duty all negated (field -0.3517, i -293.2 A); the converter's field
   cannot go negative, so the run must land on the positive one.
 - `regen_limit`, -400 N m asked at 30 rad/s out: i_ref = -412.42 A, past the limit, so the clip

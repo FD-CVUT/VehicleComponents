@@ -10,7 +10,7 @@
 DC-equivalent traction machine: a back-EMF element behind armature resistance and inductance,
 with the speed-dependent losses as parts on the shaft.
 
-    v = R i + L di/dt + E        E = field k w        tau_em = field k i
+    v = R i + L di/dt + field k w        tau_em = field k i
     tau = tau_em - T_f - K_i - k_w w^2 - C / w - J dw/dt   (w >= w_reg)
 
 `k` is KΦ at full flux, the torque and back-EMF constant. `i` flows into `p`, through the
