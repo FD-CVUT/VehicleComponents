@@ -5,48 +5,41 @@
 
 
 @doc Markdown.doc"""
-   EnergyController(; name, electric_drive, P_on, P_off, tau_coupled_on, tau_coupled_off, P_line_max, dP_boost, P_peak, P_chg, P_dis, SoC_dis_on, SoC_dis_off, SoC_on, SoC_off, SoC_full, dSoC_full, dSoC_boost, P_max, P_regen, v_fade, w_idle, w_on, w_off, tau_traction, dtau, latch_time, __overrides)
+   EnergyController(; name, electric_drive, P_on, P_off, tau_coupled_on, tau_coupled_off, P_line_max, dP_boost, P_peak, P_chg, P_dis, SoC_dis_on, SoC_dis_off, SoC_on, SoC_off, SoC_full, dSoC_full, dSoC_boost, P_rated, P_regen, v_fade, w_idle, w_on, w_off, tau_traction, dtau, latch_time, __overrides)
 
 Rule-based energy management of a parallel hybrid: picks the mode from the driver's demand, the
 shaft speed and the battery, and splits the demand at the transmission input between the engine,
 the machine and the friction brakes.
 
-    tau_dem, omega, SoC, T_lim -> requests -> engine, boost, charge, discharge latches
-    latches, all inputs        -> split    -> P_engine, tau_engine, engine_on, tau_machine,
-                                              tau_friction, P_drive
+`Helpers.ModeRequests` sets and resets four `Blocks.HysteresisLatch`, engine, boost, charge and
+discharge, and `Helpers.TorqueSplit` turns their outputs into the requests: electric only, engine
+on its best-BSFC line, charging by a load-point shift, boost, launch on a demand beyond the
+machine, and regen before the friction brakes. Each latch output relaxes between 0 and 1 over
+`latch_time`, so the modes blend rather than switch, and a demand dithering inside a band moves no
+latch.
 
-`Helpers.ModeRequests` sets and resets four `Blocks.HysteresisLatch`: the engine (on for a demand
-power above `P_on` or a torque beyond the machine, off below `P_off`), boost (above
-`P_line_max`), charge (below `SoC_on`, until `SoC_off`) and, without `electric_drive`, discharge.
-Each latch output relaxes between 0 and 1 over `latch_time`, so the modes blend rather than switch,
-and a demand dithering inside a band moves no latch. `Helpers.TorqueSplit` turns the latches into
-the requests: electric only, engine on its best-BSFC line, charging by a load-point shift, boost,
-launch on a demand beyond the machine, and regen before the friction brakes. Their docstrings give
-the rules.
-
-A model feeds `P_engine` to a `LineSpeedController` with `P_drive` and `engine_on`, `tau_engine`
-through `Engine.Helpers.TorqueToPedal` to the engine's pedal and to a `MachineTorqueController`'s
-`tau_target`, `engine_on` to a `StartController` and an `EngagementController`'s `enable`,
-`tau_machine` to the `MachineTorqueController`, and `tau_friction`, times the transmission ratio, to
-the friction brakes.
-
-Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving; `omega` the
-transmission input speed; `v` the vehicle speed; `SoC` the battery's state of charge;
-`omega_engine` the engine speed; `T_lim` the machine's torque envelope referred to the transmission
-input (a constant `T_max` for a P2 machine); `available_torque` the engine's full-load torque at its
-measured speed, which caps the engine's share during CVT transients; `P_engine` the engine power
-request; `tau_engine` the engine torque request; `engine_on` the engine request, 0 to 1, for the
-fuel and for K0; `tau_machine` the machine torque request at the transmission input; `tau_friction`
-the friction brakes' share at the transmission input, 0 or more; `P_drive` the driving power demand.
+Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving;
+`omega_shaft` the transmission input speed; `v` the vehicle speed; `SoC` the battery's state of
+charge; `omega_engine` the engine speed; `T_lim` the machine's torque envelope referred to the
+transmission input (a constant `T_max` for a P2 machine); `available_torque` the engine's
+full-load torque at its measured speed, which caps the engine's share during CVT transients;
+`P_engine` the engine power request, to a `LineSpeedController`; `tau_engine` the engine torque
+request, through `Engine.Helpers.TorqueToPedal` to the engine's pedal and to a
+`MachineTorqueController`'s `tau_target`; `engine_on` the engine request, 0 to 1, to a
+`StartController` and an `EngagementController`'s `enable`, and with `P_drive` to the
+`LineSpeedController`; `tau_machine` the machine torque request at the transmission input, to the
+`MachineTorqueController`; `tau_friction` the friction brakes' share at the transmission input, 0 or
+more, to the brakes through the transmission ratio; `P_drive` the driving power demand.
 
 Assumptions: `electric_drive` true (P2, P3, P4) lets the machine drive alone; false (P0, P1, the
-machine on the crank) runs the engine in traction, releases it while braking and adds a
-discharge latch that lowers the engine's load above `SoC_dis_on`. The discharge latch is placed and
-follows the SoC in both, and only the crank-coupled split reads it. Defaults are sized for the 30 kW, 1.4 kWh Sonata-class
-P2 machine and pack and the mapped engine's best-BSFC line (`Engine.Helpers.OperatingLine`): its
-BSFC is 240 g/kWh at `P_on` 12 kW, climbs from 247 to 361 g/kWh below `P_off` 8 kW, and is 250 g/kWh
-at `P_line_max` 60 kW; `P_peak` is the line's top (derived); the rest is the course's Lecture 5
-calibration (assumed). The latches start from the requests at t = 0.
+machine on the crank) runs the engine in traction, releases it while braking, and lowers the
+engine's load above `SoC_dis_on`. The discharge latch follows the SoC in both, and only the
+crank-coupled split reads it. Defaults are sized for the 30 kW, 1.4 kWh Sonata-class P2 machine and
+pack and the mapped engine's best-BSFC line (`Engine.Helpers.OperatingLine`): its BSFC is 240 g/kWh
+at `P_on` 12 kW, climbs from 247 to 361 g/kWh below `P_off` 8 kW, and is 250 g/kWh at `P_line_max`
+60 kW; `P_peak` is the line's top (derived); the rest is the course's Lecture 5 calibration
+(assumed). The latches start from the requests at t = 0, and their memories switch in a hundredth
+of `latch_time`.
 
 ## Parameters:
 
@@ -69,7 +62,7 @@ calibration (assumed). The latches start from the requests at t = 0.
 | `SoC_full`         | SoC at which regen stops                         | --  |   0.8 |
 | `dSoC_full`         | SoC band over which regen fades out below SoC_full                         | --  |   0.05 |
 | `dSoC_boost`         | SoC band below SoC_on over which boost assist fades out                         | --  |   0.05 |
-| `P_max`         | Machine rated power                         | W  |   30.0e3 |
+| `P_rated`         | Machine rated power                         | W  |   30.0e3 |
 | `P_regen`         | Charge-power ceiling for regen                         | W  |   30.0e3 |
 | `v_fade`         | Speed below which regen fades to zero                         | m/s  |   10.0 / 3.6 |
 | `w_idle`         | Engine speed floor for the torque request                         | rad/s  |   800.0 * pi / 30 |
@@ -82,7 +75,7 @@ calibration (assumed). The latches start from the requests at t = 0.
 ## Connectors
 
  * `tau_dem` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `omega` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `omega_shaft` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `v` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `SoC` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `omega_engine` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
@@ -95,7 +88,7 @@ calibration (assumed). The latches start from the requests at t = 0.
  * `tau_friction` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `P_drive` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function EnergyController(; name = nothing, var"electric_drive"=true, var"P_on"=Float64(12000.0), var"P_off"=Float64(8000.0), var"tau_coupled_on"=Float64(5.0), var"tau_coupled_off"=-5.0, var"P_line_max"=Float64(60000.0), var"dP_boost"=Float64(5000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_dis_on"=0.62, var"SoC_dis_off"=0.6, var"SoC_on"=0.55, var"SoC_off"=0.6, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_max"=Float64(30000.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), var"dtau"=Float64(20.0), var"latch_time"=0.2, __overrides = Dict{String, Any}())
+@component function EnergyController(; name = nothing, var"electric_drive"=true, var"P_on"=Float64(12000.0), var"P_off"=Float64(8000.0), var"tau_coupled_on"=Float64(5.0), var"tau_coupled_off"=-5.0, var"P_line_max"=Float64(60000.0), var"dP_boost"=Float64(5000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_dis_on"=0.62, var"SoC_dis_off"=0.6, var"SoC_on"=0.55, var"SoC_off"=0.6, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_rated"=Float64(30000.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), var"dtau"=Float64(20.0), var"latch_time"=0.2, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -131,7 +124,7 @@ calibration (assumed). The latches start from the requests at t = 0.
   haskey(__overrides, "SoC_full") && (SoC_full = pop!(__overrides, "SoC_full"))
   haskey(__overrides, "dSoC_full") && (dSoC_full = pop!(__overrides, "dSoC_full"))
   haskey(__overrides, "dSoC_boost") && (dSoC_boost = pop!(__overrides, "dSoC_boost"))
-  haskey(__overrides, "P_max") && (P_max = pop!(__overrides, "P_max"))
+  haskey(__overrides, "P_rated") && (P_rated = pop!(__overrides, "P_rated"))
   haskey(__overrides, "P_regen") && (P_regen = pop!(__overrides, "P_regen"))
   haskey(__overrides, "v_fade") && (v_fade = pop!(__overrides, "v_fade"))
   haskey(__overrides, "w_idle") && (w_idle = pop!(__overrides, "w_idle"))
@@ -202,9 +195,9 @@ calibration (assumed). The latches start from the requests at t = 0.
   __local__dSoC_boost = dSoC_boost
   append!(__params, @parameters (dSoC_boost::Real), [description = "SoC band below SoC_on over which boost assist fades out", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, dSoC_boost, __local__dSoC_boost)
-  __local__P_max = P_max
-  append!(__params, @parameters (P_max::Real), [description = "Machine rated power"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, P_max, __local__P_max)
+  __local__P_rated = P_rated
+  append!(__params, @parameters (P_rated::Real), [description = "Machine rated power"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, P_rated, __local__P_rated)
   __local__P_regen = P_regen
   append!(__params, @parameters (P_regen::Real), [description = "Charge-power ceiling for regen"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, P_regen, __local__P_regen)
@@ -234,7 +227,7 @@ calibration (assumed). The latches start from the requests at t = 0.
 
   ### Final Path Parameters
   append!(__vars, @variables (tau_dem(t)::Real), [input = true])
-  append!(__vars, @variables (omega(t)::Real), [input = true])
+  append!(__vars, @variables (omega_shaft(t)::Real), [input = true])
   append!(__vars, @variables (v(t)::Real), [input = true])
   append!(__vars, @variables (SoC(t)::Real), [input = true])
   append!(__vars, @variables (omega_engine(t)::Real), [input = true])
@@ -257,22 +250,22 @@ calibration (assumed). The latches start from the requests at t = 0.
   ### Components
   # Subcomponent requests of type VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests
   requests_overrides = __pop_subcomponent_overrides!(__overrides, "requests")
-  push!(__systems, @named requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(; electric_drive=electric_drive, P_on=P_on, P_off=P_off, tau_coupled_on=tau_coupled_on, tau_coupled_off=tau_coupled_off, P_line_max=P_line_max, dP_boost=dP_boost, SoC_on=SoC_on, SoC_off=SoC_off, SoC_dis_on=SoC_dis_on, SoC_dis_off=SoC_dis_off, P_max=P_max, w_on=w_on, w_off=w_off, dtau=dtau, __overrides = requests_overrides))
+  push!(__systems, @named requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(; electric_drive=electric_drive, P_on=P_on, P_off=P_off, tau_coupled_on=tau_coupled_on, tau_coupled_off=tau_coupled_off, P_line_max=P_line_max, dP_boost=dP_boost, SoC_on=SoC_on, SoC_off=SoC_off, SoC_dis_on=SoC_dis_on, SoC_dis_off=SoC_dis_off, P_rated=P_rated, w_on=w_on, w_off=w_off, dtau=dtau, __overrides = requests_overrides))
   # Subcomponent engine of type VehicleComponents.Blocks.HysteresisLatch
   engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
-  push!(__systems, @named engine = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = engine_overrides))
+  push!(__systems, @named engine = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = engine_overrides))
   # Subcomponent boost of type VehicleComponents.Blocks.HysteresisLatch
   boost_overrides = __pop_subcomponent_overrides!(__overrides, "boost")
-  push!(__systems, @named boost = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = boost_overrides))
+  push!(__systems, @named boost = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = boost_overrides))
   # Subcomponent charge of type VehicleComponents.Blocks.HysteresisLatch
   charge_overrides = __pop_subcomponent_overrides!(__overrides, "charge")
-  push!(__systems, @named charge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = charge_overrides))
+  push!(__systems, @named charge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = charge_overrides))
   # Subcomponent discharge of type VehicleComponents.Blocks.HysteresisLatch
   discharge_overrides = __pop_subcomponent_overrides!(__overrides, "discharge")
-  push!(__systems, @named discharge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = discharge_overrides))
+  push!(__systems, @named discharge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = discharge_overrides))
   # Subcomponent split of type VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit
   split_overrides = __pop_subcomponent_overrides!(__overrides, "split")
-  push!(__systems, @named split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(; electric_drive=electric_drive, P_line_max=P_line_max, P_peak=P_peak, P_chg=P_chg, P_dis=P_dis, SoC_on=SoC_on, SoC_full=SoC_full, dSoC_full=dSoC_full, dSoC_boost=dSoC_boost, P_max=P_max, P_regen=P_regen, v_fade=v_fade, w_idle=w_idle, w_on=w_on, w_off=w_off, tau_traction=tau_traction, __overrides = split_overrides))
+  push!(__systems, @named split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(; electric_drive=electric_drive, P_line_max=P_line_max, P_peak=P_peak, P_chg=P_chg, P_dis=P_dis, SoC_on=SoC_on, SoC_full=SoC_full, dSoC_full=dSoC_full, dSoC_boost=dSoC_boost, P_rated=P_rated, P_regen=P_regen, v_fade=v_fade, w_idle=w_idle, w_on=w_on, w_off=w_off, tau_traction=tau_traction, __overrides = split_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -286,7 +279,7 @@ calibration (assumed). The latches start from the requests at t = 0.
 
   ### Equations
   push!(__eqs, connect(tau_dem, requests.tau_dem))
-  push!(__eqs, connect(omega, requests.omega))
+  push!(__eqs, connect(omega_shaft, requests.omega_shaft))
   push!(__eqs, connect(SoC, requests.SoC))
   push!(__eqs, connect(T_lim, requests.T_lim))
   push!(__eqs, connect(charge.y, requests.charge))
@@ -299,7 +292,7 @@ calibration (assumed). The latches start from the requests at t = 0.
   push!(__eqs, connect(requests.discharge_set, discharge.set))
   push!(__eqs, connect(requests.discharge_reset, discharge.reset))
   push!(__eqs, connect(tau_dem, split.tau_dem))
-  push!(__eqs, connect(omega, split.omega))
+  push!(__eqs, connect(omega_shaft, split.omega_shaft))
   push!(__eqs, connect(v, split.v))
   push!(__eqs, connect(SoC, split.SoC))
   push!(__eqs, connect(omega_engine, split.omega_engine))

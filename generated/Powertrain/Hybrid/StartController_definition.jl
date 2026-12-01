@@ -5,22 +5,18 @@
 
 
 @doc Markdown.doc"""
-   StartController(; name, firing_rpm, firing_width, __overrides)
+   StartController(; name, firing_rpm, firing_width_rpm, __overrides)
 
 Engine start control of a hybrid: holds the fuel until the crankshaft turns at firing speed, and
 asks for cranking until it does.
 
-    x           = clamp((N - firing_rpm) / firing_width, 0, 1),   N the engine speed [rpm]
-    fired       = x^2 (3 - 2 x)
-    e           = clamp(engine_on, 0, 1)
-    fuel_enable = e fired
-    crank       = e (1 - fired)
-
-An engine the energy management turns on gets no fuel below `firing_rpm`; across the band above it
-the fuel permission rises smoothly to the request. Whatever cranks the engine, a closing K0, the
-crank-coupled machine or a starter, takes `crank`, which falls to zero as the engine fires. A model
-that starts its engine with a separate starter (P3/P4) gates its K0 request by `fired`, so the
-wheels do not push-start the engine; a P2 starts its engine by that pull-up through K0.
+An engine the energy management turns on gets no fuel below `firing_rpm`; across the band
+`firing_width_rpm` above it the firing fraction `fired` rises as a smoothstep from 0 to 1, and the
+fuel permission, the request clamped to [0, 1] times `fired`, with it. Whatever cranks the engine, a
+closing K0, the crank-coupled machine or a starter, takes `crank`, the request times 1 - `fired`,
+which falls to zero as the engine fires. A model that starts its engine with a separate starter
+(P3/P4) gates its K0 request by `fired`, so the wheels do not push-start the engine; a P2 starts its
+engine by that pull-up through K0.
 
 Ports: `engine_on` the engine request, 0 off to 1 running; `omega` the engine speed; `fuel_enable`
 the fuel permission, to `Engine.Mapped.fuel_enable`; `fired` the firing fraction, 0 below
@@ -34,7 +30,7 @@ from (about 190 rpm) and below its 800 rpm idle (assumed).
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `firing_rpm`         | Lower end of the firing band [rpm]                         | --  |   400.0 |
-| `firing_width`         | Width of the firing band [rpm]                         | --  |   300.0 |
+| `firing_width_rpm`         | Width of the firing band [rpm]                         | --  |   300.0 |
 
 ## Connectors
 
@@ -51,7 +47,7 @@ from (about 190 rpm) and below its 800 rpm idle (assumed).
 | `x`         | Position in the firing band, 0 to 1                         | --  |
 | `e`         | Engine request held to 0..1                         | --  |
 """
-@component function StartController(; name = nothing, var"firing_rpm"=Float64(400.0), var"firing_width"=Float64(300.0), __overrides = Dict{String, Any}())
+@component function StartController(; name = nothing, var"firing_rpm"=Float64(400.0), var"firing_width_rpm"=Float64(300.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -71,7 +67,7 @@ from (about 190 rpm) and below its 800 rpm idle (assumed).
 
   ### Keyword argument overrides
   haskey(__overrides, "firing_rpm") && (firing_rpm = pop!(__overrides, "firing_rpm"))
-  haskey(__overrides, "firing_width") && (firing_width = pop!(__overrides, "firing_width"))
+  haskey(__overrides, "firing_width_rpm") && (firing_width_rpm = pop!(__overrides, "firing_width_rpm"))
 
   ### Structural Parameters (functions)
 
@@ -89,9 +85,9 @@ from (about 190 rpm) and below its 800 rpm idle (assumed).
   __local__firing_rpm = firing_rpm
   append!(__params, @parameters (firing_rpm::Real), [description = "Lower end of the firing band [rpm]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, firing_rpm, __local__firing_rpm)
-  __local__firing_width = firing_width
-  append!(__params, @parameters (firing_width::Real), [description = "Width of the firing band [rpm]", bounds = (eps(Float64), Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, firing_width, __local__firing_width)
+  __local__firing_width_rpm = firing_width_rpm
+  append!(__params, @parameters (firing_width_rpm::Real), [description = "Width of the firing band [rpm]", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, firing_width_rpm, __local__firing_width_rpm)
 
   ### Final Parameters (assignments)
 
@@ -132,7 +128,7 @@ from (about 190 rpm) and below its 800 rpm idle (assumed).
   __assertions = []
 
   ### Equations
-  push!(__eqs, x ~ clamp((omega * 30 / pi - firing_rpm) / firing_width, 0, 1))
+  push!(__eqs, x ~ clamp((omega * 30 / pi - firing_rpm) / firing_width_rpm, 0, 1))
   push!(__eqs, fired ~ x ^ 2 * (3 - 2 * x))
   push!(__eqs, e ~ clamp(engine_on, 0, 1))
   push!(__eqs, fuel_enable ~ e * fired)

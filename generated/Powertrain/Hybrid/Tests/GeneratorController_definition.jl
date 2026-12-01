@@ -8,28 +8,33 @@
    GeneratorController(; name, __overrides)
 
 An engine-generator as a series hybrid places it: a default `Engine.Mapped` engine and a `Drive`
-with the 60 kW generator file on one shaft, run by a `GeneratorController` whose speed command
-comes from an `Engine.Helpers.OperatingLine` fed its `P_engine`, delivering into a 270 V
-`Battery.Rint` bus through an electrical power sensor whose reading is the
-controller's `P_elec`. The pack is 10 kWh with 0.0462 Ohm (the course's 1.4 kWh, 0.33 Ohm pack
-with strings in parallel), so its voltage barely moves over the run. The engine starts at 3000
-rpm with its throttle closed; the power command ramps from 30 kW by a height set per case between
-1 s and 3 s.
+with the 60 kW generator file on one shaft, run by a `GeneratorController` whose speed command comes
+from an `Engine.Helpers.OperatingLine` fed its `P_engine`, delivering into a 270 V `Battery.Rint`
+bus through an electrical power sensor whose reading is the controller's `P_elec`. The pack is 10
+kWh with 0.0462 Ohm (the course's 1.4 kWh, 0.33 Ohm pack with strings in parallel), so its voltage
+barely moves over the run. The engine starts at 3000 rpm with its throttle closed; the power command
+ramps from 30 kW by a height set per case between 1 s and 3 s.
 
-At the end both loops have integrated their error away: the bus takes `P_elec` = `P_ref`, the
-trim has made up the losses, and the shaft turns at the line's speed for P_em = P_ref + P_trim.
-With the generator's R = 0.0545510 Ohm and k = 0.685823 V s (`Machines.Tests.Drive`), at speed w
-the request -P_em / w_r (w_r = sqrt(w^2 + 10^2)) draws i = -P_em / (w_r k), the air-gap power
--k w i = P_em w / w_r reaches the bus less R i^2 and the converter's (1.2 + 0.005 v) |i|, and the
-battery's terminal voltage is v = (270 + sqrt(270^2 + 4 · 0.0462 P_elec)) / 2. Solving these
-with the line gives:
+At the end both loops have integrated their error away: the bus takes `P_elec` = `P_ref`, the trim
+has made up the losses, and the shaft turns at the line's speed for `P_engine` = P_ref + P_trim.
+With the generator's R = 0.0545510 Ohm, k = 0.6858232 V s and I_max = 234.9418 A
+(`Electrical.Machines.Tests.DriveOnBattery`), the battery's terminal voltage is
+v = (270 + sqrt(270^2 + 4 · 0.0462 P_elec)) / 2; the bus gets the air-gap power -k w i less R i^2
+and the converter's (1.2 + 0.005 v) |i|; the current i is the converter's clip of the request
+i_ref = -P_engine / (w_r k), w_r = sqrt(w^2 + 10^2),
+(sqrt((i_ref + I_max)^2 + 1) - sqrt((i_ref - I_max)^2 + 1)) / 2,
+which it trims by 2 to 3 mA here. Solving these with the line gives:
 
-- `best_point`, 30 kW held: v = 275.0393 V, i = -146.4162 A, copper 1169.45 W and converter
-  377.05 W, so P_em = (30000 + 1546.50) · 314.3184 / 314.1593 = 31562.94 W; the line holds 3000
-  rpm from 31 kW to 33 kW, so the shaft turns at 314.159265 rad/s, the line's best-BSFC point.
-- `ramp`, 30 kW to 40 kW: v = 276.6792 V, i = -163.1126 A, copper 1451.37 W and converter 421.38
-  W, so P_em = 41888.43 W, between the line's 41 kW (3490 rpm) and 42 kW (3585 rpm) rows: 3490 +
-  95 · 0.88843 = 3574.40 rpm = 374.3103 rad/s, which P_em w / w_r = 41872.75 W confirms.
+- `best_point`, 30 kW held: v = 275.0393 V; i = -146.41621 A, so copper 1169.45 W and converter
+  377.05 W, and the air gap converts 31546.50 W = -k w i at w = 314.15927 rad/s. Unclipped, i_ref =
+  -146.41838 A, so P_engine = -i_ref k w_r = 146.41838 · 0.6858232 · 314.31838 = 31562.95 W; the
+  line holds 3000 rpm from 31 kW to 33 kW, so the shaft turns at 314.159265 rad/s, the line's
+  best-BSFC point.
+- `ramp`, 30 kW to 40 kW: v = 276.6792 V; i = -163.11261 A, so copper 1451.37 W and converter 421.38
+  W, and the air gap converts 41872.76 W = -k w i at w = 374.31035 rad/s. Unclipped, i_ref =
+  -163.11547 A, so P_engine = 163.11547 · 0.6858232 · 374.44390 = 41888.43 W, between the line's 41
+  kW (3490 rpm) and 42 kW (3585 rpm) rows: 3490 + 95 · 0.88843 = 3574.40 rpm = 374.3103 rad/s, the
+  speed assumed.
 
 The generator stays inside its envelope, 112 N m against min(160, 60e3 / 374.3) = 160 N m.
 """

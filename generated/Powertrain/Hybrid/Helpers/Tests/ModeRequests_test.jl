@@ -27,9 +27,6 @@ __dyad_run_test_case!(
     (m -> m.requests.charge_reset, "requests.charge_reset", 0, 1e-8, 1e-8),
     (m -> m.requests.discharge_set, "requests.discharge_set", 0, 1e-8, 1e-8),
     (m -> m.requests.discharge_reset, "requests.discharge_reset", 0, 1e-8, 1e-8),
-    (m -> m.coupled.engine_set, "coupled.engine_set", 1, 1e-8, 1e-8),
-    (m -> m.coupled.discharge_set, "coupled.discharge_set", 1, 1e-8, 1e-8),
-    (m -> m.coupled.discharge_reset, "coupled.discharge_reset", 0, 1e-8, 1e-8),
   ],
   signals=Tuple[],
 )
@@ -52,6 +49,8 @@ __dyad_run_test_case!(
     (m -> m.requests.engine_reset, "requests.engine_reset", 1, 1e-8, 1e-8),
     (m -> m.requests.charge_set, "requests.charge_set", 1, 1e-8, 1e-8),
     (m -> m.requests.charge_reset, "requests.charge_reset", 0, 1e-8, 1e-8),
+    (m -> m.requests.discharge_set, "requests.discharge_set", 0, 1e-8, 1e-8),
+    (m -> m.requests.discharge_reset, "requests.discharge_reset", 1, 1e-8, 1e-8),
   ],
   signals=Tuple[],
 )

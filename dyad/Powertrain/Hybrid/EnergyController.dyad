@@ -3,48 +3,41 @@ Rule-based energy management of a parallel hybrid: picks the mode from the drive
 shaft speed and the battery, and splits the demand at the transmission input between the engine,
 the machine and the friction brakes.
 
-    tau_dem, omega, SoC, T_lim -> requests -> engine, boost, charge, discharge latches
-    latches, all inputs        -> split    -> P_engine, tau_engine, engine_on, tau_machine,
-                                              tau_friction, P_drive
+`Helpers.ModeRequests` sets and resets four `Blocks.HysteresisLatch`, engine, boost, charge and
+discharge, and `Helpers.TorqueSplit` turns their outputs into the requests: electric only, engine
+on its best-BSFC line, charging by a load-point shift, boost, launch on a demand beyond the
+machine, and regen before the friction brakes. Each latch output relaxes between 0 and 1 over
+`latch_time`, so the modes blend rather than switch, and a demand dithering inside a band moves no
+latch.
 
-`Helpers.ModeRequests` sets and resets four `Blocks.HysteresisLatch`: the engine (on for a demand
-power above `P_on` or a torque beyond the machine, off below `P_off`), boost (above
-`P_line_max`), charge (below `SoC_on`, until `SoC_off`) and, without `electric_drive`, discharge.
-Each latch output relaxes between 0 and 1 over `latch_time`, so the modes blend rather than switch,
-and a demand dithering inside a band moves no latch. `Helpers.TorqueSplit` turns the latches into
-the requests: electric only, engine on its best-BSFC line, charging by a load-point shift, boost,
-launch on a demand beyond the machine, and regen before the friction brakes. Their docstrings give
-the rules.
-
-A model feeds `P_engine` to a `LineSpeedController` with `P_drive` and `engine_on`, `tau_engine`
-through `Engine.Helpers.TorqueToPedal` to the engine's pedal and to a `MachineTorqueController`'s
-`tau_target`, `engine_on` to a `StartController` and an `EngagementController`'s `enable`,
-`tau_machine` to the `MachineTorqueController`, and `tau_friction`, times the transmission ratio, to
-the friction brakes.
-
-Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving; `omega` the
-transmission input speed; `v` the vehicle speed; `SoC` the battery's state of charge;
-`omega_engine` the engine speed; `T_lim` the machine's torque envelope referred to the transmission
-input (a constant `T_max` for a P2 machine); `available_torque` the engine's full-load torque at its
-measured speed, which caps the engine's share during CVT transients; `P_engine` the engine power
-request; `tau_engine` the engine torque request; `engine_on` the engine request, 0 to 1, for the
-fuel and for K0; `tau_machine` the machine torque request at the transmission input; `tau_friction`
-the friction brakes' share at the transmission input, 0 or more; `P_drive` the driving power demand.
+Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving;
+`omega_shaft` the transmission input speed; `v` the vehicle speed; `SoC` the battery's state of
+charge; `omega_engine` the engine speed; `T_lim` the machine's torque envelope referred to the
+transmission input (a constant `T_max` for a P2 machine); `available_torque` the engine's
+full-load torque at its measured speed, which caps the engine's share during CVT transients;
+`P_engine` the engine power request, to a `LineSpeedController`; `tau_engine` the engine torque
+request, through `Engine.Helpers.TorqueToPedal` to the engine's pedal and to a
+`MachineTorqueController`'s `tau_target`; `engine_on` the engine request, 0 to 1, to a
+`StartController` and an `EngagementController`'s `enable`, and with `P_drive` to the
+`LineSpeedController`; `tau_machine` the machine torque request at the transmission input, to the
+`MachineTorqueController`; `tau_friction` the friction brakes' share at the transmission input, 0 or
+more, to the brakes through the transmission ratio; `P_drive` the driving power demand.
 
 Assumptions: `electric_drive` true (P2, P3, P4) lets the machine drive alone; false (P0, P1, the
-machine on the crank) runs the engine in traction, releases it while braking and adds a
-discharge latch that lowers the engine's load above `SoC_dis_on`. The discharge latch is placed and
-follows the SoC in both, and only the crank-coupled split reads it. Defaults are sized for the 30 kW, 1.4 kWh Sonata-class
-P2 machine and pack and the mapped engine's best-BSFC line (`Engine.Helpers.OperatingLine`): its
-BSFC is 240 g/kWh at `P_on` 12 kW, climbs from 247 to 361 g/kWh below `P_off` 8 kW, and is 250 g/kWh
-at `P_line_max` 60 kW; `P_peak` is the line's top (derived); the rest is the course's Lecture 5
-calibration (assumed). The latches start from the requests at t = 0.
+machine on the crank) runs the engine in traction, releases it while braking, and lowers the
+engine's load above `SoC_dis_on`. The discharge latch follows the SoC in both, and only the
+crank-coupled split reads it. Defaults are sized for the 30 kW, 1.4 kWh Sonata-class P2 machine and
+pack and the mapped engine's best-BSFC line (`Engine.Helpers.OperatingLine`): its BSFC is 240 g/kWh
+at `P_on` 12 kW, climbs from 247 to 361 g/kWh below `P_off` 8 kW, and is 250 g/kWh at `P_line_max`
+60 kW; `P_peak` is the line's top (derived); the rest is the course's Lecture 5 calibration
+(assumed). The latches start from the requests at t = 0, and their memories switch in a hundredth
+of `latch_time`.
 """
 component EnergyController
   "Driver torque demand at the transmission input"
   tau_dem = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 50, "y2": 150}, "diagram": {"x1": -50, "x2": 50, "y1": 130, "y2": 220}}}}
   "Transmission input speed"
-  omega = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 183, "y2": 283}, "diagram": {"x1": -50, "x2": 50, "y1": 229.75, "y2": 319.75}}}}
+  omega_shaft = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 183, "y2": 283}, "diagram": {"x1": -50, "x2": 50, "y1": 229.75, "y2": 319.75}}}}
   "Vehicle speed"
   v = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 317, "y2": 417}, "diagram": {"x1": -50, "x2": 50, "y1": 330.25, "y2": 420.25}}}}
   "Battery state of charge"
@@ -102,7 +95,7 @@ component EnergyController
   "SoC band below SoC_on over which boost assist fades out"
   parameter dSoC_boost::Real(min = eps(Float64)) = 0.05
   "Machine rated power"
-  parameter P_max::Power = 30.0e3
+  parameter P_rated::Power = 30.0e3
   "Charge-power ceiling for regen"
   parameter P_regen::Power = 30.0e3
   "Speed below which regen fades to zero"
@@ -119,19 +112,19 @@ component EnergyController
   parameter dtau::Torque = 20.0
   "Mode blend time"
   parameter latch_time::Time(min = 1e-6) = 0.2
-  requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(electric_drive = electric_drive, P_on = P_on, P_off = P_off, tau_coupled_on = tau_coupled_on, tau_coupled_off = tau_coupled_off, P_line_max = P_line_max, dP_boost = dP_boost, SoC_on = SoC_on, SoC_off = SoC_off, SoC_dis_on = SoC_dis_on, SoC_dis_off = SoC_dis_off, P_max = P_max, w_on = w_on, w_off = w_off, dtau = dtau) {"Dyad": {"placement": {"diagram": {"x1": 300, "x2": 800, "y1": 950, "y2": 1450}}}}
+  requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(electric_drive = electric_drive, P_on = P_on, P_off = P_off, tau_coupled_on = tau_coupled_on, tau_coupled_off = tau_coupled_off, P_line_max = P_line_max, dP_boost = dP_boost, SoC_on = SoC_on, SoC_off = SoC_off, SoC_dis_on = SoC_dis_on, SoC_dis_off = SoC_dis_off, P_rated = P_rated, w_on = w_on, w_off = w_off, dtau = dtau) {"Dyad": {"placement": {"diagram": {"x1": 300, "x2": 800, "y1": 950, "y2": 1450}}}}
   "Engine latch"
-  engine = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 975, "y2": 1075}}}}
+  engine = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time, switch_time = latch_time / 100) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 975, "y2": 1075}}}}
   "Boost latch"
-  boost = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1090, "y2": 1190}}}}
+  boost = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time, switch_time = latch_time / 100) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1090, "y2": 1190}}}}
   "Charge latch"
-  charge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1202.5, "y2": 1302.5}}}}
+  charge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time, switch_time = latch_time / 100) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1202.5, "y2": 1302.5}}}}
   "Discharge latch"
-  discharge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1317.5, "y2": 1417.5}}}}
-  split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(electric_drive = electric_drive, P_line_max = P_line_max, P_peak = P_peak, P_chg = P_chg, P_dis = P_dis, SoC_on = SoC_on, SoC_full = SoC_full, dSoC_full = dSoC_full, dSoC_boost = dSoC_boost, P_max = P_max, P_regen = P_regen, v_fade = v_fade, w_idle = w_idle, w_on = w_on, w_off = w_off, tau_traction = tau_traction) {"Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1850, "y1": 100, "y2": 850}}}}
+  discharge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time, switch_time = latch_time / 100) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1317.5, "y2": 1417.5}}}}
+  split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(electric_drive = electric_drive, P_line_max = P_line_max, P_peak = P_peak, P_chg = P_chg, P_dis = P_dis, SoC_on = SoC_on, SoC_full = SoC_full, dSoC_full = dSoC_full, dSoC_boost = dSoC_boost, P_rated = P_rated, P_regen = P_regen, v_fade = v_fade, w_idle = w_idle, w_on = w_on, w_off = w_off, tau_traction = tau_traction) {"Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1850, "y1": 100, "y2": 850}}}}
 relations
   connect(tau_dem, requests.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 250, "y": 175}, {"x": 250, "y": 1000}], "E": 2}], "path": {}}}
-  connect(omega, requests.omega) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 200, "y": 274.75}, {"x": 200, "y": 1112.5}], "E": 2}], "path": {}}}
+  connect(omega_shaft, requests.omega_shaft) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 200, "y": 274.75}, {"x": 200, "y": 1112.5}], "E": 2}], "path": {}}}
   connect(SoC, requests.SoC) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 150, "y": 475}, {"x": 150, "y": 1200}], "E": 2}], "path": {}}}
   connect(T_lim, requests.T_lim) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 100, "y": 675.25}, {"x": 100, "y": 1287.5}], "E": 2}], "path": {}}}
   connect(charge.y, requests.charge) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1020, "y": 1252.5}, {"x": 1020, "y": 1480}, {"x": 275, "y": 1480}, {"x": 275, "y": 1400}], "E": 2}], "path": {}}}
@@ -144,7 +137,7 @@ relations
   connect(requests.discharge_set, discharge.set) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(requests.discharge_reset, discharge.reset) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 1400}, {"x": 850, "y": 1392.5}], "E": 2}], "path": {}}}
   connect(tau_dem, split.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(omega, split.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(omega_shaft, split.omega_shaft) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(v, split.v) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(SoC, split.SoC) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(omega_engine, split.omega_engine) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}

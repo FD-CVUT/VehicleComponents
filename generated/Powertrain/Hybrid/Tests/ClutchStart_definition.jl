@@ -13,8 +13,8 @@ A P2 clutch start: a default `Engine.Mapped` engine at rest, pulled up through a
 0.15 s actuator lag from t = 0; the pedal sits at 0.1.
 
 The closing clutch drags the crankshaft up; below the 400 rpm firing band the start controller
-holds the fuel and asks for cranking, and above 700 rpm it lets the engine fire. Within the 3 s run
-K0 locks, so at the end:
+holds the fuel and asks for cranking, and above 700 rpm it lets the engine fire. K0 locks within
+0.2 s, so at the end of the 1 s run:
 
 - `fuel_enable` = 1 and `crank` = 0: the engine runs far above the band.
 - the engine turns with the shaft, 150 rad/s, to within the clutch's locked slip. Below the slip

@@ -5,52 +5,37 @@
 
 
 @doc Markdown.doc"""
-   TorqueSplit(; name, electric_drive, P_line_max, P_peak, P_chg, P_dis, SoC_on, SoC_full, dSoC_full, dSoC_boost, P_max, P_regen, v_fade, w_idle, w_on, w_off, tau_traction, __overrides)
+   TorqueSplit(; name, electric_drive, P_line_max, P_peak, P_chg, P_dis, SoC_on, SoC_full, dSoC_full, dSoC_boost, P_rated, P_regen, v_fade, w_idle, w_on, w_off, tau_traction, __overrides)
 
 Torque split of `EnergyController`: given the mode latches, divides the driver's torque demand at
 the transmission input between the engine, the machine and the friction brakes.
 
-    tau_drive  = max(tau_dem, 0),   tau_brake = max(-tau_dem, 0),   P_drive = tau_drive max(omega, 0)
-    tau_lim    = min(max(T_lim, 0), P_max / max(|omega|, 1 rad/s))
-    e          = clamp(engine, 0, 1)
-    c          = charge s(clamp((omega - w_off) / (w_on - w_off))) s(clamp(tau_drive / tau_traction))
-    P_shift    = max(P_drive, min(P_drive + c P_chg, P_line_max))
-    cap        = (1 - boost) P_peak + boost min(P_peak, max(P_line_max, P_drive - a_boost tau_lim max(omega, 0)))
-    tau_excess = max(tau_drive - tau_lim, 0),   w_e = max(omega_engine, w_idle)
-    P_engine   = e min(max(min(P_shift, cap), tau_excess w_e), P_peak)
-    tau_engine = min(P_engine / w_e, max(available_torque, 0))
-    tau_assist = clamp(tau_drive - tau_engine, -tau_lim, tau_lim)
-    tau_regen  = min(tau_brake, soc_allow min(tau_lim + min(tau_assist, 0), P_regen / max(|omega|, 1 rad/s), fade max(T_lim, 0)))
-    tau_machine  = tau_assist - tau_regen
-    tau_friction = tau_brake - tau_regen
+Electric only (engine latch off): the machine carries the demand. Engine on the line: the engine
+is asked for the driving power, and the machine idles once K0 locks. Charge: the engine is asked
+for `P_chg` more, up to `P_line_max`, and the machine generates the difference; the adder fades in
+with shaft speed between `w_off` and `w_on` and with traction torque up to `tau_traction`, so while
+braking the engine is asked for nothing. Discharge, without `electric_drive` only: `P_dis` comes
+off the engine's request the same way. Boost: the engine is capped at `P_line_max` and the machine
+adds the rest, the cap rising to `P_peak` where the machine saturates; the machine's share fades out
+over `dSoC_boost` below `SoC_on`. Launch: a demand beyond the machine's limit asks the engine for
+the excess at no less than `w_idle`. Regen: braking goes to the machine first, up to its torque
+left after generating, the charge power `P_regen / omega_shaft` and its envelope, faded out below
+`v_fade` (and, without `electric_drive`, below `w_off` on the shaft) and over `dSoC_full` below
+`SoC_full`; the friction brakes take the rest. The engine's torque request is its power over its
+speed floored at `w_idle`, capped at `available_torque`. The fades are smoothsteps x^2 (3 - 2 x).
 
-`s(x) = x^2 (3 - 2 x)` is a smoothstep. `a_boost = s(clamp((SoC - SoC_on + dSoC_boost) /
-dSoC_boost))` fades the machine's boost share out below `SoC_on`, `soc_allow = 1 - s(clamp((SoC -
-SoC_full + dSoC_full) / dSoC_full))` fades regen out as the battery fills, and `fade =
-clamp(v / v_fade)` fades it out at low speed. Without `electric_drive`, a discharge shift
-`discharge` times the gates times `P_dis` comes off `P_shift` (floored at 0), and the regen fade also
-falls with the shaft speed below `w_off`, `clamp(omega / w_off)`.
+Ports: `tau_dem` the driver's torque demand at the transmission input; `omega_shaft` the
+transmission input speed; `v` the vehicle speed; `SoC` the battery's state of charge;
+`omega_engine` the engine speed; `T_lim` the machine's torque envelope at the transmission input;
+`available_torque` the engine's full-load torque at its speed; `engine`, `boost`, `charge`,
+`discharge` the latches' outputs; `P_engine` the engine power request; `tau_engine` the engine
+torque request; `engine_on` the engine latch held to [0, 1]; `tau_machine` the machine torque
+request at the transmission input; `tau_friction` the friction brakes' share at the transmission
+input, 0 or more; `P_drive` the driving power demand.
 
-The modes are what this gives. Electric only (engine latch off): the machine carries the demand.
-Engine on the line: the engine is asked for the driving power, and the machine idles once K0
-locks. Charge: the engine is asked for `P_chg` more, up to `P_line_max`, and the machine generates
-the difference; the adder fades in with shaft speed and traction torque, so while braking the
-engine is asked for nothing. Boost: the engine is capped at `P_line_max` and the machine adds the
-rest, the cap rising to `P_peak` where the machine saturates. Launch: a demand beyond the machine's
-limit asks the engine for the excess at no less than idle speed. Regen: braking goes to the machine
-first, up to its torque left after generating, the charge power `P_regen / omega` and the faded
-envelope, and the friction brakes take the rest.
-
-Ports: `tau_dem` the driver's torque demand at the transmission input; `omega` the transmission
-input speed; `v` the vehicle speed; `SoC` the battery's state of charge; `omega_engine` the engine
-speed; `T_lim` the machine's torque envelope at the transmission input; `available_torque` the
-engine's full-load torque at its speed; `engine`, `boost`, `charge`, `discharge` the latches'
-outputs; `P_engine` the engine power request; `tau_engine` the engine torque request; `engine_on`
-the engine latch held to [0, 1]; `tau_machine` the machine torque request at the transmission
-input; `tau_friction` the friction brakes' share at the transmission input, 0 or more; `P_drive` the
-driving power demand.
-
-Assumptions: the thresholds are `EnergyController`'s, which passes them down.
+Assumptions: the machine's limit is min(max(T_lim, 0), P_rated / max(|omega_shaft|, 1 rad/s)), the
+floor keeping it finite at standstill. The thresholds are `EnergyController`'s, which passes them
+down.
 
 ## Parameters:
 
@@ -65,7 +50,7 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
 | `SoC_full`         | SoC at which regen stops                         | --  |   0.8 |
 | `dSoC_full`         | SoC band over which regen fades out below SoC_full                         | --  |   0.05 |
 | `dSoC_boost`         | SoC band below SoC_on over which boost assist fades out                         | --  |   0.05 |
-| `P_max`         | Machine rated power                         | W  |   30.0e3 |
+| `P_rated`         | Machine rated power                         | W  |   30.0e3 |
 | `P_regen`         | Charge-power ceiling for regen                         | W  |   30.0e3 |
 | `v_fade`         | Speed below which regen fades to zero                         | m/s  |   10.0 / 3.6 |
 | `w_idle`         | Engine speed floor for the torque request                         | rad/s  |   800.0 * pi / 30 |
@@ -76,7 +61,7 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
 ## Connectors
 
  * `tau_dem` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `omega` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `omega_shaft` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `v` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `SoC` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `omega_engine` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
@@ -104,6 +89,8 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
 | `gate_speed`         | Charge adder's shaft-speed gate                         | --  |
 | `x_traction`         | Charge adder's traction position, 0 to 1                         | --  |
 | `gate_traction`         | Charge adder's traction gate                         | --  |
+| `gate`         | Charge and discharge adders' gate, shaft speed times traction                         | --  |
+| `P_charged`         | Engine request after the charge shift, which stops at P_line_max                         | W  |
 | `P_shift`         | Engine request after the charge or discharge shift                         | W  |
 | `x_boost`         | Boost SoC position, 0 to 1                         | --  |
 | `a_boost`         | Machine's boost allowance from SoC, 0 to 1                         | --  |
@@ -115,12 +102,8 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
 | `soc_x`         | Regen SoC position, 0 to 1                         | --  |
 | `soc_allow`         | Regen allowance from SoC, 0 to 1                         | --  |
 | `tau_regen`         | Braking torque the machine takes                         | N.m  |
-| `ev`         | Electric-only fraction                         | --  |
-| `on_line`         | Engine-on-the-line fraction                         | --  |
-| `charging`         | Charging fraction                         | --  |
-| `boosting`         | Boosting fraction                         | --  |
 """
-@component function TorqueSplit(; name = nothing, var"electric_drive"=true, var"P_line_max"=Float64(60000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_on"=0.55, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_max"=Float64(30000.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), __overrides = Dict{String, Any}())
+@component function TorqueSplit(; name = nothing, var"electric_drive"=true, var"P_line_max"=Float64(60000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_on"=0.55, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_rated"=Float64(30000.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -148,7 +131,7 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   haskey(__overrides, "SoC_full") && (SoC_full = pop!(__overrides, "SoC_full"))
   haskey(__overrides, "dSoC_full") && (dSoC_full = pop!(__overrides, "dSoC_full"))
   haskey(__overrides, "dSoC_boost") && (dSoC_boost = pop!(__overrides, "dSoC_boost"))
-  haskey(__overrides, "P_max") && (P_max = pop!(__overrides, "P_max"))
+  haskey(__overrides, "P_rated") && (P_rated = pop!(__overrides, "P_rated"))
   haskey(__overrides, "P_regen") && (P_regen = pop!(__overrides, "P_regen"))
   haskey(__overrides, "v_fade") && (v_fade = pop!(__overrides, "v_fade"))
   haskey(__overrides, "w_idle") && (w_idle = pop!(__overrides, "w_idle"))
@@ -193,9 +176,9 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   __local__dSoC_boost = dSoC_boost
   append!(__params, @parameters (dSoC_boost::Real), [description = "SoC band below SoC_on over which boost assist fades out", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, dSoC_boost, __local__dSoC_boost)
-  __local__P_max = P_max
-  append!(__params, @parameters (P_max::Real), [description = "Machine rated power"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, P_max, __local__P_max)
+  __local__P_rated = P_rated
+  append!(__params, @parameters (P_rated::Real), [description = "Machine rated power"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, P_rated, __local__P_rated)
   __local__P_regen = P_regen
   append!(__params, @parameters (P_regen::Real), [description = "Charge-power ceiling for regen"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, P_regen, __local__P_regen)
@@ -219,7 +202,7 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
 
   ### Final Path Parameters
   append!(__vars, @variables (tau_dem(t)::Real), [input = true])
-  append!(__vars, @variables (omega(t)::Real), [input = true])
+  append!(__vars, @variables (omega_shaft(t)::Real), [input = true])
   append!(__vars, @variables (v(t)::Real), [input = true])
   append!(__vars, @variables (SoC(t)::Real), [input = true])
   append!(__vars, @variables (omega_engine(t)::Real), [input = true])
@@ -244,6 +227,8 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   append!(__vars, @variables (gate_speed(t)::Real), [description = "Charge adder's shaft-speed gate"])
   append!(__vars, @variables (x_traction(t)::Real), [description = "Charge adder's traction position, 0 to 1"])
   append!(__vars, @variables (gate_traction(t)::Real), [description = "Charge adder's traction gate"])
+  append!(__vars, @variables (gate(t)::Real), [description = "Charge and discharge adders' gate, shaft speed times traction"])
+  append!(__vars, @variables (P_charged(t)::Real), [description = "Engine request after the charge shift, which stops at P_line_max"])
   append!(__vars, @variables (P_shift(t)::Real), [description = "Engine request after the charge or discharge shift"])
   append!(__vars, @variables (x_boost(t)::Real), [description = "Boost SoC position, 0 to 1"])
   append!(__vars, @variables (a_boost(t)::Real), [description = "Machine's boost allowance from SoC, 0 to 1"])
@@ -255,10 +240,6 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   append!(__vars, @variables (soc_x(t)::Real), [description = "Regen SoC position, 0 to 1"])
   append!(__vars, @variables (soc_allow(t)::Real), [description = "Regen allowance from SoC, 0 to 1"])
   append!(__vars, @variables (tau_regen(t)::Real), [description = "Braking torque the machine takes"])
-  append!(__vars, @variables (ev(t)::Real), [description = "Electric-only fraction"])
-  append!(__vars, @variables (on_line(t)::Real), [description = "Engine-on-the-line fraction"])
-  append!(__vars, @variables (charging(t)::Real), [description = "Charging fraction"])
-  append!(__vars, @variables (boosting(t)::Real), [description = "Boosting fraction"])
 
   ### Variables (assignments)
   __ovr_tau_drive = pop!(__overrides, "tau_drive", nothing); isnothing(__ovr_tau_drive) || push!(__eqs, tau_drive ~ __ovr_tau_drive)
@@ -282,6 +263,12 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   __ovr_gate_traction = pop!(__overrides, "gate_traction", nothing); isnothing(__ovr_gate_traction) || push!(__eqs, gate_traction ~ __ovr_gate_traction)
   __ovr_gate_traction__initial = pop!(__overrides, "gate_traction.initial", nothing); isnothing(__ovr_gate_traction__initial) || (__initial_conditions[gate_traction] = __ovr_gate_traction__initial)
   __ovr_gate_traction__guess = pop!(__overrides, "gate_traction.guess", nothing)
+  __ovr_gate = pop!(__overrides, "gate", nothing); isnothing(__ovr_gate) || push!(__eqs, gate ~ __ovr_gate)
+  __ovr_gate__initial = pop!(__overrides, "gate.initial", nothing); isnothing(__ovr_gate__initial) || (__initial_conditions[gate] = __ovr_gate__initial)
+  __ovr_gate__guess = pop!(__overrides, "gate.guess", nothing)
+  __ovr_P_charged = pop!(__overrides, "P_charged", nothing); isnothing(__ovr_P_charged) || push!(__eqs, P_charged ~ __ovr_P_charged)
+  __ovr_P_charged__initial = pop!(__overrides, "P_charged.initial", nothing); isnothing(__ovr_P_charged__initial) || (__initial_conditions[P_charged] = __ovr_P_charged__initial)
+  __ovr_P_charged__guess = pop!(__overrides, "P_charged.guess", nothing)
   __ovr_P_shift = pop!(__overrides, "P_shift", nothing); isnothing(__ovr_P_shift) || push!(__eqs, P_shift ~ __ovr_P_shift)
   __ovr_P_shift__initial = pop!(__overrides, "P_shift.initial", nothing); isnothing(__ovr_P_shift__initial) || (__initial_conditions[P_shift] = __ovr_P_shift__initial)
   __ovr_P_shift__guess = pop!(__overrides, "P_shift.guess", nothing)
@@ -315,18 +302,6 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   __ovr_tau_regen = pop!(__overrides, "tau_regen", nothing); isnothing(__ovr_tau_regen) || push!(__eqs, tau_regen ~ __ovr_tau_regen)
   __ovr_tau_regen__initial = pop!(__overrides, "tau_regen.initial", nothing); isnothing(__ovr_tau_regen__initial) || (__initial_conditions[tau_regen] = __ovr_tau_regen__initial)
   __ovr_tau_regen__guess = pop!(__overrides, "tau_regen.guess", nothing)
-  __ovr_ev = pop!(__overrides, "ev", nothing); isnothing(__ovr_ev) || push!(__eqs, ev ~ __ovr_ev)
-  __ovr_ev__initial = pop!(__overrides, "ev.initial", nothing); isnothing(__ovr_ev__initial) || (__initial_conditions[ev] = __ovr_ev__initial)
-  __ovr_ev__guess = pop!(__overrides, "ev.guess", nothing)
-  __ovr_on_line = pop!(__overrides, "on_line", nothing); isnothing(__ovr_on_line) || push!(__eqs, on_line ~ __ovr_on_line)
-  __ovr_on_line__initial = pop!(__overrides, "on_line.initial", nothing); isnothing(__ovr_on_line__initial) || (__initial_conditions[on_line] = __ovr_on_line__initial)
-  __ovr_on_line__guess = pop!(__overrides, "on_line.guess", nothing)
-  __ovr_charging = pop!(__overrides, "charging", nothing); isnothing(__ovr_charging) || push!(__eqs, charging ~ __ovr_charging)
-  __ovr_charging__initial = pop!(__overrides, "charging.initial", nothing); isnothing(__ovr_charging__initial) || (__initial_conditions[charging] = __ovr_charging__initial)
-  __ovr_charging__guess = pop!(__overrides, "charging.guess", nothing)
-  __ovr_boosting = pop!(__overrides, "boosting", nothing); isnothing(__ovr_boosting) || push!(__eqs, boosting ~ __ovr_boosting)
-  __ovr_boosting__initial = pop!(__overrides, "boosting.initial", nothing); isnothing(__ovr_boosting__initial) || (__initial_conditions[boosting] = __ovr_boosting__initial)
-  __ovr_boosting__guess = pop!(__overrides, "boosting.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -344,6 +319,8 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   isnothing(__ovr_gate_speed__guess) || (__guesses[gate_speed] = __ovr_gate_speed__guess)
   isnothing(__ovr_x_traction__guess) || (__guesses[x_traction] = __ovr_x_traction__guess)
   isnothing(__ovr_gate_traction__guess) || (__guesses[gate_traction] = __ovr_gate_traction__guess)
+  isnothing(__ovr_gate__guess) || (__guesses[gate] = __ovr_gate__guess)
+  isnothing(__ovr_P_charged__guess) || (__guesses[P_charged] = __ovr_P_charged__guess)
   isnothing(__ovr_P_shift__guess) || (__guesses[P_shift] = __ovr_P_shift__guess)
   isnothing(__ovr_x_boost__guess) || (__guesses[x_boost] = __ovr_x_boost__guess)
   isnothing(__ovr_a_boost__guess) || (__guesses[a_boost] = __ovr_a_boost__guess)
@@ -355,10 +332,6 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   isnothing(__ovr_soc_x__guess) || (__guesses[soc_x] = __ovr_soc_x__guess)
   isnothing(__ovr_soc_allow__guess) || (__guesses[soc_allow] = __ovr_soc_allow__guess)
   isnothing(__ovr_tau_regen__guess) || (__guesses[tau_regen] = __ovr_tau_regen__guess)
-  isnothing(__ovr_ev__guess) || (__guesses[ev] = __ovr_ev__guess)
-  isnothing(__ovr_on_line__guess) || (__guesses[on_line] = __ovr_on_line__guess)
-  isnothing(__ovr_charging__guess) || (__guesses[charging] = __ovr_charging__guess)
-  isnothing(__ovr_boosting__guess) || (__guesses[boosting] = __ovr_boosting__guess)
 
   ### Initialization Equations
 
@@ -368,16 +341,16 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   ### Equations
   push!(__eqs, tau_drive ~ max(tau_dem, 0))
   push!(__eqs, tau_brake ~ max(-tau_dem, 0))
-  push!(__eqs, P_drive ~ tau_drive * max(omega, 0))
-  push!(__eqs, tau_lim ~ min(max(T_lim, 0), P_max / max(abs(omega), 1.0)))
+  push!(__eqs, P_drive ~ tau_drive * max(omega_shaft, 0))
+  push!(__eqs, tau_lim ~ min(max(T_lim, 0), P_rated / max(abs(omega_shaft), 1.0)))
   push!(__eqs, engine_on ~ clamp(engine, 0, 1))
-  push!(__eqs, x_speed ~ clamp((omega - w_off) / (w_on - w_off), 0, 1))
+  push!(__eqs, x_speed ~ clamp((omega_shaft - w_off) / (w_on - w_off), 0, 1))
   push!(__eqs, gate_speed ~ x_speed ^ 2 * (3 - 2 * x_speed))
   push!(__eqs, x_traction ~ clamp(tau_drive / tau_traction, 0, 1))
   push!(__eqs, gate_traction ~ x_traction ^ 2 * (3 - 2 * x_traction))
   push!(__eqs, x_boost ~ clamp((SoC - SoC_on + dSoC_boost) / dSoC_boost, 0, 1))
   push!(__eqs, a_boost ~ x_boost ^ 2 * (3 - 2 * x_boost))
-  push!(__eqs, cap ~ (1 - boost) * P_peak + boost * min(P_peak, max(P_line_max, P_drive - a_boost * tau_lim * max(omega, 0))))
+  push!(__eqs, cap ~ (1 - boost) * P_peak + boost * min(P_peak, max(P_line_max, P_drive - a_boost * tau_lim * max(omega_shaft, 0))))
   push!(__eqs, tau_excess ~ max(tau_drive - tau_lim, 0))
   push!(__eqs, w_e ~ max(omega_engine, w_idle))
   push!(__eqs, P_engine ~ engine_on * min(max(min(P_shift, cap), tau_excess * w_e), P_peak))
@@ -385,21 +358,19 @@ Assumptions: the thresholds are `EnergyController`'s, which passes them down.
   push!(__eqs, tau_assist ~ clamp(tau_drive - tau_engine, -tau_lim, tau_lim))
   push!(__eqs, soc_x ~ clamp((SoC - SoC_full + dSoC_full) / dSoC_full, 0, 1))
   push!(__eqs, soc_allow ~ 1 - soc_x ^ 2 * (3 - 2 * soc_x))
-  push!(__eqs, tau_regen ~ min(tau_brake, soc_allow * min(tau_lim + min(tau_assist, 0), min(P_regen / max(abs(omega), 1.0), fade * max(T_lim, 0)))))
+  push!(__eqs, gate ~ gate_speed * gate_traction)
+  push!(__eqs, P_charged ~ max(P_drive, min(P_drive + charge * gate * P_chg, P_line_max)))
+  push!(__eqs, tau_regen ~ min(tau_brake, soc_allow * min(tau_lim + min(tau_assist, 0), min(P_regen / max(abs(omega_shaft), 1.0), fade * max(T_lim, 0)))))
   push!(__eqs, tau_machine ~ tau_assist - tau_regen)
   push!(__eqs, tau_friction ~ tau_brake - tau_regen)
-  push!(__eqs, ev ~ 1 - engine_on)
-  push!(__eqs, boosting ~ engine_on * boost)
-  push!(__eqs, charging ~ engine_on * (1 - boost) * charge)
-  push!(__eqs, on_line ~ engine_on * (1 - boost) * (1 - charge))
 
   ### Control Structures
   if electric_drive
-    push!(__eqs, P_shift ~ max(P_drive, min(P_drive + charge * gate_speed * gate_traction * P_chg, P_line_max)))
+    push!(__eqs, P_shift ~ P_charged)
     push!(__eqs, fade ~ clamp(v / v_fade, 0, 1))
   else
-    push!(__eqs, P_shift ~ max(0, max(P_drive, min(P_drive + charge * gate_speed * gate_traction * P_chg, P_line_max)) - discharge * gate_speed * gate_traction * P_dis))
-    push!(__eqs, fade ~ clamp(v / v_fade, 0, 1) * clamp(omega / w_off, 0, 1))
+    push!(__eqs, P_shift ~ max(0, P_charged - discharge * gate * P_dis))
+    push!(__eqs, fade ~ clamp(v / v_fade, 0, 1) * clamp(omega_shaft / w_off, 0, 1))
   end
 
   # Return completely constructed System

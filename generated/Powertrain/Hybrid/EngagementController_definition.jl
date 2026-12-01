@@ -15,9 +15,9 @@ engine, or to lock it once the shaft behind it turns.
     engage = enable max(launch, lock)
 
 `N_e` and `N_s` are the engine and shaft speeds in rpm. The engine revving past `engage_rpm` starts
-the clutch slipping in, a launch on the engine; the shaft past `lock_rpm`, just above idle, closes it
-for good, so a running engine is tied to a turning driveline whatever its own speed. `enable` gates
-both, the energy management's engine request: 0 keeps K0 open for electric drive.
+the clutch slipping in, a launch on the engine; the shaft past `lock_rpm`, just above idle, closes
+it for good, so a running engine is tied to a turning driveline whatever its own speed. `enable`
+gates both, the energy management's engine request: 0 keeps K0 open for electric drive.
 
 Ports: `omega_engine` the engine speed; `omega_shaft` the speed of the shaft K0 drives, the
 transmission input; `enable` the permission, 0 to 1, 1 where nothing supervises it; `engage` the

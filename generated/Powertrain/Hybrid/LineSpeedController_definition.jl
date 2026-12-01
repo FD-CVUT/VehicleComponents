@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   LineSpeedController(; name, omega_locked, __overrides)
+   LineSpeedController(; name, file, omega_locked, __overrides)
 
 Transmission input speed target of a parallel hybrid with a CVT: the best-BSFC speed for the power
 the engine is asked for while it runs, and for the driving power while it is off, never below a
@@ -16,21 +16,21 @@ locked-engine floor.
 With the engine running the CVT puts it on its best-BSFC line at the power the energy management
 asks of it. In electric drive the line read at the driving power keeps the ratio where the engine
 would want it, so an engine start does not begin against an idle-speed ratio. The floor keeps the
-shaft above the speed at which K0 locks a running engine. Without an energy management, an
-engine-only CVT, feed `P_engine` the pedal times the engine's peak power, `engine_on` 1 and
-`P_drive` 0.
+shaft above the speed at which K0 locks a running engine.
 
 Ports: `P_engine` the engine power request; `P_drive` the driving power demand; `engine_on` the
 engine request, 0 to 1; `omega_target` the input speed target, to
 `Transmission.RatioController.omega_target`.
 
-Assumptions: both lines are `Engine.Helpers.OperatingLine`, the default mapped engine's. The floor,
-1000 rpm, is the course's Lecture 5 lock-up calibration (assumed).
+Assumptions: both lines are an `Engine.Helpers.OperatingLine` read from `file`, the default mapped
+engine's best-BSFC line unless set. The floor, 1000 rpm, is the course's Lecture 5 lock-up
+calibration (assumed).
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
+| `file`         | Best-BSFC line, speed_rpm against power_kW                         | --  |   "dyad://Veh...c_line.csv" |
 | `omega_locked`         | Lowest speed target, above the K0 lock speed                         | rad/s  |   1000.0 * pi / 30 |
 
 ## Connectors
@@ -40,7 +40,7 @@ Assumptions: both lines are `Engine.Helpers.OperatingLine`, the default mapped e
  * `engine_on` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `omega_target` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function LineSpeedController(; name = nothing, var"omega_locked"=1000.0 * pi / 30, __overrides = Dict{String, Any}())
+@component function LineSpeedController(; name = nothing, var"file"="dyad://VehicleComponents/data/engine/bsfc_line.csv", var"omega_locked"=1000.0 * pi / 30, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -59,6 +59,7 @@ Assumptions: both lines are `Engine.Helpers.OperatingLine`, the default mapped e
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
+  haskey(__overrides, "file") && (file = pop!(__overrides, "file"))
   haskey(__overrides, "omega_locked") && (omega_locked = pop!(__overrides, "omega_locked"))
 
   ### Structural Parameters (functions)
@@ -96,10 +97,10 @@ Assumptions: both lines are `Engine.Helpers.OperatingLine`, the default mapped e
   ### Components
   # Subcomponent line of type VehicleComponents.Powertrain.Engine.Helpers.OperatingLine
   line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
-  push!(__systems, @named line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine(; __overrides = line_overrides))
+  push!(__systems, @named line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine(; file=file, __overrides = line_overrides))
   # Subcomponent demand_line of type VehicleComponents.Powertrain.Engine.Helpers.OperatingLine
   demand_line_overrides = __pop_subcomponent_overrides!(__overrides, "demand_line")
-  push!(__systems, @named demand_line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine(; __overrides = demand_line_overrides))
+  push!(__systems, @named demand_line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine(; file=file, __overrides = demand_line_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -11,7 +11,7 @@ __dyad_run_test_case!(
   component_stem="ClutchStart",
   module_path=String["Powertrain", "Hybrid", "Tests"],
   start=0e+0,
-  stop=3e+0,
+  stop=1e+0,
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),

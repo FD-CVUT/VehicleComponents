@@ -138,14 +138,14 @@ the other `tau_machine` = 50 N m. It reads the same in every case; `on_line` che
 
   ### Equations
   push!(__eqs, connect(demand.y, controller.tau_dem))
-  push!(__eqs, connect(shaft.y, controller.omega))
+  push!(__eqs, connect(shaft.y, controller.omega_shaft))
   push!(__eqs, connect(speed.y, controller.v))
   push!(__eqs, connect(soc.y, controller.SoC))
   push!(__eqs, connect(engine_speed.y, controller.omega_engine))
   push!(__eqs, connect(envelope.y, controller.T_lim))
   push!(__eqs, connect(full_load.y, controller.available_torque))
   push!(__eqs, connect(coupled_demand.y, coupled.tau_dem))
-  push!(__eqs, connect(coupled_shaft.y, coupled.omega))
+  push!(__eqs, connect(coupled_shaft.y, coupled.omega_shaft))
   push!(__eqs, connect(coupled_speed.y, coupled.v))
   push!(__eqs, connect(coupled_soc.y, coupled.SoC))
   push!(__eqs, connect(coupled_engine_speed.y, coupled.omega_engine))

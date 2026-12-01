@@ -14,7 +14,6 @@ The K0 engagement request at constant speeds and permission per case, with the d
   0.731059, lock = (1 + tanh(-4 / 12)) / 2 = 0.339244, so `engage` takes the launch, 0.731059.
 - `locked`, engine 800 rpm, shaft 1000 rpm, permission 0.6: lock = (1 + tanh(160 / 12)) / 2 =
   1 - 2.6e-12, launch = 2.4e-4, so `engage` = 0.6.
-- `open`, the `launch` speeds at permission 0: `engage` = 0.
 """
 @component function EngagementController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

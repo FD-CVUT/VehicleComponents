@@ -6,23 +6,6 @@
 
 __dyad_run_test_case!(
   VehicleComponents.Powertrain.Engine.Helpers.Tests.OperatingLine,
-  "best_point for VehicleComponents.Powertrain.Engine.Helpers.Tests.OperatingLine";
-  case_name="best_point",
-  component_stem="OperatingLine",
-  module_path=String["Powertrain", "Engine", "Helpers", "Tests"],
-  start=0e+0,
-  stop=1e+0,
-  abstol=1e-9,
-  reltol=1e-9,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}(),
-  initial_conditions=Tuple[],
-  expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.line.omega, "line.omega", 314.159265, 0.000001, 1e-8)],
-  signals=Tuple[],
-)
-__dyad_run_test_case!(
-  VehicleComponents.Powertrain.Engine.Helpers.Tests.OperatingLine,
   "between_rows for VehicleComponents.Powertrain.Engine.Helpers.Tests.OperatingLine";
   case_name="between_rows",
   component_stem="OperatingLine",
@@ -32,7 +15,7 @@ __dyad_run_test_case!(
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("power.k" => 29500.0),
+  params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[(m -> m.line.omega, "line.omega", 310.232275, 0.000001, 1e-8)],

@@ -34,7 +34,8 @@ Powertrain.Engine, Powertrain.Transmission, Powertrain.Hybrid
   Engine.Air       the throttle valve, intake manifold and cylinders, and the air path they make
   Engine.Throttle  the electronic throttle: body, springs and stops, position sensor, ECU driver
                    stage and controller
-  Engine.Helpers   the maps and the fuel-cut controller the mapped engine places
+  Engine.Helpers   the maps and the fuel-cut controller the mapped engine places, and the best-BSFC
+                   line and torque-to-pedal map the engine's controllers read
   Hybrid           the hybrids' controllers (energy management, engine start, K0 engagement, machine
                    torque, CVT line speed, engine-generator) and the SoC-corrected fuel meter; a hybrid
                    model places the engine, K0, drive and battery itself

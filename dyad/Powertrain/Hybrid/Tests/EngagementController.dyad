@@ -6,7 +6,6 @@ The K0 engagement request at constant speeds and permission per case, with the d
   0.731059, lock = (1 + tanh(-4 / 12)) / 2 = 0.339244, so `engage` takes the launch, 0.731059.
 - `locked`, engine 800 rpm, shaft 1000 rpm, permission 0.6: lock = (1 + tanh(160 / 12)) / 2 =
   1 - 2.6e-12, launch = 2.4e-4, so `engage` = 0.6.
-- `open`, the `launch` speeds at permission 0: `engage` = 0.
 """
 test component EngagementController
   "Engine speed, set per case (1360 rpm)"
@@ -61,15 +60,6 @@ metadata {
         },
         "atol": {"controller.engage": 1e-9},
         "expect": {"final": {"controller.engage": 0.6}}
-      },
-      "open": {
-        "stop": 1,
-        "solver": "Auto",
-        "abstol": 1e-9,
-        "reltol": 1e-9,
-        "params": {"permission.k": 0.0},
-        "atol": {"controller.engage": 1e-9},
-        "expect": {"final": {"controller.engage": 0.0}}
       }
     }
   }

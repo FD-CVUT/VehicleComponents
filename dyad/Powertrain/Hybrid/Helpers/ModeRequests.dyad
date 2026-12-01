@@ -2,35 +2,18 @@
 Set and reset requests of `EnergyController`'s four mode latches, from the driver's torque demand
 at the transmission input, the shaft speed and the battery's state of charge.
 
-    P_dem   = tau_dem omega,   tau_drive = max(tau_dem, 0)
-    tau_lim = min(max(T_lim, 0), P_max / max(|omega|, 1 rad/s))
+The engine sets on a demand power above `P_on`, a demand torque beyond the machine's limit, or a
+low battery once the shaft turns faster than `w_on`, and resets below `P_off` with the torque back
+under the limit and the low battery let go below `w_off`; without `electric_drive` it sets and
+resets on the traction torque alone. Boost sets above `P_line_max` and resets `dP_boost` below it;
+charge sets below `SoC_on` and resets above `SoC_off`; discharge sets above `SoC_dis_on` and resets
+below `SoC_dis_off`. The machine's limit is min(max(T_lim, 0), P_rated / max(|omega_shaft|, 1
+rad/s)), the floor keeping it finite at standstill.
 
-With `electric_drive` (P2, P3, P4: the machine can drive alone):
-
-    engine:    set   P_dem > P_on  or tau_drive > tau_lim          or (charge > 1/2 and omega > w_on)
-               reset P_dem < P_off and tau_drive < tau_lim - dtau and (charge <= 1/2 or omega <= w_off)
-
-Without it (P0, P1: the machine turns with the engine), the engine runs in traction and lets go
-while braking:
-
-    engine:    set tau_dem > tau_coupled_on,   reset tau_dem < tau_coupled_off
-
-In both:
-
-    boost:     set P_dem > P_line_max,         reset P_dem < P_line_max - dP_boost
-    charge:    set SoC < SoC_on,               reset SoC > SoC_off
-    discharge: set SoC > SoC_dis_on,           reset SoC < SoC_dis_off
-
-`Helpers.TorqueSplit` reads the discharge latch only without `electric_drive`.
-
-A low battery starts the engine only once the shaft turns faster than `w_on`, so a locked K0 can
-hold the engine above idle, and lets it go below `w_off`: at standstill it never ties a running
-engine to the wheels.
-
-Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving; `omega` the
-transmission input speed; `SoC` the battery's state of charge; `T_lim` the machine's torque envelope
-referred to the transmission input; `charge` the charge latch's output; the eight Boolean outputs
-the latches' requests.
+Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving;
+`omega_shaft` the transmission input speed; `SoC` the battery's state of charge; `T_lim` the
+machine's torque envelope referred to the transmission input; `charge` the charge latch's output;
+the eight Boolean outputs the latches' requests.
 
 Assumptions: the thresholds are `EnergyController`'s, which passes them down.
 """
@@ -38,7 +21,7 @@ component ModeRequests
   "Driver torque demand at the transmission input"
   tau_dem = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 50, "y2": 150}}}}
   "Transmission input speed"
-  omega = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 275, "y2": 375}}}}
+  omega_shaft = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 275, "y2": 375}}}}
   "Battery state of charge"
   SoC = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
   "Machine torque envelope at the transmission input"
@@ -76,7 +59,7 @@ component ModeRequests
   "SoC below which discharge stops, without electric drive"
   parameter SoC_dis_off::Real = 0.60
   "Machine rated power"
-  parameter P_max::Power = 30.0e3
+  parameter P_rated::Power = 30.0e3
   "Shaft speed above which a low battery starts the engine"
   parameter w_on::AngularVelocity = 1000.0 * pi / 30
   "Shaft speed below which a low battery lets the engine go"
@@ -90,12 +73,12 @@ component ModeRequests
   "Machine torque limit at the shaft speed"
   variable tau_lim::Torque
 relations
-  P_dem = tau_dem * omega
+  P_dem = tau_dem * omega_shaft
   tau_drive = max(tau_dem, 0)
-  tau_lim = min(max(T_lim, 0), P_max / max(abs(omega), 1.0))
+  tau_lim = min(max(T_lim, 0), P_rated / max(abs(omega_shaft), 1.0))
   if electric_drive
-    engine_set = P_dem > P_on or tau_drive > tau_lim or (charge > 0.5 and omega > w_on)
-    engine_reset = P_dem < P_off and tau_drive < tau_lim - dtau and (charge <= 0.5 or omega <= w_off)
+    engine_set = P_dem > P_on or tau_drive > tau_lim or (charge > 0.5 and omega_shaft > w_on)
+    engine_reset = P_dem < P_off and tau_drive < tau_lim - dtau and (charge <= 0.5 or omega_shaft <= w_off)
   else
     engine_set = tau_dem > tau_coupled_on
     engine_reset = tau_dem < tau_coupled_off

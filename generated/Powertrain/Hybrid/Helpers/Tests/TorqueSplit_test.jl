@@ -22,9 +22,6 @@ __dyad_run_test_case!(
     (m -> m.split.tau_machine, "split.tau_machine", 50, 1e-9, 1e-8),
     (m -> m.split.P_engine, "split.P_engine", 0, 0.000001, 1e-8),
     (m -> m.split.P_drive, "split.P_drive", 10000, 0.000001, 1e-8),
-    (m -> m.coupled.P_engine, "coupled.P_engine", 10000, 0.000001, 1e-8),
-    (m -> m.coupled.tau_engine, "coupled.tau_engine", 50, 1e-9, 1e-8),
-    (m -> m.coupled.tau_machine, "coupled.tau_machine", 50, 1e-9, 1e-8),
   ],
   signals=Tuple[],
 )

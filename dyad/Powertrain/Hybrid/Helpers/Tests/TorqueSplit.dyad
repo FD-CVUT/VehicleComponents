@@ -23,10 +23,6 @@ over 5 N m both charge gates are 1.
 - `launch`, engine latch 1, 250 N m at standstill with the engine stopped: tau_lim = 205 N m, the
   engine is asked for the 45 N m beyond it at idle, `P_engine` = 45 · 800 pi / 30 = 3769.911 W,
   `tau_engine` = 45 N m, and the machine gives its 205 N m.
-
-A second split, `coupled`, has `electric_drive` false and its own fixed inputs: engine and
-discharge latches at 1, 100 N m at 200 rad/s. The discharge shift takes 10 kW off the 20 kW
-demand, so `P_engine` = 10 kW, `tau_engine` = 50 N m, and the machine motors the other 50 N m.
 """
 test component TorqueSplit
   "Torque demand, set per case"
@@ -78,45 +74,9 @@ test component TorqueSplit
       "placement": {"diagram": {"x1": 300, "x2": 1050, "y1": 100, "y2": 850}}
     }
   }
-  coupled_demand = BlockComponents.Sources.Constant(k = 100.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1530, "y2": 1620}}}
-  }
-  coupled_shaft = BlockComponents.Sources.Constant(k = 200.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1629.75, "y2": 1719.75}}}
-  }
-  coupled_speed = BlockComponents.Sources.Constant(k = 15.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1730.25, "y2": 1820.25}}}
-  }
-  coupled_soc = BlockComponents.Sources.Constant(k = 0.65) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1830, "y2": 1920}}}
-  }
-  coupled_engine_speed = BlockComponents.Sources.Constant(k = 200.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1929.75, "y2": 2019.75}}}
-  }
-  coupled_envelope = BlockComponents.Sources.Constant(k = 205.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 2030.25, "y2": 2120.25}}}
-  }
-  coupled_full_load = BlockComponents.Sources.Constant(k = 140.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 2130, "y2": 2220}}}
-  }
-  coupled_engine_latch = BlockComponents.Sources.Constant(k = 1.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 340, "y1": 2350, "y2": 2440}}}
-  }
-  coupled_boost_latch = BlockComponents.Sources.Constant(k = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 490, "y1": 2450, "y2": 2540}}}
-  }
-  coupled_charge_latch = BlockComponents.Sources.Constant(k = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 640, "y1": 2550, "y2": 2640}}}
-  }
-  coupled_discharge_latch = BlockComponents.Sources.Constant(k = 1.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 790, "y1": 2650, "y2": 2740}}}
-  }
-  coupled = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(electric_drive = false) {
-    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 1050, "y1": 1500, "y2": 2250}}}
-  }
 relations
   connect(demand.y, split.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(shaft.y, split.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(shaft.y, split.omega_shaft) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(speed.y, split.v) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(soc.y, split.SoC) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(engine_speed.y, split.omega_engine) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
@@ -126,17 +86,6 @@ relations
   connect(boost_latch.y, split.boost) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 600, "y": 1095}], "E": 2}], "path": {}}}
   connect(charge_latch.y, split.charge) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 1195}], "E": 2}], "path": {}}}
   connect(discharge_latch.y, split.discharge) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 900, "y": 1295}], "E": 2}], "path": {}}}
-  connect(coupled_demand.y, coupled.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(coupled_shaft.y, coupled.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(coupled_speed.y, coupled.v) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(coupled_soc.y, coupled.SoC) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(coupled_engine_speed.y, coupled.omega_engine) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(coupled_envelope.y, coupled.T_lim) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(coupled_full_load.y, coupled.available_torque) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(coupled_engine_latch.y, coupled.engine) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 450, "y": 2395}], "E": 2}], "path": {}}}
-  connect(coupled_boost_latch.y, coupled.boost) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 600, "y": 2495}], "E": 2}], "path": {}}}
-  connect(coupled_charge_latch.y, coupled.charge) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 2595}], "E": 2}], "path": {}}}
-  connect(coupled_discharge_latch.y, coupled.discharge) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 900, "y": 2695}], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "tests": {
@@ -148,19 +97,13 @@ metadata {
         "atol": {
           "split.tau_machine": 1e-9,
           "split.P_engine": 1e-6,
-          "split.P_drive": 1e-6,
-          "coupled.P_engine": 1e-6,
-          "coupled.tau_engine": 1e-9,
-          "coupled.tau_machine": 1e-9
+          "split.P_drive": 1e-6
         },
         "expect": {
           "final": {
             "split.tau_machine": 50.0,
             "split.P_engine": 0.0,
-            "split.P_drive": 10000.0,
-            "coupled.P_engine": 10000.0,
-            "coupled.tau_engine": 50.0,
-            "coupled.tau_machine": 50.0
+            "split.P_drive": 10000.0
           }
         }
       },

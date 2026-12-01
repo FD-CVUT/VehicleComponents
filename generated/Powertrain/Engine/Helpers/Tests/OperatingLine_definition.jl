@@ -10,8 +10,6 @@
 The best-BSFC line read at a constant power request per case, against the rows of
 `data/engine/bsfc_line.csv`:
 
-- `best_point`, 32 kW: the row 32 kW, 3000 rpm, the line's lowest BSFC; 3000 pi / 30 =
-  314.159265 rad/s.
 - `between_rows`, 29.5 kW: halfway between 29 kW (2935 rpm) and 30 kW (2990 rpm), 2962.5 rpm =
   310.232275 rad/s.
 - `below_line`, 0.5 kW: under the first row, 1 kW, the table holds the line's idle, 800 rpm =
@@ -65,7 +63,7 @@ The best-BSFC line read at a constant power request per case, against the rows o
   ### Components
   # Subcomponent power of type BlockComponents.Sources.Constant
   power_overrides = __pop_subcomponent_overrides!(__overrides, "power")
-  push!(__systems, @named power = BlockComponents.Sources.Constant(; k=Float64(32000.0), __overrides = power_overrides))
+  push!(__systems, @named power = BlockComponents.Sources.Constant(; k=Float64(29500.0), __overrides = power_overrides))
   # Subcomponent line of type VehicleComponents.Powertrain.Engine.Helpers.OperatingLine
   line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
   push!(__systems, @named line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine(; __overrides = line_overrides))

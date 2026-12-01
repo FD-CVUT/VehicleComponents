@@ -3,33 +3,23 @@ Controller of an engine-generator (a series hybrid's genset): an engine and a ge
 shaft, delivering a commanded electrical power to a DC bus at a commanded speed. The generator
 holds the power, the engine the speed.
 
-    P_em    = P_ref + P_trim,   P_engine = P_em,   w_r = sqrt(omega^2 + w_min^2)
-    unload  = sclamp((omega - omega_ref + dw_unload) / (dw_unload / 2))
-    limit   = min(T_max, P_rated / max(|omega|, 1 rad/s))
-    tau_ref = clamp(-unload P_em / w_r, -limit, limit),   P_held = -tau_ref w_r
-    dP_trim/dt = (P_ref - P_elec) / T_P + (P_held - P_em) / T_aw_P
-    u       = K_N (omega_ref - omega) + x_N,   pedal = sclamp(u)
-    dx_N/dt = K_N (omega_ref - omega) / T_N + (pedal - u) / T_aw
-
-`sclamp(a) = (1 + sqrt(a^2 + c^2) - sqrt((a - 1)^2 + c^2)) / 2` is a clamp to [0, 1] rounded over
-`clamp_width`. The generator's torque request is the air-gap power it has to convert over the shaft
+The generator's torque request is the air-gap power it has to convert, `P_engine`, over the shaft
 speed: the command plus an integrator, `P_trim`, that makes up the copper and converter losses, so
 the power at the bus, `P_elec`, settles on `P_ref`. For a positive command the generator only
-brakes, so the unit never motors its engine. The request is held to the generator's envelope;
-past it, or while unloading, the generator converts less than `P_em`, and that power, `P_held`, is
-fed back into the trim (back-calculation), so the trim stays bounded. The engine is the only
-source on the shaft and makes up whatever the generator takes: more power first slows the shaft,
-and the speed loop's PI opens the pedal until the engine torque matches, with the same
-back-calculation on the pedal's clamp.
+brakes, so the unit never motors its engine. The request is held to the generator's envelope; past
+it, or while unloading, the generator converts less than `P_engine`, and that power, `P_held`, is
+fed back into the trim (back-calculation), so the trim stays bounded. The engine is the only source
+on the shaft and makes up whatever the generator takes: more power first slows the shaft, and the
+speed loop's PI opens the pedal until the engine torque matches, with the same back-calculation on
+the pedal's clamp. Both clamps to [0, 1] are rounded over `clamp_width`.
 
 The power has priority only while the engine keeps up. Once the shaft falls more than
 `dw_unload / 2` below its command, `unload` backs the generator off, to nothing at `dw_unload`
 below, and the unit delivers what the engine makes at full load a little under the commanded
 speed. `w_min` keeps the torque request finite at standstill.
 
-`P_engine` is the power the engine has to make for the command, the generator's commanded
-air-gap power: it feeds the best-BSFC line that sets `omega_ref`. A measured shaft power must not:
-it falls when the generator unloads, the line then asks for less speed, the pedal closes, the
+`P_engine` feeds the best-BSFC line that sets `omega_ref`. A measured shaft power must not: it
+falls when the generator unloads, the line then asks for less speed, the pedal closes, the
 generator loads again, and the unit cycles without settling.
 
 Ports: `P_ref` the electrical power to deliver, positive generating; `omega_ref` the shaft speed
@@ -84,8 +74,6 @@ component GeneratorController
   variable P_trim::Power = initial 0.0
   "Speed-loop integrator, in pedal units"
   variable x_N::Real = initial 0.2
-  "Air-gap power the generator is asked to convert"
-  variable P_em::Power
   "Air-gap power the generator converts within its envelope"
   variable P_held::Power
   "Speed kept away from zero for the torque request"
@@ -99,15 +87,14 @@ component GeneratorController
   "Speed-loop output before the clamp"
   variable u::Real
 relations
-  P_em = P_ref + P_trim
-  P_engine = P_em
+  P_engine = P_ref + P_trim
   w_r = sqrt(omega^2 + w_min^2)
   a_unload = (omega - omega_ref + dw_unload) / (dw_unload / 2)
   unload = 0.5 * (1 + sqrt(a_unload^2 + clamp_width^2) - sqrt((a_unload - 1)^2 + clamp_width^2))
   limit = min(T_max, P_rated / max(abs(omega), 1.0))
-  tau_ref = clamp(-unload * P_em / w_r, -limit, limit)
+  tau_ref = clamp(-unload * P_engine / w_r, -limit, limit)
   P_held = -tau_ref * w_r
-  der(P_trim) = (P_ref - P_elec) / T_P + (P_held - P_em) / T_aw_P
+  der(P_trim) = (P_ref - P_elec) / T_P + (P_held - P_engine) / T_aw_P
   u = K_N * (omega_ref - omega) + x_N
   pedal = 0.5 * (1 + sqrt(u^2 + clamp_width^2) - sqrt((u - 1)^2 + clamp_width^2))
   der(x_N) = K_N * (omega_ref - omega) / T_N + (pedal - u) / T_aw

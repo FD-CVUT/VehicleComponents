@@ -31,10 +31,6 @@ over 5 N m both charge gates are 1.
 - `launch`, engine latch 1, 250 N m at standstill with the engine stopped: tau_lim = 205 N m, the
   engine is asked for the 45 N m beyond it at idle, `P_engine` = 45 · 800 pi / 30 = 3769.911 W,
   `tau_engine` = 45 N m, and the machine gives its 205 N m.
-
-A second split, `coupled`, has `electric_drive` false and its own fixed inputs: engine and
-discharge latches at 1, 100 N m at 200 rad/s. The discharge shift takes 10 kW off the 20 kW
-demand, so `P_engine` = 10 kW, `tau_engine` = 50 N m, and the machine motors the other 50 N m.
 """
 @component function TorqueSplit(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -116,42 +112,6 @@ demand, so `P_engine` = 10 kW, `tau_engine` = 50 N m, and the machine motors the
   # Subcomponent split of type VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit
   split_overrides = __pop_subcomponent_overrides!(__overrides, "split")
   push!(__systems, @named split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(; __overrides = split_overrides))
-  # Subcomponent coupled_demand of type BlockComponents.Sources.Constant
-  coupled_demand_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_demand")
-  push!(__systems, @named coupled_demand = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = coupled_demand_overrides))
-  # Subcomponent coupled_shaft of type BlockComponents.Sources.Constant
-  coupled_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_shaft")
-  push!(__systems, @named coupled_shaft = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = coupled_shaft_overrides))
-  # Subcomponent coupled_speed of type BlockComponents.Sources.Constant
-  coupled_speed_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_speed")
-  push!(__systems, @named coupled_speed = BlockComponents.Sources.Constant(; k=Float64(15.0), __overrides = coupled_speed_overrides))
-  # Subcomponent coupled_soc of type BlockComponents.Sources.Constant
-  coupled_soc_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_soc")
-  push!(__systems, @named coupled_soc = BlockComponents.Sources.Constant(; k=0.65, __overrides = coupled_soc_overrides))
-  # Subcomponent coupled_engine_speed of type BlockComponents.Sources.Constant
-  coupled_engine_speed_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_engine_speed")
-  push!(__systems, @named coupled_engine_speed = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = coupled_engine_speed_overrides))
-  # Subcomponent coupled_envelope of type BlockComponents.Sources.Constant
-  coupled_envelope_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_envelope")
-  push!(__systems, @named coupled_envelope = BlockComponents.Sources.Constant(; k=Float64(205.0), __overrides = coupled_envelope_overrides))
-  # Subcomponent coupled_full_load of type BlockComponents.Sources.Constant
-  coupled_full_load_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_full_load")
-  push!(__systems, @named coupled_full_load = BlockComponents.Sources.Constant(; k=Float64(140.0), __overrides = coupled_full_load_overrides))
-  # Subcomponent coupled_engine_latch of type BlockComponents.Sources.Constant
-  coupled_engine_latch_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_engine_latch")
-  push!(__systems, @named coupled_engine_latch = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = coupled_engine_latch_overrides))
-  # Subcomponent coupled_boost_latch of type BlockComponents.Sources.Constant
-  coupled_boost_latch_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_boost_latch")
-  push!(__systems, @named coupled_boost_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = coupled_boost_latch_overrides))
-  # Subcomponent coupled_charge_latch of type BlockComponents.Sources.Constant
-  coupled_charge_latch_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_charge_latch")
-  push!(__systems, @named coupled_charge_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = coupled_charge_latch_overrides))
-  # Subcomponent coupled_discharge_latch of type BlockComponents.Sources.Constant
-  coupled_discharge_latch_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_discharge_latch")
-  push!(__systems, @named coupled_discharge_latch = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = coupled_discharge_latch_overrides))
-  # Subcomponent coupled of type VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit
-  coupled_overrides = __pop_subcomponent_overrides!(__overrides, "coupled")
-  push!(__systems, @named coupled = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(; electric_drive=false, __overrides = coupled_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -165,7 +125,7 @@ demand, so `P_engine` = 10 kW, `tau_engine` = 50 N m, and the machine motors the
 
   ### Equations
   push!(__eqs, connect(demand.y, split.tau_dem))
-  push!(__eqs, connect(shaft.y, split.omega))
+  push!(__eqs, connect(shaft.y, split.omega_shaft))
   push!(__eqs, connect(speed.y, split.v))
   push!(__eqs, connect(soc.y, split.SoC))
   push!(__eqs, connect(engine_speed.y, split.omega_engine))
@@ -175,17 +135,6 @@ demand, so `P_engine` = 10 kW, `tau_engine` = 50 N m, and the machine motors the
   push!(__eqs, connect(boost_latch.y, split.boost))
   push!(__eqs, connect(charge_latch.y, split.charge))
   push!(__eqs, connect(discharge_latch.y, split.discharge))
-  push!(__eqs, connect(coupled_demand.y, coupled.tau_dem))
-  push!(__eqs, connect(coupled_shaft.y, coupled.omega))
-  push!(__eqs, connect(coupled_speed.y, coupled.v))
-  push!(__eqs, connect(coupled_soc.y, coupled.SoC))
-  push!(__eqs, connect(coupled_engine_speed.y, coupled.omega_engine))
-  push!(__eqs, connect(coupled_envelope.y, coupled.T_lim))
-  push!(__eqs, connect(coupled_full_load.y, coupled.available_torque))
-  push!(__eqs, connect(coupled_engine_latch.y, coupled.engine))
-  push!(__eqs, connect(coupled_boost_latch.y, coupled.boost))
-  push!(__eqs, connect(coupled_charge_latch.y, coupled.charge))
-  push!(__eqs, connect(coupled_discharge_latch.y, coupled.discharge))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

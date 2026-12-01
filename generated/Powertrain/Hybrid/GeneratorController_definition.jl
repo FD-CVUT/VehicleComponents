@@ -11,33 +11,23 @@ Controller of an engine-generator (a series hybrid's genset): an engine and a ge
 shaft, delivering a commanded electrical power to a DC bus at a commanded speed. The generator
 holds the power, the engine the speed.
 
-    P_em    = P_ref + P_trim,   P_engine = P_em,   w_r = sqrt(omega^2 + w_min^2)
-    unload  = sclamp((omega - omega_ref + dw_unload) / (dw_unload / 2))
-    limit   = min(T_max, P_rated / max(|omega|, 1 rad/s))
-    tau_ref = clamp(-unload P_em / w_r, -limit, limit),   P_held = -tau_ref w_r
-    dP_trim/dt = (P_ref - P_elec) / T_P + (P_held - P_em) / T_aw_P
-    u       = K_N (omega_ref - omega) + x_N,   pedal = sclamp(u)
-    dx_N/dt = K_N (omega_ref - omega) / T_N + (pedal - u) / T_aw
-
-`sclamp(a) = (1 + sqrt(a^2 + c^2) - sqrt((a - 1)^2 + c^2)) / 2` is a clamp to [0, 1] rounded over
-`clamp_width`. The generator's torque request is the air-gap power it has to convert over the shaft
+The generator's torque request is the air-gap power it has to convert, `P_engine`, over the shaft
 speed: the command plus an integrator, `P_trim`, that makes up the copper and converter losses, so
 the power at the bus, `P_elec`, settles on `P_ref`. For a positive command the generator only
-brakes, so the unit never motors its engine. The request is held to the generator's envelope;
-past it, or while unloading, the generator converts less than `P_em`, and that power, `P_held`, is
-fed back into the trim (back-calculation), so the trim stays bounded. The engine is the only
-source on the shaft and makes up whatever the generator takes: more power first slows the shaft,
-and the speed loop's PI opens the pedal until the engine torque matches, with the same
-back-calculation on the pedal's clamp.
+brakes, so the unit never motors its engine. The request is held to the generator's envelope; past
+it, or while unloading, the generator converts less than `P_engine`, and that power, `P_held`, is
+fed back into the trim (back-calculation), so the trim stays bounded. The engine is the only source
+on the shaft and makes up whatever the generator takes: more power first slows the shaft, and the
+speed loop's PI opens the pedal until the engine torque matches, with the same back-calculation on
+the pedal's clamp. Both clamps to [0, 1] are rounded over `clamp_width`.
 
 The power has priority only while the engine keeps up. Once the shaft falls more than
 `dw_unload / 2` below its command, `unload` backs the generator off, to nothing at `dw_unload`
 below, and the unit delivers what the engine makes at full load a little under the commanded
 speed. `w_min` keeps the torque request finite at standstill.
 
-`P_engine` is the power the engine has to make for the command, the generator's commanded
-air-gap power: it feeds the best-BSFC line that sets `omega_ref`. A measured shaft power must not:
-it falls when the generator unloads, the line then asks for less speed, the pedal closes, the
+`P_engine` feeds the best-BSFC line that sets `omega_ref`. A measured shaft power must not: it
+falls when the generator unloads, the line then asks for less speed, the pedal closes, the
 generator loads again, and the unit cycles without settling.
 
 Ports: `P_ref` the electrical power to deliver, positive generating; `omega_ref` the shaft speed
@@ -84,7 +74,6 @@ engine that little below its best-BSFC speed.
 | ------------ | ----------------------------------- | ------ |
 | `P_trim`         | Loss make-up added to the power command                         | W  |
 | `x_N`         | Speed-loop integrator, in pedal units                         | --  |
-| `P_em`         | Air-gap power the generator is asked to convert                         | W  |
 | `P_held`         | Air-gap power the generator converts within its envelope                         | W  |
 | `w_r`         | Speed kept away from zero for the torque request                         | rad/s  |
 | `a_unload`         | Shaft lag, scaled so that 0 is fully unloaded and 1 fully loaded                         | --  |
@@ -180,7 +169,6 @@ engine that little below its best-BSFC speed.
   ### Variables (declarations)
   append!(__vars, @variables (P_trim(t)::Real), [description = "Loss make-up added to the power command"])
   append!(__vars, @variables (x_N(t)::Real), [description = "Speed-loop integrator, in pedal units"])
-  append!(__vars, @variables (P_em(t)::Real), [description = "Air-gap power the generator is asked to convert"])
   append!(__vars, @variables (P_held(t)::Real), [description = "Air-gap power the generator converts within its envelope"])
   append!(__vars, @variables (w_r(t)::Real), [description = "Speed kept away from zero for the torque request"])
   append!(__vars, @variables (a_unload(t)::Real), [description = "Shaft lag, scaled so that 0 is fully unloaded and 1 fully loaded"])
@@ -197,9 +185,6 @@ engine that little below its best-BSFC speed.
   __ovr_x_N__initial = pop!(__overrides, "x_N.initial", nothing); __ic_x_N = @something(__ovr_x_N__initial, 0.2)
   ismissing(__ic_x_N) || (__initial_conditions[x_N] = __ic_x_N)
   __ovr_x_N__guess = pop!(__overrides, "x_N.guess", nothing)
-  __ovr_P_em = pop!(__overrides, "P_em", nothing); isnothing(__ovr_P_em) || push!(__eqs, P_em ~ __ovr_P_em)
-  __ovr_P_em__initial = pop!(__overrides, "P_em.initial", nothing); isnothing(__ovr_P_em__initial) || (__initial_conditions[P_em] = __ovr_P_em__initial)
-  __ovr_P_em__guess = pop!(__overrides, "P_em.guess", nothing)
   __ovr_P_held = pop!(__overrides, "P_held", nothing); isnothing(__ovr_P_held) || push!(__eqs, P_held ~ __ovr_P_held)
   __ovr_P_held__initial = pop!(__overrides, "P_held.initial", nothing); isnothing(__ovr_P_held__initial) || (__initial_conditions[P_held] = __ovr_P_held__initial)
   __ovr_P_held__guess = pop!(__overrides, "P_held.guess", nothing)
@@ -230,7 +215,6 @@ engine that little below its best-BSFC speed.
   ### Guesses
   isnothing(__ovr_P_trim__guess) || (__guesses[P_trim] = __ovr_P_trim__guess)
   isnothing(__ovr_x_N__guess) || (__guesses[x_N] = __ovr_x_N__guess)
-  isnothing(__ovr_P_em__guess) || (__guesses[P_em] = __ovr_P_em__guess)
   isnothing(__ovr_P_held__guess) || (__guesses[P_held] = __ovr_P_held__guess)
   isnothing(__ovr_w_r__guess) || (__guesses[w_r] = __ovr_w_r__guess)
   isnothing(__ovr_a_unload__guess) || (__guesses[a_unload] = __ovr_a_unload__guess)
@@ -244,15 +228,14 @@ engine that little below its best-BSFC speed.
   __assertions = []
 
   ### Equations
-  push!(__eqs, P_em ~ P_ref + P_trim)
-  push!(__eqs, P_engine ~ P_em)
+  push!(__eqs, P_engine ~ P_ref + P_trim)
   push!(__eqs, w_r ~ sqrt(omega ^ 2 + w_min ^ 2))
   push!(__eqs, a_unload ~ (omega - omega_ref + dw_unload) / (dw_unload / 2))
   push!(__eqs, unload ~ 0.5 * (1 + sqrt(a_unload ^ 2 + clamp_width ^ 2) - sqrt((a_unload - 1) ^ 2 + clamp_width ^ 2)))
   push!(__eqs, limit ~ min(T_max, P_rated / max(abs(omega), 1.0)))
-  push!(__eqs, tau_ref ~ clamp(-unload * P_em / w_r, -limit, limit))
+  push!(__eqs, tau_ref ~ clamp(-unload * P_engine / w_r, -limit, limit))
   push!(__eqs, P_held ~ -tau_ref * w_r)
-  push!(__eqs, ModelingToolkit.D_nounits(P_trim) ~ (P_ref - P_elec) / T_P + (P_held - P_em) / T_aw_P)
+  push!(__eqs, ModelingToolkit.D_nounits(P_trim) ~ (P_ref - P_elec) / T_P + (P_held - P_engine) / T_aw_P)
   push!(__eqs, u ~ K_N * (omega_ref - omega) + x_N)
   push!(__eqs, pedal ~ 0.5 * (1 + sqrt(u ^ 2 + clamp_width ^ 2) - sqrt((u - 1) ^ 2 + clamp_width ^ 2)))
   push!(__eqs, ModelingToolkit.D_nounits(x_N) ~ K_N * (omega_ref - omega) / T_N + (pedal - u) / T_aw)
