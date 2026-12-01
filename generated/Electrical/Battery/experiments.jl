@@ -8,3 +8,11 @@ if isfile(joinpath((@__DIR__) |> Base.dirname |> Base.dirname |> Base.dirname, "
   include(joinpath((@__DIR__) |> Base.dirname |> Base.dirname |> Base.dirname, "dyad", "Electrical", "Battery", "experiments.jl"))
 end
 
+
+include("BalancerController_experiment.jl")
+include("BleedResistor_experiment.jl")
+include("CCCVController_experiment.jl")
+include("PackThermal_experiment.jl")
+include("Rint_experiment.jl")
+include("ThermalThevenin_experiment.jl")
+include("Thevenin_experiment.jl")

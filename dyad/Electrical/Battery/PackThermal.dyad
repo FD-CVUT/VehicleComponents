@@ -1,0 +1,76 @@
+"""
+Battery pack as one thermal mass, cooled through a conductance to the air and one to a coolant
+loop: a `HeatCapacitor` of `mass cp` on the cells' node, a `ThermalConductor` `G_air` from it to
+`ambient` and one of `G_coolant` to `coolant`.
+
+    mass cp dT/dt = Q_in - G_air (T - T_ambient) - G_coolant (T - T_coolant)
+
+`Q_in` is the heat flowing into `heat_port` from the cells wired to it, `T` the temperature there,
+and `T_ambient`, `T_coolant` the temperatures of what `ambient` and `coolant` are wired to: place a
+`ThermalComponents.Sources.FixedTemperature` on each. `G_coolant = 0` leaves the pack on air alone,
+and an open `coolant` port then carries no heat.
+
+Ports: `heat_port` the pack's thermal node; `ambient` toward the surrounding air; `coolant`
+toward the coolant loop.
+
+Assumptions: one temperature for the whole pack; no entropic heat, daily ambient swing or
+auxiliary heaters. `T` starts at 25 C; give another start at the declaration,
+`PackThermal(capacity(T0 = 308.15))`.
+
+Defaults are the Nissan Leaf ZE1 pack: 303 kg (Nissan, US specification), an effective 250 kJ/K
+(Steinhardt 2022 pouch-cell median with partial case coupling, derived), and 10 W/K to parked
+air, which reproduces INL's DC fast-charge cool-down of about seven hours (INL 2015, derived).
+"""
+component PackThermal
+  "Thermal node of the pack; heat from the cells enters here"
+  heat_port = HeatPort() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Toward the surrounding air"
+  ambient = HeatPort() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350}}}}
+  "Toward the coolant loop"
+  coolant = HeatPort() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750}}}}
+  "Pack mass"
+  parameter mass::Mass = 303.0
+  "Effective specific heat of the pack [J/(kg K)]"
+  parameter cp::Real = 250000.0 / 303.0
+  "Thermal conductance to ambient air"
+  parameter G_air::ThermalConductance = 10.0
+  "Thermal conductance to the coolant"
+  parameter G_coolant::ThermalConductance = 0.0
+  capacity = ThermalComponents.Components.HeatCapacitor(C = mass * cp, T0 = 298.15) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 500, "y2": 600, "rot": 90}}
+    }
+  }
+  air = ThermalComponents.Components.ThermalConductor(G = G_air) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 250, "y2": 350}}}
+  }
+  loop = ThermalComponents.Components.ThermalConductor(G = G_coolant) {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 650, "y2": 750}}}
+  }
+relations
+  connect(heat_port, capacity.port) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 550}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(capacity.port, air.port_a) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 350, "y": 550}, {"x": 350, "y": 300}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(capacity.port, loop.port_a) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 550}, {"x": 400, "y": 700}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(air.port_b, ambient) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(loop.port_b, coolant) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Electrical/Battery/PackThermal.svg"}
+  }
+}
+end

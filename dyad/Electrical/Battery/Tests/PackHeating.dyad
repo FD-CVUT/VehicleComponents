@@ -1,0 +1,65 @@
+"""
+A cell heating its pack: one Leaf cell (`R0` 1.6 mOhm, no polarization, `Ea` = 0 so its
+resistance stays fixed) drained at 30 A, its heat port on a small `PackThermal` of 1 kg x
+1000 J/(kg K) = 1000 J/K with 1 W/K to 25 C air. The cell dissipates 0.0016 x 30^2 = 1.44 W into
+the pack, which starts at 298.15 K and rises toward 298.15 + 1.44 / 1 = 299.59 K with a time
+constant of 1000 / 1 = 1000 s: after 1000 s it is at 298.15 + 1.44 (1 - 1/e) = 299.06025 K. Heat
+flowing the wrong way would cool the pack instead.
+
+Cooling with a charged polarization branch: the cell gets `R1` 1.34 mOhm and `Ea` 12.5 kJ/mol
+back and carries no current, its branch charged to q1 = 0.030 x 25.7 / 0.00134 = 575.37 C (0.030 V
+at 25 C). The pack starts at 318.15 K, with 100 W/K to the 298.15 K air, so it cools with a time
+constant of 1000 / 100 = 10 s. With no current, dq1/dt = -q1 / tau1 whatever the temperature, so
+q1 = 575.37 exp(-t / 25.7). The cell's heat, at most R_p (q1 / tau1)^2 = 0.49 W, holds the pack
+at most 0.49 / 100 = 4.9 mK above the air's exponential, T = 298.15 + 20 exp(-t / 10): 300.85671 K
+at 20 s. There f = exp(1503.488 (1 / 300.85671 - 1 / 298.15)) = 0.955646, so v1 = 0.00134 f q1 /
+25.7 = 0.030 f exp(-20 / 25.7) = 0.0131658 V and v = 3.841 - v1 = 3.8278342 V; the 4.9 mK move
+in T shifts v1 by at most 0.0169 x 0.0049 x 0.0132 = 1.1e-6 V. At the start, f(318.15) = 0.728329
+and v = 3.841 - 0.030 f = 3.8191501 V. A branch held at fixed voltage instead of fixed charge
+would give 3.841 - 0.0218499 exp(-20 / 25.7) = 3.8309659 V at 20 s.
+"""
+test component PackHeating
+  current = BlockComponents.Sources.Constant(k = 30.0) {"Dyad": {"placement": {"diagram": {"x1": 330, "x2": 430, "y1": 350, "y2": 450}}}}
+  load = ElectricalComponents.Analog.Sources.CurrentSource() {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 350, "y2": 450, "rot": 270}}}}
+  battery = VehicleComponents.Electrical.Battery.ThermalThevenin(Ns = 1.0, Q_nom = 33.1 * 3600.0, R0 = 0.0016, R1 = 0.0, Ea = 0.0, soc = initial 0.6) {"Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 350, "y2": 450}}}}
+  ground = ElectricalComponents.Analog.Basic.Ground() {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}}
+  pack = VehicleComponents.Electrical.Battery.PackThermal(mass = 1.0, cp = 1000.0, G_air = 1.0) {"Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 200, "y2": 300, "rot": 270}}}}
+  air = ThermalComponents.Sources.FixedTemperature(T = 298.15) {"Dyad": {"placement": {"diagram": {"x1": 130, "x2": 230, "y1": 50, "y2": 150, "rot": 90}}}}
+relations
+  connect(current.y, load.I) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(battery.p, load.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 120, "y": 400}, {"x": 120, "y": 500}, {"x": 500, "y": 500}], "E": 2}], "path": {}}}
+  connect(battery.n, load.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 300, "y": 400}, {"x": 300, "y": 300}, {"x": 500, "y": 300}], "E": 2}], "path": {}}}
+  connect(load.p, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(air.port, pack.ambient) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pack.heat_port, battery.heat_port) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "heating": {
+        "stop": 1000,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"pack.heat_port.T": 1e-5, "battery.dissipated": 1e-9},
+        "expect": {
+          "initial": {"pack.heat_port.T": 298.15, "battery.dissipated": 1.44},
+          "final": {"pack.heat_port.T": 299.06025, "battery.dissipated": 1.44}
+        }
+      },
+      "cooling_charged": {
+        "stop": 20,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "params": {"current.k": 0.0, "battery.R1": 0.00134, "battery.Ea": 12500.0, "pack.G_air": 100.0, "pack.capacity.T0": 318.15},
+        "initial": {"battery.q1": 575.3731343},
+        "atol": {"battery.v": 1e-5, "pack.heat_port.T": 0.01},
+        "expect": {
+          "initial": {"battery.v": 3.8191501, "pack.heat_port.T": 318.15},
+          "final": {"battery.v": 3.8278342, "pack.heat_port.T": 300.85671}
+        }
+      }
+    }
+  }
+}
+end

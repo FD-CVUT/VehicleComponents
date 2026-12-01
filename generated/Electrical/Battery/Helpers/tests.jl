@@ -16,10 +16,9 @@ end
 
 
 @testset "`VehicleComponents.Electrical.Battery.Helpers`" begin
-include("ArrheniusFactor_test.jl")
-include("BalancerRequest_test.jl")
 include("CCCVPowerCurrent_test.jl")
 include("CCCVVoltageCurrent_test.jl")
 include("SoCPhase_test.jl")
+include("ThermalDerating_test.jl")
 end
 include("Tests/tests.jl")

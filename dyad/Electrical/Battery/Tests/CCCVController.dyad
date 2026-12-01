@@ -1,0 +1,173 @@
+"""
+How a CC-CV charger is wired: a `CCCVController` reads the pack's terminal voltage from a
+`VoltageSensor` and drives a `CurrentSource` whose `n` feeds the pack's positive pin. The pack is
+stiff, an ideal voltage source, so the current into it is the controller's command at that
+voltage. Defaults: 143 A, `V_max` 96 x 4.20 = 403.2 V, `R_reg` 10 microohm, so the CC band ends
+at 403.2 - 0.00143 V, and `I_cut` 114.3 / 50 = 2.286 A.
+
+At 350 V with a 1 MW limit the current is the full 143 A, phase 1. At 403.199 V the regulator
+gives (403.2 - 403.199) / 1e-5 = 100 A, phase 2. At 350 V with a 35 kW limit the power gives
+35000 / 350 = 100 A, phase 1. At 403.19999 V the regulator gives 1 A, below `I_cut`: phase 3.
+With the limit derated to 0 W the current is 0, but the phase follows the voltage regulator: 2 at
+403.199 V, where it would still give 100 A, and 1 at 350 V.
+"""
+test component CCCVController
+  power = BlockComponents.Sources.Constant(k = 1.0e6) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 250, "y2": 350}}}
+  }
+  controller = VehicleComponents.Electrical.Battery.CCCVController() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
+  }
+  source = ElectricalComponents.Analog.Sources.CurrentSource() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 700, "y2": 800}}}
+  }
+  sensor = ElectricalComponents.Analog.Sensors.VoltageSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 550, "y2": 650}}}
+  }
+  pack_voltage = BlockComponents.Sources.Constant(k = 350.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 800, "y2": 900}}}
+  }
+  pack = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 800, "y2": 900, "rot": 270}}
+    }
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 600, "y2": 700, "rot": 270}}
+    }
+  }
+relations
+  connect(power.y, controller.P_max) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 300}, {"x": 650, "y": 270}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(controller.I, source.I) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1000, "y": 250}], "E": 2}], "path": {}}
+  }
+  connect(source.n, pack.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1100, "y": 750}, {"x": 1100, "y": 950}, {"x": 500, "y": 950}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(source.p, pack.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 750}], "E": 2}], "path": {}}}
+  connect(pack.p, sensor.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 500, "y": 1000}, {"x": 100, "y": 1000}, {"x": 100, "y": 600}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(sensor.n, pack.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 600}], "E": 2}], "path": {}}}
+  connect(sensor.v, controller.v) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 300, "y": 700},
+            {"x": 400, "y": 700},
+            {"x": 400, "y": 200},
+            {"x": 650, "y": 200},
+            {"x": 650, "y": 229.99999999999997}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(pack_voltage.y, pack.V) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pack.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 650}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "constant_current": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"pack.i": 1e-6, "controller.phase": 1e-9},
+        "expect": {
+          "initial": {"pack.i": 143.0, "controller.phase": 1.0},
+          "final": {"pack.i": 143.0, "controller.phase": 1.0}
+        }
+      },
+      "constant_voltage": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"pack_voltage.k": 403.199},
+        "atol": {"pack.i": 1e-6, "controller.phase": 1e-9},
+        "expect": {
+          "initial": {"pack.i": 100.0, "controller.phase": 2.0},
+          "final": {"pack.i": 100.0, "controller.phase": 2.0}
+        }
+      },
+      "power_limited": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"power.k": 35000.0},
+        "atol": {"pack.i": 1e-6, "controller.phase": 1e-9},
+        "expect": {
+          "initial": {"pack.i": 100.0, "controller.phase": 1.0},
+          "final": {"pack.i": 100.0, "controller.phase": 1.0}
+        }
+      },
+      "done": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"pack_voltage.k": 403.19999},
+        "atol": {"pack.i": 1e-6, "controller.phase": 1e-9},
+        "expect": {
+          "initial": {"pack.i": 1.0, "controller.phase": 3.0},
+          "final": {"pack.i": 1.0, "controller.phase": 3.0}
+        }
+      },
+      "derated_in_cv": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"pack_voltage.k": 403.199, "power.k": 0.0},
+        "atol": {"pack.i": 1e-9, "controller.phase": 1e-9},
+        "expect": {
+          "initial": {"pack.i": 0.0, "controller.phase": 2.0},
+          "final": {"pack.i": 0.0, "controller.phase": 2.0}
+        }
+      },
+      "derated_in_cc": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"power.k": 0.0},
+        "atol": {"pack.i": 1e-9, "controller.phase": 1e-9},
+        "expect": {
+          "initial": {"pack.i": 0.0, "controller.phase": 1.0},
+          "final": {"pack.i": 0.0, "controller.phase": 1.0}
+        }
+      }
+    }
+  }
+}
+end

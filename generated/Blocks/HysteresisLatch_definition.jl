@@ -13,7 +13,7 @@ Set/reset latch with a continuous output: a memory that sets when `set` is true 
     request = set and !reset while m < 1/2
     request = !reset         while m >= 1/2
     der(m)  = (request - m) / switch_time
-    der(y)  = (m - y) / latch_time
+    der(x)  = (m - x) / latch_time,  y = x
 
 The memory `m` alone decides which request counts, and it commits within `switch_time`, far faster
 than `y` moves. A loop that `y` feeds back into, a rev limiter cutting fuel by `y`, cannot then hold
@@ -28,7 +28,8 @@ Ports: `set` the set request; `reset` the reset request; `y` the latched value, 
 
 Assumptions: Dyad has no event to hold a discrete state, so the memory is a fast continuous state.
 The latch starts set when `set` alone is true at the start, else reset, so a run begun inside the
-set region starts latched.
+set region starts latched. A loop whose `set` depends on `y` has no consistent start that way;
+start it reset at the declaration, `HysteresisLatch(m = initial 0.0, x = initial 0.0)`.
 
 ## Parameters:
 
@@ -48,6 +49,7 @@ set region starts latched.
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
 | `m`         | Memory: 1 set, 0 reset                         | --  |
+| `x`         | Latched value, the state behind y                         | --  |
 """
 @component function HysteresisLatch(; name = nothing, var"latch_time"=0.01, var"switch_time"=0.0001, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -100,11 +102,17 @@ set region starts latched.
 
   ### Variables (declarations)
   append!(__vars, @variables (m(t)::Real), [description = "Memory: 1 set, 0 reset"])
+  append!(__vars, @variables (x(t)::Real), [description = "Latched value, the state behind y"])
 
   ### Variables (assignments)
   __ovr_m = pop!(__overrides, "m", nothing); isnothing(__ovr_m) || push!(__eqs, m ~ __ovr_m)
-  __ovr_m__initial = pop!(__overrides, "m.initial", nothing); isnothing(__ovr_m__initial) || (__initial_conditions[m] = __ovr_m__initial)
+  __ovr_m__initial = pop!(__overrides, "m.initial", nothing); __ic_m = @something(__ovr_m__initial, ifelse((set) & (!reset), 1.0, 0.0))
+  ismissing(__ic_m) || (__initial_conditions[m] = __ic_m)
   __ovr_m__guess = pop!(__overrides, "m.guess", nothing)
+  __ovr_x = pop!(__overrides, "x", nothing); isnothing(__ovr_x) || push!(__eqs, x ~ __ovr_x)
+  __ovr_x__initial = pop!(__overrides, "x.initial", nothing); __ic_x = @something(__ovr_x__initial, ifelse((set) & (!reset), 1.0, 0.0))
+  ismissing(__ic_x) || (__initial_conditions[x] = __ic_x)
+  __ovr_x__guess = pop!(__overrides, "x.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -116,18 +124,18 @@ set region starts latched.
 
   ### Guesses
   isnothing(__ovr_m__guess) || (__guesses[m] = __ovr_m__guess)
+  isnothing(__ovr_x__guess) || (__guesses[x] = __ovr_x__guess)
 
   ### Initialization Equations
-  push!(__initialization_eqs, m ~ ifelse((set) & (!reset), 1.0, 0.0))
-  push!(__initialization_eqs, y ~ ifelse((set) & (!reset), 1.0, 0.0))
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (switch_time < latch_time => "HysteresisLatch: switch_time must be below latch_time (at HysteresisLatch.dyad:39:3)"))
+  push!(__assertions, (switch_time < latch_time => "HysteresisLatch: switch_time must be below latch_time (at HysteresisLatch.dyad:42:3)"))
 
   ### Equations
   push!(__eqs, ModelingToolkit.D_nounits(m) ~ (ifelse(m < 0.5, ifelse((set) & (!reset), 1.0, 0.0), ifelse(reset, 0.0, 1.0)) - m) / switch_time)
-  push!(__eqs, ModelingToolkit.D_nounits(y) ~ (m - y) / latch_time)
+  push!(__eqs, ModelingToolkit.D_nounits(x) ~ (m - x) / latch_time)
+  push!(__eqs, y ~ x)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

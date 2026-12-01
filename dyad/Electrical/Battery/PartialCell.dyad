@@ -1,0 +1,49 @@
+"""
+Base of the equivalent-circuit cells and packs: an open-circuit voltage `ocv` behind a series
+resistance `R_s` and a polarization voltage `v1`, with the state of charge counted from the
+current (coulomb counting).
+
+    v = ocv - R_s i - v1
+    dsoc/dt = -i / Q_nom
+
+`i` is the discharge current: out of the positive pin `p`, through the load and back into `n`,
+negative while the cell charges. `v` is the terminal voltage `p.v - n.v`. A component that
+extends this one sets `ocv`, `R_s` and `v1`, by binding them or by overriding their bindings.
+
+Ports: `p`, `n` the terminals; `SoC` the state of charge, 1 full and 0 empty; `ocv` the
+open-circuit voltage [V]. Both outputs are the model's true values, an idealized measurement, not
+a sensor's reading; a BMS estimate of the state of charge is a component of its own.
+
+The state of charge is not clamped: drawing more charge than `Q_nom` takes it below 0.
+"""
+partial component PartialCell
+  extends ElectricalComponents.Analog.Interfaces.TwoPin
+  "State of charge, 1 full and 0 empty"
+  SoC = RealOutput() {^SoC}
+  "Open-circuit voltage"
+  ocv = RealOutput(units = "V") {^ocv}
+  "Series resistance at the reference state"
+  parameter R0::Resistance = 0.1
+  "Charge capacity"
+  parameter Q_nom::ElectricCharge = 40.0e3 * 3600.0 / 350.0
+  "Discharge current, out of p through the load and back into n"
+  variable i::Current
+  "Series resistance"
+  variable R_s::Resistance = R0
+  "Polarization voltage"
+  variable v1::Voltage
+  "State of charge"
+  variable soc::Real = initial 0.9
+relations
+  p.i + n.i = 0
+  i = n.i
+  v = ocv - R_s * i - v1
+  der(soc) = -i / Q_nom
+  SoC = soc
+metadata {
+  "_links": {
+    "SoC": {"Dyad": {"placement": {"icon": {"x1": 250, "y1": 950, "x2": 350, "y2": 1050}}}},
+    "ocv": {"Dyad": {"placement": {"icon": {"x1": 650, "y1": 950, "x2": 750, "y2": 1050}}}}
+  }
+}
+end

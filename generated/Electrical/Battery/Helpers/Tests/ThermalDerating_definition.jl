@@ -5,17 +5,17 @@
 
 
 @doc Markdown.doc"""
-   ArrheniusFactor(; name, __overrides)
+   ThermalDerating(; name, __overrides)
 
-The factor is 1 at the reference temperature, 298.15 K, and at 0 °C (273.15 K) it is
-exp(12500 / 8.314 (1 / 273.15 - 1 / 298.15)) = 1.5865.
+The default 50 kW ceiling derated between 305.15 K and 328.15 K: at 300 K the full 50000 W; at
+the midpoint, 316.65 K, half of it, 25000 W; at 330 K, past the stop, nothing.
 """
-@component function ArrheniusFactor(; name = nothing, __overrides = Dict{String, Any}())
+@component function ThermalDerating(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = ArrheniusFactor()
+    @named model = ThermalDerating()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -56,10 +56,10 @@ exp(12500 / 8.314 (1 / 273.15 - 1 / 298.15)) = 1.5865.
   ### Components
   # Subcomponent temperature of type BlockComponents.Sources.Constant
   temperature_overrides = __pop_subcomponent_overrides!(__overrides, "temperature")
-  push!(__systems, @named temperature = BlockComponents.Sources.Constant(; k=298.15, __overrides = temperature_overrides))
-  # Subcomponent factor of type VehicleComponents.Electrical.Battery.Helpers.ArrheniusFactor
-  factor_overrides = __pop_subcomponent_overrides!(__overrides, "factor")
-  push!(__systems, @named factor = VehicleComponents.Electrical.Battery.Helpers.ArrheniusFactor(; __overrides = factor_overrides))
+  push!(__systems, @named temperature = BlockComponents.Sources.Constant(; k=Float64(300.0), __overrides = temperature_overrides))
+  # Subcomponent derating of type VehicleComponents.Electrical.Battery.Helpers.ThermalDerating
+  derating_overrides = __pop_subcomponent_overrides!(__overrides, "derating")
+  push!(__systems, @named derating = VehicleComponents.Electrical.Battery.Helpers.ThermalDerating(; __overrides = derating_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -72,9 +72,9 @@ exp(12500 / 8.314 (1 / 273.15 - 1 / 298.15)) = 1.5865.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(temperature.y, factor.u))
+  push!(__eqs, connect(temperature.y, derating.u))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export ArrheniusFactor
+export ThermalDerating

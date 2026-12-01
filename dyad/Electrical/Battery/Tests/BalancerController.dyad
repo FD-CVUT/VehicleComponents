@@ -1,0 +1,80 @@
+"""
+A cell measured at 4.12 V over a string minimum of 4.10 V, 20 mV above it and above the 4.05 V
+top-of-charge gate: the latch starts reset, so the command starts at 0, and sets within the
+0.1 s latch time (the filters start settled), the command rising to the full permission, 1. Over the first 10 s the cell voltage ramps down by 12 mV to 4.108 V, which
+leaves it 8 mV above the minimum, inside the 5 to 10 mV band; by 20 s the 1 s filters have
+settled to within 8 mV e^-10 of that. The latch holds and the command is still 1 at 20 s, where a
+plain 10 mV threshold would have dropped it. Ramped down by 25 mV instead, to 4.095 V, the
+measured difference ends at -5 mV, below the 5 mV reset, and the command is 0 at 20 s. With a
+permission of 0.5 the command ends at 0.5. A cell at 4.03 V over a 3.99 V minimum is 40 mV
+above it but below the 4.04 V top-of-charge reset (4.05 - 0.010): it never bleeds.
+"""
+test component BalancerController
+  voltage = BlockComponents.Sources.Ramp(offset = 4.12, height = -0.012, duration = 10.0, start_time = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  }
+  minimum = BlockComponents.Sources.Constant(k = 4.10) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  permission = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 700, "y2": 800}}}
+  }
+  balancer = VehicleComponents.Electrical.Battery.BalancerController() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(voltage.y, balancer.voltage) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 470}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(minimum.y, balancer.minimum_voltage) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(permission.y, balancer.active) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 530}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "held": {
+        "stop": 20,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"balancer.bleed": 1e-6},
+        "expect": {"initial": {"balancer.bleed": 0.0}, "final": {"balancer.bleed": 1.0}}
+      },
+      "released": {
+        "stop": 20,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"voltage.height": -0.025},
+        "atol": {"balancer.bleed": 1e-6},
+        "expect": {"initial": {"balancer.bleed": 0.0}, "final": {"balancer.bleed": 0.0}}
+      },
+      "half_permission": {
+        "stop": 20,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"permission.k": 0.5},
+        "atol": {"balancer.bleed": 1e-6},
+        "expect": {"initial": {"balancer.bleed": 0.0}, "final": {"balancer.bleed": 0.5}}
+      },
+      "below_top": {
+        "stop": 20,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"voltage.offset": 4.03, "voltage.height": 0.0, "minimum.k": 3.99},
+        "atol": {"balancer.bleed": 1e-9},
+        "expect": {"initial": {"balancer.bleed": 0.0}, "final": {"balancer.bleed": 0.0}}
+      }
+    }
+  }
+}
+end

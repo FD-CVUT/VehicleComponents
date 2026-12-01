@@ -5,35 +5,39 @@
 
 
 @doc Markdown.doc"""
-   ArrheniusFactor(; name, Ea, Rg, Tref, __overrides)
+   ThermalDerating(; name, P_full, T_start, T_stop, __overrides)
 
-Arrhenius temperature factor of a thermally activated quantity, relative to its value at a
-reference temperature: y = exp(Ea / Rg (1 / u - 1 / Tref)).
+Charging power ceiling of a battery management system from the pack temperature: the full
+rating up to `T_start`, falling linearly to zero at `T_stop`.
 
-Ports: `u` absolute temperature [K], `y` the dimensionless factor, 1 at `Tref`, above 1 below it.
+    y = P_full clamp((T_stop - u) / (T_stop - T_start), 0, 1)
 
-Used as a multiplier on a cell's internal resistance. Assumes a single activation energy over
-the whole temperature range; the defaults are a lithium-ion cell's (assumed).
+Ports: `u` pack temperature [K], `y` the power ceiling [W], for a charger's power limit.
+
+The linear fall is assumed, not a reconstruction of Nissan's BMS. `T_stop` must be above
+`T_start`. Defaults: 50 kW, the Leaf's DC fast-charge rating (INL 2015); derating from 32 C
+(secondary source, rapidgate reports of 2019) to the 55 C charging pause (INL 2015, from Nissan
+service literature).
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `Ea`         | Activation energy [J/mol]                         | --  |   12500.0 |
-| `Rg`         | Universal gas constant [J/(mol K)]                         | --  |   8.314 |
-| `Tref`         | Reference temperature, where the factor is 1                         | K  |   298.15 |
+| `P_full`         | Power ceiling below T_start                         | W  |   50000.0 |
+| `T_start`         | Temperature where derating begins                         | K  |   305.15 |
+| `T_stop`         | Temperature where the ceiling reaches zero                         | K  |   328.15 |
 
 ## Connectors
 
  * `u` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `y` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function ArrheniusFactor(; name = nothing, var"Ea"=Float64(12500.0), var"Rg"=8.314, var"Tref"=298.15, __overrides = Dict{String, Any}())
+@component function ThermalDerating(; name = nothing, var"P_full"=Float64(50000.0), var"T_start"=305.15, var"T_stop"=328.15, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = ArrheniusFactor()
+    @named model = ThermalDerating()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -47,9 +51,9 @@ the whole temperature range; the defaults are a lithium-ion cell's (assumed).
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "Ea") && (Ea = pop!(__overrides, "Ea"))
-  haskey(__overrides, "Rg") && (Rg = pop!(__overrides, "Rg"))
-  haskey(__overrides, "Tref") && (Tref = pop!(__overrides, "Tref"))
+  haskey(__overrides, "P_full") && (P_full = pop!(__overrides, "P_full"))
+  haskey(__overrides, "T_start") && (T_start = pop!(__overrides, "T_start"))
+  haskey(__overrides, "T_stop") && (T_stop = pop!(__overrides, "T_stop"))
 
   ### Structural Parameters (functions)
 
@@ -64,15 +68,15 @@ the whole temperature range; the defaults are a lithium-ion cell's (assumed).
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__Ea = Ea
-  append!(__params, @parameters (Ea::Real), [description = "Activation energy [J/mol]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, Ea, __local__Ea)
-  __local__Rg = Rg
-  append!(__params, @parameters (Rg::Real), [description = "Universal gas constant [J/(mol K)]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, Rg, __local__Rg)
-  __local__Tref = Tref
-  append!(__params, @parameters (Tref::Real), [description = "Reference temperature, where the factor is 1", bounds = (0, Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, Tref, __local__Tref)
+  __local__P_full = P_full
+  append!(__params, @parameters (P_full::Real), [description = "Power ceiling below T_start"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, P_full, __local__P_full)
+  __local__T_start = T_start
+  append!(__params, @parameters (T_start::Real), [description = "Temperature where derating begins", bounds = (0, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, T_start, __local__T_start)
+  __local__T_stop = T_stop
+  append!(__params, @parameters (T_stop::Real), [description = "Temperature where the ceiling reaches zero", bounds = (0, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, T_stop, __local__T_stop)
 
   ### Final Parameters (assignments)
 
@@ -100,9 +104,9 @@ the whole temperature range; the defaults are a lithium-ion cell's (assumed).
   __assertions = []
 
   ### Equations
-  push!(__eqs, y ~ exp(Ea / Rg * (1.0 / u - 1.0 / Tref)))
+  push!(__eqs, y ~ P_full * min(max((T_stop - u) / (T_stop - T_start), 0.0), 1.0))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export ArrheniusFactor
+export ThermalDerating
