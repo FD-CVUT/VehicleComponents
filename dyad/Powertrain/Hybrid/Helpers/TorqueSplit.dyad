@@ -1,0 +1,195 @@
+"""
+Torque split of `EnergyController`: given the mode latches, divides the driver's torque demand at
+the transmission input between the engine, the machine and the friction brakes.
+
+    tau_drive  = max(tau_dem, 0),   tau_brake = max(-tau_dem, 0),   P_drive = tau_drive max(omega, 0)
+    tau_lim    = min(max(T_lim, 0), P_max / max(|omega|, 1 rad/s))
+    e          = clamp(engine, 0, 1)
+    c          = charge s(clamp((omega - w_off) / (w_on - w_off))) s(clamp(tau_drive / tau_traction))
+    P_shift    = max(P_drive, min(P_drive + c P_chg, P_line_max))
+    cap        = (1 - boost) P_peak + boost min(P_peak, max(P_line_max, P_drive - a_boost tau_lim max(omega, 0)))
+    tau_excess = max(tau_drive - tau_lim, 0),   w_e = max(omega_engine, w_idle)
+    P_engine   = e min(max(min(P_shift, cap), tau_excess w_e), P_peak)
+    tau_engine = min(P_engine / w_e, max(available_torque, 0))
+    tau_assist = clamp(tau_drive - tau_engine, -tau_lim, tau_lim)
+    tau_regen  = min(tau_brake, soc_allow min(tau_lim + min(tau_assist, 0), P_regen / max(|omega|, 1 rad/s), fade max(T_lim, 0)))
+    tau_machine  = tau_assist - tau_regen
+    tau_friction = tau_brake - tau_regen
+
+`s(x) = x^2 (3 - 2 x)` is a smoothstep. `a_boost = s(clamp((SoC - SoC_on + dSoC_boost) /
+dSoC_boost))` fades the machine's boost share out below `SoC_on`, `soc_allow = 1 - s(clamp((SoC -
+SoC_full + dSoC_full) / dSoC_full))` fades regen out as the battery fills, and `fade =
+clamp(v / v_fade)` fades it out at low speed. Without `electric_drive`, a discharge shift
+`discharge` times the gates times `P_dis` comes off `P_shift` (floored at 0), and the regen fade also
+falls with the shaft speed below `w_off`, `clamp(omega / w_off)`.
+
+The modes are what this gives. Electric only (engine latch off): the machine carries the demand.
+Engine on the line: the engine is asked for the driving power, and the machine idles once K0
+locks. Charge: the engine is asked for `P_chg` more, up to `P_line_max`, and the machine generates
+the difference; the adder fades in with shaft speed and traction torque, so while braking the
+engine is asked for nothing. Boost: the engine is capped at `P_line_max` and the machine adds the
+rest, the cap rising to `P_peak` where the machine saturates. Launch: a demand beyond the machine's
+limit asks the engine for the excess at no less than idle speed. Regen: braking goes to the machine
+first, up to its torque left after generating, the charge power `P_regen / omega` and the faded
+envelope, and the friction brakes take the rest.
+
+Ports: `tau_dem` the driver's torque demand at the transmission input; `omega` the transmission
+input speed; `v` the vehicle speed; `SoC` the battery's state of charge; `omega_engine` the engine
+speed; `T_lim` the machine's torque envelope at the transmission input; `available_torque` the
+engine's full-load torque at its speed; `engine`, `boost`, `charge`, `discharge` the latches'
+outputs; `P_engine` the engine power request; `tau_engine` the engine torque request; `engine_on`
+the engine latch held to [0, 1]; `tau_machine` the machine torque request at the transmission
+input; `tau_friction` the friction brakes' share at the transmission input, 0 or more; `P_drive` the
+driving power demand.
+
+Assumptions: the thresholds are `EnergyController`'s, which passes them down.
+"""
+component TorqueSplit
+  "Driver torque demand at the transmission input"
+  tau_dem = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 50, "y2": 150}}}}
+  "Transmission input speed"
+  omega = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 183, "y2": 283}}}}
+  "Vehicle speed"
+  v = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 317, "y2": 417}}}}
+  "Battery state of charge"
+  SoC = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Engine speed"
+  omega_engine = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 583, "y2": 683}}}}
+  "Machine torque envelope at the transmission input"
+  T_lim = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 717, "y2": 817}}}}
+  "Engine full-load torque at its speed"
+  available_torque = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 850, "y2": 950}}}}
+  "Engine latch"
+  engine = RealInput() {"Dyad": {"placement": {"icon": {"x1": 150, "x2": 250, "y1": 950, "y2": 1050}}}}
+  "Boost latch"
+  boost = RealInput() {"Dyad": {"placement": {"icon": {"x1": 350, "x2": 450, "y1": 950, "y2": 1050}}}}
+  "Charge latch"
+  charge = RealInput() {"Dyad": {"placement": {"icon": {"x1": 550, "x2": 650, "y1": 950, "y2": 1050}}}}
+  "Discharge latch"
+  discharge = RealInput() {"Dyad": {"placement": {"icon": {"x1": 750, "x2": 850, "y1": 950, "y2": 1050}}}}
+  "Engine power request"
+  P_engine = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 75, "y2": 175}}}}
+  "Engine torque request"
+  tau_engine = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 225, "y2": 325}}}}
+  "Engine request, 0 to 1"
+  engine_on = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 375, "y2": 475}}}}
+  "Machine torque request at the transmission input"
+  tau_machine = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 525, "y2": 625}}}}
+  "Friction brakes' torque at the transmission input"
+  tau_friction = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 675, "y2": 775}}}}
+  "Driving power demand"
+  P_drive = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 825, "y2": 925}}}}
+  "Allow electric-only traction; without it the engine runs in traction"
+  structural parameter electric_drive::Boolean = true
+  "Engine power cap while boosting"
+  parameter P_line_max::Power = 60.0e3
+  "Engine peak power, the top of the line"
+  parameter P_peak::Power = 85.607e3
+  "Charging power added to the demand"
+  parameter P_chg::Power = 10.0e3
+  "Discharging power taken off the demand, without electric drive"
+  parameter P_dis::Power = 10.0e3
+  "SoC below which the engine charges the battery"
+  parameter SoC_on::Real = 0.55
+  "SoC at which regen stops"
+  parameter SoC_full::Real = 0.8
+  "SoC band over which regen fades out below SoC_full"
+  parameter dSoC_full::Real(min = eps(Float64)) = 0.05
+  "SoC band below SoC_on over which boost assist fades out"
+  parameter dSoC_boost::Real(min = eps(Float64)) = 0.05
+  "Machine rated power"
+  parameter P_max::Power = 30.0e3
+  "Charge-power ceiling for regen"
+  parameter P_regen::Power = 30.0e3
+  "Speed below which regen fades to zero"
+  parameter v_fade::Velocity(min = eps(Float64)) = 10.0 / 3.6
+  "Engine speed floor for the torque request"
+  parameter w_idle::AngularVelocity = 800.0 * pi / 30
+  "Top of the charge adder's shaft-speed band"
+  parameter w_on::AngularVelocity = 1000.0 * pi / 30
+  "Bottom of the charge adder's shaft-speed band"
+  parameter w_off::AngularVelocity = 850.0 * pi / 30
+  "Traction torque over which the charge adder fades in"
+  parameter tau_traction::Torque(min = eps(Float64)) = 5.0
+  "Driving part of the demand"
+  variable tau_drive::Torque
+  "Braking part of the demand"
+  variable tau_brake::Torque
+  "Machine torque limit at the shaft speed"
+  variable tau_lim::Torque
+  "Charge adder's shaft-speed position, 0 to 1"
+  variable x_speed::Real
+  "Charge adder's shaft-speed gate"
+  variable gate_speed::Real
+  "Charge adder's traction position, 0 to 1"
+  variable x_traction::Real
+  "Charge adder's traction gate"
+  variable gate_traction::Real
+  "Engine request after the charge or discharge shift"
+  variable P_shift::Power
+  "Boost SoC position, 0 to 1"
+  variable x_boost::Real
+  "Machine's boost allowance from SoC, 0 to 1"
+  variable a_boost::Real
+  "Engine power ceiling"
+  variable cap::Power
+  "Demand torque beyond the machine's limit"
+  variable tau_excess::Torque
+  "Engine speed floored at idle"
+  variable w_e::AngularVelocity
+  "Machine share of the driving demand; negative generates"
+  variable tau_assist::Torque
+  "Regen low-speed fade, 0 to 1"
+  variable fade::Real
+  "Regen SoC position, 0 to 1"
+  variable soc_x::Real
+  "Regen allowance from SoC, 0 to 1"
+  variable soc_allow::Real
+  "Braking torque the machine takes"
+  variable tau_regen::Torque
+  "Electric-only fraction"
+  variable ev::Real
+  "Engine-on-the-line fraction"
+  variable on_line::Real
+  "Charging fraction"
+  variable charging::Real
+  "Boosting fraction"
+  variable boosting::Real
+relations
+  tau_drive = max(tau_dem, 0)
+  tau_brake = max(-tau_dem, 0)
+  P_drive = tau_drive * max(omega, 0)
+  tau_lim = min(max(T_lim, 0), P_max / max(abs(omega), 1.0))
+  engine_on = clamp(engine, 0, 1)
+  x_speed = clamp((omega - w_off) / (w_on - w_off), 0, 1)
+  gate_speed = x_speed^2 * (3 - 2 * x_speed)
+  x_traction = clamp(tau_drive / tau_traction, 0, 1)
+  gate_traction = x_traction^2 * (3 - 2 * x_traction)
+  x_boost = clamp((SoC - SoC_on + dSoC_boost) / dSoC_boost, 0, 1)
+  a_boost = x_boost^2 * (3 - 2 * x_boost)
+  cap = (1 - boost) * P_peak + boost * min(P_peak, max(P_line_max, P_drive - a_boost * tau_lim * max(omega, 0)))
+  tau_excess = max(tau_drive - tau_lim, 0)
+  w_e = max(omega_engine, w_idle)
+  P_engine = engine_on * min(max(min(P_shift, cap), tau_excess * w_e), P_peak)
+  tau_engine = min(P_engine / w_e, max(available_torque, 0))
+  tau_assist = clamp(tau_drive - tau_engine, -tau_lim, tau_lim)
+  soc_x = clamp((SoC - SoC_full + dSoC_full) / dSoC_full, 0, 1)
+  soc_allow = 1 - soc_x^2 * (3 - 2 * soc_x)
+  if electric_drive
+    P_shift = max(P_drive, min(P_drive + charge * gate_speed * gate_traction * P_chg, P_line_max))
+    fade = clamp(v / v_fade, 0, 1)
+  else
+    P_shift = max(0, max(P_drive, min(P_drive + charge * gate_speed * gate_traction * P_chg, P_line_max)) - discharge * gate_speed * gate_traction * P_dis)
+    fade = clamp(v / v_fade, 0, 1) * clamp(omega / w_off, 0, 1)
+  end
+  tau_regen = min(tau_brake, soc_allow * min(tau_lim + min(tau_assist, 0), min(P_regen / max(abs(omega), 1.0), fade * max(T_lim, 0))))
+  tau_machine = tau_assist - tau_regen
+  tau_friction = tau_brake - tau_regen
+  ev = 1 - engine_on
+  boosting = engine_on * boost
+  charging = engine_on * (1 - boost) * charge
+  on_line = engine_on * (1 - boost) * (1 - charge)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Hybrid/Helpers/TorqueSplit.svg"}}
+}
+end

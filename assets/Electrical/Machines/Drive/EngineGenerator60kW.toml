@@ -1,0 +1,6 @@
+# Series-hybrid generator sized to the mapped engine: 160 N m to base speed, above its 150.2 N m
+# full-load peak, and 60 kW above base speed, which holds the best-BSFC line up to about 55 kW
+# electrical; designed for a 270 V bus.
+T_max = 160.0
+P_rated = 60.0e3
+V_design = 270.0

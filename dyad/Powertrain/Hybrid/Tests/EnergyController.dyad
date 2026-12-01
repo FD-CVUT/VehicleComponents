@@ -1,0 +1,197 @@
+"""
+The energy controller at constant inputs per case, with the default thresholds, a 205 N m P2
+machine envelope and an engine full load of 140 N m. Each latch starts from its requests at t = 0
+and holds them, so the 5 s run ends in the mode the requests pick; at 200 rad/s the machine limit
+is min(205, 30e3 / 200) = 150 N m.
+
+- `on_line`, 100 N m at 200 rad/s (P_dem = 20 kW, past `P_on`), engine at 200 rad/s, SoC 0.6: the
+  engine runs, `engine_on` = 1, on its line at the driving power, `P_engine` = 20 kW and
+  `tau_engine` = 100 N m, and the machine idles, `tau_machine` = 0.
+- `charge`, the `on_line` point at SoC 0.5, below `SoC_on`: the charge latch sets, the engine is
+  asked for 10 kW more, 30 kW, which at 150 N m is past its full load, so `tau_engine` = 140 N m and
+  the machine generates the rest, `tau_machine` = -40 N m.
+- `regen`, -200 N m at 200 rad/s and 20 m/s, SoC 0.6: the demand power is negative, so the engine
+  is reset, `engine_on` = 0; the machine takes min(150, 30e3 / 200, 205) = 150 N m,
+  `tau_machine` = -150 N m, and the friction brakes the other `tau_friction` = 50 N m.
+"""
+test component EnergyController
+  "Torque demand, set per case"
+  demand = BlockComponents.Sources.Constant(k = 100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  }
+  "Shaft speed, set per case"
+  shaft = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 300, "y2": 400}}}
+  }
+  "Vehicle speed, set per case"
+  speed = BlockComponents.Sources.Constant(k = 15.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 550, "y2": 650}}}
+  }
+  "State of charge, set per case"
+  soc = BlockComponents.Sources.Constant(k = 0.6) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 800, "y2": 900}}}
+  }
+  "Engine speed"
+  engine_speed = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 1050, "y2": 1150}}}
+  }
+  "P2 machine envelope"
+  envelope = BlockComponents.Sources.Constant(k = 205.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 1300, "y2": 1400}}}
+  }
+  "Engine full load"
+  full_load = BlockComponents.Sources.Constant(k = 140.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 1550, "y2": 1650}}}
+  }
+  controller = VehicleComponents.Powertrain.Hybrid.EnergyController() {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 1150, "y1": 650, "y2": 1050}}}
+  }
+relations
+  connect(demand.y, controller.tau_dem) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 250}, {"x": 700, "y": 690}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(shaft.y, controller.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 650, "y": 350},
+            {"x": 650, "y": 700},
+            {"x": 700, "y": 700},
+            {"x": 700, "y": 743.2}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(speed.y, controller.v) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 600, "y": 600},
+            {"x": 600, "y": 750},
+            {"x": 700, "y": 750},
+            {"x": 700, "y": 796.8}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(soc.y, controller.SoC) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(engine_speed.y, controller.omega_engine) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 650, "y": 1100},
+            {"x": 650, "y": 950},
+            {"x": 700, "y": 950},
+            {"x": 700, "y": 903.2}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(envelope.y, controller.T_lim) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 1350},
+            {"x": 350, "y": 1000},
+            {"x": 700, "y": 1000},
+            {"x": 700, "y": 956.8}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(full_load.y, controller.available_torque) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 1600}, {"x": 700, "y": 1010}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "on_line": {
+        "stop": 5,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {
+          "controller.engine_on": 1e-6,
+          "controller.P_engine": 1e-2,
+          "controller.tau_engine": 1e-4,
+          "controller.tau_machine": 1e-4
+        },
+        "expect": {
+          "final": {
+            "controller.engine_on": 1.0,
+            "controller.P_engine": 20000.0,
+            "controller.tau_engine": 100.0,
+            "controller.tau_machine": 0.0
+          }
+        }
+      },
+      "charge": {
+        "stop": 5,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"soc.k": 0.5},
+        "atol": {
+          "controller.engine_on": 1e-6,
+          "controller.P_engine": 1e-2,
+          "controller.tau_engine": 1e-4,
+          "controller.tau_machine": 1e-4
+        },
+        "expect": {
+          "final": {
+            "controller.engine_on": 1.0,
+            "controller.P_engine": 30000.0,
+            "controller.tau_engine": 140.0,
+            "controller.tau_machine": -40.0
+          }
+        }
+      },
+      "regen": {
+        "stop": 5,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"demand.k": -200.0, "speed.k": 20.0},
+        "atol": {
+          "controller.engine_on": 1e-6,
+          "controller.tau_machine": 1e-4,
+          "controller.tau_friction": 1e-4
+        },
+        "expect": {
+          "final": {
+            "controller.engine_on": 0.0,
+            "controller.tau_machine": -150.0,
+            "controller.tau_friction": 50.0
+          }
+        }
+      }
+    }
+  }
+}
+end

@@ -1,0 +1,51 @@
+"""
+Best-BSFC operating line of the default `Mapped` engine: the engine speed that delivers a requested
+engine power at the lowest specific fuel consumption.
+
+    P -> kW -> line(P) [rpm] -> rad/s -> omega
+
+The table, `data/engine/bsfc_line.csv`, holds for each power on a 1 kW grid the lowest-consumption
+speed of the engine's maps, made non-decreasing in power, and follows the full-load curve from
+71 kW up to the peak power, 85.607 kW at 6035 rpm. Linear interpolation reproduces every row and
+keeps the line monotone, which a spline through its flat stretches would not. The table holds its
+end values outside its range: a request at or below 1 kW asks for the line's idle, 800 rpm, and
+one above peak power for the peak-power speed.
+
+Ports: `P` the requested engine power; `omega` the engine speed on the line.
+
+Assumptions: the line holds only for the default `Mapped` engine and its maps. The output is
+continuous, with kinks at the rows; a lag downstream, a CVT's ratio actuator, keeps what follows it
+smooth through them.
+"""
+component OperatingLine
+  "Requested engine power"
+  P = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Engine speed on the line"
+  omega = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  "Best-BSFC line, speed_rpm against power_kW"
+  structural parameter file::String = "dyad://VehicleComponents/data/engine/bsfc_line.csv"
+  structural parameter dataset::DyadData.DyadTimeseries = DyadData.DyadTimeseries(file, independent_var = "power_kW", dependent_vars = ["speed_rpm"])
+  "W to kW"
+  to_kW = BlockComponents.Math.Gain(k = 1e-3) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 450, "y2": 550}}}
+  }
+  line = BlockComponents.Tables.Interpolation(dataset = dataset, interpolation_type = BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type = BlockComponents.Tables.ExtrapolationType.Constant()) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
+  }
+  "rpm to rad/s"
+  to_omega = BlockComponents.Math.Gain(k = pi / 30) {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(P, to_kW.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(to_kW.y, line.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(line.y, to_omega.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(to_omega.y, omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "icons": {
+      "default": "dyad://VehicleComponents/Powertrain/Engine/Helpers/OperatingLine.svg"
+    }
+  }
+}
+end

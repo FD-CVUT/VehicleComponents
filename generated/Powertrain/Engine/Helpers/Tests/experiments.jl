@@ -12,5 +12,6 @@ end
 include("Emissions_experiment.jl")
 include("FuelCutController_experiment.jl")
 include("FuelMap_experiment.jl")
+include("OperatingLine_experiment.jl")
 include("TorqueMap_experiment.jl")
 include("TorqueToPedal_experiment.jl")

@@ -1,0 +1,141 @@
+"""
+The machine torque command at constant inputs per case, with the default 205 N m, 30 kW envelope:
+
+- `compensated`, a P2 clutch start: 50 N m requested, the engine planned at 20 N m while K0
+  carries -10 N m, gate 1, ratio 1, at 100 rad/s. The limit is min(205, 30e3 / 100) = 205 N m, and
+  the command 50 + (20 - (-10)) = 80 N m.
+- `power_limited`, 250 N m requested with no compensation at 200 rad/s: the limit is
+  min(205, 30e3 / 200) = 150 N m, which the command takes.
+- `referred`, -100 N m requested, planned 20 N m against 40 N m measured, gate 0.5, ratio 0.4, at
+  standstill: the floor keeps the limit at min(205, 30e3 / 1) = 205 N m, and the command is
+  0.4 (-100 + 0.5 (20 - 40)) = -44 N m.
+"""
+test component MachineTorqueController
+  "Requested machine torque, set per case"
+  request = BlockComponents.Sources.Constant(k = 50.0) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300, "rot": 90}}
+    }
+  }
+  "Planned engine torque, set per case"
+  target = BlockComponents.Sources.Constant(k = 20.0) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550, "rot": 90}}
+    }
+  }
+  "Torque at the engine's coupling, set per case"
+  measured = BlockComponents.Sources.Constant(k = -10.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
+  }
+  "Compensation weight, set per case"
+  gate = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 950, "y2": 1050}}}
+  }
+  "Request-to-machine ratio, set per case"
+  ratio = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 1200, "y2": 1300}}}
+  }
+  "Machine speed, set per case"
+  speed = BlockComponents.Sources.Constant(k = 100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 1450, "y2": 1550}}}
+  }
+  controller = VehicleComponents.Powertrain.Hybrid.MachineTorqueController() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 650, "x2": 900, "y1": 1250, "y2": 1000, "rot": 90}}
+    }
+  }
+relations
+  connect(request.y, controller.tau_request) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 500, "y": 350},
+            {"x": 100, "y": 350},
+            {"x": 100, "y": 900},
+            {"x": 700, "y": 900}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(target.y, controller.tau_target) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 250, "y": 600},
+            {"x": 150, "y": 600},
+            {"x": 150, "y": 850},
+            {"x": 750, "y": 850},
+            {"x": 750, "y": 950},
+            {"x": 775, "y": 950}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(measured.y, controller.tau_measured) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 750}], "E": 2}], "path": {}}}
+  connect(gate.y, controller.gate) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 1000}, {"x": 600, "y": 1075}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(ratio.y, controller.ratio) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 1250}, {"x": 600, "y": 1175}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, controller.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 1500}, {"x": 950, "y": 1125}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "compensated": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"controller.tau_ref": 1e-9},
+        "expect": {"final": {"controller.tau_ref": 80.0}}
+      },
+      "power_limited": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"request.k": 250.0, "gate.k": 0.0, "speed.k": 200.0},
+        "atol": {"controller.tau_ref": 1e-9},
+        "expect": {"final": {"controller.tau_ref": 150.0}}
+      },
+      "referred": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {
+          "request.k": -100.0,
+          "measured.k": 40.0,
+          "gate.k": 0.5,
+          "ratio.k": 0.4,
+          "speed.k": 0.0
+        },
+        "atol": {"controller.tau_ref": 1e-9},
+        "expect": {"final": {"controller.tau_ref": -44.0}}
+      }
+    }
+  }
+}
+end

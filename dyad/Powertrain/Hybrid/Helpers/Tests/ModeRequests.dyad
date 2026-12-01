@@ -1,0 +1,194 @@
+"""
+The latch requests at constant inputs per case, with the default thresholds and a 205 N m P2
+machine envelope. A true request reads 1, a false one 0.
+
+- `engine_start`, 100 N m at 200 rad/s, P_dem = 20 kW, SoC 0.6, charge latch 0: above `P_on`
+  (12 kW) the engine is set; under `P_line_max - dP_boost` (55 kW) boost is reset; SoC 0.6 lies
+  between `SoC_on` and `SoC_off`, so charge is neither set nor reset, and at `SoC_dis_off` (0.60), below
+  `SoC_dis_on`, neither is discharge.
+- `low_battery_standstill`, no demand at standstill, SoC 0.5, charge latch 1: the low battery sets
+  charge, but the shaft is below `w_on`, so the engine is not set, and at standstill below `w_off`
+  it is reset.
+- `boost`, 350 N m at 200 rad/s, P_dem = 70 kW: past `P_line_max` (60 kW) boost is set, and the
+  engine with it.
+
+A second instance, `coupled`, has `electric_drive` false and fixed inputs, 10 N m at 200 rad/s and
+SoC 0.65: past `tau_coupled_on` (5 N m) the engine is set, and above `SoC_dis_on` (0.62) discharge.
+"""
+test component ModeRequests
+  "Torque demand, set per case"
+  demand = BlockComponents.Sources.Constant(k = 100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 350, "y2": 450}}}
+  }
+  "Shaft speed, set per case"
+  shaft = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 200, "y2": 300}}}
+  }
+  "State of charge, set per case"
+  soc = BlockComponents.Sources.Constant(k = 0.6) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 450, "y2": 550}}}
+  }
+  "P2 machine envelope"
+  envelope = BlockComponents.Sources.Constant(k = 205.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 700, "y2": 800}}}
+  }
+  "Charge latch, set per case"
+  charge_latch = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 950, "y2": 1050}}}
+  }
+  requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests() {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1600, "y1": 350, "y2": 850}}}
+  }
+  coupled_demand = BlockComponents.Sources.Constant(k = 10.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1200, "y2": 1300}}}
+  }
+  coupled_shaft = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1450, "y2": 1550}}}
+  }
+  coupled_soc = BlockComponents.Sources.Constant(k = 0.65) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 1700, "y2": 1800}}}
+  }
+  coupled_envelope = BlockComponents.Sources.Constant(k = 205.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1950, "y2": 2050}}}
+  }
+  coupled_charge_latch = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 2200, "y2": 2300}}}
+  }
+  coupled = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(electric_drive = false) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 1000, "y1": 1400, "y2": 1900}}}
+  }
+relations
+  connect(demand.y, requests.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(shaft.y, requests.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 650, "y": 250},
+            {"x": 650, "y": 500},
+            {"x": 1050, "y": 500},
+            {"x": 1050, "y": 512.5}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(soc.y, requests.SoC) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 500}, {"x": 600, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(envelope.y, requests.T_lim) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1050, "y": 750}, {"x": 1050, "y": 687.5}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(charge_latch.y, requests.charge) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1050, "y": 1000}, {"x": 1050, "y": 800}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(coupled_demand.y, coupled.tau_dem) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 1250}, {"x": 450, "y": 1450}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(coupled_shaft.y, coupled.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 1500}, {"x": 450, "y": 1562.5}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(coupled_soc.y, coupled.SoC) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 1750}, {"x": 400, "y": 1650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(coupled_envelope.y, coupled.T_lim) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 2000}, {"x": 450, "y": 1737.5}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(coupled_charge_latch.y, coupled.charge) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 2250},
+            {"x": 350, "y": 2150},
+            {"x": 200, "y": 2150},
+            {"x": 200, "y": 1850}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "engine_start": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "expect": {
+          "final": {
+            "requests.engine_set": 1.0,
+            "requests.engine_reset": 0.0,
+            "requests.boost_set": 0.0,
+            "requests.boost_reset": 1.0,
+            "requests.charge_set": 0.0,
+            "requests.charge_reset": 0.0,
+            "requests.discharge_set": 0.0,
+            "requests.discharge_reset": 0.0,
+            "coupled.engine_set": 1.0,
+            "coupled.discharge_set": 1.0,
+            "coupled.discharge_reset": 0.0
+          }
+        }
+      },
+      "low_battery_standstill": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"demand.k": 0.0, "shaft.k": 0.0, "soc.k": 0.5, "charge_latch.k": 1.0},
+        "expect": {
+          "final": {
+            "requests.engine_set": 0.0,
+            "requests.engine_reset": 1.0,
+            "requests.charge_set": 1.0,
+            "requests.charge_reset": 0.0
+          }
+        }
+      },
+      "boost": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"demand.k": 350.0},
+        "expect": {
+          "final": {
+            "requests.engine_set": 1.0,
+            "requests.boost_set": 1.0,
+            "requests.boost_reset": 0.0
+          }
+        }
+      }
+    }
+  }
+}
+end

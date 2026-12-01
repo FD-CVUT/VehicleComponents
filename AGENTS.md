@@ -35,6 +35,9 @@ Powertrain.Engine, Powertrain.Transmission, Powertrain.Hybrid
   Engine.Throttle  the electronic throttle: body, springs and stops, position sensor, ECU driver
                    stage and controller
   Engine.Helpers   the maps and the fuel-cut controller the mapped engine places
+  Hybrid           the hybrids' controllers (energy management, engine start, K0 engagement, machine
+                   torque, CVT line speed, engine-generator) and the SoC-corrected fuel meter; a hybrid
+                   model places the engine, K0, drive and battery itself
 Electrical.Machines, Electrical.PowerElectronics, Electrical.Battery
   Helpers          signal blocks one domain's components share; any domain may have one
 Control            ABS, ESP, TCS, Cruise, brake allocation, regen blend

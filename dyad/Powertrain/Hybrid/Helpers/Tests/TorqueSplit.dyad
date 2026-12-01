@@ -1,0 +1,433 @@
+"""
+The torque split at constant inputs and latch values per case, with the default thresholds and a
+205 N m P2 machine envelope (`T_lim`). At a shaft speed of 200 rad/s the machine limit is
+tau_lim = min(205, 30e3 / 200) = 150 N m, and above `w_on` (104.7 rad/s) with a traction demand
+over 5 N m both charge gates are 1.
+
+- `electric`, engine latch 0, 50 N m demand at 200 rad/s: the machine carries it all,
+  `tau_machine` = 50 N m, `P_engine` = 0, `P_drive` = 50 · 200 = 10 kW.
+- `on_line`, engine latch 1, 100 N m at 200 rad/s, engine at 200 rad/s: the engine is asked for the
+  driving power, `P_engine` = 20 kW, `tau_engine` = 20e3 / 200 = 100 N m, and the machine idles.
+- `charge`, the `on_line` point with the charge latch at 1: the engine is asked for 10 kW more,
+  `P_engine` = 30 kW, but 150 N m is past its 140 N m full load, so `tau_engine` = 140 N m and the
+  machine generates the rest, `tau_machine` = 100 - 140 = -40 N m.
+- `boost`, engine and boost latches at 1, 400 N m at 200 rad/s (80 kW), full load 400 N m, SoC
+  0.6 (boost share 1): cap = min(85.607e3, max(60e3, 80e3 - 150 · 200)) = 60 kW, the excess over
+  the machine is (400 - 150) · 200 = 50 kW, so `P_engine` = 60 kW, `tau_engine` = 300 N m and the
+  machine adds `tau_machine` = 100 N m.
+- `regen`, engine off, -200 N m at 200 rad/s and 20 m/s: the machine takes min(150, 30e3 / 200,
+  205) = 150 N m, `tau_machine` = -150 N m, and the friction brakes the rest, `tau_friction` = 50 N m.
+- `regen_faded`, the `regen` demand at 1 m/s with SoC 0.775: the low-speed fade 1 / (10 / 3.6) =
+  0.36 caps regen at 0.36 · 205 = 73.8 N m, and the full-battery fade, halfway through its band
+  (smoothstep 0.5), halves it: `tau_machine` = -36.9 N m, `tau_friction` = 163.1 N m.
+- `launch`, engine latch 1, 250 N m at standstill with the engine stopped: tau_lim = 205 N m, the
+  engine is asked for the 45 N m beyond it at idle, `P_engine` = 45 · 800 pi / 30 = 3769.911 W,
+  `tau_engine` = 45 N m, and the machine gives its 205 N m.
+
+A second split, `coupled`, has `electric_drive` false and its own fixed inputs: engine and
+discharge latches at 1, 100 N m at 200 rad/s. The discharge shift takes 10 kW off the 20 kW
+demand, so `P_engine` = 10 kW, `tau_engine` = 50 N m, and the machine motors the other 50 N m.
+"""
+test component TorqueSplit
+  "Torque demand, set per case"
+  demand = BlockComponents.Sources.Constant(k = 50.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 200, "y2": 300}}}
+  }
+  "Shaft speed, set per case"
+  shaft = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 450, "y2": 550}}}
+  }
+  "Vehicle speed, set per case"
+  speed = BlockComponents.Sources.Constant(k = 15.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 700, "y2": 800}}}
+  }
+  "State of charge, set per case"
+  soc = BlockComponents.Sources.Constant(k = 0.6) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 950, "y2": 1050}}}
+  }
+  "Engine speed, set per case"
+  engine_speed = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1200, "y2": 1300}}}
+  }
+  "P2 machine envelope"
+  envelope = BlockComponents.Sources.Constant(k = 205.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1450, "y2": 1550}}}
+  }
+  "Engine full load, set per case"
+  full_load = BlockComponents.Sources.Constant(k = 140.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1700, "y2": 1800}}}
+  }
+  "Engine latch, set per case"
+  engine_latch = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1950, "y2": 2050}}}
+  }
+  "Boost latch, set per case"
+  boost_latch = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 2200, "y2": 2300}}}
+  }
+  "Charge latch, set per case"
+  charge_latch = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 2450, "y2": 2550}}}
+  }
+  "Discharge latch"
+  discharge_latch = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 2700, "y2": 2800}}}
+  }
+  split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 500, "x2": 1000, "y1": 1850, "y2": 2350, "rot": 90}}
+    }
+  }
+  coupled_demand = BlockComponents.Sources.Constant(k = 100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 2950, "y2": 3050}}}
+  }
+  coupled_shaft = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 3200, "y2": 3300}}}
+  }
+  coupled_speed = BlockComponents.Sources.Constant(k = 15.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 3450, "y2": 3550}}}
+  }
+  coupled_soc = BlockComponents.Sources.Constant(k = 0.65) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 3700, "y2": 3800}}}
+  }
+  coupled_engine_speed = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 3950, "y2": 4050}}}
+  }
+  coupled_envelope = BlockComponents.Sources.Constant(k = 205.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 4200, "y2": 4300}}}
+  }
+  coupled_full_load = BlockComponents.Sources.Constant(k = 140.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 4450, "y2": 4550}}}
+  }
+  coupled_engine_latch = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 4700, "y2": 4800}}}
+  }
+  coupled_boost_latch = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 4950, "y2": 5050}}}
+  }
+  coupled_charge_latch = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 5200, "y2": 5300}}}
+  }
+  coupled_discharge_latch = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 5450, "y2": 5550}}}
+  }
+  coupled = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(electric_drive = false) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 1000, "y1": 3450, "y2": 3950}}}
+  }
+relations
+  connect(demand.y, split.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 950, "y": 250}], "E": 2}], "path": {}}}
+  connect(shaft.y, split.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 850, "y": 500},
+            {"x": 850, "y": 1800},
+            {"x": 883.5000000000001, "y": 1800}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(speed.y, split.v) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 800, "y": 750},
+            {"x": 800, "y": 1800},
+            {"x": 816.4999999999999, "y": 1800}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(soc.y, split.SoC) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 1000}], "E": 2}], "path": {}}
+  }
+  connect(engine_speed.y, split.omega_engine) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 650, "y": 1250}, {"x": 650, "y": 1800}, {"x": 683.5, "y": 1800}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(envelope.y, split.T_lim) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 600, "y": 1500}, {"x": 600, "y": 1800}, {"x": 616.5, "y": 1800}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(full_load.y, split.available_torque) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 550, "y": 1750}], "E": 2}], "path": {}}
+  }
+  connect(engine_latch.y, split.engine) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 2000}, {"x": 450, "y": 1950}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(boost_latch.y, split.boost) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 2250}, {"x": 450, "y": 2050}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(charge_latch.y, split.charge) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 2500},
+            {"x": 350, "y": 2400},
+            {"x": 200, "y": 2400},
+            {"x": 200, "y": 2150}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(discharge_latch.y, split.discharge) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 2750}, {"x": 450, "y": 2250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(coupled_demand.y, coupled.tau_dem) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 3000},
+            {"x": 350, "y": 3100},
+            {"x": 250, "y": 3100},
+            {"x": 250, "y": 3400},
+            {"x": 400, "y": 3400},
+            {"x": 400, "y": 3500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(coupled_shaft.y, coupled.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 3250}, {"x": 450, "y": 3566.5}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(coupled_speed.y, coupled.v) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 400, "y": 3500},
+            {"x": 400, "y": 3600},
+            {"x": 450, "y": 3600},
+            {"x": 450, "y": 3633.5}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(coupled_soc.y, coupled.SoC) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 3750}, {"x": 450, "y": 3700}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(coupled_engine_speed.y, coupled.omega_engine) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 400, "y": 4000},
+            {"x": 400, "y": 3800},
+            {"x": 450, "y": 3800},
+            {"x": 450, "y": 3766.5}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(coupled_envelope.y, coupled.T_lim) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 4250}, {"x": 450, "y": 3833.5}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(coupled_full_load.y, coupled.available_torque) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 400, "y": 4500},
+            {"x": 400, "y": 4400},
+            {"x": 200, "y": 4400},
+            {"x": 200, "y": 3900}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(coupled_engine_latch.y, coupled.engine) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 600, "y": 4750}], "E": 2}], "path": {}}
+  }
+  connect(coupled_boost_latch.y, coupled.boost) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 700, "y": 5000}], "E": 2}], "path": {}}
+  }
+  connect(coupled_charge_latch.y, coupled.charge) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 800, "y": 5250}], "E": 2}], "path": {}}
+  }
+  connect(coupled_discharge_latch.y, coupled.discharge) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 900, "y": 5500}], "E": 2}], "path": {}}
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "electric": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {
+          "split.tau_machine": 1e-9,
+          "split.P_engine": 1e-6,
+          "split.P_drive": 1e-6,
+          "coupled.P_engine": 1e-6,
+          "coupled.tau_engine": 1e-9,
+          "coupled.tau_machine": 1e-9
+        },
+        "expect": {
+          "final": {
+            "split.tau_machine": 50.0,
+            "split.P_engine": 0.0,
+            "split.P_drive": 10000.0,
+            "coupled.P_engine": 10000.0,
+            "coupled.tau_engine": 50.0,
+            "coupled.tau_machine": 50.0
+          }
+        }
+      },
+      "on_line": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"demand.k": 100.0, "engine_latch.k": 1.0},
+        "atol": {"split.P_engine": 1e-6, "split.tau_engine": 1e-9, "split.tau_machine": 1e-9},
+        "expect": {
+          "final": {"split.P_engine": 20000.0, "split.tau_engine": 100.0, "split.tau_machine": 0.0}
+        }
+      },
+      "charge": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"demand.k": 100.0, "engine_latch.k": 1.0, "charge_latch.k": 1.0},
+        "atol": {"split.P_engine": 1e-6, "split.tau_engine": 1e-9, "split.tau_machine": 1e-9},
+        "expect": {
+          "final": {
+            "split.P_engine": 30000.0,
+            "split.tau_engine": 140.0,
+            "split.tau_machine": -40.0
+          }
+        }
+      },
+      "boost": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {
+          "demand.k": 400.0,
+          "engine_latch.k": 1.0,
+          "boost_latch.k": 1.0,
+          "full_load.k": 400.0
+        },
+        "atol": {"split.P_engine": 1e-6, "split.tau_engine": 1e-9, "split.tau_machine": 1e-9},
+        "expect": {
+          "final": {
+            "split.P_engine": 60000.0,
+            "split.tau_engine": 300.0,
+            "split.tau_machine": 100.0
+          }
+        }
+      },
+      "regen": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"demand.k": -200.0, "speed.k": 20.0},
+        "atol": {"split.tau_machine": 1e-9, "split.tau_friction": 1e-9, "split.P_drive": 1e-9},
+        "expect": {
+          "final": {"split.tau_machine": -150.0, "split.tau_friction": 50.0, "split.P_drive": 0.0}
+        }
+      },
+      "regen_faded": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"demand.k": -200.0, "speed.k": 1.0, "soc.k": 0.775},
+        "atol": {"split.tau_machine": 1e-9, "split.tau_friction": 1e-9},
+        "expect": {"final": {"split.tau_machine": -36.9, "split.tau_friction": 163.1}}
+      },
+      "launch": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {
+          "demand.k": 250.0,
+          "shaft.k": 0.0,
+          "engine_speed.k": 0.0,
+          "speed.k": 0.0,
+          "engine_latch.k": 1.0
+        },
+        "atol": {"split.P_engine": 1e-6, "split.tau_engine": 1e-9, "split.tau_machine": 1e-9},
+        "expect": {
+          "final": {
+            "split.P_engine": 3769.911184,
+            "split.tau_engine": 45.0,
+            "split.tau_machine": 205.0
+          }
+        }
+      }
+    }
+  }
+}
+end

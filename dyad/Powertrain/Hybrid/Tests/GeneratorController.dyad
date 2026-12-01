@@ -1,0 +1,357 @@
+"""
+An engine-generator as a series hybrid places it: a default `Engine.Mapped` engine, a shaft power
+sensor and a `Drive` with the 60 kW generator file on one shaft, run by a `GeneratorController`,
+delivering into a 270 V `Battery.Rint` bus through an electrical power sensor whose reading is the
+controller's `P_elec`. The pack is 10 kWh with 0.0462 Ohm (the course's 1.4 kWh, 0.33 Ohm pack
+with strings in parallel), so its voltage barely moves over the run. The engine starts at the
+commanded speed with its throttle closed; the speed loop's pedal and the power trim settle within a
+few seconds.
+
+`best_point` commands 30 kW at 3000 rpm, the line's best-BSFC point once the generator's losses are
+paid. Both loops integrate their error, so at the end of the 5 s run the bus takes
+`P_elec` = `P_ref` = 30000 W and the shaft turns at `omega_ref`, 3000 rpm = 314.159265 rad/s, while
+the pedal stays inside its clamp and the generator inside its envelope (100 N m at 314 rad/s,
+against min(160, 60e3 / 314.16) = 160 N m).
+"""
+test component GeneratorController
+  "Electrical power command"
+  power = BlockComponents.Sources.Constant(k = 30.0e3) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 950, "y2": 1050}}}
+  }
+  "Shaft speed command, 3000 rpm"
+  speed = BlockComponents.Sources.Constant(k = 100 * pi) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 250, "y2": 350}}}
+  }
+  "Fuel permitted"
+  enable = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  "Open air at the standard atmosphere"
+  atmosphere = VehicleComponents.Gas.Atmosphere() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 450, "y2": 550}}}
+  }
+  engine = VehicleComponents.Powertrain.Engine.Mapped(core(crankshaft(w = initial 100 * pi))) {
+    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1600, "y1": 600, "y2": 900}}}
+  }
+  shaft_power = RotationalComponents.Sensors.PowerSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
+  }
+  generator = VehicleComponents.Electrical.Machines.Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/EngineGenerator60kW.toml") {
+    "Dyad": {"placement": {"diagram": {"x1": 1250, "x2": 1350, "y1": 1050, "y2": 1150}}}
+  }
+  bus_power = ElectricalComponents.Analog.Sensors.PowerSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1450, "y2": 1550}}}
+  }
+  battery = VehicleComponents.Electrical.Battery.Rint(V_oc = 270.0, R0 = 0.0462, Q_nom = 10.0e3 * 3600.0 / 270.0, soc = initial 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 1150, "y2": 1250}}}
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 1300, "y2": 1400}}}
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1200, "y2": 1300}}}
+  }
+  controller = VehicleComponents.Powertrain.Hybrid.GeneratorController() {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 1050, "y1": 200, "y2": 500}}}
+  }
+relations
+  connect(atmosphere.port, engine.intake) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 500}, {"x": 600, "y": 750}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(enable.y, engine.fuel_enable) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 250},
+            {"x": 350, "y": 350},
+            {"x": 150, "y": 350},
+            {"x": 150, "y": 650},
+            {"x": 550, "y": 650},
+            {"x": 550, "y": 800},
+            {"x": 1250, "y": 800},
+            {"x": 1250, "y": 810}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(engine.spline, shaft_power.spline_a) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 840},
+            {"x": 1650, "y": 800},
+            {"x": 1750, "y": 800},
+            {"x": 1750, "y": 100},
+            {"x": 100, "y": 100},
+            {"x": 100, "y": 750}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(shaft_power.spline_b, generator.spline) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 750},
+            {"x": 350, "y": 850},
+            {"x": 100, "y": 850},
+            {"x": 100, "y": 1750},
+            {"x": 1400, "y": 1750},
+            {"x": 1400, "y": 1100}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(engine.support, mounts.spline) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1450, "y": 950},
+            {"x": 500, "y": 950},
+            {"x": 500, "y": 1050},
+            {"x": 400, "y": 1050},
+            {"x": 400, "y": 1150},
+            {"x": 300, "y": 1150}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(generator.support, mounts.spline) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1300, "y": 1700},
+            {"x": 200, "y": 1700},
+            {"x": 200, "y": 1150},
+            {"x": 300, "y": 1150}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(generator.p, bus_power.pc) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1200, "y": 1070},
+            {"x": 1200, "y": 1100},
+            {"x": 450, "y": 1100},
+            {"x": 450, "y": 1400},
+            {"x": 250, "y": 1400},
+            {"x": 250, "y": 1500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(generator.p, bus_power.pv) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1200, "y": 1070},
+            {"x": 1200, "y": 1100},
+            {"x": 450, "y": 1100},
+            {"x": 450, "y": 1400},
+            {"x": 350, "y": 1400}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(bus_power.nc, battery.p) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 500, "y": 1500}, {"x": 500, "y": 1200}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(battery.n, generator.n) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1200, "y": 1200}, {"x": 1200, "y": 1130}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(battery.n, bus_power.nv) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 700, "y": 1200},
+            {"x": 700, "y": 1650},
+            {"x": 400, "y": 1650},
+            {"x": 400, "y": 1600},
+            {"x": 350, "y": 1600}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(battery.n, ground.g) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 1200}], "E": 2}], "path": {}}
+  }
+  connect(power.y, controller.P_ref) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 450, "y": 1000},
+            {"x": 450, "y": 200},
+            {"x": 700, "y": 200},
+            {"x": 700, "y": 260}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(speed.y, controller.omega_ref) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 650, "y": 300},
+            {"x": 650, "y": 350},
+            {"x": 700, "y": 350},
+            {"x": 700, "y": 320}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(engine.omega, controller.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 720},
+            {"x": 1650, "y": 550},
+            {"x": 650, "y": 550},
+            {"x": 650, "y": 400},
+            {"x": 700, "y": 400},
+            {"x": 700, "y": 380}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(bus_power.power, controller.P_elec) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 320, "y": 1600},
+            {"x": 150, "y": 1600},
+            {"x": 150, "y": 900},
+            {"x": 400, "y": 900},
+            {"x": 400, "y": 600},
+            {"x": 200, "y": 600},
+            {"x": 200, "y": 400},
+            {"x": 400, "y": 400},
+            {"x": 400, "y": 450},
+            {"x": 700, "y": 450},
+            {"x": 700, "y": 440.00000000000006}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(controller.tau_ref, generator.tau_ref) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1100, "y": 290},
+            {"x": 1100, "y": 300},
+            {"x": 1700, "y": 300},
+            {"x": 1700, "y": 1000},
+            {"x": 1300, "y": 1000}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(controller.pedal, engine.pedal) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1100, "y": 409.99999999999994},
+            {"x": 1100, "y": 450},
+            {"x": 1250, "y": 450},
+            {"x": 1250, "y": 690}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  # From the default guess the initialization stalls on a reversed field; k w / V is about 0.8 here.
+  guess generator.converter.d = 0.8
+metadata {
+  "Dyad": {
+    "tests": {
+      "best_point": {
+        "stop": 5,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"bus_power.power": 1.0, "engine.omega": 1e-3},
+        "expect": {"final": {"bus_power.power": 30000.0, "engine.omega": 314.159265}}
+      }
+    }
+  }
+}
+end

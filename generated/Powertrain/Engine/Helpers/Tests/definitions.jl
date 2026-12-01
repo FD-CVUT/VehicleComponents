@@ -205,5 +205,6 @@ end
 include("Emissions_definition.jl")
 include("FuelCutController_definition.jl")
 include("FuelMap_definition.jl")
+include("OperatingLine_definition.jl")
 include("TorqueMap_definition.jl")
 include("TorqueToPedal_definition.jl")

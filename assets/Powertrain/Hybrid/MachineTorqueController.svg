@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" d="M4 4h992v992H4z"/>
+  <path fill="#84bfed" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 200 H170"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 500 H170"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 800 H170"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M300 0 V130"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M700 0 V130"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M500 870 V1000"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M830 500 H1000"/>
+  <rect x="170" y="130" width="660" height="740" rx="30" fill="#fff" stroke="#000" stroke-width="8"/>
+  <circle cx="500" cy="470" r="150" fill="#d9e8f5" stroke="#000" stroke-width="10"/>
+  <text x="500" y="505" font-family="sans-serif" font-size="110" text-anchor="middle" fill="#000">M</text>
+  <path stroke="#bf0000" stroke-width="12" fill="none" stroke-linecap="round" d="M330 330 A200 200 0 0 1 670 330 M640 290 L675 335 L620 350"/>
+  <text x="500" y="745" font-family="sans-serif" font-size="64" text-anchor="middle" fill="#000">TORQUE</text>
+</svg>

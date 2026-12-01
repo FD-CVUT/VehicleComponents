@@ -1,0 +1,77 @@
+"""
+The K0 engagement request at constant speeds and permission per case, with the default ramps
+(launch 1300 rpm wide 120 rpm, lock 840 rpm wide 12 rpm):
+
+- `launch`, engine 1360 rpm, shaft 836 rpm, permission 1: launch = (1 + tanh(60 / 120)) / 2 =
+  0.731059, lock = (1 + tanh(-4 / 12)) / 2 = 0.339244, so `engage` takes the launch, 0.731059.
+- `locked`, engine 800 rpm, shaft 1000 rpm, permission 0.6: lock = (1 + tanh(160 / 12)) / 2 =
+  1 - 2.6e-12, launch = 2.4e-4, so `engage` = 0.6.
+- `open`, the `launch` speeds at permission 0: `engage` = 0.
+"""
+test component EngagementController
+  "Engine speed, set per case (1360 rpm)"
+  engine = BlockComponents.Sources.Constant(k = 142.4188669627373) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  }
+  "Shaft speed, set per case (836 rpm)"
+  shaft = BlockComponents.Sources.Constant(k = 87.54571528003558) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  "Permission, set per case"
+  permission = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 700, "y2": 800}}}
+  }
+  controller = VehicleComponents.Powertrain.Hybrid.EngagementController() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(engine.y, controller.omega_engine) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 470}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(shaft.y, controller.omega_shaft) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(permission.y, controller.enable) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 530}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "launch": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"controller.engage": 1e-6},
+        "expect": {"final": {"controller.engage": 0.731059}}
+      },
+      "locked": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {
+          "engine.k": 83.77580409572782,
+          "shaft.k": 104.71975511965977,
+          "permission.k": 0.6
+        },
+        "atol": {"controller.engage": 1e-9},
+        "expect": {"final": {"controller.engage": 0.6}}
+      },
+      "open": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"permission.k": 0.0},
+        "atol": {"controller.engage": 1e-9},
+        "expect": {"final": {"controller.engage": 0.0}}
+      }
+    }
+  }
+}
+end

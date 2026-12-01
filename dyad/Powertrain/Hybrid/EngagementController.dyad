@@ -1,0 +1,49 @@
+"""
+K0 engagement request of a parallel hybrid: closes the disconnect clutch to launch on a revving
+engine, or to lock it once the shaft behind it turns.
+
+    launch = (1 + tanh((N_e - engage_rpm) / engage_width_rpm)) / 2
+    lock   = (1 + tanh((N_s - lock_rpm) / lock_width_rpm)) / 2
+    engage = enable max(launch, lock)
+
+`N_e` and `N_s` are the engine and shaft speeds in rpm. The engine revving past `engage_rpm` starts
+the clutch slipping in, a launch on the engine; the shaft past `lock_rpm`, just above idle, closes it
+for good, so a running engine is tied to a turning driveline whatever its own speed. `enable` gates
+both, the energy management's engine request: 0 keeps K0 open for electric drive.
+
+Ports: `omega_engine` the engine speed; `omega_shaft` the speed of the shaft K0 drives, the
+transmission input; `enable` the permission, 0 to 1, 1 where nothing supervises it; `engage` the
+engagement request, 0 open to 1 closed, to K0's actuator.
+
+Assumptions: the thresholds are the course's Lecture 5 calibration for the mapped engine and its
+CVT (assumed).
+"""
+component EngagementController
+  "Engine speed"
+  omega_engine = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}}}}
+  "Transmission input speed"
+  omega_shaft = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Engagement permission, 0 to 1"
+  enable = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}}}}
+  "Engagement request, 0 open to 1 closed"
+  engage = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  "Engine speed at the middle of the launch ramp [rpm]"
+  parameter engage_rpm::Real = 1300.0
+  "Width of the launch ramp [rpm]"
+  parameter engage_width_rpm::Real(min = eps(Float64)) = 120.0
+  "Shaft speed at the middle of the lock ramp [rpm]"
+  parameter lock_rpm::Real = 840.0
+  "Width of the lock ramp [rpm]"
+  parameter lock_width_rpm::Real(min = eps(Float64)) = 12.0
+  "Launch fraction from the engine speed"
+  variable launch::Real
+  "Lock fraction from the shaft speed"
+  variable lock::Real
+relations
+  launch = 0.5 * (1 + tanh((omega_engine * 30 / pi - engage_rpm) / engage_width_rpm))
+  lock = 0.5 * (1 + tanh((omega_shaft * 30 / pi - lock_rpm) / lock_width_rpm))
+  engage = enable * max(launch, lock)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Hybrid/EngagementController.svg"}}
+}
+end
