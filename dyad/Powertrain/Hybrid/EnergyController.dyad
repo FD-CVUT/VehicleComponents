@@ -42,31 +42,31 @@ calibration (assumed). The latches start from the requests at t = 0.
 """
 component EnergyController
   "Driver torque demand at the transmission input"
-  tau_dem = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 50, "y2": 150}, "diagram": {"x1": -50, "x2": 50, "y1": 100, "y2": 200}}}}
+  tau_dem = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 50, "y2": 150}, "diagram": {"x1": -50, "x2": 50, "y1": 130, "y2": 220}}}}
   "Transmission input speed"
-  omega = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 183, "y2": 283}, "diagram": {"x1": -50, "x2": 50, "y1": 300, "y2": 400}}}}
+  omega = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 183, "y2": 283}, "diagram": {"x1": -50, "x2": 50, "y1": 229.75, "y2": 319.75}}}}
   "Vehicle speed"
-  v = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 317, "y2": 417}, "diagram": {"x1": -50, "x2": 50, "y1": 500, "y2": 600}}}}
+  v = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 317, "y2": 417}, "diagram": {"x1": -50, "x2": 50, "y1": 330.25, "y2": 420.25}}}}
   "Battery state of charge"
-  SoC = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}, "diagram": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}}
+  SoC = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}, "diagram": {"x1": -50, "x2": 50, "y1": 430, "y2": 520}}}}
   "Engine speed"
-  omega_engine = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 583, "y2": 683}, "diagram": {"x1": -50, "x2": 50, "y1": 900, "y2": 1000}}}}
+  omega_engine = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 583, "y2": 683}, "diagram": {"x1": -50, "x2": 50, "y1": 529.75, "y2": 619.75}}}}
   "Machine torque envelope at the transmission input"
-  T_lim = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 717, "y2": 817}, "diagram": {"x1": -50, "x2": 50, "y1": 1100, "y2": 1200}}}}
+  T_lim = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 717, "y2": 817}, "diagram": {"x1": -50, "x2": 50, "y1": 630.25, "y2": 720.25}}}}
   "Engine full-load torque at its speed"
-  available_torque = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 850, "y2": 950}, "diagram": {"x1": -50, "x2": 50, "y1": 1300, "y2": 1400}}}}
+  available_torque = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 850, "y2": 950}, "diagram": {"x1": -50, "x2": 50, "y1": 730, "y2": 820}}}}
   "Engine power request"
-  P_engine = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 75, "y2": 175}, "diagram": {"x1": 1950, "x2": 2050, "y1": 200, "y2": 300}}}}
+  P_engine = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 75, "y2": 175}, "diagram": {"x1": 1950, "x2": 2050, "y1": 148.75, "y2": 238.75}}}}
   "Engine torque request"
-  tau_engine = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 225, "y2": 325}, "diagram": {"x1": 1950, "x2": 2050, "y1": 400, "y2": 500}}}}
+  tau_engine = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 225, "y2": 325}, "diagram": {"x1": 1950, "x2": 2050, "y1": 261.25, "y2": 351.25}}}}
   "Engine request, 0 to 1"
-  engine_on = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 375, "y2": 475}, "diagram": {"x1": 1950, "x2": 2050, "y1": 600, "y2": 700}}}}
+  engine_on = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 375, "y2": 475}, "diagram": {"x1": 1950, "x2": 2050, "y1": 373.75, "y2": 463.75}}}}
   "Machine torque request at the transmission input"
-  tau_machine = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 525, "y2": 625}, "diagram": {"x1": 1950, "x2": 2050, "y1": 800, "y2": 900}}}}
+  tau_machine = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 525, "y2": 625}, "diagram": {"x1": 1950, "x2": 2050, "y1": 486.25, "y2": 576.25}}}}
   "Friction brakes' torque at the transmission input"
-  tau_friction = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 675, "y2": 775}, "diagram": {"x1": 1950, "x2": 2050, "y1": 1000, "y2": 1100}}}}
+  tau_friction = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 675, "y2": 775}, "diagram": {"x1": 1950, "x2": 2050, "y1": 598.75, "y2": 688.75}}}}
   "Driving power demand"
-  P_drive = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 825, "y2": 925}, "diagram": {"x1": 1950, "x2": 2050, "y1": 1200, "y2": 1300}}}}
+  P_drive = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 825, "y2": 925}, "diagram": {"x1": 1950, "x2": 2050, "y1": 711.25, "y2": 801.25}}}}
   "Allow electric-only traction; without it the engine runs in traction"
   structural parameter electric_drive::Boolean = true
   "Engine start threshold on demand power"
@@ -119,47 +119,47 @@ component EnergyController
   parameter dtau::Torque = 20.0
   "Mode blend time"
   parameter latch_time::Time(min = 1e-6) = 0.2
-  requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(electric_drive = electric_drive, P_on = P_on, P_off = P_off, tau_coupled_on = tau_coupled_on, tau_coupled_off = tau_coupled_off, P_line_max = P_line_max, dP_boost = dP_boost, SoC_on = SoC_on, SoC_off = SoC_off, SoC_dis_on = SoC_dis_on, SoC_dis_off = SoC_dis_off, P_max = P_max, w_on = w_on, w_off = w_off, dtau = dtau) {"Dyad": {"placement": {"diagram": {"x1": 250, "x2": 750, "y1": 900, "y2": 1400}}}}
+  requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(electric_drive = electric_drive, P_on = P_on, P_off = P_off, tau_coupled_on = tau_coupled_on, tau_coupled_off = tau_coupled_off, P_line_max = P_line_max, dP_boost = dP_boost, SoC_on = SoC_on, SoC_off = SoC_off, SoC_dis_on = SoC_dis_on, SoC_dis_off = SoC_dis_off, P_max = P_max, w_on = w_on, w_off = w_off, dtau = dtau) {"Dyad": {"placement": {"diagram": {"x1": 300, "x2": 800, "y1": 950, "y2": 1450}}}}
   "Engine latch"
-  engine = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 1000, "y2": 1100}}}}
+  engine = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 975, "y2": 1075}}}}
   "Boost latch"
-  boost = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 1000, "y2": 1100}}}}
+  boost = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1090, "y2": 1190}}}}
   "Charge latch"
-  charge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 1250, "x2": 1350, "y1": 1000, "y2": 1100}}}}
+  charge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1202.5, "y2": 1302.5}}}}
   "Discharge latch"
-  discharge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 1500, "y1": 1000, "y2": 1100}}}}
-  split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(electric_drive = electric_drive, P_line_max = P_line_max, P_peak = P_peak, P_chg = P_chg, P_dis = P_dis, SoC_on = SoC_on, SoC_full = SoC_full, dSoC_full = dSoC_full, dSoC_boost = dSoC_boost, P_max = P_max, P_regen = P_regen, v_fade = v_fade, w_idle = w_idle, w_on = w_on, w_off = w_off, tau_traction = tau_traction) {"Dyad": {"placement": {"diagram": {"x1": 800, "x2": 1300, "y1": 300, "y2": 800}}}}
+  discharge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1317.5, "y2": 1417.5}}}}
+  split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(electric_drive = electric_drive, P_line_max = P_line_max, P_peak = P_peak, P_chg = P_chg, P_dis = P_dis, SoC_on = SoC_on, SoC_full = SoC_full, dSoC_full = dSoC_full, dSoC_boost = dSoC_boost, P_max = P_max, P_regen = P_regen, v_fade = v_fade, w_idle = w_idle, w_on = w_on, w_off = w_off, tau_traction = tau_traction) {"Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1850, "y1": 100, "y2": 850}}}}
 relations
-  connect(tau_dem, requests.tau_dem)
-  connect(omega, requests.omega)
-  connect(SoC, requests.SoC)
-  connect(T_lim, requests.T_lim)
-  connect(charge.y, requests.charge)
-  connect(requests.engine_set, engine.set)
-  connect(requests.engine_reset, engine.reset)
-  connect(requests.boost_set, boost.set)
-  connect(requests.boost_reset, boost.reset)
-  connect(requests.charge_set, charge.set)
-  connect(requests.charge_reset, charge.reset)
-  connect(requests.discharge_set, discharge.set)
-  connect(requests.discharge_reset, discharge.reset)
-  connect(tau_dem, split.tau_dem)
-  connect(omega, split.omega)
-  connect(v, split.v)
-  connect(SoC, split.SoC)
-  connect(omega_engine, split.omega_engine)
-  connect(T_lim, split.T_lim)
-  connect(available_torque, split.available_torque)
-  connect(engine.y, split.engine)
-  connect(boost.y, split.boost)
-  connect(charge.y, split.charge)
-  connect(discharge.y, split.discharge)
-  connect(split.P_engine, P_engine)
-  connect(split.tau_engine, tau_engine)
-  connect(split.engine_on, engine_on)
-  connect(split.tau_machine, tau_machine)
-  connect(split.tau_friction, tau_friction)
-  connect(split.P_drive, P_drive)
+  connect(tau_dem, requests.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 250, "y": 175}, {"x": 250, "y": 1000}], "E": 2}], "path": {}}}
+  connect(omega, requests.omega) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 200, "y": 274.75}, {"x": 200, "y": 1112.5}], "E": 2}], "path": {}}}
+  connect(SoC, requests.SoC) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 150, "y": 475}, {"x": 150, "y": 1200}], "E": 2}], "path": {}}}
+  connect(T_lim, requests.T_lim) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 100, "y": 675.25}, {"x": 100, "y": 1287.5}], "E": 2}], "path": {}}}
+  connect(charge.y, requests.charge) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1020, "y": 1252.5}, {"x": 1020, "y": 1480}, {"x": 275, "y": 1480}, {"x": 275, "y": 1400}], "E": 2}], "path": {}}}
+  connect(requests.engine_set, engine.set) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(requests.engine_reset, engine.reset) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 1057.5}, {"x": 850, "y": 1050}], "E": 2}], "path": {}}}
+  connect(requests.boost_set, boost.set) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(requests.boost_reset, boost.reset) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 1172.5}, {"x": 850, "y": 1165}], "E": 2}], "path": {}}}
+  connect(requests.charge_set, charge.set) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(requests.charge_reset, charge.reset) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 1285}, {"x": 850, "y": 1277.5}], "E": 2}], "path": {}}}
+  connect(requests.discharge_set, discharge.set) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(requests.discharge_reset, discharge.reset) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 1400}, {"x": 850, "y": 1392.5}], "E": 2}], "path": {}}}
+  connect(tau_dem, split.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(omega, split.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(v, split.v) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(SoC, split.SoC) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(omega_engine, split.omega_engine) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(T_lim, split.T_lim) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(available_torque, split.available_torque) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(engine.y, split.engine) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1250, "y": 1025}], "E": 2}], "path": {}}}
+  connect(boost.y, split.boost) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1400, "y": 1140}], "E": 2}], "path": {}}}
+  connect(charge.y, split.charge) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1550, "y": 1252.5}], "E": 2}], "path": {}}}
+  connect(discharge.y, split.discharge) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1700, "y": 1367.5}], "E": 2}], "path": {}}}
+  connect(split.P_engine, P_engine) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(split.tau_engine, tau_engine) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(split.engine_on, engine_on) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(split.tau_machine, tau_machine) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(split.tau_friction, tau_friction) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(split.P_drive, P_drive) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Hybrid/EnergyController.svg"}}
 }
