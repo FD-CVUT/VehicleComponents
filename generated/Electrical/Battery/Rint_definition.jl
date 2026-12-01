@@ -22,8 +22,8 @@ Ports: `p`, `n` the terminals; `SoC` the state of charge, 1 full and 0 empty, no
 declaration, `Rint(soc = initial 0.5)`.
 
 Defaults are the Nissan Leaf ZE1 40 kWh pack (96s2p): `V_oc` its 350 V nominal (Nissan ZE1
-specification sheet); `R0` 2 mOhm per 56 Ah cell, 96 in series over 2 in parallel (derived; INL-5045
-measured 0.11 to 0.145 Ohm mid-SoC on a 2013 pack); `Q_nom` 40 kWh / 350 V = 114.3 A h (derived).
+specification sheet); `R0` 0.1 Ohm, rounded from 96 / 2 x 2 mOhm = 0.096 Ohm (INL-5045 measured
+0.11 to 0.145 Ohm mid-SoC on a 2013 pack); `Q_nom` 40 kWh / 350 V = 114.3 A h (derived).
 
 ## Parameters:
 

@@ -7,7 +7,7 @@
 @doc Markdown.doc"""
    ThermalThevenin(; name, __overrides)
 
-The `Thevenin` rig's cell held at 0 C by a fixed-temperature boundary, drained at 30 A for 25.7 s.
+The `Thevenin` rig's cell held at 0 C by a prescribed-temperature boundary, drained at 30 A for 25.7 s.
 
 The Arrhenius factor is f = exp(12500 / 8.314 (1 / 273.15 - 1 / 298.15)) = exp(0.461527) =
 1.586506, so R_s = 0.0016 f = 2.538410 mOhm and R_p = 0.00134 f = 2.125918 mOhm. At the start
@@ -17,6 +17,13 @@ so v = 3.8351767 - 0.0761523 - 0.0403151 = 3.7187093 V, and the heat is 2.284569
 3.0490892 W. Held at the 25 C reference instead, f = 1 and v ends at the `Thevenin` rig's
 3.7617655 V, with 1.44 W of heat at the start and 1.44 + 0.0254112^2 / 0.00134 = 1.9218891 W at
 the end.
+
+For the warming case the cell is at open circuit, so SoC stays at 0.6 and E = 3.841 V.
+At 298.15 K and v1 = 0.030 V it starts at 3.811 V and dissipates 0.030^2 / 0.00134 =
+0.6716418 W. The temperature climbs by 20 K in 20 s, giving f = 0.7283286 at 318.15 K.
+Since dq1/dt = -q1 / tau1 and v1 = R_p q1 / tau1, v1(20 s) = 0.030 f exp(-20 / 25.7) =
+0.0100341 V. The terminal voltage is then 3.8309659 V and the resistor dissipates
+(0.030 f exp(-20 / 25.7))^2 / (0.00134 f) = 0.1031621 W.
 """
 @component function ThermalThevenin(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -77,9 +84,12 @@ the end.
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
   ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
   push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
-  # Subcomponent ambient of type ThermalComponents.Sources.FixedTemperature
+  # Subcomponent temperature of type BlockComponents.Sources.Ramp
+  temperature_overrides = __pop_subcomponent_overrides!(__overrides, "temperature")
+  push!(__systems, @named temperature = BlockComponents.Sources.Ramp(; offset=273.15, height=Float64(0.0), duration=Float64(30.0), start_time=-1.0, __overrides = temperature_overrides))
+  # Subcomponent ambient of type ThermalComponents.Sources.PrescribedTemperature
   ambient_overrides = __pop_subcomponent_overrides!(__overrides, "ambient")
-  push!(__systems, @named ambient = ThermalComponents.Sources.FixedTemperature(; T=273.15, __overrides = ambient_overrides))
+  push!(__systems, @named ambient = ThermalComponents.Sources.PrescribedTemperature(; __overrides = ambient_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -96,6 +106,7 @@ the end.
   push!(__eqs, connect(battery.p, load.p))
   push!(__eqs, connect(load.n, battery.n))
   push!(__eqs, connect(battery.n, ground.g))
+  push!(__eqs, connect(temperature.y, ambient.T))
   push!(__eqs, connect(battery.heat_port, ambient.port))
 
   # Return completely constructed System

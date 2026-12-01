@@ -11,7 +11,8 @@
 delivered to a heat port.
 
     R_s = R0 f(T),  R_p = R1 f(T),  f(T) = exp(Ea / Rg (1 / T - 1 / Tref))
-    Q = R_s i^2 + v1^2 / R_p
+    q1 = (tau1 / R_p) v1,  dq1/dt = i - v1 / R_p
+    Q = R_s i^2 + v1^2 / R_p   (omit the second term for R1 = 0)
 
 `T` is the temperature at `heat_port`, `Q` the heat flowing out of it into what it is wired to.
 The energy the RC branch stores is not heat; only the current through `R_p` dissipates. The
@@ -59,6 +60,7 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
 | `v1`         | Polarization voltage                         | V  |
 | `soc`         | State of charge                         | --  |
 | `R_p`         | Polarization resistance                         | Ω  |
+| `relative_R_p_rate`         | Rate of change of the polarization resistance divided by the resistance                         | Hz  |
 | `f`         | Arrhenius factor of the resistances, 1 at Tref                         | --  |
 """
 @component function ThermalThevenin(; name = nothing, var"soc_axis"=[Float64(0.0), 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, Float64(1.0)], var"ocv_data"=[2.5, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.2], var"R0"=0.1, var"Q_nom"=40000.0 * 3600.0 / 350.0, var"Ns"=Float64(96.0), var"R1"=0.1 * 1.34 / 1.6, var"tau1"=25.7, var"Ea"=Float64(12500.0), var"Rg"=8.314, var"Tref"=298.15, __overrides = Dict{String, Any}())
@@ -146,6 +148,7 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   append!(__vars, @variables (v1(t)::Real), [description = "Polarization voltage"])
   append!(__vars, @variables (soc(t)::Real), [description = "State of charge"])
   append!(__vars, @variables (R_p(t)::Real), [description = "Polarization resistance"])
+  append!(__vars, @variables (relative_R_p_rate(t)::Real), [description = "Rate of change of the polarization resistance divided by the resistance"])
   append!(__vars, @variables (f(t)::Real), [description = "Arrhenius factor of the resistances, 1 at Tref"])
 
   ### Variables (assignments)
@@ -174,6 +177,10 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   ismissing(__eq_R_p) || push!(__eqs, R_p ~ __eq_R_p)
   __ovr_R_p__initial = pop!(__overrides, "R_p.initial", nothing); isnothing(__ovr_R_p__initial) || (__initial_conditions[R_p] = __ovr_R_p__initial)
   __ovr_R_p__guess = pop!(__overrides, "R_p.guess", nothing)
+  __ovr_relative_R_p_rate = pop!(__overrides, "relative_R_p_rate", nothing); __eq_relative_R_p_rate = @something(__ovr_relative_R_p_rate, missing)
+  ismissing(__eq_relative_R_p_rate) || push!(__eqs, relative_R_p_rate ~ __eq_relative_R_p_rate)
+  __ovr_relative_R_p_rate__initial = pop!(__overrides, "relative_R_p_rate.initial", nothing); isnothing(__ovr_relative_R_p_rate__initial) || (__initial_conditions[relative_R_p_rate] = __ovr_relative_R_p_rate__initial)
+  __ovr_relative_R_p_rate__guess = pop!(__overrides, "relative_R_p_rate.guess", nothing)
   __ovr_f = pop!(__overrides, "f", nothing); isnothing(__ovr_f) || push!(__eqs, f ~ __ovr_f)
   __ovr_f__initial = pop!(__overrides, "f.initial", nothing); isnothing(__ovr_f__initial) || (__initial_conditions[f] = __ovr_f__initial)
   __ovr_f__guess = pop!(__overrides, "f.guess", nothing)
@@ -197,6 +204,7 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   isnothing(__ovr_v1__guess) || (__guesses[v1] = __ovr_v1__guess)
   isnothing(__ovr_soc__guess) || (__guesses[soc] = __ovr_soc__guess)
   isnothing(__ovr_R_p__guess) || (__guesses[R_p] = __ovr_R_p__guess)
+  isnothing(__ovr_relative_R_p_rate__guess) || (__guesses[relative_R_p_rate] = __ovr_relative_R_p_rate__guess)
   isnothing(__ovr_f__guess) || (__guesses[f] = __ovr_f__guess)
 
   ### Initialization Equations
@@ -213,11 +221,12 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   push!(__eqs, SoC ~ soc)
   push!(__eqs, ocv ~ E)
   push!(__eqs, E ~ Ns * ocv_cell(soc))
-  push!(__eqs, tau1 * ModelingToolkit.D_nounits(v1) ~ R_p * i - v1)
+  push!(__eqs, tau1 * ModelingToolkit.D_nounits(v1) ~ R_p * i - v1 + tau1 * v1 * relative_R_p_rate)
   push!(__eqs, f ~ exp(Ea / Rg * (1 / heat_port.T - 1 / Tref)))
   push!(__eqs, R_s ~ R0 * f)
   push!(__eqs, R_p ~ R1 * f)
-  push!(__eqs, dissipated ~ R_s * i ^ 2 + v1 ^ 2 / max(R_p, 1e-12))
+  push!(__eqs, relative_R_p_rate ~ -Ea / Rg * ModelingToolkit.D_nounits(heat_port.T) / heat_port.T ^ 2)
+  push!(__eqs, dissipated ~ R_s * i ^ 2 + v1 ^ 2 / ifelse(R1 > 0.0, R_p, 1.0) * ifelse(R1 > 0.0, 1.0, 0.0))
   push!(__eqs, heat_port.Q_flow ~ -dissipated)
 
   # Return completely constructed System

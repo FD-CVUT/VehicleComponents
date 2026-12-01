@@ -42,6 +42,13 @@ for the Leaf); `I_cut` C/50 of the Leaf's 114.3 A h (derived); `R_reg` 10 microo
  * `n` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
  * `P_max` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `phase` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+
+## Variables
+
+| Name         | Description                         | Units  | 
+| ------------ | ----------------------------------- | ------ |
+| `v`         | Terminal voltage                         | V  |
+| `I`         | Current delivered to the battery                         | A  |
 """
 @component function CCCVCharger(; name = nothing, var"I_cc"=Float64(143.0), var"V_max"=96.0 * 4.2, var"I_cut"=(40000.0 / 350.0) / 50.0, var"R_reg"=0.00001, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -100,8 +107,16 @@ for the Leaf); `I_cut` C/50 of the Leaf's 114.3 A h (derived); `R_reg` 10 microo
   append!(__vars, @variables (phase(t)::Real), [output = true])
 
   ### Variables (declarations)
+  append!(__vars, @variables (v(t)::Real), [description = "Terminal voltage"])
+  append!(__vars, @variables (I(t)::Real), [description = "Current delivered to the battery"])
 
   ### Variables (assignments)
+  __ovr_v = pop!(__overrides, "v", nothing); isnothing(__ovr_v) || push!(__eqs, v ~ __ovr_v)
+  __ovr_v__initial = pop!(__overrides, "v.initial", nothing); isnothing(__ovr_v__initial) || (__initial_conditions[v] = __ovr_v__initial)
+  __ovr_v__guess = pop!(__overrides, "v.guess", nothing)
+  __ovr_I = pop!(__overrides, "I", nothing); isnothing(__ovr_I) || push!(__eqs, I ~ __ovr_I)
+  __ovr_I__initial = pop!(__overrides, "I.initial", nothing); isnothing(__ovr_I__initial) || (__initial_conditions[I] = __ovr_I__initial)
+  __ovr_I__guess = pop!(__overrides, "I.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -109,26 +124,13 @@ for the Leaf); `I_cut` C/50 of the Leaf's 114.3 A h (derived); `R_reg` 10 microo
   ### Components
   push!(__systems, @named p = __Dyad__Pin())
   push!(__systems, @named n = __Dyad__Pin())
-  # Subcomponent voltage of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
-  push!(__systems, @named voltage = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = voltage_overrides))
-  # Subcomponent source of type ElectricalComponents.Analog.Sources.CurrentSource
-  source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
-  push!(__systems, @named source = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = source_overrides))
-  # Subcomponent voltage_limit of type VehicleComponents.Electrical.Battery.Helpers.CCCVVoltageCurrent
-  voltage_limit_overrides = __pop_subcomponent_overrides!(__overrides, "voltage_limit")
-  push!(__systems, @named voltage_limit = VehicleComponents.Electrical.Battery.Helpers.CCCVVoltageCurrent(; I_cc=I_cc, V_max=V_max, R_reg=R_reg, __overrides = voltage_limit_overrides))
-  # Subcomponent power_limit of type VehicleComponents.Electrical.Battery.Helpers.CCCVPowerCurrent
-  power_limit_overrides = __pop_subcomponent_overrides!(__overrides, "power_limit")
-  push!(__systems, @named power_limit = VehicleComponents.Electrical.Battery.Helpers.CCCVPowerCurrent(; I_cc=I_cc, __overrides = power_limit_overrides))
-  # Subcomponent ceiling of type BlockComponents.Math.Min
-  ceiling_overrides = __pop_subcomponent_overrides!(__overrides, "ceiling")
-  push!(__systems, @named ceiling = BlockComponents.Math.Min(; __overrides = ceiling_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
+  isnothing(__ovr_v__guess) || (__guesses[v] = __ovr_v__guess)
+  isnothing(__ovr_I__guess) || (__guesses[I] = __ovr_I__guess)
 
   ### Initialization Equations
 
@@ -136,17 +138,11 @@ for the Leaf); `I_cut` C/50 of the Leaf's 114.3 A h (derived); `R_reg` 10 microo
   __assertions = []
 
   ### Equations
-  push!(__eqs, phase ~ ifelse(ceiling.y < I_cut, 3.0, ifelse(voltage.v <= V_max - I_cc * R_reg, 1.0, 2.0)))
-  push!(__eqs, connect(p, voltage.p))
-  push!(__eqs, connect(n, voltage.n))
-  push!(__eqs, connect(source.n, p))
-  push!(__eqs, connect(source.p, n))
-  push!(__eqs, connect(voltage.v, voltage_limit.u))
-  push!(__eqs, connect(voltage.v, power_limit.u1))
-  push!(__eqs, connect(P_max, power_limit.u2))
-  push!(__eqs, connect(voltage_limit.y, ceiling.u1))
-  push!(__eqs, connect(power_limit.y, ceiling.u2))
-  push!(__eqs, connect(ceiling.y, source.I))
+  push!(__eqs, v ~ p.v - n.v)
+  push!(__eqs, p.i ~ -I)
+  push!(__eqs, n.i ~ I)
+  push!(__eqs, I ~ min(I_cc, max(0.0, (V_max - v) / R_reg), max(0.0, P_max) / max(v, 1.0)))
+  push!(__eqs, phase ~ ifelse(I < I_cut, 3.0, ifelse(v <= V_max - I_cc * R_reg, 1.0, 2.0)))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

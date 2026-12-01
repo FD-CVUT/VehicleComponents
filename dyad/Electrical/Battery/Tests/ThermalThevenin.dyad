@@ -1,5 +1,5 @@
 """
-The `Thevenin` rig's cell held at 0 C by a fixed-temperature boundary, drained at 30 A for 25.7 s.
+The `Thevenin` rig's cell held at 0 C by a prescribed-temperature boundary, drained at 30 A for 25.7 s.
 
 The Arrhenius factor is f = exp(12500 / 8.314 (1 / 273.15 - 1 / 298.15)) = exp(0.461527) =
 1.586506, so R_s = 0.0016 f = 2.538410 mOhm and R_p = 0.00134 f = 2.125918 mOhm. At the start
@@ -9,6 +9,13 @@ so v = 3.8351767 - 0.0761523 - 0.0403151 = 3.7187093 V, and the heat is 2.284569
 3.0490892 W. Held at the 25 C reference instead, f = 1 and v ends at the `Thevenin` rig's
 3.7617655 V, with 1.44 W of heat at the start and 1.44 + 0.0254112^2 / 0.00134 = 1.9218891 W at
 the end.
+
+For the warming case the cell is at open circuit, so SoC stays at 0.6 and E = 3.841 V.
+At 298.15 K and v1 = 0.030 V it starts at 3.811 V and dissipates 0.030^2 / 0.00134 =
+0.6716418 W. The temperature climbs by 20 K in 20 s, giving f = 0.7283286 at 318.15 K.
+Since dq1/dt = -q1 / tau1 and v1 = R_p q1 / tau1, v1(20 s) = 0.030 f exp(-20 / 25.7) =
+0.0100341 V. The terminal voltage is then 3.8309659 V and the resistor dissipates
+(0.030 f exp(-20 / 25.7))^2 / (0.00134 f) = 0.1031621 W.
 """
 test component ThermalThevenin
   current = BlockComponents.Sources.Constant(k = 30.0) {
@@ -27,7 +34,10 @@ test component ThermalThevenin
       "placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 450, "y2": 550, "rot": 270}}
     }
   }
-  ambient = ThermalComponents.Sources.FixedTemperature(T = 273.15) {
+  temperature = BlockComponents.Sources.Ramp(offset = 273.15, height = 0.0, duration = 30.0, start_time = -1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 150, "y2": 250}}}
+  }
+  ambient = ThermalComponents.Sources.PrescribedTemperature() {
     "Dyad": {
       "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350, "rot": 180}}
     }
@@ -53,6 +63,7 @@ relations
       "path": {}
     }
   }
+  connect(temperature.y, ambient.T) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1000, "y": 200}], "E": 2}], "path": {}}}
   connect(battery.heat_port, ambient.port) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 300}], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
@@ -73,11 +84,24 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-10,
         "reltol": 1e-10,
-        "params": {"ambient.T": 298.15},
+        "params": {"temperature.offset": 298.15},
         "atol": {"battery.v": 1e-6, "battery.dissipated": 1e-6},
         "expect": {
           "initial": {"battery.dissipated": 1.44},
           "final": {"battery.v": 3.7617655, "battery.dissipated": 1.9218891}
+        }
+      },
+      "warming": {
+        "stop": 20.0,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "params": {"current.k": 0.0, "temperature.offset": 297.15, "temperature.height": 30.0},
+        "initial": {"battery.v1": 0.030},
+        "atol": {"battery.v": 1e-6, "battery.dissipated": 1e-6},
+        "expect": {
+          "initial": {"battery.v": 3.811, "battery.dissipated": 0.6716418},
+          "final": {"battery.v": 3.8309659, "battery.dissipated": 0.1031621}
         }
       }
     }

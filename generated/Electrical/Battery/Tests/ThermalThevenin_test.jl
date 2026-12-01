@@ -38,12 +38,35 @@ __dyad_run_test_case!(
   abstol=1e-10,
   reltol=1e-10,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("ambient.T" => 298.15),
+  params=Dict{String, Any}("temperature.offset" => 298.15),
   initial_conditions=Tuple[],
   expected_initial=Tuple[(m -> m.battery.dissipated, "battery.dissipated", 1.44, 0.000001, 1e-9)],
   expected_final=Tuple[
     (m -> m.battery.v, "battery.v", 3.7617655, 0.000001, 1e-9),
     (m -> m.battery.dissipated, "battery.dissipated", 1.9218891, 0.000001, 1e-9),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Battery.Tests.ThermalThevenin,
+  "warming for VehicleComponents.Electrical.Battery.Tests.ThermalThevenin";
+  case_name="warming",
+  component_stem="ThermalThevenin",
+  module_path=String["Electrical", "Battery", "Tests"],
+  start=0e+0,
+  stop=2e+1,
+  abstol=1e-10,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("current.k" => 0.0, "temperature.offset" => 297.15, "temperature.height" => 30.0),
+  initial_conditions=Tuple[(m -> m.battery.v1, 0.03)],
+  expected_initial=Tuple[
+    (m -> m.battery.v, "battery.v", 3.811, 0.000001, 1e-9),
+    (m -> m.battery.dissipated, "battery.dissipated", 0.6716418, 0.000001, 1e-9),
+  ],
+  expected_final=Tuple[
+    (m -> m.battery.v, "battery.v", 3.8309659, 0.000001, 1e-9),
+    (m -> m.battery.dissipated, "battery.dissipated", 0.1031621, 0.000001, 1e-9),
   ],
   signals=Tuple[],
 )

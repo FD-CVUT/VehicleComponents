@@ -36,9 +36,11 @@ component Thevenin
   final parameter ocv_cell::BlockComponents.Tables.Real2RealInterpolator = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationType.LinearInterpolation(), ocv_data, soc_axis, BlockComponents.Tables.ExtrapolationType.Constant())
   "Polarization resistance"
   variable R_p::Resistance = R1
+  "Rate of change of the polarization resistance divided by the resistance"
+  variable relative_R_p_rate::Frequency = 0.0
 relations
   E = Ns * ocv_cell(soc)
-  tau1 * der(v1) = R_p * i - v1
+  tau1 * der(v1) = R_p * i - v1 + tau1 * v1 * relative_R_p_rate
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Battery/Thevenin.svg"}}
 }

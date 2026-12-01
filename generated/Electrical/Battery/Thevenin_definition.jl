@@ -59,6 +59,7 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
 | `v1`         | Polarization voltage                         | V  |
 | `soc`         | State of charge                         | --  |
 | `R_p`         | Polarization resistance                         | Ω  |
+| `relative_R_p_rate`         | Rate of change of the polarization resistance divided by the resistance                         | Hz  |
 """
 @component function Thevenin(; name = nothing, var"soc_axis"=[Float64(0.0), 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, Float64(1.0)], var"ocv_data"=[2.5, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.2], var"R0"=0.1, var"Q_nom"=40000.0 * 3600.0 / 350.0, var"Ns"=Float64(96.0), var"R1"=0.1 * 1.34 / 1.6, var"tau1"=25.7, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -132,6 +133,7 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   append!(__vars, @variables (v1(t)::Real), [description = "Polarization voltage"])
   append!(__vars, @variables (soc(t)::Real), [description = "State of charge"])
   append!(__vars, @variables (R_p(t)::Real), [description = "Polarization resistance"])
+  append!(__vars, @variables (relative_R_p_rate(t)::Real), [description = "Rate of change of the polarization resistance divided by the resistance"])
 
   ### Variables (assignments)
   __ovr_v = pop!(__overrides, "v", nothing); isnothing(__ovr_v) || push!(__eqs, v ~ __ovr_v)
@@ -159,6 +161,10 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   ismissing(__eq_R_p) || push!(__eqs, R_p ~ __eq_R_p)
   __ovr_R_p__initial = pop!(__overrides, "R_p.initial", nothing); isnothing(__ovr_R_p__initial) || (__initial_conditions[R_p] = __ovr_R_p__initial)
   __ovr_R_p__guess = pop!(__overrides, "R_p.guess", nothing)
+  __ovr_relative_R_p_rate = pop!(__overrides, "relative_R_p_rate", nothing); __eq_relative_R_p_rate = @something(__ovr_relative_R_p_rate, 0.0)
+  ismissing(__eq_relative_R_p_rate) || push!(__eqs, relative_R_p_rate ~ __eq_relative_R_p_rate)
+  __ovr_relative_R_p_rate__initial = pop!(__overrides, "relative_R_p_rate.initial", nothing); isnothing(__ovr_relative_R_p_rate__initial) || (__initial_conditions[relative_R_p_rate] = __ovr_relative_R_p_rate__initial)
+  __ovr_relative_R_p_rate__guess = pop!(__overrides, "relative_R_p_rate.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -178,6 +184,7 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   isnothing(__ovr_v1__guess) || (__guesses[v1] = __ovr_v1__guess)
   isnothing(__ovr_soc__guess) || (__guesses[soc] = __ovr_soc__guess)
   isnothing(__ovr_R_p__guess) || (__guesses[R_p] = __ovr_R_p__guess)
+  isnothing(__ovr_relative_R_p_rate__guess) || (__guesses[relative_R_p_rate] = __ovr_relative_R_p_rate__guess)
 
   ### Initialization Equations
 
@@ -193,7 +200,7 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   push!(__eqs, SoC ~ soc)
   push!(__eqs, ocv ~ E)
   push!(__eqs, E ~ Ns * ocv_cell(soc))
-  push!(__eqs, tau1 * ModelingToolkit.D_nounits(v1) ~ R_p * i - v1)
+  push!(__eqs, tau1 * ModelingToolkit.D_nounits(v1) ~ R_p * i - v1 + tau1 * v1 * relative_R_p_rate)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

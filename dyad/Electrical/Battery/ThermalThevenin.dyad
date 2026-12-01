@@ -3,7 +3,8 @@
 delivered to a heat port.
 
     R_s = R0 f(T),  R_p = R1 f(T),  f(T) = exp(Ea / Rg (1 / T - 1 / Tref))
-    Q = R_s i^2 + v1^2 / R_p
+    q1 = (tau1 / R_p) v1,  dq1/dt = i - v1 / R_p
+    Q = R_s i^2 + v1^2 / R_p   (omit the second term for R1 = 0)
 
 `T` is the temperature at `heat_port`, `Q` the heat flowing out of it into what it is wired to.
 The energy the RC branch stores is not heat; only the current through `R_p` dissipates. The
@@ -17,7 +18,7 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
 (derived); carrying them over to the ZE1 pack is assumed.
 """
 component ThermalThevenin
-  extends VehicleComponents.Electrical.Battery.Thevenin(R_s = missing, R_p = missing)
+  extends VehicleComponents.Electrical.Battery.Thevenin(R_s = missing, R_p = missing, relative_R_p_rate = missing)
   "Thermal node of the cell; heat leaves through it"
   heat_port = HeatPort() {^heat_port}
   "Heat dissipated in the resistances"
@@ -34,7 +35,9 @@ relations
   f = exp(Ea / Rg * (1 / heat_port.T - 1 / Tref))
   R_s = R0 * f
   R_p = R1 * f
-  dissipated = R_s * i ^ 2 + v1 ^ 2 / max(R_p, 1e-12)
+  # The capacitor stores charge C1*v1, so changing C1 also changes v1.
+  relative_R_p_rate = -Ea / Rg * der(heat_port.T) / heat_port.T ^ 2
+  dissipated = R_s * i ^ 2 + v1 ^ 2 / ifelse(R1 > 0.0, R_p, 1.0) * ifelse(R1 > 0.0, 1.0, 0.0)
   heat_port.Q_flow = -dissipated
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Battery/ThermalThevenin.svg"}},
