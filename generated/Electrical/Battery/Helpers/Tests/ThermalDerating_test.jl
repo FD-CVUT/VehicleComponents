@@ -5,11 +5,11 @@
 
 
 __dyad_run_test_case!(
-  VehicleComponents.Electrical.Battery.Tests.ThermalDerating,
-  "full for VehicleComponents.Electrical.Battery.Tests.ThermalDerating";
+  VehicleComponents.Electrical.Battery.Helpers.Tests.ThermalDerating,
+  "full for VehicleComponents.Electrical.Battery.Helpers.Tests.ThermalDerating";
   case_name="full",
   component_stem="ThermalDerating",
-  module_path=String["Electrical", "Battery", "Tests"],
+  module_path=String["Electrical", "Battery", "Helpers", "Tests"],
   start=0e+0,
   stop=1e+0,
   abstol=1e-9,
@@ -22,11 +22,11 @@ __dyad_run_test_case!(
   signals=Tuple[],
 )
 __dyad_run_test_case!(
-  VehicleComponents.Electrical.Battery.Tests.ThermalDerating,
-  "half for VehicleComponents.Electrical.Battery.Tests.ThermalDerating";
+  VehicleComponents.Electrical.Battery.Helpers.Tests.ThermalDerating,
+  "half for VehicleComponents.Electrical.Battery.Helpers.Tests.ThermalDerating";
   case_name="half",
   component_stem="ThermalDerating",
-  module_path=String["Electrical", "Battery", "Tests"],
+  module_path=String["Electrical", "Battery", "Helpers", "Tests"],
   start=0e+0,
   stop=1e+0,
   abstol=1e-9,
@@ -39,11 +39,11 @@ __dyad_run_test_case!(
   signals=Tuple[],
 )
 __dyad_run_test_case!(
-  VehicleComponents.Electrical.Battery.Tests.ThermalDerating,
-  "stopped for VehicleComponents.Electrical.Battery.Tests.ThermalDerating";
+  VehicleComponents.Electrical.Battery.Helpers.Tests.ThermalDerating,
+  "stopped for VehicleComponents.Electrical.Battery.Helpers.Tests.ThermalDerating";
   case_name="stopped",
   component_stem="ThermalDerating",
-  module_path=String["Electrical", "Battery", "Tests"],
+  module_path=String["Electrical", "Battery", "Helpers", "Tests"],
   start=0e+0,
   stop=1e+0,
   abstol=1e-9,

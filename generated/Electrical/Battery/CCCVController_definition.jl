@@ -5,29 +5,31 @@
 
 
 @doc Markdown.doc"""
-   CCCVCharger(; name, I_cc, V_max, I_cut, R_reg, __overrides)
+   CCCVController(; name, I_cc, V_max, I_cut, R_reg, __overrides)
 
-Constant-current, constant-voltage (CC-CV) DC charger: a current source into the battery whose
-current is the smallest of three ceilings,
+Constant-current, constant-voltage (CC-CV) charge controller: from the measured terminal voltage
+`v` and the power limit `P_max` it commands the charging current, the smallest of three ceilings,
 
     I = min(I_cc, max(0, (V_max - v) / R_reg), max(0, P_max) / max(v, 1 V))
 
-with `v` the terminal voltage `p.v - n.v`. Far below `V_max` it delivers `I_cc` if the power
-limit permits (CC); near `V_max` a proportional regulator with droop `R_reg` tapers the current so
-`v` stays below `V_max` by at most `I_cc R_reg` (CV); the power limit `P_max` caps `v I`. The
-current leaves `p` into the battery's positive pin and returns through `n`; the charger never
-discharges.
+from `Helpers.CCCVVoltageCurrent` and `Helpers.CCCVPowerCurrent` through a `Math.Min`. Far below
+`V_max` the command is `I_cc` if the power limit permits (CC); near `V_max` a proportional
+regulator with droop `R_reg` tapers it so `v` stays below `V_max` by at most `I_cc R_reg` (CV).
+The command is never negative.
 
-`phase` reports 1 while `v <= V_max - I_cc R_reg` (CC), 2 above (CV), and 3 once the current has
-tapered below `I_cut` in CV (done). A power limit that holds the current below `I_cut` lower down
-reads as CC, not done. The current keeps tapering past `I_cut`; nothing switches off.
+`phase` reports 1 while `v <= V_max - I_cc R_reg` (CC); above that 2 (CV), or 3 (done) once the
+voltage regulator's own current has tapered below `I_cut`. A power limit alone never reads as
+done. The command keeps tapering past `I_cut`; nothing switches off.
 
-Ports: `p`, `n` the DC terminals; `P_max` the power limit [W], wired always (a value above
-`V_max I_cc` leaves the CC-CV law alone); `phase` the charge phase.
+Ports: `v` the measured terminal voltage [V]; `P_max` the power limit [W], wired always (a value
+above `V_max I_cc` leaves the CC-CV law alone); `I` the current command [A]; `phase` the charge
+phase. Place a `ElectricalComponents.Analog.Sources.CurrentSource` whose `n` feeds the battery's
+positive pin, driven by `I`, and a `VoltageSensor` across the battery feeding `v`, as
+`Electrical.Battery.Tests.CCCVController` does.
 
-Assumptions: no switching ripple, no losses. Defaults: 143 A, the 50 kW rating at 350 V
-(rounded, derived); `V_max` 96 x 4.20 V, the cell's charge limit (Panasonic NCR18650B, assumed
-for the Leaf); `I_cut` C/50 of the Leaf's 114.3 A h (derived); `R_reg` 10 microohm (assumed).
+Defaults: 143 A, the 50 kW rating at 350 V (rounded, derived); `V_max` 96 x 4.20 V, the cell's
+charge limit (Panasonic NCR18650B, assumed for the Leaf); `I_cut` C/50 of the Leaf's 114.3 A h
+(derived); `R_reg` 10 microohm (assumed).
 
 ## Parameters:
 
@@ -40,24 +42,17 @@ for the Leaf); `I_cut` C/50 of the Leaf's 114.3 A h (derived); `R_reg` 10 microo
 
 ## Connectors
 
- * `p` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
- * `n` - This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively. ([`Pin`](@ref))
+ * `v` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `P_max` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `I` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `phase` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
-
-## Variables
-
-| Name         | Description                         | Units  | 
-| ------------ | ----------------------------------- | ------ |
-| `v`         | Terminal voltage                         | V  |
-| `I`         | Current delivered to the battery                         | A  |
 """
-@component function CCCVCharger(; name = nothing, var"I_cc"=Float64(143.0), var"V_max"=96.0 * 4.2, var"I_cut"=(40000.0 / 350.0) / 50.0, var"R_reg"=0.00001, __overrides = Dict{String, Any}())
+@component function CCCVController(; name = nothing, var"I_cc"=Float64(143.0), var"V_max"=96.0 * 4.2, var"I_cut"=(40000.0 / 350.0) / 50.0, var"R_reg"=0.00001, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = CCCVCharger()
+    @named model = CCCVController()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -105,34 +100,33 @@ for the Leaf); `I_cut` C/50 of the Leaf's 114.3 A h (derived); `R_reg` 10 microo
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
+  append!(__vars, @variables (v(t)::Real), [input = true])
   append!(__vars, @variables (P_max(t)::Real), [input = true])
+  append!(__vars, @variables (I(t)::Real), [output = true])
   append!(__vars, @variables (phase(t)::Real), [output = true])
 
   ### Variables (declarations)
-  append!(__vars, @variables (v(t)::Real), [description = "Terminal voltage"])
-  append!(__vars, @variables (I(t)::Real), [description = "Current delivered to the battery"])
 
   ### Variables (assignments)
-  __ovr_v = pop!(__overrides, "v", nothing); isnothing(__ovr_v) || push!(__eqs, v ~ __ovr_v)
-  __ovr_v__initial = pop!(__overrides, "v.initial", nothing); isnothing(__ovr_v__initial) || (__initial_conditions[v] = __ovr_v__initial)
-  __ovr_v__guess = pop!(__overrides, "v.guess", nothing)
-  __ovr_I = pop!(__overrides, "I", nothing); isnothing(__ovr_I) || push!(__eqs, I ~ __ovr_I)
-  __ovr_I__initial = pop!(__overrides, "I.initial", nothing); isnothing(__ovr_I__initial) || (__initial_conditions[I] = __ovr_I__initial)
-  __ovr_I__guess = pop!(__overrides, "I.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
-  push!(__systems, @named p = __Dyad__Pin())
-  push!(__systems, @named n = __Dyad__Pin())
+  # Subcomponent voltage_limit of type VehicleComponents.Electrical.Battery.Helpers.CCCVVoltageCurrent
+  voltage_limit_overrides = __pop_subcomponent_overrides!(__overrides, "voltage_limit")
+  push!(__systems, @named voltage_limit = VehicleComponents.Electrical.Battery.Helpers.CCCVVoltageCurrent(; I_cc=I_cc, V_max=V_max, R_reg=R_reg, __overrides = voltage_limit_overrides))
+  # Subcomponent power_limit of type VehicleComponents.Electrical.Battery.Helpers.CCCVPowerCurrent
+  power_limit_overrides = __pop_subcomponent_overrides!(__overrides, "power_limit")
+  push!(__systems, @named power_limit = VehicleComponents.Electrical.Battery.Helpers.CCCVPowerCurrent(; I_cc=I_cc, __overrides = power_limit_overrides))
+  # Subcomponent ceiling of type BlockComponents.Math.Min
+  ceiling_overrides = __pop_subcomponent_overrides!(__overrides, "ceiling")
+  push!(__systems, @named ceiling = BlockComponents.Math.Min(; __overrides = ceiling_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  isnothing(__ovr_v__guess) || (__guesses[v] = __ovr_v__guess)
-  isnothing(__ovr_I__guess) || (__guesses[I] = __ovr_I__guess)
 
   ### Initialization Equations
 
@@ -140,13 +134,15 @@ for the Leaf); `I_cut` C/50 of the Leaf's 114.3 A h (derived); `R_reg` 10 microo
   __assertions = []
 
   ### Equations
-  push!(__eqs, v ~ p.v - n.v)
-  push!(__eqs, p.i ~ -I)
-  push!(__eqs, n.i ~ I)
-  push!(__eqs, I ~ min(I_cc, max(0.0, (V_max - v) / R_reg), max(0.0, P_max) / max(v, 1.0)))
-  push!(__eqs, phase ~ ifelse(v <= V_max - I_cc * R_reg, 1.0, ifelse(I < I_cut, 3.0, 2.0)))
+  push!(__eqs, phase ~ ifelse(v <= V_max - I_cc * R_reg, 1.0, ifelse(voltage_limit.y < I_cut, 3.0, 2.0)))
+  push!(__eqs, connect(v, voltage_limit.u))
+  push!(__eqs, connect(v, power_limit.u1))
+  push!(__eqs, connect(P_max, power_limit.u2))
+  push!(__eqs, connect(voltage_limit.y, ceiling.u1))
+  push!(__eqs, connect(power_limit.y, ceiling.u2))
+  push!(__eqs, connect(ceiling.y, I))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export CCCVCharger
+export CCCVController

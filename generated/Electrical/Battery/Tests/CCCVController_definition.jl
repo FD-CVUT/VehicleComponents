@@ -5,22 +5,26 @@
 
 
 @doc Markdown.doc"""
-   CCCVCharger(; name, __overrides)
+   CCCVController(; name, __overrides)
 
-The default charger (143 A, `V_max` 96 x 4.20 = 403.2 V, `R_reg` 10 microohm, `I_cut` 114.3 / 50
-= 2.286 A) on a stiff pack, an ideal voltage source, so the current into the pack is the
-charger's ceiling at that voltage. At 350 V with a 1 MW limit it is the full 143 A, phase 1. At
-403.199 V the regulator gives (403.2 - 403.199) / 1e-5 = 100 A, above the CC band's top of
-403.2 - 0.00143 V, so phase 2. At 350 V with a 35 kW limit the power gives 35000 / 350 = 100 A,
-still phase 1. At 403.19999 V the current is 1 A, below `I_cut` in CV: phase 3. At 350 V with
-the limit derated to 0 W the current is 0, but the pack is far below `V_max`: phase 1, not done.
+How a CC-CV charger is wired: a `CCCVController` reads the pack's terminal voltage from a
+`VoltageSensor` and drives a `CurrentSource` whose `n` feeds the pack's positive pin. The pack is
+stiff, an ideal voltage source, so the current into it is the controller's command at that
+voltage. Defaults: 143 A, `V_max` 96 x 4.20 = 403.2 V, `R_reg` 10 microohm, so the CC band ends
+at 403.2 - 0.00143 V, and `I_cut` 114.3 / 50 = 2.286 A.
+
+At 350 V with a 1 MW limit the current is the full 143 A, phase 1. At 403.199 V the regulator
+gives (403.2 - 403.199) / 1e-5 = 100 A, phase 2. At 350 V with a 35 kW limit the power gives
+35000 / 350 = 100 A, phase 1. At 403.19999 V the regulator gives 1 A, below `I_cut`: phase 3.
+With the limit derated to 0 W the current is 0, but the phase follows the voltage regulator: 2 at
+403.199 V, where it would still give 100 A, and 1 at 350 V.
 """
-@component function CCCVCharger(; name = nothing, __overrides = Dict{String, Any}())
+@component function CCCVController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = CCCVCharger()
+    @named model = CCCVController()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -62,9 +66,15 @@ the limit derated to 0 W the current is 0, but the pack is far below `V_max`: ph
   # Subcomponent power of type BlockComponents.Sources.Constant
   power_overrides = __pop_subcomponent_overrides!(__overrides, "power")
   push!(__systems, @named power = BlockComponents.Sources.Constant(; k=Float64(1000000.0), __overrides = power_overrides))
-  # Subcomponent charger of type VehicleComponents.Electrical.Battery.CCCVCharger
-  charger_overrides = __pop_subcomponent_overrides!(__overrides, "charger")
-  push!(__systems, @named charger = VehicleComponents.Electrical.Battery.CCCVCharger(; __overrides = charger_overrides))
+  # Subcomponent controller of type VehicleComponents.Electrical.Battery.CCCVController
+  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Electrical.Battery.CCCVController(; __overrides = controller_overrides))
+  # Subcomponent source of type ElectricalComponents.Analog.Sources.CurrentSource
+  source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
+  push!(__systems, @named source = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = source_overrides))
+  # Subcomponent sensor of type ElectricalComponents.Analog.Sensors.VoltageSensor
+  sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
+  push!(__systems, @named sensor = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sensor_overrides))
   # Subcomponent pack_voltage of type BlockComponents.Sources.Constant
   pack_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "pack_voltage")
   push!(__systems, @named pack_voltage = BlockComponents.Sources.Constant(; k=Float64(350.0), __overrides = pack_voltage_overrides))
@@ -86,13 +96,17 @@ the limit derated to 0 W the current is 0, but the pack is far below `V_max`: ph
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(power.y, charger.P_max))
+  push!(__eqs, connect(power.y, controller.P_max))
+  push!(__eqs, connect(controller.I, source.I))
+  push!(__eqs, connect(source.n, pack.p))
+  push!(__eqs, connect(source.p, pack.n))
+  push!(__eqs, connect(pack.p, sensor.p))
+  push!(__eqs, connect(sensor.n, pack.n))
+  push!(__eqs, connect(sensor.v, controller.v))
   push!(__eqs, connect(pack_voltage.y, pack.V))
-  push!(__eqs, connect(charger.p, pack.p))
-  push!(__eqs, connect(charger.n, pack.n))
   push!(__eqs, connect(pack.n, ground.g))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export CCCVCharger
+export CCCVController

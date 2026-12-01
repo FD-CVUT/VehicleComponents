@@ -5,21 +5,25 @@
 
 
 @doc Markdown.doc"""
-   PackThermal(; name, mass, cp, G_air, G_coolant, T_ambient, T_coolant, __overrides)
+   PackThermal(; name, mass, cp, G_air, G_coolant, __overrides)
 
-Battery pack as one thermal mass, cooled by passive air and an optional coolant loop:
+Battery pack as one thermal mass, cooled through a conductance to the air and one to a coolant
+loop: a `HeatCapacitor` of `mass cp` on the cells' node, a `ThermalConductor` `G_air` from it to
+`ambient` and one of `G_coolant` to `coolant`.
 
-    m cp dT/dt = Q_in - G_air (T - T_ambient) - G_coolant (T - T_coolant)
+    mass cp dT/dt = Q_in - G_air (T - T_ambient) - G_coolant (T - T_coolant)
 
-`Q_in` is the heat flowing into `heat_port` from the cells wired to it, and `T` the temperature
-there. Ambient air and coolant are fixed temperatures; `G_coolant = 0` leaves the pack on air
-alone.
+`Q_in` is the heat flowing into `heat_port` from the cells wired to it, `T` the temperature there,
+and `T_ambient`, `T_coolant` the temperatures of what `ambient` and `coolant` are wired to: place a
+`ThermalComponents.Sources.FixedTemperature` on each. `G_coolant = 0` leaves the pack on air alone,
+and an open `coolant` port then carries no heat.
 
-Ports: `heat_port` the pack's thermal node.
+Ports: `heat_port` the pack's thermal node; `ambient` toward the surrounding air; `coolant`
+toward the coolant loop.
 
 Assumptions: one temperature for the whole pack; no entropic heat, daily ambient swing or
 auxiliary heaters. `T` starts at 25 C; give another start at the declaration,
-`PackThermal(T = initial 308.15)`.
+`PackThermal(capacity(T0 = 308.15))`.
 
 Defaults are the Nissan Leaf ZE1 pack: 303 kg (Nissan, US specification), an effective 250 kJ/K
 (Steinhardt 2022 pouch-cell median with partial case coupling, derived), and 10 W/K to parked
@@ -33,20 +37,14 @@ air, which reproduces INL's DC fast-charge cool-down of about seven hours (INL 2
 | `cp`         | Effective specific heat of the pack [J/(kg K)]                         | --  |   250000.0 / 303.0 |
 | `G_air`         | Thermal conductance to ambient air                         | W/K  |   10.0 |
 | `G_coolant`         | Thermal conductance to the coolant                         | W/K  |   0.0 |
-| `T_ambient`         | Ambient air temperature                         | K  |   298.15 |
-| `T_coolant`         | Coolant temperature                         | K  |   298.15 |
 
 ## Connectors
 
  * `heat_port` - This connector represents a thermal port with temperature and heat flow as the potential and flow variables, respectively. ([`HeatPort`](@ref))
-
-## Variables
-
-| Name         | Description                         | Units  | 
-| ------------ | ----------------------------------- | ------ |
-| `T`         | Pack temperature                         | K  |
+ * `ambient` - This connector represents a thermal port with temperature and heat flow as the potential and flow variables, respectively. ([`HeatPort`](@ref))
+ * `coolant` - This connector represents a thermal port with temperature and heat flow as the potential and flow variables, respectively. ([`HeatPort`](@ref))
 """
-@component function PackThermal(; name = nothing, var"mass"=Float64(303.0), var"cp"=250000.0 / 303.0, var"G_air"=Float64(10.0), var"G_coolant"=Float64(0.0), var"T_ambient"=298.15, var"T_coolant"=298.15, __overrides = Dict{String, Any}())
+@component function PackThermal(; name = nothing, var"mass"=Float64(303.0), var"cp"=250000.0 / 303.0, var"G_air"=Float64(10.0), var"G_coolant"=Float64(0.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -69,8 +67,6 @@ air, which reproduces INL's DC fast-charge cool-down of about seven hours (INL 2
   haskey(__overrides, "cp") && (cp = pop!(__overrides, "cp"))
   haskey(__overrides, "G_air") && (G_air = pop!(__overrides, "G_air"))
   haskey(__overrides, "G_coolant") && (G_coolant = pop!(__overrides, "G_coolant"))
-  haskey(__overrides, "T_ambient") && (T_ambient = pop!(__overrides, "T_ambient"))
-  haskey(__overrides, "T_coolant") && (T_coolant = pop!(__overrides, "T_coolant"))
 
   ### Structural Parameters (functions)
 
@@ -97,37 +93,36 @@ air, which reproduces INL's DC fast-charge cool-down of about seven hours (INL 2
   __local__G_coolant = G_coolant
   append!(__params, @parameters (G_coolant::Real), [description = "Thermal conductance to the coolant"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, G_coolant, __local__G_coolant)
-  __local__T_ambient = T_ambient
-  append!(__params, @parameters (T_ambient::Real), [description = "Ambient air temperature", bounds = (0, Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, T_ambient, __local__T_ambient)
-  __local__T_coolant = T_coolant
-  append!(__params, @parameters (T_coolant::Real), [description = "Coolant temperature", bounds = (0, Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, T_coolant, __local__T_coolant)
 
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
 
   ### Variables (declarations)
-  append!(__vars, @variables (T(t)::Real), [description = "Pack temperature"])
 
   ### Variables (assignments)
-  __ovr_T = pop!(__overrides, "T", nothing); isnothing(__ovr_T) || push!(__eqs, T ~ __ovr_T)
-  __ovr_T__initial = pop!(__overrides, "T.initial", nothing); __ic_T = @something(__ovr_T__initial, 298.15)
-  ismissing(__ic_T) || (__initial_conditions[T] = __ic_T)
-  __ovr_T__guess = pop!(__overrides, "T.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
   push!(__systems, @named heat_port = __Dyad__HeatPort())
+  push!(__systems, @named ambient = __Dyad__HeatPort())
+  push!(__systems, @named coolant = __Dyad__HeatPort())
+  # Subcomponent capacity of type ThermalComponents.Components.HeatCapacitor
+  capacity_overrides = __pop_subcomponent_overrides!(__overrides, "capacity")
+  push!(__systems, @named capacity = ThermalComponents.Components.HeatCapacitor(; C=mass * cp, T0=298.15, __overrides = capacity_overrides))
+  # Subcomponent air of type ThermalComponents.Components.ThermalConductor
+  air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
+  push!(__systems, @named air = ThermalComponents.Components.ThermalConductor(; G=G_air, __overrides = air_overrides))
+  # Subcomponent loop of type ThermalComponents.Components.ThermalConductor
+  loop_overrides = __pop_subcomponent_overrides!(__overrides, "loop")
+  push!(__systems, @named loop = ThermalComponents.Components.ThermalConductor(; G=G_coolant, __overrides = loop_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  isnothing(__ovr_T__guess) || (__guesses[T] = __ovr_T__guess)
 
   ### Initialization Equations
 
@@ -135,8 +130,11 @@ air, which reproduces INL's DC fast-charge cool-down of about seven hours (INL 2
   __assertions = []
 
   ### Equations
-  push!(__eqs, T ~ heat_port.T)
-  push!(__eqs, mass * cp * ModelingToolkit.D_nounits(T) ~ heat_port.Q_flow - G_air * (T - T_ambient) - G_coolant * (T - T_coolant))
+  push!(__eqs, connect(heat_port, capacity.port))
+  push!(__eqs, connect(capacity.port, air.port_a))
+  push!(__eqs, connect(capacity.port, loop.port_a))
+  push!(__eqs, connect(air.port_b, ambient))
+  push!(__eqs, connect(loop.port_b, coolant))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

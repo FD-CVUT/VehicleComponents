@@ -6,7 +6,7 @@ test component ThermalDerating
   temperature = BlockComponents.Sources.Constant(k = 300.0) {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
   }
-  derating = VehicleComponents.Electrical.Battery.ThermalDerating() {
+  derating = VehicleComponents.Electrical.Battery.Helpers.ThermalDerating() {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
   }
 relations

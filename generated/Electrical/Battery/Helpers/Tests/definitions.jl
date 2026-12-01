@@ -205,3 +205,4 @@ end
 include("CCCVPowerCurrent_definition.jl")
 include("CCCVVoltageCurrent_definition.jl")
 include("SoCPhase_definition.jl")
+include("ThermalDerating_definition.jl")

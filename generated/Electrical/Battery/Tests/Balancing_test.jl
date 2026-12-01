@@ -18,14 +18,16 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.bleed_a.i, "bleed_a.i", 0.285933, 0.00001, 1e-9),
+    (m -> m.bleed_a.i, "bleed_a.i", 0, 0.00001, 1e-9),
     (m -> m.bleed_b.i, "bleed_b.i", 0, 1e-9, 1e-9),
-    (m -> m.channel_a.bleed, "channel_a.bleed", 1, 0.000001, 1e-9),
+    (m -> m.channel_a.bleed, "channel_a.bleed", 0, 0.000001, 1e-9),
     (m -> m.channel_b.bleed, "channel_b.bleed", 0, 0.000001, 1e-9),
   ],
   expected_final=Tuple[
     (m -> m.bleed_a.i, "bleed_a.i", 0.285897, 0.00001, 1e-9),
     (m -> m.bleed_b.i, "bleed_b.i", 0, 1e-9, 1e-9),
+    (m -> m.channel_a.bleed, "channel_a.bleed", 1, 0.000001, 1e-9),
+    (m -> m.channel_b.bleed, "channel_b.bleed", 0, 0.000001, 1e-9),
     (m -> m.cell_a.SoC, "cell_a.SoC", 0.84976, 0.00001, 1e-9),
     (m -> m.cell_b.SoC, "cell_b.SoC", 0.8, 1e-9, 1e-9),
   ],
@@ -45,14 +47,37 @@ __dyad_run_test_case!(
   params=Dict{String, Any}("cell_a.Q_nom" => 140.0, "cell_a.R1" => 0.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.channel_a.bleed, "channel_a.bleed", 1, 0.000001, 1e-9),
-    (m -> m.bleed_a.i, "bleed_a.i", 0.285933, 0.000001, 1e-9),
+    (m -> m.channel_a.bleed, "channel_a.bleed", 0, 0.000001, 1e-9),
+    (m -> m.bleed_a.i, "bleed_a.i", 0, 0.000001, 1e-9),
   ],
   expected_final=Tuple[
     (m -> m.channel_a.bleed, "channel_a.bleed", 0, 0.000001, 1e-9),
     (m -> m.bleed_a.i, "bleed_a.i", 0, 0.000001, 1e-9),
     (m -> m.cell_a.SoC, "cell_a.SoC", 0.80768, 0.0001, 1e-9),
     (m -> m.cell_b.SoC, "cell_b.SoC", 0.8, 1e-9, 1e-9),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Battery.Tests.Balancing,
+  "sag_margin for VehicleComponents.Electrical.Battery.Tests.Balancing";
+  case_name="sag_margin",
+  component_stem="Balancing",
+  module_path=String["Electrical", "Battery", "Tests"],
+  start=0e+0,
+  stop=2e+1,
+  abstol=1e-10,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}(),
+  initial_conditions=Tuple[(m -> m.cell_a.soc, 0.8185455)],
+  expected_initial=Tuple[
+    (m -> m.channel_a.bleed, "channel_a.bleed", 0, 0.000001, 1e-9),
+    (m -> m.bleed_a.i, "bleed_a.i", 0, 0.00001, 1e-9),
+  ],
+  expected_final=Tuple[
+    (m -> m.channel_a.bleed, "channel_a.bleed", 1, 0.000001, 1e-9),
+    (m -> m.bleed_a.i, "bleed_a.i", 0.284699, 0.00001, 1e-9),
   ],
   signals=Tuple[],
 )

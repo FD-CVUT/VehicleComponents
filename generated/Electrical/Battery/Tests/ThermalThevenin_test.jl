@@ -59,7 +59,7 @@ __dyad_run_test_case!(
   reltol=1e-10,
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("current.k" => 0.0, "temperature.offset" => 297.15, "temperature.height" => 30.0),
-  initial_conditions=Tuple[(m -> m.battery.v1, 0.03)],
+  initial_conditions=Tuple[(m -> m.battery.q1, 575.3731343)],
   expected_initial=Tuple[
     (m -> m.battery.v, "battery.v", 3.811, 0.000001, 1e-9),
     (m -> m.battery.dissipated, "battery.dissipated", 0.6716418, 0.000001, 1e-9),

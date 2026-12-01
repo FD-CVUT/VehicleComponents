@@ -7,7 +7,8 @@
 @doc Markdown.doc"""
    PackThermal(; name, __overrides)
 
-The Leaf pack (250 kJ/K, 10 W/K to 25 C air, no coolant) has a time constant of 250000 / 10 =
+The Leaf pack (250 kJ/K, 10 W/K to 25 C air from a fixed-temperature `air` source on its `ambient`
+port, coolant port open) has a time constant of 250000 / 10 =
 25000 s. Started 10 K above ambient with no heat in, after 25000 s it is 10 / e = 3.6788 K above,
 at 301.82879 K. Started at ambient with 100 W in, it rises toward 298.15 + 100 / 10 = 308.15 K and
 after 25000 s has covered 1 - 1/e of the way, to 304.47121 K.
@@ -62,9 +63,12 @@ after 25000 s has covered 1 - 1/e of the way, to 304.47121 K.
   # Subcomponent pack of type VehicleComponents.Electrical.Battery.PackThermal
   pack_overrides = __pop_subcomponent_overrides!(__overrides, "pack")
   pack_dict = Dict{String, Any}()
-  pack_dict["T.initial"] = ModelingToolkit.default_to_parentscope(308.15)
+  pack_dict["capacity.T0"] = ModelingToolkit.default_to_parentscope(308.15)
   merge!(pack_dict, pack_overrides)
   push!(__systems, @named pack = VehicleComponents.Electrical.Battery.PackThermal(; __overrides = pack_dict))
+  # Subcomponent air of type ThermalComponents.Sources.FixedTemperature
+  air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
+  push!(__systems, @named air = ThermalComponents.Sources.FixedTemperature(; T=298.15, __overrides = air_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -77,6 +81,7 @@ after 25000 s has covered 1 - 1/e of the way, to 304.47121 K.
   __assertions = []
 
   ### Equations
+  push!(__eqs, connect(pack.ambient, air.port))
   push!(__eqs, connect(heater.port, pack.heat_port))
 
   # Return completely constructed System

@@ -22,6 +22,6 @@ component ThermalDerating
 relations
   y = P_full * min(max((T_stop - u) / (T_stop - T_start), 0.0), 1.0)
 metadata {
-  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Battery/ThermalDerating.svg"}}
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Battery/Helpers/ThermalDerating.svg"}}
 }
 end

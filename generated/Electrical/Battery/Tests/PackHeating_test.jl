@@ -27,3 +27,26 @@ __dyad_run_test_case!(
   ],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Battery.Tests.PackHeating,
+  "cooling_charged for VehicleComponents.Electrical.Battery.Tests.PackHeating";
+  case_name="cooling_charged",
+  component_stem="PackHeating",
+  module_path=String["Electrical", "Battery", "Tests"],
+  start=0e+0,
+  stop=2e+1,
+  abstol=1e-10,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("current.k" => 0.0, "battery.R1" => 0.00134, "battery.Ea" => 12500.0, "pack.G_air" => 100.0, "pack.capacity.T0" => 318.15),
+  initial_conditions=Tuple[(m -> m.battery.q1, 575.3731343)],
+  expected_initial=Tuple[
+    (m -> m.battery.v, "battery.v", 3.8191501, 0.00001, 1e-9),
+    (m -> m.pack.heat_port.T, "pack.heat_port.T", 318.15, 0.01, 1e-9),
+  ],
+  expected_final=Tuple[
+    (m -> m.battery.v, "battery.v", 3.8278342, 0.00001, 1e-9),
+    (m -> m.pack.heat_port.T, "pack.heat_port.T", 300.85671, 0.01, 1e-9),
+  ],
+  signals=Tuple[],
+)

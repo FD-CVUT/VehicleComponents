@@ -10,8 +10,8 @@ open-circuit voltage does not depend on the state of charge. `Thevenin` adds the
 voltage curve and a polarization branch on the same base.
 
 Ports: `p`, `n` the terminals; `SoC` the state of charge, 1 full and 0 empty, not clamped;
-`ocv` the open-circuit voltage [V]. The state of charge starts at 0.9; give another start at the
-declaration, `Rint(soc = initial 0.5)`.
+`ocv` the open-circuit voltage [V]; both true values, not sensor readings. The state of charge
+starts at 0.9; give another start at the declaration, `Rint(soc = initial 0.5)`.
 
 Defaults are the Nissan Leaf ZE1 40 kWh pack (96s2p): `V_oc` its 350 V nominal (Nissan ZE1
 specification sheet); `R0` 0.1 Ohm, rounded from 96 / 2 x 2 mOhm = 0.096 Ohm (INL-5045 measured
@@ -22,7 +22,7 @@ component Rint
   "Open-circuit voltage, the same at every state of charge"
   parameter V_oc::Voltage = 350.0
 relations
-  E = V_oc
+  ocv = V_oc
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Battery/Rint.svg"}}
 }

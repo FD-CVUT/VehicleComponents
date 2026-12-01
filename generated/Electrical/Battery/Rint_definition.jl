@@ -18,8 +18,8 @@ open-circuit voltage does not depend on the state of charge. `Thevenin` adds the
 voltage curve and a polarization branch on the same base.
 
 Ports: `p`, `n` the terminals; `SoC` the state of charge, 1 full and 0 empty, not clamped;
-`ocv` the open-circuit voltage [V]. The state of charge starts at 0.9; give another start at the
-declaration, `Rint(soc = initial 0.5)`.
+`ocv` the open-circuit voltage [V]; both true values, not sensor readings. The state of charge
+starts at 0.9; give another start at the declaration, `Rint(soc = initial 0.5)`.
 
 Defaults are the Nissan Leaf ZE1 40 kWh pack (96s2p): `V_oc` its 350 V nominal (Nissan ZE1
 specification sheet); `R0` 0.1 Ohm, rounded from 96 / 2 x 2 mOhm = 0.096 Ohm (INL-5045 measured
@@ -46,7 +46,6 @@ specification sheet); `R0` 0.1 Ohm, rounded from 96 / 2 x 2 mOhm = 0.096 Ohm (IN
 | ------------ | ----------------------------------- | ------ |
 | `v`         | Voltage across the component (between pin p and pin n).                         | V  |
 | `i`         | Discharge current, out of p through the load and back into n                         | A  |
-| `E`         | Open-circuit voltage                         | V  |
 | `R_s`         | Series resistance                         | Ω  |
 | `v1`         | Polarization voltage                         | V  |
 | `soc`         | State of charge                         | --  |
@@ -106,7 +105,6 @@ specification sheet); `R0` 0.1 Ohm, rounded from 96 / 2 x 2 mOhm = 0.096 Ohm (IN
   ### Variables (declarations)
   append!(__vars, @variables (v(t)::Real), [description = "Voltage across the component (between pin p and pin n)."])
   append!(__vars, @variables (i(t)::Real), [description = "Discharge current, out of p through the load and back into n"])
-  append!(__vars, @variables (E(t)::Real), [description = "Open-circuit voltage"])
   append!(__vars, @variables (R_s(t)::Real), [description = "Series resistance"])
   append!(__vars, @variables (v1(t)::Real), [description = "Polarization voltage"])
   append!(__vars, @variables (soc(t)::Real), [description = "State of charge"])
@@ -118,9 +116,6 @@ specification sheet); `R0` 0.1 Ohm, rounded from 96 / 2 x 2 mOhm = 0.096 Ohm (IN
   __ovr_i = pop!(__overrides, "i", nothing); isnothing(__ovr_i) || push!(__eqs, i ~ __ovr_i)
   __ovr_i__initial = pop!(__overrides, "i.initial", nothing); isnothing(__ovr_i__initial) || (__initial_conditions[i] = __ovr_i__initial)
   __ovr_i__guess = pop!(__overrides, "i.guess", nothing)
-  __ovr_E = pop!(__overrides, "E", nothing); isnothing(__ovr_E) || push!(__eqs, E ~ __ovr_E)
-  __ovr_E__initial = pop!(__overrides, "E.initial", nothing); isnothing(__ovr_E__initial) || (__initial_conditions[E] = __ovr_E__initial)
-  __ovr_E__guess = pop!(__overrides, "E.guess", nothing)
   __ovr_R_s = pop!(__overrides, "R_s", nothing); __eq_R_s = @something(__ovr_R_s, R0)
   ismissing(__eq_R_s) || push!(__eqs, R_s ~ __eq_R_s)
   __ovr_R_s__initial = pop!(__overrides, "R_s.initial", nothing); isnothing(__ovr_R_s__initial) || (__initial_conditions[R_s] = __ovr_R_s__initial)
@@ -147,7 +142,6 @@ specification sheet); `R0` 0.1 Ohm, rounded from 96 / 2 x 2 mOhm = 0.096 Ohm (IN
   ### Guesses
   isnothing(__ovr_v__guess) || (__guesses[v] = __ovr_v__guess)
   isnothing(__ovr_i__guess) || (__guesses[i] = __ovr_i__guess)
-  isnothing(__ovr_E__guess) || (__guesses[E] = __ovr_E__guess)
   isnothing(__ovr_R_s__guess) || (__guesses[R_s] = __ovr_R_s__guess)
   isnothing(__ovr_v1__guess) || (__guesses[v1] = __ovr_v1__guess)
   isnothing(__ovr_soc__guess) || (__guesses[soc] = __ovr_soc__guess)
@@ -161,11 +155,10 @@ specification sheet); `R0` 0.1 Ohm, rounded from 96 / 2 x 2 mOhm = 0.096 Ohm (IN
   push!(__eqs, v ~ p.v - n.v)
   push!(__eqs, p.i + n.i ~ 0)
   push!(__eqs, i ~ n.i)
-  push!(__eqs, v ~ E - R_s * i - v1)
+  push!(__eqs, v ~ ocv - R_s * i - v1)
   push!(__eqs, ModelingToolkit.D_nounits(soc) ~ -i / Q_nom)
   push!(__eqs, SoC ~ soc)
-  push!(__eqs, ocv ~ E)
-  push!(__eqs, E ~ V_oc)
+  push!(__eqs, ocv ~ V_oc)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

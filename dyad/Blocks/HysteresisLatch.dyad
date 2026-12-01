@@ -20,7 +20,8 @@ Ports: `set` the set request; `reset` the reset request; `y` the latched value, 
 
 Assumptions: Dyad has no event to hold a discrete state, so the memory is a fast continuous state.
 The latch starts set when `set` alone is true at the start, else reset, so a run begun inside the
-set region starts latched.
+set region starts latched. A loop whose `set` depends on `y` has no consistent start that way;
+start it reset at the declaration, `HysteresisLatch(m = initial 0.0, x = initial 0.0)`.
 """
 component HysteresisLatch
   "Set request"
@@ -34,13 +35,14 @@ component HysteresisLatch
   "Time constant of the memory, far below latch_time"
   parameter switch_time::Time(min = 1e-9) = 1e-4
   "Memory: 1 set, 0 reset"
-  variable m::Real
+  variable m::Real = initial ifelse(set and !reset, 1.0, 0.0)
+  "Latched value, the state behind y"
+  variable x::Real = initial ifelse(set and !reset, 1.0, 0.0)
 relations
   assert(switch_time < latch_time, "HysteresisLatch: switch_time must be below latch_time")
-  initial m = ifelse(set and !reset, 1.0, 0.0)
-  initial y = ifelse(set and !reset, 1.0, 0.0)
   der(m) = (ifelse(m < 0.5, ifelse(set and !reset, 1.0, 0.0), ifelse(reset, 0.0, 1.0)) - m) / switch_time
-  der(y) = (m - y) / latch_time
+  der(x) = (m - x) / latch_time
+  y = x
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Blocks/HysteresisLatch.svg"}},
   "_links": {

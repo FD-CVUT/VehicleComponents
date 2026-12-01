@@ -13,6 +13,18 @@ resistance stays fixed) drained at 30 A, its heat port on a small `PackThermal` 
 the pack, which starts at 298.15 K and rises toward 298.15 + 1.44 / 1 = 299.59 K with a time
 constant of 1000 / 1 = 1000 s: after 1000 s it is at 298.15 + 1.44 (1 - 1/e) = 299.06025 K. Heat
 flowing the wrong way would cool the pack instead.
+
+Cooling with a charged polarization branch: the cell gets `R1` 1.34 mOhm and `Ea` 12.5 kJ/mol
+back and carries no current, its branch charged to q1 = 0.030 x 25.7 / 0.00134 = 575.37 C (0.030 V
+at 25 C). The pack starts at 318.15 K, with 100 W/K to the 298.15 K air, so it cools with a time
+constant of 1000 / 100 = 10 s. With no current, dq1/dt = -q1 / tau1 whatever the temperature, so
+q1 = 575.37 exp(-t / 25.7). The cell's heat, at most R_p (q1 / tau1)^2 = 0.49 W, holds the pack
+at most 0.49 / 100 = 4.9 mK above the air's exponential, T = 298.15 + 20 exp(-t / 10): 300.85671 K
+at 20 s. There f = exp(1503.488 (1 / 300.85671 - 1 / 298.15)) = 0.955646, so v1 = 0.00134 f q1 /
+25.7 = 0.030 f exp(-20 / 25.7) = 0.0131658 V and v = 3.841 - v1 = 3.8278342 V; the 4.9 mK move
+in T shifts v1 by at most 0.0169 x 0.0049 x 0.0132 = 1.1e-6 V. At the start, f(318.15) = 0.728329
+and v = 3.841 - 0.030 f = 3.8191501 V. A branch held at fixed voltage instead of fixed charge
+would give 3.841 - 0.0218499 exp(-20 / 25.7) = 3.8309659 V at 20 s.
 """
 @component function PackHeating(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -76,6 +88,9 @@ flowing the wrong way would cool the pack instead.
   # Subcomponent pack of type VehicleComponents.Electrical.Battery.PackThermal
   pack_overrides = __pop_subcomponent_overrides!(__overrides, "pack")
   push!(__systems, @named pack = VehicleComponents.Electrical.Battery.PackThermal(; mass=Float64(1.0), cp=Float64(1000.0), G_air=Float64(1.0), __overrides = pack_overrides))
+  # Subcomponent air of type ThermalComponents.Sources.FixedTemperature
+  air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
+  push!(__systems, @named air = ThermalComponents.Sources.FixedTemperature(; T=298.15, __overrides = air_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -92,6 +107,7 @@ flowing the wrong way would cool the pack instead.
   push!(__eqs, connect(battery.p, load.p))
   push!(__eqs, connect(battery.n, load.n))
   push!(__eqs, connect(load.p, ground.g))
+  push!(__eqs, connect(air.port, pack.ambient))
   push!(__eqs, connect(pack.heat_port, battery.heat_port))
 
   # Return completely constructed System

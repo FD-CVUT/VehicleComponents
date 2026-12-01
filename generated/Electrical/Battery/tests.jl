@@ -18,10 +18,9 @@ end
 @testset "`VehicleComponents.Electrical.Battery`" begin
 include("BalancerController_test.jl")
 include("BleedResistor_test.jl")
-include("CCCVCharger_test.jl")
+include("CCCVController_test.jl")
 include("PackThermal_test.jl")
 include("Rint_test.jl")
-include("ThermalDerating_test.jl")
 include("ThermalThevenin_test.jl")
 include("Thevenin_test.jl")
 end

@@ -17,7 +17,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 1, 0.000001, 1e-8)],
+  expected_initial=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 0, 0.000001, 1e-8)],
   expected_final=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 1, 0.000001, 1e-8)],
   signals=Tuple[],
 )
@@ -34,7 +34,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("voltage.height" => -0.025),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 1, 0.000001, 1e-8)],
+  expected_initial=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 0, 0.000001, 1e-8)],
   expected_final=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 0, 0.000001, 1e-8)],
   signals=Tuple[],
 )
@@ -51,7 +51,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("permission.k" => 0.5),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 0.5, 0.000001, 1e-8)],
+  expected_initial=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 0, 0.000001, 1e-8)],
   expected_final=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 0.5, 0.000001, 1e-8)],
   signals=Tuple[],
 )

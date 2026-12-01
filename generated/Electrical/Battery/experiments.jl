@@ -11,9 +11,8 @@ end
 
 include("BalancerController_experiment.jl")
 include("BleedResistor_experiment.jl")
-include("CCCVCharger_experiment.jl")
+include("CCCVController_experiment.jl")
 include("PackThermal_experiment.jl")
 include("Rint_experiment.jl")
-include("ThermalDerating_experiment.jl")
 include("ThermalThevenin_experiment.jl")
 include("Thevenin_experiment.jl")

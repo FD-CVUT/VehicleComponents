@@ -16,19 +16,15 @@ has come down to that cell or off the top, or when balancing is withheld.
     reset = (d < delta_off) or  (V < V_active - delta_on) or (a <= 0)
     bleed = a latch(set, reset),  a = clamp(active, 0, 1)
 
-Both measurements pass a first-order filter with `measurement_time`, the BMS's slow measurement:
-in a closed loop the bleed current's own sag on the cell (R0 times the bleed current) moves the
-measured voltage over a threshold only as fast as the filter lets it, slower than the latch's
-memory commits, so the latch does not stall on its threshold. The latch is a
-`Blocks.HysteresisLatch`: between its set and reset conditions it holds. The filters start
-settled at their inputs. Place one channel per cell, with a `BleedResistor` across the cell.
+The measurements pass first-order filters with `measurement_time`, so the bleed current's own
+sag on the cell moves them over a threshold slower than the `Blocks.HysteresisLatch` commits. The
+filters start settled at their inputs, and the latch starts reset: the channel sets within its
+first `latch_time` if the cell starts above the set thresholds. Place one channel per cell, with a
+`BleedResistor` across the cell.
 
 Ports: `voltage` the cell's measured voltage [V]; `minimum_voltage` the lowest measured cell
 voltage of the string [V]; `active` the balancing permission, clamped to 0 to 1, from the pack's
 battery management; `bleed` the duty command for the cell's `BleedResistor`, 0 to `active`.
-
-Defaults (assumed): set 10 mV and reset 5 mV above the lowest cell; balancing from 4.05 V, an
-NMC top of charge; 1 s measurement filters; the command moves over 0.1 s.
 
 ## Parameters:
 
@@ -161,7 +157,11 @@ NMC top of charge; 1 s measurement filters; the command moves over 0.1 s.
   push!(__systems, @named reset_request = BlockComponents.Logical.Or(; __overrides = reset_request_overrides))
   # Subcomponent latch of type VehicleComponents.Blocks.HysteresisLatch
   latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
-  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = latch_overrides))
+  latch_dict = Dict{String, Any}()
+  latch_dict["m.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  latch_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(latch_dict, latch_overrides)
+  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = latch_dict))
   # Subcomponent command of type BlockComponents.Math.Product
   command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
   push!(__systems, @named command = BlockComponents.Math.Product(; __overrides = command_overrides))

@@ -7,23 +7,24 @@
 @doc Markdown.doc"""
    Balancing(; name, __overrides)
 
-How a passive balancer is wired: a string of two Leaf cells (`Thevenin` with `Ns` 1, the ORNL
+How a passive balancer is wired: two Leaf cells in series (`Thevenin` with `Ns` 1, the ORNL
 pulse-5 fit, 33.1 Ah), each with a `BleedResistor` across it, a voltage sensor per cell, the
 string minimum from a `Math.Min`, and one `BalancerController` per cell driving its bleed
-resistor. The string rests (no string current) with permission 1.
+resistor. The string carries no current; the permission is 1.
 
 Cell `a` starts at SoC 0.85, where the curve gives 4.042 + 0.5 x 0.055 = 4.0695 V; cell `b` at
-0.80, 4.042 V. Cell `a` drives its bleed current through the 14.2308 Ohm resistor and its own
-1.6 mOhm, I = (OCV - v1) / 14.2324; at the start I = 4.0695 / 14.2324 = 0.285933 A, which sags
-its terminal by 0.0016 x 0.2859 = 0.46 mV. So its open-circuit margin over cell `b` is 27.5 mV and
-its measured terminal margin 27.04 mV, both above the 10 mV set threshold, and it is above 4.05 V:
-its channel bleeds from the start. Cell `b` is the minimum; its channel stays off, so it carries
-no current and keeps SoC 0.80.
+0.80, 4.042 V. The channels' latches start reset, so both commands start at 0 and no bleed
+current flows. Cell `a` is then 27.5 mV above cell `b` and above 4.05 V: its channel sets within
+its 0.1 s latch time. Bleeding, cell `a` drives its current through the 14.2308 Ohm resistor and
+its own 1.6 mOhm, I = (OCV - v1) / 14.2324, 4.0695 / 14.2324 = 0.285933 A at first, which sags its
+terminal by 0.0016 x 0.2859 = 0.46 mV: a terminal margin of 27.04 mV, still above the 10 mV set
+threshold. Cell `b` is the minimum; its channel stays off, so it carries no current and keeps
+SoC 0.80.
 
-At rest: over 100 s cell `a` draws 0.2859 x 100 / 119160 = 2.40e-4 of SoC, to 0.84976, lowering
-its open-circuit voltage by 0.55 x 2.40e-4 = 0.13 mV, while the RC branch charges to 0.00134 x
-0.2859 (1 - exp(-100 / 25.7)) = 0.375 mV; so at 100 s I = (4.0695 - 0.00013 - 0.000375) /
-14.2324 = 0.285897 A.
+At rest: over 100 s cell `a` draws 0.2859 x 100 / 119160 = 2.40e-4 of SoC, to 0.84976 (the first
+0.1 s without bleed changes this by 2e-7), lowering its open-circuit voltage by 0.55 x 2.40e-4 =
+0.13 mV, while the RC branch charges to 0.00134 x 0.2859 (1 - exp(-100 / 25.7)) = 0.375 mV; so at
+100 s I = (4.0695 - 0.00013 - 0.000375) / 14.2324 = 0.285897 A.
 
 Release, closed loop: with cell `a` shrunk to 140 C and no polarization (`R1` = 0), it drains in
 seconds. Its SoC falls at 0.2859 / 140 = 2.042e-3 per second and its voltage at 0.55 times that,
@@ -32,6 +33,13 @@ when the measured margin reaches 5 mV, so the terminal margin is then 5 - 1.123 
 open-circuit margin 3.877 + 0.457 = 4.334 mV: SoC 0.8 + 0.004334 / 0.55 = 0.807880. The command
 then decays over the 0.1 s latch time, drawing a further 0.2859 x 0.1 / 140 = 2.0e-4 of SoC, so
 cell `a` rests at 0.80768 with its bleed off.
+
+Set by a margin the bleed's own sag undoes: cell `a` at SoC 0.8 + 0.0102 / 0.55 = 0.8185455, an
+open-circuit margin of 10.2 mV, just above the 10 mV set threshold but below it once the bleed's
+0.46 mV sag is on. Started reset, the channel sets; the measured margin then falls to about
+9.74 mV, inside the 5 to 10 mV band, and the latch holds. At 20 s the bleed draws (4.0522 - v1) /
+14.2324 with v1 = 0.00134 x 0.2847 (1 - exp(-20 / 25.7)) = 0.21 mV and the open-circuit voltage
+down by 0.55 x 0.2847 x 20 / 119160 = 0.03 mV: I = 0.284699 A.
 """
 @component function Balancing(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -77,15 +85,6 @@ cell `a` rests at 0.80768 with its bleed off.
   __constants = Any[]
 
   ### Components
-  # Subcomponent string_current of type BlockComponents.Sources.Constant
-  string_current_overrides = __pop_subcomponent_overrides!(__overrides, "string_current")
-  push!(__systems, @named string_current = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = string_current_overrides))
-  # Subcomponent string_load of type ElectricalComponents.Analog.Sources.CurrentSource
-  string_load_overrides = __pop_subcomponent_overrides!(__overrides, "string_load")
-  push!(__systems, @named string_load = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = string_load_overrides))
-  # Subcomponent ground_string of type ElectricalComponents.Analog.Basic.Ground
-  ground_string_overrides = __pop_subcomponent_overrides!(__overrides, "ground_string")
-  push!(__systems, @named ground_string = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_string_overrides))
   # Subcomponent cell_b of type VehicleComponents.Electrical.Battery.Thevenin
   cell_b_overrides = __pop_subcomponent_overrides!(__overrides, "cell_b")
   cell_b_dict = Dict{String, Any}()
@@ -116,12 +115,9 @@ cell `a` rests at 0.80768 with its bleed off.
   # Subcomponent minimum of type BlockComponents.Math.Min
   minimum_overrides = __pop_subcomponent_overrides!(__overrides, "minimum")
   push!(__systems, @named minimum = BlockComponents.Math.Min(; __overrides = minimum_overrides))
-  # Subcomponent permission_b of type BlockComponents.Sources.Constant
-  permission_b_overrides = __pop_subcomponent_overrides!(__overrides, "permission_b")
-  push!(__systems, @named permission_b = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = permission_b_overrides))
-  # Subcomponent permission_a of type BlockComponents.Sources.Constant
-  permission_a_overrides = __pop_subcomponent_overrides!(__overrides, "permission_a")
-  push!(__systems, @named permission_a = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = permission_a_overrides))
+  # Subcomponent permission of type BlockComponents.Sources.Constant
+  permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
+  push!(__systems, @named permission = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = permission_overrides))
   # Subcomponent channel_b of type VehicleComponents.Electrical.Battery.BalancerController
   channel_b_overrides = __pop_subcomponent_overrides!(__overrides, "channel_b")
   push!(__systems, @named channel_b = VehicleComponents.Electrical.Battery.BalancerController(; __overrides = channel_b_overrides))
@@ -140,9 +136,6 @@ cell `a` rests at 0.80768 with its bleed off.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(string_current.y, string_load.I))
-  push!(__eqs, connect(string_load.p, ground_string.g))
-  push!(__eqs, connect(string_load.n, cell_b.p))
   push!(__eqs, connect(cell_b.n, cell_a.p))
   push!(__eqs, connect(cell_a.n, ground.g))
   push!(__eqs, connect(bleed_b.p, cell_b.p))
@@ -159,8 +152,8 @@ cell `a` rests at 0.80768 with its bleed off.
   push!(__eqs, connect(sensor_a.v, channel_a.voltage))
   push!(__eqs, connect(minimum.y, channel_b.minimum_voltage))
   push!(__eqs, connect(minimum.y, channel_a.minimum_voltage))
-  push!(__eqs, connect(permission_b.y, channel_b.active))
-  push!(__eqs, connect(permission_a.y, channel_a.active))
+  push!(__eqs, connect(permission.y, channel_b.active))
+  push!(__eqs, connect(permission.y, channel_a.active))
   push!(__eqs, connect(channel_b.bleed, bleed_b.duty))
   push!(__eqs, connect(channel_a.bleed, bleed_a.duty))
 

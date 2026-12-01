@@ -11,18 +11,22 @@ Battery cell or pack as a one-RC Thevenin equivalent circuit: an open-circuit vo
 the state of charge, behind a series resistance and one RC polarization branch.
 
     v = Ns ocv_cell(soc) - R0 i - v1
-    tau1 dv1/dt = R1 i - v1
+    dq1/dt = i - q1 / tau1,  v1 = R_p q1 / tau1
     dsoc/dt = -i / Q_nom
 
 `ocv_cell` interpolates `ocv_data` over `soc_axis` linearly and holds its end values outside
-them; the state of charge itself is not clamped. `v1` is the voltage across the RC branch, the
-resistance `R1` in parallel with `C1 = tau1 / R1`; with `R1 = 0` it stays 0 and the cell is an
-Rint cell with a state-of-charge dependent open-circuit voltage. It extends `PartialCell`, as
-`Rint` does; the polarization starts relaxed (`v1` = 0).
+them; the state of charge itself is not clamped. The RC branch is the resistance `R_p` (`R1` by
+default) in parallel with `C1 = tau1 / R_p`; `q1` is the charge on `C1` and `v1` the voltage
+across the branch. Written in charge, the branch stays right when an extension makes `R_p` vary,
+and with `R1 = 0` it holds `v1` at 0. The polarization starts relaxed (`q1` = 0); give another
+start at the declaration, `Thevenin(q1 = initial 500.0)`.
+
+`R0`, `R1` and `Q_nom` are the whole string's; `ocv_data` is one cell's, scaled by the `Ns`
+cells in series.
 
 Ports: `p`, `n` the terminals; `SoC` the state of charge, 1 full and 0 empty; `ocv` the
-open-circuit voltage [V]. The state of charge starts at 0.9; give another start at the
-declaration, `Thevenin(soc = initial 0.5)`.
+open-circuit voltage [V]; both true values, not sensor readings. The state of charge starts at
+0.9; give another start at the declaration, `Thevenin(soc = initial 0.5)`.
 
 Defaults are the Nissan Leaf ZE1 40 kWh pack (96s2p). The per-cell curve is the NMC 811 /
 graphite-SiOx LG M50 OCV of PyBaMM's Chen2020 set at 10 % steps, a stand-in for the ZE1's own
@@ -54,12 +58,11 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
 | ------------ | ----------------------------------- | ------ |
 | `v`         | Voltage across the component (between pin p and pin n).                         | V  |
 | `i`         | Discharge current, out of p through the load and back into n                         | A  |
-| `E`         | Open-circuit voltage                         | V  |
 | `R_s`         | Series resistance                         | Ω  |
 | `v1`         | Polarization voltage                         | V  |
 | `soc`         | State of charge                         | --  |
 | `R_p`         | Polarization resistance                         | Ω  |
-| `relative_R_p_rate`         | Rate of change of the polarization resistance divided by the resistance                         | Hz  |
+| `q1`         | Charge on the polarization capacitance                         | C  |
 """
 @component function Thevenin(; name = nothing, var"soc_axis"=[Float64(0.0), 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, Float64(1.0)], var"ocv_data"=[2.5, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.2], var"R0"=0.1, var"Q_nom"=40000.0 * 3600.0 / 350.0, var"Ns"=Float64(96.0), var"R1"=0.1 * 1.34 / 1.6, var"tau1"=25.7, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -128,12 +131,11 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   ### Variables (declarations)
   append!(__vars, @variables (v(t)::Real), [description = "Voltage across the component (between pin p and pin n)."])
   append!(__vars, @variables (i(t)::Real), [description = "Discharge current, out of p through the load and back into n"])
-  append!(__vars, @variables (E(t)::Real), [description = "Open-circuit voltage"])
   append!(__vars, @variables (R_s(t)::Real), [description = "Series resistance"])
   append!(__vars, @variables (v1(t)::Real), [description = "Polarization voltage"])
   append!(__vars, @variables (soc(t)::Real), [description = "State of charge"])
   append!(__vars, @variables (R_p(t)::Real), [description = "Polarization resistance"])
-  append!(__vars, @variables (relative_R_p_rate(t)::Real), [description = "Rate of change of the polarization resistance divided by the resistance"])
+  append!(__vars, @variables (q1(t)::Real), [description = "Charge on the polarization capacitance"])
 
   ### Variables (assignments)
   __ovr_v = pop!(__overrides, "v", nothing); isnothing(__ovr_v) || push!(__eqs, v ~ __ovr_v)
@@ -142,16 +144,12 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   __ovr_i = pop!(__overrides, "i", nothing); isnothing(__ovr_i) || push!(__eqs, i ~ __ovr_i)
   __ovr_i__initial = pop!(__overrides, "i.initial", nothing); isnothing(__ovr_i__initial) || (__initial_conditions[i] = __ovr_i__initial)
   __ovr_i__guess = pop!(__overrides, "i.guess", nothing)
-  __ovr_E = pop!(__overrides, "E", nothing); isnothing(__ovr_E) || push!(__eqs, E ~ __ovr_E)
-  __ovr_E__initial = pop!(__overrides, "E.initial", nothing); isnothing(__ovr_E__initial) || (__initial_conditions[E] = __ovr_E__initial)
-  __ovr_E__guess = pop!(__overrides, "E.guess", nothing)
   __ovr_R_s = pop!(__overrides, "R_s", nothing); __eq_R_s = @something(__ovr_R_s, R0)
   ismissing(__eq_R_s) || push!(__eqs, R_s ~ __eq_R_s)
   __ovr_R_s__initial = pop!(__overrides, "R_s.initial", nothing); isnothing(__ovr_R_s__initial) || (__initial_conditions[R_s] = __ovr_R_s__initial)
   __ovr_R_s__guess = pop!(__overrides, "R_s.guess", nothing)
   __ovr_v1 = pop!(__overrides, "v1", nothing); isnothing(__ovr_v1) || push!(__eqs, v1 ~ __ovr_v1)
-  __ovr_v1__initial = pop!(__overrides, "v1.initial", nothing); __ic_v1 = @something(__ovr_v1__initial, 0.0)
-  ismissing(__ic_v1) || (__initial_conditions[v1] = __ic_v1)
+  __ovr_v1__initial = pop!(__overrides, "v1.initial", nothing); isnothing(__ovr_v1__initial) || (__initial_conditions[v1] = __ovr_v1__initial)
   __ovr_v1__guess = pop!(__overrides, "v1.guess", nothing)
   __ovr_soc = pop!(__overrides, "soc", nothing); isnothing(__ovr_soc) || push!(__eqs, soc ~ __ovr_soc)
   __ovr_soc__initial = pop!(__overrides, "soc.initial", nothing); __ic_soc = @something(__ovr_soc__initial, 0.9)
@@ -161,10 +159,10 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   ismissing(__eq_R_p) || push!(__eqs, R_p ~ __eq_R_p)
   __ovr_R_p__initial = pop!(__overrides, "R_p.initial", nothing); isnothing(__ovr_R_p__initial) || (__initial_conditions[R_p] = __ovr_R_p__initial)
   __ovr_R_p__guess = pop!(__overrides, "R_p.guess", nothing)
-  __ovr_relative_R_p_rate = pop!(__overrides, "relative_R_p_rate", nothing); __eq_relative_R_p_rate = @something(__ovr_relative_R_p_rate, 0.0)
-  ismissing(__eq_relative_R_p_rate) || push!(__eqs, relative_R_p_rate ~ __eq_relative_R_p_rate)
-  __ovr_relative_R_p_rate__initial = pop!(__overrides, "relative_R_p_rate.initial", nothing); isnothing(__ovr_relative_R_p_rate__initial) || (__initial_conditions[relative_R_p_rate] = __ovr_relative_R_p_rate__initial)
-  __ovr_relative_R_p_rate__guess = pop!(__overrides, "relative_R_p_rate.guess", nothing)
+  __ovr_q1 = pop!(__overrides, "q1", nothing); isnothing(__ovr_q1) || push!(__eqs, q1 ~ __ovr_q1)
+  __ovr_q1__initial = pop!(__overrides, "q1.initial", nothing); __ic_q1 = @something(__ovr_q1__initial, 0.0)
+  ismissing(__ic_q1) || (__initial_conditions[q1] = __ic_q1)
+  __ovr_q1__guess = pop!(__overrides, "q1.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -179,12 +177,11 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   ### Guesses
   isnothing(__ovr_v__guess) || (__guesses[v] = __ovr_v__guess)
   isnothing(__ovr_i__guess) || (__guesses[i] = __ovr_i__guess)
-  isnothing(__ovr_E__guess) || (__guesses[E] = __ovr_E__guess)
   isnothing(__ovr_R_s__guess) || (__guesses[R_s] = __ovr_R_s__guess)
   isnothing(__ovr_v1__guess) || (__guesses[v1] = __ovr_v1__guess)
   isnothing(__ovr_soc__guess) || (__guesses[soc] = __ovr_soc__guess)
   isnothing(__ovr_R_p__guess) || (__guesses[R_p] = __ovr_R_p__guess)
-  isnothing(__ovr_relative_R_p_rate__guess) || (__guesses[relative_R_p_rate] = __ovr_relative_R_p_rate__guess)
+  isnothing(__ovr_q1__guess) || (__guesses[q1] = __ovr_q1__guess)
 
   ### Initialization Equations
 
@@ -195,12 +192,12 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   push!(__eqs, v ~ p.v - n.v)
   push!(__eqs, p.i + n.i ~ 0)
   push!(__eqs, i ~ n.i)
-  push!(__eqs, v ~ E - R_s * i - v1)
+  push!(__eqs, v ~ ocv - R_s * i - v1)
   push!(__eqs, ModelingToolkit.D_nounits(soc) ~ -i / Q_nom)
   push!(__eqs, SoC ~ soc)
-  push!(__eqs, ocv ~ E)
-  push!(__eqs, E ~ Ns * ocv_cell(soc))
-  push!(__eqs, tau1 * ModelingToolkit.D_nounits(v1) ~ R_p * i - v1 + tau1 * v1 * relative_R_p_rate)
+  push!(__eqs, ocv ~ Ns * ocv_cell(soc))
+  push!(__eqs, ModelingToolkit.D_nounits(q1) ~ i - q1 / tau1)
+  push!(__eqs, v1 ~ R_p * q1 / tau1)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

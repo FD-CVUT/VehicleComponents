@@ -5,22 +5,22 @@
 
 
 @doc Markdown.doc"""
-   ThermalThevenin(; name, soc_axis, ocv_data, R0, Q_nom, Ns, R1, tau1, Ea, Rg, Tref, __overrides)
+   ThermalThevenin(; name, soc_axis, ocv_data, R0, Q_nom, Ns, R1, tau1, Ea, Tref, __overrides)
 
 `Thevenin` cell or pack whose resistances follow its temperature, with the heat they dissipate
 delivered to a heat port.
 
     R_s = R0 f(T),  R_p = R1 f(T),  f(T) = exp(Ea / Rg (1 / T - 1 / Tref))
-    q1 = (tau1 / R_p) v1,  dq1/dt = i - v1 / R_p
-    Q = R_s i^2 + v1^2 / R_p   (omit the second term for R1 = 0)
+    Q = R_s i^2 + R_p (q1 / tau1)^2
 
 `T` is the temperature at `heat_port`, `Q` the heat flowing out of it into what it is wired to.
-The energy the RC branch stores is not heat; only the current through `R_p` dissipates. The
+`q1 / tau1` is the current through `R_p`; the energy the RC branch stores is not heat. The
 open-circuit voltage does not depend on temperature, and reversible (entropic) heat is not
 modeled. `tau1` stays fixed, so a colder cell's polarization capacitance shrinks with its larger
-`R_p`. With `Ea = 0` the resistances keep their reference values.
+`R_p`, and its charge `q1` carries over: `v1 = R_p q1 / tau1` rises as the cell cools. With
+`Ea = 0` the resistances keep their reference values.
 
-Ports: those of `Thevenin`; `heat_port` the cell's thermal node; `dissipated` the heat `Q` [W].
+Ports: those of `Thevenin`; `heat_port` the cell's thermal node.
 
 Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the ORNL Leaf cell fit
 (derived); carrying them over to the ZE1 pack is assumed.
@@ -37,7 +37,6 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
 | `R1`         | Polarization resistance at the reference state                         | Ω  |   0.1 * 1.34 / 1.60 |
 | `tau1`         | Polarization time constant                         | s  |   25.7 |
 | `Ea`         | Activation energy of the resistances [J/mol]                         | --  |   12500.0 |
-| `Rg`         | Universal gas constant [J/(mol K)]                         | --  |   8.314 |
 | `Tref`         | Temperature at which the resistances are R0 and R1                         | K  |   298.15 |
 
 ## Connectors
@@ -47,7 +46,6 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
  * `SoC` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `ocv` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `heat_port` - This connector represents a thermal port with temperature and heat flow as the potential and flow variables, respectively. ([`HeatPort`](@ref))
- * `dissipated` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 
 ## Variables
 
@@ -55,15 +53,15 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
 | ------------ | ----------------------------------- | ------ |
 | `v`         | Voltage across the component (between pin p and pin n).                         | V  |
 | `i`         | Discharge current, out of p through the load and back into n                         | A  |
-| `E`         | Open-circuit voltage                         | V  |
 | `R_s`         | Series resistance                         | Ω  |
 | `v1`         | Polarization voltage                         | V  |
 | `soc`         | State of charge                         | --  |
 | `R_p`         | Polarization resistance                         | Ω  |
-| `relative_R_p_rate`         | Rate of change of the polarization resistance divided by the resistance                         | Hz  |
+| `q1`         | Charge on the polarization capacitance                         | C  |
 | `f`         | Arrhenius factor of the resistances, 1 at Tref                         | --  |
+| `dissipated`         | Heat dissipated in the resistances                         | W  |
 """
-@component function ThermalThevenin(; name = nothing, var"soc_axis"=[Float64(0.0), 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, Float64(1.0)], var"ocv_data"=[2.5, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.2], var"R0"=0.1, var"Q_nom"=40000.0 * 3600.0 / 350.0, var"Ns"=Float64(96.0), var"R1"=0.1 * 1.34 / 1.6, var"tau1"=25.7, var"Ea"=Float64(12500.0), var"Rg"=8.314, var"Tref"=298.15, __overrides = Dict{String, Any}())
+@component function ThermalThevenin(; name = nothing, var"soc_axis"=[Float64(0.0), 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, Float64(1.0)], var"ocv_data"=[2.5, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.2], var"R0"=0.1, var"Q_nom"=40000.0 * 3600.0 / 350.0, var"Ns"=Float64(96.0), var"R1"=0.1 * 1.34 / 1.6, var"tau1"=25.7, var"Ea"=Float64(12500.0), var"Tref"=298.15, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -90,7 +88,6 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   haskey(__overrides, "R1") && (R1 = pop!(__overrides, "R1"))
   haskey(__overrides, "tau1") && (tau1 = pop!(__overrides, "tau1"))
   haskey(__overrides, "Ea") && (Ea = pop!(__overrides, "Ea"))
-  haskey(__overrides, "Rg") && (Rg = pop!(__overrides, "Rg"))
   haskey(__overrides, "Tref") && (Tref = pop!(__overrides, "Tref"))
 
   ### Structural Parameters (functions)
@@ -103,6 +100,7 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
 
   ### Final Parameters (declarations)
   append!(__params, @parameters ocv_cell(::Real)::Real)
+  append!(__params, @parameters (Rg::Real), [description = "Universal gas constant [J/(mol K)]", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
@@ -125,31 +123,28 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   __local__Ea = Ea
   append!(__params, @parameters (Ea::Real), [description = "Activation energy of the resistances [J/mol]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Ea, __local__Ea)
-  __local__Rg = Rg
-  append!(__params, @parameters (Rg::Real), [description = "Universal gas constant [J/(mol K)]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, Rg, __local__Rg)
   __local__Tref = Tref
   append!(__params, @parameters (Tref::Real), [description = "Temperature at which the resistances are R0 and R1", bounds = (0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Tref, __local__Tref)
 
   ### Final Parameters (assignments)
   __bindings[ocv_cell] = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationType.LinearInterpolation(), ocv_data, soc_axis, BlockComponents.Tables.ExtrapolationType.Constant())
+  __bindings[Rg] = 8.314
 
   ### Final Path Parameters
   append!(__vars, @variables (SoC(t)::Real), [output = true])
   append!(__vars, @variables (ocv(t)::Real), [output = true])
-  append!(__vars, @variables (dissipated(t)::Real), [output = true])
 
   ### Variables (declarations)
   append!(__vars, @variables (v(t)::Real), [description = "Voltage across the component (between pin p and pin n)."])
   append!(__vars, @variables (i(t)::Real), [description = "Discharge current, out of p through the load and back into n"])
-  append!(__vars, @variables (E(t)::Real), [description = "Open-circuit voltage"])
   append!(__vars, @variables (R_s(t)::Real), [description = "Series resistance"])
   append!(__vars, @variables (v1(t)::Real), [description = "Polarization voltage"])
   append!(__vars, @variables (soc(t)::Real), [description = "State of charge"])
   append!(__vars, @variables (R_p(t)::Real), [description = "Polarization resistance"])
-  append!(__vars, @variables (relative_R_p_rate(t)::Real), [description = "Rate of change of the polarization resistance divided by the resistance"])
+  append!(__vars, @variables (q1(t)::Real), [description = "Charge on the polarization capacitance"])
   append!(__vars, @variables (f(t)::Real), [description = "Arrhenius factor of the resistances, 1 at Tref"])
+  append!(__vars, @variables (dissipated(t)::Real), [description = "Heat dissipated in the resistances"])
 
   ### Variables (assignments)
   __ovr_v = pop!(__overrides, "v", nothing); isnothing(__ovr_v) || push!(__eqs, v ~ __ovr_v)
@@ -158,16 +153,12 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   __ovr_i = pop!(__overrides, "i", nothing); isnothing(__ovr_i) || push!(__eqs, i ~ __ovr_i)
   __ovr_i__initial = pop!(__overrides, "i.initial", nothing); isnothing(__ovr_i__initial) || (__initial_conditions[i] = __ovr_i__initial)
   __ovr_i__guess = pop!(__overrides, "i.guess", nothing)
-  __ovr_E = pop!(__overrides, "E", nothing); isnothing(__ovr_E) || push!(__eqs, E ~ __ovr_E)
-  __ovr_E__initial = pop!(__overrides, "E.initial", nothing); isnothing(__ovr_E__initial) || (__initial_conditions[E] = __ovr_E__initial)
-  __ovr_E__guess = pop!(__overrides, "E.guess", nothing)
   __ovr_R_s = pop!(__overrides, "R_s", nothing); __eq_R_s = @something(__ovr_R_s, missing)
   ismissing(__eq_R_s) || push!(__eqs, R_s ~ __eq_R_s)
   __ovr_R_s__initial = pop!(__overrides, "R_s.initial", nothing); isnothing(__ovr_R_s__initial) || (__initial_conditions[R_s] = __ovr_R_s__initial)
   __ovr_R_s__guess = pop!(__overrides, "R_s.guess", nothing)
   __ovr_v1 = pop!(__overrides, "v1", nothing); isnothing(__ovr_v1) || push!(__eqs, v1 ~ __ovr_v1)
-  __ovr_v1__initial = pop!(__overrides, "v1.initial", nothing); __ic_v1 = @something(__ovr_v1__initial, 0.0)
-  ismissing(__ic_v1) || (__initial_conditions[v1] = __ic_v1)
+  __ovr_v1__initial = pop!(__overrides, "v1.initial", nothing); isnothing(__ovr_v1__initial) || (__initial_conditions[v1] = __ovr_v1__initial)
   __ovr_v1__guess = pop!(__overrides, "v1.guess", nothing)
   __ovr_soc = pop!(__overrides, "soc", nothing); isnothing(__ovr_soc) || push!(__eqs, soc ~ __ovr_soc)
   __ovr_soc__initial = pop!(__overrides, "soc.initial", nothing); __ic_soc = @something(__ovr_soc__initial, 0.9)
@@ -177,13 +168,16 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   ismissing(__eq_R_p) || push!(__eqs, R_p ~ __eq_R_p)
   __ovr_R_p__initial = pop!(__overrides, "R_p.initial", nothing); isnothing(__ovr_R_p__initial) || (__initial_conditions[R_p] = __ovr_R_p__initial)
   __ovr_R_p__guess = pop!(__overrides, "R_p.guess", nothing)
-  __ovr_relative_R_p_rate = pop!(__overrides, "relative_R_p_rate", nothing); __eq_relative_R_p_rate = @something(__ovr_relative_R_p_rate, missing)
-  ismissing(__eq_relative_R_p_rate) || push!(__eqs, relative_R_p_rate ~ __eq_relative_R_p_rate)
-  __ovr_relative_R_p_rate__initial = pop!(__overrides, "relative_R_p_rate.initial", nothing); isnothing(__ovr_relative_R_p_rate__initial) || (__initial_conditions[relative_R_p_rate] = __ovr_relative_R_p_rate__initial)
-  __ovr_relative_R_p_rate__guess = pop!(__overrides, "relative_R_p_rate.guess", nothing)
+  __ovr_q1 = pop!(__overrides, "q1", nothing); isnothing(__ovr_q1) || push!(__eqs, q1 ~ __ovr_q1)
+  __ovr_q1__initial = pop!(__overrides, "q1.initial", nothing); __ic_q1 = @something(__ovr_q1__initial, 0.0)
+  ismissing(__ic_q1) || (__initial_conditions[q1] = __ic_q1)
+  __ovr_q1__guess = pop!(__overrides, "q1.guess", nothing)
   __ovr_f = pop!(__overrides, "f", nothing); isnothing(__ovr_f) || push!(__eqs, f ~ __ovr_f)
   __ovr_f__initial = pop!(__overrides, "f.initial", nothing); isnothing(__ovr_f__initial) || (__initial_conditions[f] = __ovr_f__initial)
   __ovr_f__guess = pop!(__overrides, "f.guess", nothing)
+  __ovr_dissipated = pop!(__overrides, "dissipated", nothing); isnothing(__ovr_dissipated) || push!(__eqs, dissipated ~ __ovr_dissipated)
+  __ovr_dissipated__initial = pop!(__overrides, "dissipated.initial", nothing); isnothing(__ovr_dissipated__initial) || (__initial_conditions[dissipated] = __ovr_dissipated__initial)
+  __ovr_dissipated__guess = pop!(__overrides, "dissipated.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -199,13 +193,13 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   ### Guesses
   isnothing(__ovr_v__guess) || (__guesses[v] = __ovr_v__guess)
   isnothing(__ovr_i__guess) || (__guesses[i] = __ovr_i__guess)
-  isnothing(__ovr_E__guess) || (__guesses[E] = __ovr_E__guess)
   isnothing(__ovr_R_s__guess) || (__guesses[R_s] = __ovr_R_s__guess)
   isnothing(__ovr_v1__guess) || (__guesses[v1] = __ovr_v1__guess)
   isnothing(__ovr_soc__guess) || (__guesses[soc] = __ovr_soc__guess)
   isnothing(__ovr_R_p__guess) || (__guesses[R_p] = __ovr_R_p__guess)
-  isnothing(__ovr_relative_R_p_rate__guess) || (__guesses[relative_R_p_rate] = __ovr_relative_R_p_rate__guess)
+  isnothing(__ovr_q1__guess) || (__guesses[q1] = __ovr_q1__guess)
   isnothing(__ovr_f__guess) || (__guesses[f] = __ovr_f__guess)
+  isnothing(__ovr_dissipated__guess) || (__guesses[dissipated] = __ovr_dissipated__guess)
 
   ### Initialization Equations
 
@@ -216,17 +210,16 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   push!(__eqs, v ~ p.v - n.v)
   push!(__eqs, p.i + n.i ~ 0)
   push!(__eqs, i ~ n.i)
-  push!(__eqs, v ~ E - R_s * i - v1)
+  push!(__eqs, v ~ ocv - R_s * i - v1)
   push!(__eqs, ModelingToolkit.D_nounits(soc) ~ -i / Q_nom)
   push!(__eqs, SoC ~ soc)
-  push!(__eqs, ocv ~ E)
-  push!(__eqs, E ~ Ns * ocv_cell(soc))
-  push!(__eqs, tau1 * ModelingToolkit.D_nounits(v1) ~ R_p * i - v1 + tau1 * v1 * relative_R_p_rate)
+  push!(__eqs, ocv ~ Ns * ocv_cell(soc))
+  push!(__eqs, ModelingToolkit.D_nounits(q1) ~ i - q1 / tau1)
+  push!(__eqs, v1 ~ R_p * q1 / tau1)
   push!(__eqs, f ~ exp(Ea / Rg * (1 / heat_port.T - 1 / Tref)))
   push!(__eqs, R_s ~ R0 * f)
   push!(__eqs, R_p ~ R1 * f)
-  push!(__eqs, relative_R_p_rate ~ -Ea / Rg * ModelingToolkit.D_nounits(heat_port.T) / heat_port.T ^ 2)
-  push!(__eqs, dissipated ~ R_s * i ^ 2 + v1 ^ 2 / ifelse(R1 > 0.0, R_p, 1.0) * ifelse(R1 > 0.0, 1.0, 0.0))
+  push!(__eqs, dissipated ~ R_s * i ^ 2 + R_p * (q1 / tau1) ^ 2)
   push!(__eqs, heat_port.Q_flow ~ -dissipated)
 
   # Return completely constructed System

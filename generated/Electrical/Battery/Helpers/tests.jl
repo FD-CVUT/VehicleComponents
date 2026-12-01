@@ -19,5 +19,6 @@ end
 include("CCCVPowerCurrent_test.jl")
 include("CCCVVoltageCurrent_test.jl")
 include("SoCPhase_test.jl")
+include("ThermalDerating_test.jl")
 end
 include("Tests/tests.jl")
