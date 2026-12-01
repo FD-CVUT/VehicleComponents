@@ -11,7 +11,7 @@ Electric traction drive at its torque and power envelope, referred to the shaft 
 delivers the commanded torque up to a torque ceiling, and above base speed no more than its
 rated power allows.
 
-    tau = min(tau_cmd, T_max, P_max / max(w, w_eps))
+    tau = if w >= 0: max(0, min(tau_cmd, T_max, P_max / max(w, w_eps))); otherwise 0
 
 The torque ceiling and the power ceiling meet at base speed `P_max / T_max`. Below it the drive
 is torque-limited, above it the available torque falls as `P_max / w`.
@@ -21,16 +21,17 @@ Ports:
 - `spline` the driven shaft, `support` the housing, which takes the reaction.
 
 Assumptions: no electrical side, losses, inertia or lag: the drive is a torque source with an
-envelope. It models forward traction only: a negative command passes unlimited, and there is no
-regenerative limit. `w_eps` keeps the power ceiling finite at standstill. Defaults are a
-Roadster-class drive referred to the wheels: 1400 N m at the motor times an assumed 8.5:1
+envelope. It models forward traction only: a negative command or negative shaft speed gives
+zero torque, so it does not model reverse drive or regenerative braking. `w_eps` keeps the power
+ceiling finite at standstill. Defaults are a Roadster-class drive referred to the wheels: about
+1400 N m at the motor times an assumed 8.5:1
 reduction, and the more than 1 MW press reports describe.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `T_max`         | Torque ceiling, 1400 N m at the motor times an assumed 8.5:1 reduction                         | N.m  |   12000.0 |
+| `T_max`         | Torque ceiling, rounded from 1400 N m at the motor times an assumed 8.5:1 reduction                         | N.m  |   12000.0 |
 | `P_max`         | Power ceiling; press reports describe the drive as over 1 MW                         | W  |   1.0e6 |
 | `w_eps`         | Speed floor for the power ceiling (numerical)                         | rad/s  |   1.0 |
 
@@ -87,7 +88,7 @@ reduction, and the more than 1 MW press reports describe.
 
   ### Symbolic Parameters
   __local__T_max = T_max
-  append!(__params, @parameters (T_max::Real), [description = "Torque ceiling, 1400 N m at the motor times an assumed 8.5:1 reduction"])
+  append!(__params, @parameters (T_max::Real), [description = "Torque ceiling, rounded from 1400 N m at the motor times an assumed 8.5:1 reduction"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_max, __local__T_max)
   __local__P_max = P_max
   append!(__params, @parameters (P_max::Real), [description = "Power ceiling; press reports describe the drive as over 1 MW"])
@@ -153,7 +154,7 @@ reduction, and the more than 1 MW press reports describe.
   push!(__eqs, phi ~ spline.phi - phi_support)
   push!(__eqs, w ~ ModelingToolkit.D_nounits(phi))
   push!(__eqs, tau ~ -spline.tau)
-  push!(__eqs, tau ~ min(min(tau_cmd, T_max), P_max / max(w, w_eps)))
+  push!(__eqs, tau ~ ifelse(w >= 0.0, max(0.0, min(min(tau_cmd, T_max), P_max / max(w, w_eps))), 0.0))
   push!(__eqs, P ~ tau * w)
 
   # Return completely constructed System

@@ -15,15 +15,15 @@ The defaults make the machine of `Machines.Tests.DCMachine`: R = 0.05 Ohm, k = 0
 losses loss(w) = 1.5 + k_w w^2 + 200 / w with k_w = 2.535545e-7 N m s2, and the converter's
 limit is the corner current, I_max = 332.1172 A. The drive asks the converter for
 i_ref = tau_ref / (field k), which the converter's rounded clip trims by
-(1/(I_max + i_ref) - 1/(I_max - i_ref)) / 2, under 2 mA here. The machine turns 8.193 times the
+(1/(I_max + i_ref) - 1/(I_max - i_ref)) / 4, under 2 mA here. The machine turns 8.193 times the
 output, and the sensor reads 8.193 (field k i - loss(w)).
 
 - `below_base`, 200 N m asked at 30 rad/s out: the machine turns 245.79 rad/s, needs
-  R i + k w = 248.70 V, under the bus, so the field stays at 1; i = 206.2109 A after the clip,
+  R i + k w = 248.696 V, under the bus, so the field stays at 1; i = 206.2109 A after the clip,
   the machine makes 199.9985 N m and loses 2.329021 N m, and the output carries
   8.193 · 197.6695 = 1619.506 N m.
 - `above_base`, 100 N m asked at 80 rad/s out: the machine turns 655.44 rad/s, where full field
-  would need 640.8 V. The duty sits at 1 and 350 = R · 100 / (field k) + field k w, so
+  would need 640.849 V. The duty sits at 1 and 350 = R · 100 / (field k) + field k w, so
   k w field^2 - 350 field + 100 R = 0 and field = (350 + sqrt(350^2 - 4 · 655.44 · 0.05 · 100)) /
   (2 · 0.969874 · 655.44) = 680.7434 / 1271.3883 = 0.535433, the root with the smaller current.
   Then i = 192.5646 A after the clip, the machine makes 99.9993 N m and loses 1.914066 N m, and

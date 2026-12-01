@@ -8,36 +8,40 @@ The machine has R = 0.05 Ohm and k = 0.969874 V s, and its losses at w are
 loss(w) = 1.5 + k_w w^2 + 200 / w with k_w = 2.535545e-7 N m s2 (see `Machines.Tests.DCMachine`).
 The command is clipped with rounded corners, i_cmd = (sqrt((i_ref + 332.2)^2 + 1) -
 sqrt((i_ref - 332.2)^2 + 1)) / 2. Both losses track the current, P_loss = (1.2 + 5e3 · 1e-6 · 350)
-|i| = 2.95 |i|, and the link current is i_in = d i + P_loss / 350.
+|i| = 2.95 |i|, and the link current is i_in = d i + P_loss / 350. With the armature starting
+at 0 A, the shared converter output current also starts at 0 A.
 
 - `field_weakening`, 500 A asked at 600 rad/s: the clip gives i_cmd = (832.200601 - 167.802980) / 2
   = 332.1988 A. At full field the machine would need R i + k w = 598.5 V, over the link, so the
   duty sits at 1 (to within eps^2 / 4 / (1 - field) = 6e-9) and the field takes what is left:
   field = (350 - R i) / (k w) = 333.390 / 581.924 = 0.572910. The shaft gives
   field k i - loss(600) = 184.5863 - 1.9246 = 182.6617 N m, and the link carries
-  i_in = 332.1988 + 2.95 · 332.1988 / 350 = 334.9988 A.
+  i_in = 332.1988 + 2.95 · 332.1988 / 350 = 334.9988 A. Thus P_out = 350 · 332.1988 =
+  116269.58 W, P_loss = 2.95 · 332.1988 = 979.99 W and P_in = P_out + P_loss = 117249.57 W.
 - `regen`, -200 A asked at 300 rad/s: i_cmd = -199.9986 A. The machine needs
   R i + k w = 280.9622 V, under the link, so the field stays at 1 and d = 280.9622 / 350 =
   0.802749. The shaft is braked with k i - loss(300) = -193.9734 - 2.1895 = -196.1629 N m, and the
   link takes back i_in = 0.802749 · (-199.9986) + 2.95 · 199.9986 / 350 = -158.8630 A.
+  P_out = 280.9622 · (-199.9986) = -56192.05 W, P_loss = 2.95 · 199.9986 = 590.00 W and
+  P_in = P_out + P_loss = -55602.05 W.
 """
 test component Converter
   voltage = BlockComponents.Sources.Constant(k = 350.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 300, "y2": 400}}}
   }
   supply = ElectricalComponents.Analog.Sources.VoltageSource() {
     "Dyad": {
-      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400, "rot": 270}}
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650, "rot": 90}}
     }
   }
   ground = ElectricalComponents.Analog.Basic.Ground() {
     "Dyad": {
-      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300, "rot": 270}}
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 800, "y2": 900}}
     }
   }
   "Current asked for, set per case"
   current = BlockComponents.Sources.Constant(k = 500.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 300, "y2": 400}}}
   }
   converter = VehicleComponents.Electrical.PowerElectronics.Converter() {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 550, "y2": 650}}}
@@ -47,63 +51,19 @@ test component Converter
   }
   "Shaft speed, set per case"
   dyno = RotationalComponents.Sources.ConstantVelocity(w_fixed = 600.0, phi = initial 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1200, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1200, "y1": 550, "y2": 650}}}
   }
   mounts = RotationalComponents.Components.Fixed() {
     "Dyad": {
-      "placement": {"diagram": {"x1": 1300, "x2": 1400, "y1": 700, "y2": 800, "rot": 270}}
+      "placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 800, "y2": 900}}
     }
   }
 relations
-  connect(voltage.y, supply.V) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(supply.p, converter.p_in) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 500, "y": 450},
-            {"x": 400, "y": 450},
-            {"x": 400, "y": 700},
-            {"x": 650, "y": 700},
-            {"x": 650, "y": 570}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(converter.n, supply.n) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 750, "y": 750},
-            {"x": 100, "y": 750},
-            {"x": 100, "y": 200},
-            {"x": 500, "y": 200}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(supply.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 250}], "E": 2}], "path": {}}}
-  connect(current.y, converter.i_ref) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 600, "y": 600}, {"x": 600, "y": 500}, {"x": 750, "y": 500}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
+  connect(voltage.y, supply.V) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 675, "y": 350}, {"x": 675, "y": 475}, {"x": 600, "y": 475}, {"x": 600, "y": 600}], "E": 2}], "path": {}}}
+  connect(supply.p, converter.p_in) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 500}, {"x": 675, "y": 500}, {"x": 675, "y": 570}], "E": 2}], "path": {}}}
+  connect(converter.n, supply.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 750}, {"x": 500, "y": 750}], "E": 2}], "path": {}}}
+  connect(supply.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(current.y, converter.i_ref) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 350}, {"x": 850, "y": 450}, {"x": 750, "y": 450}], "E": 2}], "path": {}}}
   connect(converter.p_out, machine.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(machine.n, converter.n) {
     "Dyad": {
@@ -123,18 +83,9 @@ relations
       "path": {}
     }
   }
-  connect(machine.spline, dyno.spline) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1150, "y": 600}, {"x": 1150, "y": 500}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(machine.support, mounts.spline) {
-    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1000, "y": 750}], "E": 2}], "path": {}}
-  }
-  connect(dyno.support, mounts.spline) {
-    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1250, "y": 750}], "E": 2}], "path": {}}
-  }
+  connect(machine.spline, dyno.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(machine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1000, "y": 775}, {"x": 1250, "y": 775}], "E": 2}], "path": {}}}
+  connect(dyno.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "tests": {
@@ -147,14 +98,21 @@ metadata {
           "converter.i_out": 0.001,
           "converter.field": 1e-6,
           "machine.tau": 0.001,
-          "converter.i_in": 0.001
+          "converter.i_in": 0.001,
+          "converter.P_out": 0.1,
+          "converter.P_loss": 0.02,
+          "converter.P_in": 0.1
         },
         "expect": {
+          "initial": {"converter.i_out": 0.0},
           "final": {
             "converter.i_out": 332.1988,
             "converter.field": 0.572910,
             "machine.tau": 182.6617,
-            "converter.i_in": 334.9988
+            "converter.i_in": 334.9988,
+            "converter.P_out": 116269.58,
+            "converter.P_loss": 979.99,
+            "converter.P_in": 117249.57
           }
         }
       },
@@ -169,7 +127,10 @@ metadata {
           "converter.field": 1e-6,
           "converter.d": 1e-6,
           "machine.tau": 0.001,
-          "converter.i_in": 0.001
+          "converter.i_in": 0.001,
+          "converter.P_out": 0.1,
+          "converter.P_loss": 0.02,
+          "converter.P_in": 0.1
         },
         "expect": {
           "final": {
@@ -177,7 +138,10 @@ metadata {
             "converter.field": 1.0,
             "converter.d": 0.802749,
             "machine.tau": -196.1629,
-            "converter.i_in": -158.8630
+            "converter.i_in": -158.863,
+            "converter.P_out": -56192.05,
+            "converter.P_loss": 590.0,
+            "converter.P_in": -55602.05
           }
         }
       }

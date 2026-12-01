@@ -5,14 +5,16 @@ single-speed reduction, under torque control.
     p, n -> converter -> machine -> reduction (ratio) -> spline
     machine housing and gear case -> support
 
-`tau_ref` is the electromagnetic torque asked of the machine, positive motoring, negative
-braking. The converter imposes a current, so the drive divides the torque by the torque per
-ampere at the present field, `i_ref = tau_ref / (field k)`: the machine's `tau_em` follows
+`tau_ref` is the signed electromagnetic torque asked of the machine. At positive speed,
+positive torque motors and negative torque brakes. The converter imposes a current, so the
+drive divides the torque by the torque per ampere at the present field, `i_ref = tau_ref / (field k)`: the machine's `tau_em` follows
 `tau_ref` at any speed, up to the converter's current limit. Below base speed `field = 1`; above
 it the converter weakens the field and the same torque takes more current, as a field-oriented
 drive's q-axis current does. The shaft gets `tau_em` less the machine's friction, iron, windage
 and constant losses and the rotor's `J dw/dt`; `spline` turns `ratio` times slower than the
-machine and carries `ratio` times that torque. A negative `tau_ref` returns power to the bus.
+machine and carries `ratio` times that torque. The drive returns power to the bus only when
+its generated power exceeds electrical losses. At standstill, even a negative command draws
+power to carry armature current.
 
 The machine is the Leaf machine of `DCMachine` scaled to `P_rated` and redesigned for
 `V_design`: with `size_scale = P_rated / 110 kW`, `R = 0.05 (V_design / 350 V)^2 / size_scale`
@@ -98,7 +100,7 @@ component Drive
   current_command = BlockComponents.Math.Division() {
     "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 200, "y2": 300}}}
   }
-  "Peak electromagnetic torque, held from standstill to base speed (Nissan)"
+  "Peak rated shaft torque at base speed, before current and field rounding (Nissan)"
   parameter T_max::Torque = 320.0
   "Rated shaft power at V_design (Nissan)"
   parameter P_rated::Power = 110.0e3

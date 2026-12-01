@@ -17,12 +17,15 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.converter.i_out, "converter.i_out", 0, 0.001, 1e-8)],
   expected_final=Tuple[
     (m -> m.converter.i_out, "converter.i_out", 332.1988, 0.001, 1e-8),
     (m -> m.converter.field, "converter.field", 0.57291, 0.000001, 1e-8),
     (m -> m.machine.tau, "machine.tau", 182.6617, 0.001, 1e-8),
     (m -> m.converter.i_in, "converter.i_in", 334.9988, 0.001, 1e-8),
+    (m -> m.converter.P_out, "converter.P_out", 116269.58, 0.1, 1e-8),
+    (m -> m.converter.P_loss, "converter.P_loss", 979.99, 0.02, 1e-8),
+    (m -> m.converter.P_in, "converter.P_in", 117249.57, 0.1, 1e-8),
   ],
   signals=Tuple[],
 )
@@ -46,6 +49,9 @@ __dyad_run_test_case!(
     (m -> m.converter.d, "converter.d", 0.802749, 0.000001, 1e-8),
     (m -> m.machine.tau, "machine.tau", -196.1629, 0.001, 1e-8),
     (m -> m.converter.i_in, "converter.i_in", -158.863, 0.001, 1e-8),
+    (m -> m.converter.P_out, "converter.P_out", -56192.05, 0.1, 1e-8),
+    (m -> m.converter.P_loss, "converter.P_loss", 590, 0.02, 1e-8),
+    (m -> m.converter.P_in, "converter.P_in", -55602.05, 0.1, 1e-8),
   ],
   signals=Tuple[],
 )

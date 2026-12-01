@@ -11,16 +11,17 @@ DC-equivalent traction machine: a back-EMF element behind armature resistance an
 with the speed-dependent losses as parts on the shaft.
 
     v = R i + L di/dt + E        E = field k w        tau_em = field k i
-    tau = tau_em - T_f - K_i - k_w w^2 - C / w - J dw/dt
+    tau = tau_em - T_f - K_i - k_w w^2 - C / w - J dw/dt   (w >= w_reg)
 
 `k` is KΦ at full flux, the torque and back-EMF constant. `i` flows into `p`, through the
-armature and out of `n`; it is negative while the machine generates. `tau` is the torque the
+armature and out of `n`. Electrical power is negative when the machine exports power; for a
+positive terminal voltage, that means negative current. `tau` is the torque the
 shaft delivers at `spline`, measured against the housing `support`. Every loss is its own part,
-and its power is readable on its own: `P_cu = R i^2` in the resistor, `P_fric = T_f w` (bearing
-friction), `P_iron = K_i w` (hysteresis), `P_wind = k_w w^3` (windage) and `P_const = C`, the
-losses present at any speed. They sum to `P_loss`, so `P_elec = P_mech + P_loss` in steady state.
-Below `w_reg` the speed-independent loss torques fade linearly to zero, so that the machine has
-no infinite drag at standstill; above it each loss is exactly its term. Copper loss already lives
+and its power is readable on its own: `P_cu = R i^2` in the resistor. For `abs(w) >= w_reg`, the other terms are
+`P_fric = T_f abs(w)` (bearing friction), `P_iron = K_i abs(w)` (hysteresis),
+`P_wind = k_w abs(w)^3` (windage) and `P_const = C`. They sum to `P_loss`, so `P_elec = P_mech + P_loss` in steady state.
+Below `w_reg` in either direction, the bearing, hysteresis and constant-power loss torques
+fade linearly to zero, so the machine has no infinite drag at standstill. Copper loss already lives
 in the resistor, so a measured efficiency map layered on this machine counts it twice. The
 inverter's losses belong to the inverter (`PowerElectronics.Converter`), which is why the
 coefficients follow the motor-only map.
@@ -36,8 +37,9 @@ Ports:
 
 Assumptions: the armature current starts at 0; the rotor's start comes from what turns it. `k`
 is derived so that at `V_nom` and base speed `w_base` the shaft delivers `T_max`. Defaults are a
-Nissan Leaf ZE1-class machine: 320 N m from standstill to base speed, 110 kW above it, at the
-350 V pack voltage; the armature then draws 332 A. The loss coefficients are chosen to land the
+Nissan Leaf ZE1-class machine: 320 N m at base speed (110 kW) with 350 V across the armature
+and full field; the armature then draws 332 A. The converter, not the machine, sets the
+current and voltage limits that define the drive envelope. The loss coefficients are chosen to land the
 motor-only efficiency near ORNL's measured map of the 2012 Leaf: 88 % at 220 N m and 1000 rpm,
 rising to 95 % at 3000 rpm; 97 % at 7300 rpm and 85 N m; about 70 % at 5 N m, where the speed
 losses dominate. Source tags: (Nissan) ZE1 specification sheet, catalog 1709; (ORNL) 2013

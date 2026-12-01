@@ -20,87 +20,43 @@ i = (350 - field k w) / R and the shaft gives tau = field k i - loss(w).
 """
 test component DCMachine
   voltage = BlockComponents.Sources.Constant(k = 350.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 300, "y2": 400}}}
   }
   supply = ElectricalComponents.Analog.Sources.VoltageSource() {
     "Dyad": {
-      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400, "rot": 270}}
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 500, "y2": 600, "rot": 90}}
     }
   }
   ground = ElectricalComponents.Analog.Basic.Ground() {
     "Dyad": {
-      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300, "rot": 270}}
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 800, "y2": 900}}
     }
   }
   "Field, set per case"
   field = BlockComponents.Sources.Constant(k = 1.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 650, "y2": 750}}}
   }
   machine = VehicleComponents.Electrical.Machines.DCMachine() {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 900, "y1": 450, "y2": 650}}}
   }
   "Shaft speed, set per case"
   dyno = RotationalComponents.Sources.ConstantVelocity(w_fixed = 343.75, phi = initial 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 1150, "x2": 1050, "y1": 400, "y2": 500}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1150, "x2": 1050, "y1": 500, "y2": 600}}}
   }
   mounts = RotationalComponents.Components.Fixed() {
     "Dyad": {
-      "placement": {"diagram": {"x1": 1150, "x2": 1250, "y1": 650, "y2": 750, "rot": 270}}
+      "placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 800, "y2": 900}}
     }
   }
 relations
-  connect(voltage.y, supply.V) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(supply.p, machine.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 500, "y": 450},
-            {"x": 650, "y": 450},
-            {"x": 650, "y": 490.00000000000006}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(machine.n, supply.n) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 650, "y": 610},
-            {"x": 650, "y": 750},
-            {"x": 100, "y": 750},
-            {"x": 100, "y": 200},
-            {"x": 500, "y": 200}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(supply.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 250}], "E": 2}], "path": {}}}
-  connect(field.y, machine.field) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 600, "y": 600}, {"x": 600, "y": 550}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(machine.spline, dyno.spline) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1000, "y": 550}, {"x": 1000, "y": 450}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(machine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 800, "y": 700}], "E": 2}], "path": {}}}
-  connect(dyno.support, mounts.spline) {
-    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1100, "y": 700}], "E": 2}], "path": {}}
-  }
+  connect(voltage.y, supply.V) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 675, "y": 350}, {"x": 675, "y": 425}, {"x": 600, "y": 425}, {"x": 600, "y": 550}], "E": 2}], "path": {}}}
+  connect(supply.p, machine.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 450}, {"x": 650, "y": 450}, {"x": 650, "y": 490}], "E": 2}], "path": {}}}
+  connect(machine.n, supply.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 650, "y": 610}, {"x": 650, "y": 775}, {"x": 500, "y": 775}], "E": 2}], "path": {}}}
+  connect(supply.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(field.y, machine.field) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 600, "y": 700}, {"x": 600, "y": 550}], "E": 2}], "path": {}}}
+  connect(machine.spline, dyno.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(machine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 800, "y": 775}, {"x": 1100, "y": 775}], "E": 2}], "path": {}}}
+  connect(dyno.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "tests": {

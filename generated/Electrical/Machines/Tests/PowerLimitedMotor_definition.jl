@@ -13,6 +13,9 @@ for 15000 N m, with its shaft held at a constant speed per case by a dyno.
 - `torque_limited`, at 50 rad/s: the torque ceiling holds, tau = 12000 N m, and the power ceiling,
   1e6 / 50 = 20000 N m, does not bind; P = 600 kW.
 - `power_limited`, at 200 rad/s: the power ceiling 1e6 / 200 = 5000 N m binds; P = 1 MW.
+- `negative_command`, -100 N m at 50 rad/s: the lower torque bound gives 0 N m, so P = 0 W.
+- `reverse_speed`, 15000 N m at -50 rad/s: forward traction is disabled, so tau = 0 N m and
+  P = 0 W.
 """
 @component function PowerLimitedMotor(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

@@ -44,3 +44,43 @@ __dyad_run_test_case!(
   ],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Machines.Tests.PowerLimitedMotor,
+  "negative_command for VehicleComponents.Electrical.Machines.Tests.PowerLimitedMotor";
+  case_name="negative_command",
+  component_stem="PowerLimitedMotor",
+  module_path=String["Electrical", "Machines", "Tests"],
+  start=0e+0,
+  stop=1e-1,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("command.k" => -100.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.motor.tau, "motor.tau", 0, 1e-8, 1e-8),
+    (m -> m.motor.P, "motor.P", 0, 1e-8, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Machines.Tests.PowerLimitedMotor,
+  "reverse_speed for VehicleComponents.Electrical.Machines.Tests.PowerLimitedMotor";
+  case_name="reverse_speed",
+  component_stem="PowerLimitedMotor",
+  module_path=String["Electrical", "Machines", "Tests"],
+  start=0e+0,
+  stop=1e-1,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("dyno.w_fixed" => -50.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.motor.tau, "motor.tau", 0, 1e-8, 1e-8),
+    (m -> m.motor.P, "motor.P", 0, 1e-8, 1e-8),
+  ],
+  signals=Tuple[],
+)

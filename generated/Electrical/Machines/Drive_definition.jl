@@ -13,14 +13,16 @@ single-speed reduction, under torque control.
     p, n -> converter -> machine -> reduction (ratio) -> spline
     machine housing and gear case -> support
 
-`tau_ref` is the electromagnetic torque asked of the machine, positive motoring, negative
-braking. The converter imposes a current, so the drive divides the torque by the torque per
-ampere at the present field, `i_ref = tau_ref / (field k)`: the machine's `tau_em` follows
+`tau_ref` is the signed electromagnetic torque asked of the machine. At positive speed,
+positive torque motors and negative torque brakes. The converter imposes a current, so the
+drive divides the torque by the torque per ampere at the present field, `i_ref = tau_ref / (field k)`: the machine's `tau_em` follows
 `tau_ref` at any speed, up to the converter's current limit. Below base speed `field = 1`; above
 it the converter weakens the field and the same torque takes more current, as a field-oriented
 drive's q-axis current does. The shaft gets `tau_em` less the machine's friction, iron, windage
 and constant losses and the rotor's `J dw/dt`; `spline` turns `ratio` times slower than the
-machine and carries `ratio` times that torque. A negative `tau_ref` returns power to the bus.
+machine and carries `ratio` times that torque. The drive returns power to the bus only when
+its generated power exceeds electrical losses. At standstill, even a negative command draws
+power to carry armature current.
 
 The machine is the Leaf machine of `DCMachine` scaled to `P_rated` and redesigned for
 `V_design`: with `size_scale = P_rated / 110 kW`, `R = 0.05 (V_design / 350 V)^2 / size_scale`
@@ -47,7 +49,7 @@ ZE1 specification sheet, catalog 1709; (derived) computed from other numbers, me
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `T_max`         | Peak electromagnetic torque, held from standstill to base speed (Nissan)                         | N.m  |   320.0 |
+| `T_max`         | Peak rated shaft torque at base speed, before current and field rounding (Nissan)                         | N.m  |   320.0 |
 | `P_rated`         | Rated shaft power at V_design (Nissan)                         | W  |   110.0e3 |
 | `w_base`         | Base speed, rated power over peak torque (derived)                         | rad/s  |   P_rated / T_max |
 | `V_design`         | Voltage the machine is designed for: it reaches base speed at full torque on a bus at V_design (Nissan)                         | V  |   350.0 |
@@ -138,7 +140,7 @@ ZE1 specification sheet, catalog 1709; (derived) computed from other numbers, me
 
   ### Symbolic Parameters
   __local__T_max = T_max
-  append!(__params, @parameters (T_max::Real), [description = "Peak electromagnetic torque, held from standstill to base speed (Nissan)"])
+  append!(__params, @parameters (T_max::Real), [description = "Peak rated shaft torque at base speed, before current and field rounding (Nissan)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_max, __local__T_max)
   __local__P_rated = P_rated
   append!(__params, @parameters (P_rated::Real), [description = "Rated shaft power at V_design (Nissan)"])

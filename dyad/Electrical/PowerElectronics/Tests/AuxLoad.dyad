@@ -8,51 +8,33 @@ link near its open voltage, at v = 341.2077 V: the sag raises the current above 
 """
 test component AuxLoad
   voltage = BlockComponents.Sources.Constant(k = 350.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 500, "y2": 600}}}
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 250, "y2": 350}}}
   }
   source = ElectricalComponents.Analog.Sources.VoltageSource() {
     "Dyad": {
-      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 600, "y2": 500, "rot": 90}}
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550, "rot": 90}}
     }
   }
   "Source resistance"
   resistance = ElectricalComponents.Analog.Basic.Resistor(R = 10.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
   }
   aux = VehicleComponents.Electrical.PowerElectronics.AuxLoad() {
     "Dyad": {
-      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550, "rot": 90}}
+      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}
     }
   }
   ground = ElectricalComponents.Analog.Basic.Ground() {
     "Dyad": {
-      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550, "rot": 270}}
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 750, "y2": 850}}
     }
   }
 relations
-  connect(voltage.y, source.V) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(source.p, resistance.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 250}], "E": 2}], "path": {}}}
-  connect(resistance.n, aux.p) {
-    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1000, "y": 250}], "E": 2}], "path": {}}
-  }
-  connect(aux.n, source.n) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1000, "y": 650}, {"x": 500, "y": 650}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(source.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 500, "y": 650}, {"x": 650, "y": 650}, {"x": 650, "y": 500}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
+  connect(voltage.y, source.V) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 675, "y": 300}, {"x": 675, "y": 375}, {"x": 600, "y": 375}, {"x": 600, "y": 500}], "E": 2}], "path": {}}}
+  connect(source.p, resistance.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 400}, {"x": 675, "y": 400}, {"x": 675, "y": 500}], "E": 2}], "path": {}}}
+  connect(resistance.n, aux.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(aux.n, source.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1100, "y": 500}, {"x": 1100, "y": 675}, {"x": 500, "y": 675}], "E": 2}], "path": {}}}
+  connect(source.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "tests": {

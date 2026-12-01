@@ -15,17 +15,17 @@ test component FieldEMF
   }
   load = ElectricalComponents.Analog.Basic.Resistor(R = 10.0) {
     "Dyad": {
-      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300, "rot": 90}}
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 300, "y2": 400}}
     }
   }
   ground = ElectricalComponents.Analog.Basic.Ground() {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}
   }
   dyno = RotationalComponents.Sources.ConstantVelocity(w_fixed = 100.0, phi = initial 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 600, "y2": 700}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1000, "y1": 300, "y2": 400}}}
   }
   mounts = RotationalComponents.Components.Fixed() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 850, "y2": 950}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 850, "y2": 950}}}
   }
 relations
   connect(field.y, emf.field) {
@@ -40,37 +40,11 @@ relations
       "path": {}
     }
   }
-  connect(emf.p, load.p) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 500, "y": 150}, {"x": 750, "y": 150}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(load.n, emf.n) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 750, "y": 450}, {"x": 500, "y": 450}], "E": 2}],
-      "path": {}
-    }
-  }
+  connect(emf.p, load.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 150}, {"x": 650, "y": 150}, {"x": 650, "y": 350}], "E": 2}], "path": {}}}
+  connect(load.n, emf.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 350}, {"x": 850, "y": 450}, {"x": 500, "y": 450}], "E": 2}], "path": {}}}
   connect(emf.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(emf.rotor, dyno.spline) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 850, "y": 350}, {"x": 850, "y": 650}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(emf.housing, mounts.spline) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 400, "y": 350}, {"x": 400, "y": 800}, {"x": 750, "y": 800}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
+  connect(emf.rotor, dyno.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 600, "y": 350}, {"x": 600, "y": 500}, {"x": 950, "y": 500}, {"x": 950, "y": 350}], "E": 2}], "path": {}}}
+  connect(emf.housing, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 400, "y": 350}, {"x": 400, "y": 800}, {"x": 1050, "y": 800}], "E": 2}], "path": {}}}
   connect(dyno.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {

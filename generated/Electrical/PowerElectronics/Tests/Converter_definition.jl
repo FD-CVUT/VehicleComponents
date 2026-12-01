@@ -16,18 +16,22 @@ The machine has R = 0.05 Ohm and k = 0.969874 V s, and its losses at w are
 loss(w) = 1.5 + k_w w^2 + 200 / w with k_w = 2.535545e-7 N m s2 (see `Machines.Tests.DCMachine`).
 The command is clipped with rounded corners, i_cmd = (sqrt((i_ref + 332.2)^2 + 1) -
 sqrt((i_ref - 332.2)^2 + 1)) / 2. Both losses track the current, P_loss = (1.2 + 5e3 · 1e-6 · 350)
-|i| = 2.95 |i|, and the link current is i_in = d i + P_loss / 350.
+|i| = 2.95 |i|, and the link current is i_in = d i + P_loss / 350. With the armature starting
+at 0 A, the shared converter output current also starts at 0 A.
 
 - `field_weakening`, 500 A asked at 600 rad/s: the clip gives i_cmd = (832.200601 - 167.802980) / 2
   = 332.1988 A. At full field the machine would need R i + k w = 598.5 V, over the link, so the
   duty sits at 1 (to within eps^2 / 4 / (1 - field) = 6e-9) and the field takes what is left:
   field = (350 - R i) / (k w) = 333.390 / 581.924 = 0.572910. The shaft gives
   field k i - loss(600) = 184.5863 - 1.9246 = 182.6617 N m, and the link carries
-  i_in = 332.1988 + 2.95 · 332.1988 / 350 = 334.9988 A.
+  i_in = 332.1988 + 2.95 · 332.1988 / 350 = 334.9988 A. Thus P_out = 350 · 332.1988 =
+  116269.58 W, P_loss = 2.95 · 332.1988 = 979.99 W and P_in = P_out + P_loss = 117249.57 W.
 - `regen`, -200 A asked at 300 rad/s: i_cmd = -199.9986 A. The machine needs
   R i + k w = 280.9622 V, under the link, so the field stays at 1 and d = 280.9622 / 350 =
   0.802749. The shaft is braked with k i - loss(300) = -193.9734 - 2.1895 = -196.1629 N m, and the
   link takes back i_in = 0.802749 · (-199.9986) + 2.95 · 199.9986 / 350 = -158.8630 A.
+  P_out = 280.9622 · (-199.9986) = -56192.05 W, P_loss = 2.95 · 199.9986 = 590.00 W and
+  P_in = P_out + P_loss = -55602.05 W.
 """
 @component function Converter(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

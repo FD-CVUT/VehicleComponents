@@ -35,14 +35,15 @@ constant power. A field-oriented PMSM drive does the same with its d-axis curren
 Each loss is its own term: conduction in the two devices that carry the current at any instant,
 `P_cond = V_on |i_out|`, and switching, `P_sw = f_s t_sw v_in |i_out|` (two edges per period, each
 costing `v_in |i_out| t_sw / 2`). Power is conserved apart from them: `P_in = P_out + P_loss` at
-every instant, in both directions; `i_in` and `i_out` are negative while the machine regenerates.
+every instant, in both directions. Returned power means `P_in < 0`; on a positive DC link
+this means `i_in < 0`. The sign of `i_out` alone does not determine the direction of power.
 
 Ports:
 - `p_in` the DC link's positive rail, `p_out` the machine's, `n` the negative rail common to both.
-- `i_ref` the output current command, positive motoring.
+- `i_ref` the signed output current command.
 - `field` the field command to the machine, flux as a fraction of full.
 
-Assumptions: the current is imposed, so the load must be inductive, and the voltage limit is held
+Assumptions: the DC link voltage is positive. The current is imposed, so the load must be inductive, and the voltage limit is held
 only through `field`: on a load without a field input `|d|` is not limited. Near standstill the
 field cannot help, so the current loop must be slow enough that `R i + L di/dt` stays under the
 limit there. The output current and the load's current are one state, whose start the inductive
