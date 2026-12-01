@@ -1,0 +1,76 @@
+"""
+Torque control of a field-weakened drive: the current command that makes a machine of torque
+constant `k` give the torque asked for at the present field, behind the current loop's lag.
+
+    T_i di_ref/dt = tau_ref / (field k) - i_ref
+
+The machine gives `field k i`, so `tau_ref / (field k)` is the current for `tau_ref` at any speed;
+above base speed the field falls and the same torque takes more current, as a field-oriented
+drive's q-axis current does. The lag is the current-loop bandwidth: a torque request that steps
+does not step the current command, so the converter's `L di/dt` stays finite.
+
+Ports:
+- `tau_ref` the electromagnetic torque asked for, positive motoring.
+- `field` the machine's field, flux as a fraction of full, from the converter.
+- `i_ref` the current command to the converter.
+
+Assumptions: the field is positive. The command starts at 0.
+"""
+component TorqueController
+  "Electromagnetic torque asked for"
+  tau_ref = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 250, "y2": 350},
+        "diagram": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}
+      }
+    }
+  }
+  "Machine field, flux as a fraction of full"
+  field = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750},
+        "diagram": {"x1": -50, "x2": 50, "y1": 650, "y2": 750}
+      }
+    }
+  }
+  "Current command"
+  i_ref = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 950, "x2": 1050, "y1": 300, "y2": 400}
+      }
+    }
+  }
+  "Torque per ampere at the present field"
+  torque_per_amp = BlockComponents.Math.Gain(k = k) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 650, "y2": 750}}}
+  }
+  "Current for the torque asked for"
+  current_command = BlockComponents.Math.Division() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400}}}
+  }
+  "Current-loop lag"
+  lag = BlockComponents.Continuous.FirstOrder(T = T_i, x = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 300, "y2": 400}}}
+  }
+  "Torque and back-EMF constant of the machine at full flux"
+  parameter k::ElectricalTorqueConstant
+  "Current-loop time constant (assumed)"
+  parameter T_i::Time = 1.0e-3
+relations
+  connect(tau_ref, current_command.u1) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 350, "y": 200}, {"x": 350, "y": 320}], "E": 2}], "path": {}}
+  }
+  connect(field, torque_per_amp.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque_per_amp.y, current_command.u2) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 400, "y": 700}, {"x": 400, "y": 380}], "E": 2}], "path": {}}
+  }
+  connect(current_command.y, lag.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(lag.y, i_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Machines/TorqueController.svg"}}
+}
+end

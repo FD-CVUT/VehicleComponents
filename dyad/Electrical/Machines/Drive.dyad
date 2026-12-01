@@ -1,0 +1,172 @@
+"""
+Electric traction drive on a DC bus: the average converter and a DC-equivalent machine under
+the torque control of a `TorqueController`.
+
+    tau_ref -> controller -> converter -> machine -> spline
+    p, n -> converter;   converter field -> machine, controller;   machine housing -> support
+
+`tau_ref` is the signed electromagnetic torque asked of the machine. At positive speed,
+positive torque motors and negative torque brakes. The controller turns it into the current
+for that torque at the present field, behind the current loop's lag, and the converter imposes
+that current: the machine's `tau_em` follows `tau_ref` at any speed, up to the converter's
+current limit. Below base speed `field = 1`; above it the converter weakens the field. `spline`
+gets `tau_em` less the machine's friction, iron, windage and constant losses and the
+rotor's `J dw/dt`. The drive returns power to the bus only when its generated power exceeds the
+electrical losses; at standstill even a negative command draws power to carry the current.
+
+The machine is the Leaf machine of `DCMachine` scaled to `P_rated` and redesigned for
+`V_design`: with `size_scale = P_rated / 110 kW`, `R = 0.05 (V_design / 350 V)^2 / size_scale`
+keeps the rated copper-loss share, `L = 0.01 R` the 10 ms electrical time constant, and `J`,
+`T_f`, `K_i`, `k_w`, `C` scale with `size_scale`. `k` is derived so that at `V_design` and base
+speed `P_rated / T_max` the shaft delivers `T_max`, and the converter's current limit `I_max` is
+the current that takes. The limit's rounded corners keep `delta_i / 2` (0.5 A by default) of
+it back when exactly that current is asked for, so the corner request gets about 0.5 k N m less
+than `T_max` (0.48 N m on the Leaf); a request past the limit saturates at `I_max` itself. On a
+bus at another voltage the corner moves with it.
+
+Ports:
+- `p`, `n` the DC bus: a battery or another source on the bus sets its voltage, and whatever
+  builds the bus grounds `n` once.
+- `tau_ref` the electromagnetic torque asked for.
+- `spline` the machine shaft, `support` the machine housing.
+
+Assumptions: the converter and the machine are `PowerElectronics.Converter` and `DCMachine`;
+set their own parameters at the declaration, `Drive(converter(V_on = 1.0), machine(w_reg = 5.0))`.
+A reduction gear is a part the model places on `spline`: the Leaf's single-speed reduction is
+`RotationalComponents.Components.IdealGear(ratio = 8.193)`. Defaults are the Nissan Leaf ZE1:
+320 N m to base speed and 110 kW above it at 350 V. Two other machines ship as parameter files:
+`Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/SeriesHybrid80kW.toml")`,
+250 N m and 80 kW at 220 V, and
+`Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/P2Hybrid30kW.toml")`, a 2011
+Sonata-class P2 machine, 205 N m and 30 kW at 220 V. Source tags: (Nissan) ZE1 specification
+sheet, catalog 1709; (derived) computed from other numbers, method given; (assumed) the course's
+choice.
+"""
+component Drive
+  "DC bus, positive rail"
+  p = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "pos", "x1": -50, "x2": 50, "y1": 150, "y2": 250},
+        "diagram": {"x1": -50, "x2": 50, "y1": 420, "y2": 520}
+      }
+    }
+  }
+  "DC bus, negative rail"
+  n = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "neg", "x1": -50, "x2": 50, "y1": 750, "y2": 850},
+        "diagram": {"x1": -50, "x2": 50, "y1": 600, "y2": 700}
+      }
+    }
+  }
+  "Electromagnetic torque asked of the machine, positive motoring"
+  tau_ref = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90},
+        "diagram": {"x1": 50, "x2": 150, "y1": -50, "y2": 50, "rot": 90}
+      }
+    }
+  }
+  "Machine shaft"
+  spline = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Machine housing"
+  support = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "support", "x1": 450, "x2": 550, "y1": 950, "y2": 1050},
+        "diagram": {"iconName": "support", "x1": 700, "x2": 800, "y1": 950, "y2": 1050}
+      }
+    }
+  }
+  converter = VehicleComponents.Electrical.PowerElectronics.Converter(I_max = I_max) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 450, "y2": 550}}}
+  }
+  machine = VehicleComponents.Electrical.Machines.DCMachine(T_max = T_max, w_base = w_base, V_nom = V_design, R = R, L = L, J = J, T_f = T_f, K_i = K_i, k_w = k_w, C = C, tau_loss_base = tau_loss_base, k = k) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+  }
+  controller = VehicleComponents.Electrical.Machines.TorqueController(k = k) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 150, "y2": 250}}}
+  }
+  "Peak rated shaft torque at base speed, before current and field rounding (Nissan)"
+  parameter T_max::Torque = 320.0
+  "Rated shaft power at V_design (Nissan)"
+  parameter P_rated::Power = 110.0e3
+  "Base speed, rated power over peak torque (derived)"
+  parameter w_base::AngularVelocity = P_rated / T_max
+  "Voltage the machine is designed for: it reaches base speed at full torque on a bus at V_design (Nissan)"
+  parameter V_design::Voltage = 350.0
+  "Size relative to the 110 kW Leaf machine (derived)"
+  parameter size_scale::Real = P_rated / 110.0e3
+  "Armature resistance, the Leaf's 0.05 Ohm times (V_design / 350 V)^2 / size_scale (derived)"
+  parameter R::Resistance = 0.05 * (V_design / 350.0) ^ 2 / size_scale
+  "Armature inductance, keeping the Leaf's 10 ms electrical time constant (derived)"
+  parameter L::Inductance = 0.01 * R
+  "Rotor inertia, the Leaf's 0.05 kg m2 times size_scale (derived)"
+  parameter J::Inertia = 0.05 * size_scale
+  "Bearing friction torque, the Leaf's 0.5 N m times size_scale (derived)"
+  parameter T_f::Torque = 0.5 * size_scale
+  "Iron-loss torque, the Leaf's 1 N m times size_scale (derived)"
+  parameter K_i::Torque = 1.0 * size_scale
+  "Windage coefficient, the Leaf's times size_scale [N m s2] (derived)"
+  parameter k_w::Real = 300.0 / (10100.0 * pi / 30.0) ^ 3 * size_scale
+  "Constant loss, the Leaf's 200 W times size_scale (derived)"
+  parameter C::Power = 200.0 * size_scale
+  # Repeats DCMachine's derivations: a parameter here cannot be bound to a part's parameter.
+  "Torque the losses take at base speed (derived)"
+  parameter tau_loss_base::Torque = T_f + K_i + k_w * w_base ^ 2 + C / w_base
+  "Torque and back-EMF constant at full flux, the DCMachine relation at V_design (derived)"
+  parameter k::ElectricalTorqueConstant = (V_design + sqrt(V_design ^ 2 - 4.0 * w_base * R * (T_max + tau_loss_base))) / (2.0 * w_base)
+  "Converter current limit, the current for T_max at base speed (derived)"
+  parameter I_max::Current = (T_max + tau_loss_base) / k
+relations
+  connect(p, converter.p_in) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(n, converter.n) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 450, "y": 650}], "E": 2}], "path": {}}
+  }
+  connect(converter.n, machine.n) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 600}, {"x": 650, "y": 600}, {"x": 650, "y": 530}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(converter.p_out, machine.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(converter.field, machine.field) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 520}, {"x": 600, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(converter.field, controller.field) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 600, "y": 520}, {"x": 600, "y": 330}, {"x": 100, "y": 330}, {"x": 100, "y": 220}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(tau_ref, controller.tau_ref) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 100, "y": 180}], "E": 2}], "path": {}}
+  }
+  connect(controller.i_ref, converter.i_ref) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 450, "y": 200}], "E": 2}], "path": {}}
+  }
+  connect(machine.spline, spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(machine.support, support) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Machines/Drive.svg"}}
+}
+end

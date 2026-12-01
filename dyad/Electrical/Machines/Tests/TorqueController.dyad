@@ -1,0 +1,39 @@
+"""
+One `TorqueController` for a machine with k = 1 V s, asked for 10 N m at half field from rest.
+
+The current for 10 N m at half field is 10 / (0.5 · 1) = 20 A. The command starts at 0 and
+follows with the 1 ms lag, i_ref = 20 (1 - exp(-t / 1 ms)), so after one time constant it is
+20 (1 - exp(-1)) = 12.642411 A.
+"""
+test component TorqueController
+  torque = BlockComponents.Sources.Constant(k = 10.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 250, "y2": 350}}}
+  }
+  field = BlockComponents.Sources.Constant(k = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 650, "y2": 750}}}
+  }
+  controller = VehicleComponents.Electrical.Machines.TorqueController(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 600, "y1": 400, "y2": 600}}}
+  }
+relations
+  connect(torque.y, controller.tau_ref) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 300, "y": 300}, {"x": 300, "y": 460}], "E": 2}], "path": {}}
+  }
+  connect(field.y, controller.field) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 300, "y": 700}, {"x": 300, "y": 540}], "E": 2}], "path": {}}
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "one_time_constant": {
+        "stop": 0.001,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "atol": {"controller.i_ref": 1e-6},
+        "expect": {"initial": {"controller.i_ref": 0.0}, "final": {"controller.i_ref": 12.642411}}
+      }
+    }
+  }
+}
+end

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fails unless the pinned compiler carries the kernel Project.toml names and generated/ is exactly
-# what it produces from dyad/. Compiles a scratch copy, so the working tree is never touched and a
-# compile error cannot leave the package without generated code.
+# what it produces from dyad/ and the assets/ its `apply` files live in. Compiles a scratch copy,
+# so the working tree is never touched and a compile error cannot leave the package without
+# generated code.
 set -euo pipefail
 : "${DYAD_CLI:?set DYAD_CLI to the pinned dyad-cli.js, or run through mise}"
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -16,7 +17,7 @@ fi
 
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-cp -r "$root/Project.toml" "$root/Manifest.toml" "$root/dyad" "$scratch/"
+cp -r "$root/Project.toml" "$root/Manifest.toml" "$root/dyad" "$root/assets" "$scratch/"
 node "$DYAD_CLI" compile "$scratch" >/dev/null
 if ! diff -r "$root/generated" "$scratch/generated" >/dev/null; then
   diff -rq "$root/generated" "$scratch/generated" >&2 || true

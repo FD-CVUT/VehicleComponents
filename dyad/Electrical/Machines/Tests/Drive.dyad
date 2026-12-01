@@ -1,0 +1,171 @@
+"""
+Two `Drive`s, each on a stiff bus, asked for a torque, with its shaft held at a constant speed
+by a dyno through a torque sensor. Each case runs 0.05 s, many times the 1 ms current
+loop.
+
+The first is the default Leaf drive on 350 V, driving through the Leaf's single-speed reduction,
+an `IdealGear(ratio = 8.193)`; its torque (a step) and output speed are set per case. Its
+machine is that of `Machines.Tests.DCMachine`: R = 0.05 Ohm, k = 0.969874 V s, losses
+loss(w) = 1.5 + k_w w^2 + 200 / w with k_w = 2.535545e-7 N m s2, and the drive sizes the
+converter's limit to the corner current, I_max = (320 + 2.111779) / k = 332.1172 A. The drive's
+`TorqueController` settles on i_ref = tau_ref / (field k) within its 1 ms lag, and the converter
+follows within its own 1 ms, trimmed by the converter's rounded clip
+(sqrt((i_ref + I_max)^2 + 1) - sqrt((i_ref - I_max)^2 + 1)) / 2. The machine turns 8.193 times
+the output, and the sensor reads 8.193 (field k i - loss(w)).
+
+- `below_base`, 200 N m asked at 30 rad/s out: the machine turns 245.79 rad/s and needs
+  R i + k w = 248.70 V, under the bus, so the field stays at 1; i = 206.2109 A after the clip,
+  the machine makes 199.9985 N m and loses 2.329021 N m, and the output carries
+  8.193 · 197.6695 = 1619.506 N m.
+- `above_base`, 100 N m asked at 120 rad/s out, starting above base speed: the machine turns
+  983.16 rad/s, where full field would need 958.70 V. The duty sits at 1 and
+  350 = R i + field k w with i = 100 / (field k), so k w field^2 - 350 field + 100 R = 0 and
+  field = (350 + sqrt(350^2 - 4 · 983.16 · 0.05 · 100)) / (2 · 0.969874 · 983.16) =
+  (350 + 320.6818) / 1907.0824 = 0.351680, the root with the smaller current, which asks for
+  i_ref = 293.1820 A; the clip trims 6.0 mA, to i = 293.1760 A, and moves the field by under
+  1e-6. The machine makes 99.9979 N m and loses 1.948512 N m, and the output carries 8.193 · 98.0494 = 803.319 N m. The relations also hold
+  with the field, current and duty all negated (field -0.3517, i -293.2 A); the converter's field
+  cannot go negative, so the run must land on the positive one.
+- `regen_limit`, -400 N m asked at 30 rad/s out: i_ref = -412.42 A, past the limit, so the clip
+  gives -332.1144 A, 2.8 mA inside I_max; at full field the machine needs 221.78 V. It makes
+  -322.1091 N m and still loses 2.329021 N m, so the output carries
+  8.193 · (-324.4381) = -2658.121 N m.
+- `torque_reversal`, 320 N m reversed to -320 N m at 0.02 s with the shaft held at standstill:
+  the lag turns the step into a current the converter can follow, so the run goes on. At rest
+  the speed losses are zero, so the settled current is the clip of -320 / k = -329.9398 A, which
+  this close to the limit trims to -329.8309 A; the machine makes k i = -319.8943 N m and the
+  output carries 8.193 · (-319.8943) = -2620.894 N m.
+
+The second is the 30 kW P2 parameter file on 220 V, asked for 150 N m at 100 rad/s, unchanged
+across cases. With size_scale = 30/110 = 0.272727 it has R = 0.05 (220/350)^2 / size_scale =
+0.0724354 Ohm, T_f = 0.136364 N m, K_i = 0.272727 N m, k_w = 6.915122e-8 N m s2 and
+C = 54.5455 W; base speed is 30e3 / 205 = 146.3415 rad/s, where the losses take
+0.783299 N m, so k = (220 + sqrt(220^2 - 4 · 146.3415 · 0.0724354 · 205.7833)) / (2 · 146.3415)
+= 1.432214 V s and I_max = 205.7833 / k = 143.6819 A. At 100 rad/s it needs
+R i + k w = 150.8 V, under the bus, so i = 150 / k = 104.7319 A, 104.7275 A after the clip; the
+machine makes 149.9922 N m and loses 0.409091 + 6.915e-4 + 0.545455 = 0.955237 N m, and the
+sensor reads 149.0370 N m.
+"""
+test component Drive
+  voltage = BlockComponents.Sources.Constant(k = 350.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  bus = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 400, "x2": 500, "y1": 400, "y2": 500, "rot": 90}}
+    }
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 600, "y2": 700}}}
+  }
+  "Torque asked for, set per case: offset, and a step of height at start_time"
+  torque = BlockComponents.Sources.Step(height = 0.0, offset = 200.0, start_time = 0.02) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 100, "y2": 200}}}
+  }
+  drive = VehicleComponents.Electrical.Machines.Drive() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 400, "y2": 500}}}
+  }
+  "The Leaf's single-speed reduction"
+  reduction = RotationalComponents.Components.IdealGear(ratio = 8.193) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 400, "y2": 500}}}
+  }
+  sensor = RotationalComponents.Sensors.TorqueSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 400, "y2": 500}}}
+  }
+  "Output shaft speed, set per case"
+  dyno = RotationalComponents.Sources.ConstantVelocity(w_fixed = 30.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1600, "x2": 1500, "y1": 400, "y2": 500}}}
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 700, "y2": 800}}}
+  }
+  voltage_p2 = BlockComponents.Sources.Constant(k = 220.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 1000, "y2": 1100}}}
+  }
+  bus_p2 = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 400, "x2": 500, "y1": 1200, "y2": 1300, "rot": 90}}
+    }
+  }
+  ground_p2 = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 1400, "y2": 1500}}}
+  }
+  torque_p2 = BlockComponents.Sources.Constant(k = 150.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 900, "y2": 1000}}}
+  }
+  "The 30 kW P2 machine"
+  drive_p2 = VehicleComponents.Electrical.Machines.Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/P2Hybrid30kW.toml") {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 1200, "y2": 1300}}}
+  }
+  sensor_p2 = RotationalComponents.Sensors.TorqueSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 1200, "y2": 1300}}}
+  }
+  dyno_p2 = RotationalComponents.Sources.ConstantVelocity(w_fixed = 100.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1600, "x2": 1500, "y1": 1200, "y2": 1300}}}
+  }
+  mounts_p2 = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 1500, "y2": 1600}}}
+  }
+relations
+  connect(voltage.y, bus.V) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 550, "y": 250}, {"x": 550, "y": 450}], "E": 2}], "path": {}}}
+  connect(bus.p, drive.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 450, "y": 350}, {"x": 650, "y": 350}, {"x": 650, "y": 420}], "E": 2}], "path": {}}}
+  connect(drive.n, bus.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 650, "y": 480}, {"x": 650, "y": 550}, {"x": 450, "y": 550}], "E": 2}], "path": {}}}
+  connect(bus.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque.y, drive.tau_ref) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 150}, {"x": 850, "y": 350}, {"x": 750, "y": 350}], "E": 2}], "path": {}}}
+  connect(drive.spline, reduction.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(reduction.spline_b, sensor.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sensor.spline_b, dyno.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(drive.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 650}, {"x": 1250, "y": 650}], "E": 2}], "path": {}}}
+  connect(reduction.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1000, "y": 650}, {"x": 1250, "y": 650}], "E": 2}], "path": {}}}
+  connect(dyno.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1550, "y": 650}, {"x": 1250, "y": 650}], "E": 2}], "path": {}}}
+  connect(voltage_p2.y, bus_p2.V) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 550, "y": 1050}, {"x": 550, "y": 1250}], "E": 2}], "path": {}}}
+  connect(bus_p2.p, drive_p2.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 450, "y": 1150}, {"x": 650, "y": 1150}, {"x": 650, "y": 1220}], "E": 2}], "path": {}}}
+  connect(drive_p2.n, bus_p2.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 650, "y": 1280}, {"x": 650, "y": 1350}, {"x": 450, "y": 1350}], "E": 2}], "path": {}}}
+  connect(bus_p2.n, ground_p2.g) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(torque_p2.y, drive_p2.tau_ref) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 850, "y": 950}, {"x": 850, "y": 1150}, {"x": 750, "y": 1150}], "E": 2}], "path": {}}}
+  connect(drive_p2.spline, sensor_p2.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sensor_p2.spline_b, dyno_p2.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(drive_p2.support, mounts_p2.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 1450}, {"x": 1250, "y": 1450}], "E": 2}], "path": {}}}
+  connect(dyno_p2.support, mounts_p2.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1550, "y": 1450}, {"x": 1250, "y": 1450}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "below_base": {
+        "stop": 0.05,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"sensor.tau": 0.001, "drive.converter.field": 1e-6, "sensor_p2.tau": 0.001},
+        "expect": {"final": {"sensor.tau": 1619.506, "drive.converter.field": 1.0, "sensor_p2.tau": 149.0370}}
+      },
+      "above_base": {
+        "stop": 0.05,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"torque.offset": 100.0, "dyno.w_fixed": 120.0},
+        "atol": {"sensor.tau": 0.001, "drive.converter.field": 1e-6, "drive.converter.i_out": 0.001},
+        "expect": {"final": {"sensor.tau": 803.319, "drive.converter.field": 0.351680, "drive.converter.i_out": 293.1760}}
+      },
+      "regen_limit": {
+        "stop": 0.05,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"torque.offset": -400.0},
+        "atol": {"sensor.tau": 0.001, "drive.converter.i_out": 0.001},
+        "expect": {"final": {"sensor.tau": -2658.121, "drive.converter.i_out": -332.1144}}
+      },
+      "torque_reversal": {
+        "stop": 0.05,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"torque.offset": 320.0, "torque.height": -640.0, "dyno.w_fixed": 0.0},
+        "atol": {"sensor.tau": 0.001, "drive.converter.i_out": 0.001},
+        "expect": {"final": {"sensor.tau": -2620.894, "drive.converter.i_out": -329.8309}}
+      }
+    }
+  }
+}
+end

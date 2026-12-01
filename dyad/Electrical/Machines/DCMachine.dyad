@@ -1,0 +1,202 @@
+"""
+DC-equivalent traction machine: a back-EMF element behind armature resistance and inductance,
+with the speed-dependent losses as parts on the shaft.
+
+    v = R i + L di/dt + field k w        tau_em = field k i
+    tau = tau_em - T_f - K_i - k_w w^2 - C / w - J dw/dt   (w >= w_reg)
+
+`k` is KΦ at full flux, the torque and back-EMF constant. `i` flows into `p`, through the
+armature and out of `n`. Electrical power is negative when the machine exports power; for a
+positive terminal voltage, that means negative current. `tau` is the torque the shaft delivers at
+`spline`, measured against the housing `support`. Every loss is its own part: copper loss in the
+resistor, bearing friction, hysteresis, windage and a constant loss on the shaft. For
+`abs(w) >= w_reg` they sum to `P_loss = R i^2 + (T_f + K_i) abs(w) + k_w abs(w)^3 + C`, so
+`P_elec = P_mech + P_loss` in steady state. Below `w_reg` in either direction, the bearing,
+hysteresis and constant-power loss torques fade linearly to zero, so the machine has no infinite
+drag at standstill. Copper loss already lives in the resistor, so a measured efficiency map
+layered on this machine counts it twice. The inverter's losses belong to the inverter
+(`PowerElectronics.Converter`), which is why the coefficients follow the motor-only map.
+
+The back-EMF element is a `FieldEMF`. Turning `field` down above base speed is what lets the
+back-EMF stay under a fixed supply voltage: `PowerElectronics.Converter` drives it.
+
+Ports:
+- `p`, `n` the armature pins.
+- `field` the flux as a fraction of full: from the converter's `field`, or a
+  `BlockComponents.Sources.Constant(k = 1.0)` for a machine at full flux.
+- `spline` the rotor shaft, `support` the housing.
+
+Assumptions: the armature current starts at 0; the rotor's start comes from what turns it. `k`
+is derived so that at `V_nom` and base speed `w_base` the shaft delivers `T_max`. Defaults are a
+Nissan Leaf ZE1-class machine: 320 N m at base speed (110 kW) with 350 V across the armature
+and full field; the armature then draws 332 A. The converter, not the machine, sets the current
+and voltage limits that define the drive envelope. The loss coefficients are chosen to land the
+motor-only efficiency near ORNL's measured map of the 2012 Leaf: 88 % at 220 N m and 1000 rpm,
+rising to 95 % at 3000 rpm; 97 % at 7300 rpm and 85 N m; about 70 % at 5 N m, where the speed
+losses dominate. Source tags: (Nissan) ZE1 specification sheet, catalog 1709; (ORNL) 2013
+benchmarking of the 2012 Leaf; (derived) computed from other numbers, method given; (assumed)
+the course's choice.
+"""
+component DCMachine
+  "Positive pin"
+  p = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "pos", "x1": -50, "x2": 50, "y1": 150, "y2": 250},
+        "diagram": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Negative pin"
+  n = Pin() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "neg", "x1": -50, "x2": 50, "y1": 750, "y2": 850},
+        "diagram": {"x1": -50, "x2": 50, "y1": 650, "y2": 750}
+      }
+    }
+  }
+  "Flux as a fraction of full flux, 1 for full"
+  field = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 300, "y2": 400}
+      }
+    }
+  }
+  "Rotor shaft"
+  spline = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 1150, "x2": 1250, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Housing"
+  support = Spline() {
+    "Dyad": {
+      "placement": {
+        "icon": {"iconName": "support", "x1": 450, "x2": 550, "y1": 950, "y2": 1050},
+        "diagram": {"x1": 650, "x2": 750, "y1": 1150, "y2": 1250}
+      }
+    }
+  }
+  resistor = ElectricalComponents.Analog.Basic.Resistor(R = R) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 450, "y2": 550}}}
+  }
+  inductor = ElectricalComponents.Analog.Basic.Inductor(L = L, i = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 450, "y2": 550}}}
+  }
+  emf = VehicleComponents.Electrical.Machines.FieldEMF(k = k) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 450, "y2": 550}}}
+  }
+  rotor = RotationalComponents.Components.Inertia(J = J) {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 450, "y2": 550}}}
+  }
+  friction = RotationalComponents.Sources.SignTorque(tau_nominal = -T_f, reg = RotationalComponents.Sources.Regularization.Linear(), w0 = w_reg) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 800, "y2": 900}}}
+  }
+  iron = RotationalComponents.Sources.SignTorque(tau_nominal = -K_i, reg = RotationalComponents.Sources.Regularization.Linear(), w0 = w_reg) {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 800, "y2": 900}}}
+  }
+  windage = RotationalComponents.Sources.QuadraticSpeedDependentTorque(tau_nominal = -k_w * w_base ^ 2, w_nominal = w_base, TorqueDirection = false) {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 800, "y2": 900}}}
+  }
+  constant_loss = RotationalComponents.Sources.InverseSpeedDependentTorque(tau_nominal = -C / w_reg, w_nominal = w_reg, w0 = w_reg, TorqueDirection = false) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 800, "y2": 900}}}
+  }
+  "Peak shaft torque, held from standstill to base speed (Nissan)"
+  parameter T_max::Torque = 320.0
+  "Base speed, where 320 N m meets 110 kW, about 3283 rpm (Nissan)"
+  parameter w_base::AngularVelocity = 110.0e3 / 320.0
+  "Supply voltage at which the machine reaches base speed at full torque: the ZE1 pack's 350 V nominal (Nissan)"
+  parameter V_nom::Voltage = 350.0
+  "Armature resistance; 5.5 kW copper loss at the corner point (assumed, fitted to ORNL's motor-only map)"
+  parameter R::Resistance = 0.05
+  "Armature inductance; electrical time constant L/R = 10 ms (assumed)"
+  parameter L::Inductance = 0.5e-3
+  "Rotor inertia (assumed)"
+  parameter J::Inertia = 0.05
+  "Friction torque T_f; loss T_f w (assumed)"
+  parameter T_f::Torque = 0.5
+  "Iron loss coefficient K_i; loss K_i w, 1 kW at 9550 rpm (assumed)"
+  parameter K_i::Torque = 1.0
+  "Windage coefficient k_w; loss k_w w^3, 300 W at the 10100 rpm top speed [N m s2] (assumed)"
+  parameter k_w::Real = 300.0 / (10100.0 * pi / 30.0) ^ 3
+  "Constant loss C, present at any speed (assumed)"
+  parameter C::Power = 200.0
+  "Speed below which the speed-independent loss torques fade to zero, 95 rpm (assumed)"
+  parameter w_reg::AngularVelocity = 10.0
+  "Torque the losses take at base speed, so that the shaft delivers T_max there (derived)"
+  parameter tau_loss_base::Torque = T_f + K_i + k_w * w_base ^ 2 + C / w_base
+  "Torque and back-EMF constant KΦ: k w_base + R (T_max + tau_loss_base) / k = V_nom, solved for k (derived)"
+  parameter k::ElectricalTorqueConstant = (V_nom + sqrt(V_nom ^ 2 - 4.0 * w_base * R * (T_max + tau_loss_base))) / (2.0 * w_base)
+  "Voltage between the pins"
+  variable v::Voltage
+  "Armature current, into p"
+  variable i::Current
+  "Electromagnetic torque, tau_em = field k i"
+  variable tau_em::Torque
+  "Shaft speed relative to the housing"
+  variable w::AngularVelocity
+  "Torque delivered at the shaft"
+  variable tau::Torque
+  "Electrical power into the pins"
+  variable P_elec::Power
+  "Mechanical power out of the shaft"
+  variable P_mech::Power
+  "Sum of the losses"
+  variable P_loss::Power
+relations
+  connect(p, resistor.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(resistor.n, inductor.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(inductor.n, emf.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 525, "y": 500}, {"x": 525, "y": 400}, {"x": 650, "y": 400}], "E": 2}], "path": {}}}
+  connect(emf.n, n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 650, "y": 700}], "E": 2}], "path": {}}}
+  connect(field, emf.field) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 620, "y": 350}], "E": 2}], "path": {}}}
+  connect(emf.rotor, rotor.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(rotor.spline_b, spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(rotor.spline_a, friction.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 725, "y": 500}, {"x": 725, "y": 725}, {"x": 500, "y": 725}, {"x": 500, "y": 850}], "E": 2}], "path": {}}}
+  connect(rotor.spline_a, iron.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 725, "y": 500}, {"x": 725, "y": 850}], "E": 2}], "path": {}}}
+  connect(rotor.spline_a, windage.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 725, "y": 500}, {"x": 725, "y": 750}, {"x": 900, "y": 750}, {"x": 900, "y": 850}], "E": 2}], "path": {}}}
+  connect(rotor.spline_a, constant_loss.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 725, "y": 500}, {"x": 725, "y": 700}, {"x": 1100, "y": 700}, {"x": 1100, "y": 850}], "E": 2}], "path": {}}}
+  connect(emf.housing, support) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 560, "y": 500}, {"x": 560, "y": 575}, {"x": 300, "y": 575}, {"x": 300, "y": 1150}, {"x": 700, "y": 1150}], "E": 2}], "path": {}}}
+  connect(friction.support, support) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 1150}, {"x": 700, "y": 1150}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(iron.support, support) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 1150}, {"x": 700, "y": 1150}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(windage.support, support) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 1150}, {"x": 700, "y": 1150}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(constant_loss.support, support) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1000, "y": 1150}, {"x": 700, "y": 1150}], "E": 2}],
+      "path": {}
+    }
+  }
+  v = p.v - n.v
+  i = p.i
+  tau_em = -emf.tau
+  w = emf.w
+  tau = -spline.tau
+  P_elec = v * i
+  P_mech = tau * w
+  P_loss = resistor.v * resistor.i - (friction.tau + iron.tau + windage.tau + constant_loss.tau) * w
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Electrical/Machines/DCMachine.svg"}
+  }
+}
+end

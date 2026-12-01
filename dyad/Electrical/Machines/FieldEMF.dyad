@@ -1,0 +1,70 @@
+"""
+The standard library's `RotationalEMF` with its flux as an input: `k` is KΦ at full flux, and
+`field` scales Φ.
+
+    v = field k w        tau = -field k i
+
+`field` is the flux as a fraction of its full value, 1 for full flux. It scales the back-EMF and
+the torque per ampere by the same factor, so the power balance `v i = -tau w` holds at every
+`field`, as it does for the fixed-flux element. With `field = 1` it is `RotationalEMF`.
+
+Turning `field` down is field weakening. In a wound-field DC machine the field current sets Φ; in
+a permanent-magnet machine under field-oriented control the inverter weakens the magnets' flux
+with its d-axis current. This element covers either at the level of the DC-equivalent machine: Φ
+is whatever the controller asks for, with no cost of its own.
+
+Ports:
+- `p`, `n` the armature pins; `i` flows into `p`.
+- `rotor` the rotor shaft, `housing` the stator; `tau` is the torque on `rotor`, the reaction on
+  `housing`.
+- `field` the flux as a fraction of full: wire a `BlockComponents.Sources.Constant(k = 1.0)` for
+  a fixed-flux machine.
+
+Assumptions: lossless and massless; a real PM machine pays for weakening in d-axis copper loss,
+which this element does not carry.
+"""
+component FieldEMF
+  "Positive pin"
+  p = Pin() {
+    "Dyad": {"placement": {"icon": {"iconName": "pos", "x1": 450, "x2": 550, "y1": -50, "y2": 50}}}
+  }
+  "Negative pin"
+  n = Pin() {
+    "Dyad": {"placement": {"icon": {"iconName": "neg", "x1": 450, "x2": 550, "y1": 950, "y2": 1050}}}
+  }
+  "Rotor shaft"
+  rotor = Spline() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  "Stator, the support of the rotor shaft"
+  housing = Spline() {
+    "Dyad": {"placement": {"icon": {"iconName": "support", "x1": -50, "x2": 50, "y1": 450, "y2": 550}}}
+  }
+  "Flux as a fraction of full flux, 1 for full"
+  field = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": 150, "x2": 250, "y1": -50, "y2": 50, "rot": 90}}}
+  }
+  "Torque and back-EMF constant KΦ at full flux"
+  parameter k::ElectricalTorqueConstant
+  "Voltage between the pins"
+  variable v::Voltage
+  "Current from p through the element to n"
+  variable i::Current
+  "Angle of the rotor relative to the housing"
+  variable phi::Angle
+  "Speed of the rotor relative to the housing"
+  variable w::AngularVelocity
+  "Torque on the rotor"
+  variable tau::Torque
+relations
+  v = p.v - n.v
+  0 = p.i + n.i
+  i = p.i
+  phi = rotor.phi - housing.phi
+  w = der(phi)
+  v = field * k * w
+  tau = -field * k * i
+  tau = rotor.tau
+  0 = housing.tau + rotor.tau
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Electrical/Machines/FieldEMF.svg"}}
+}
+end

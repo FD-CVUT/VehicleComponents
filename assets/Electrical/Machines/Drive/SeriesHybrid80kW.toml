@@ -1,0 +1,5 @@
+# Series-hybrid traction machine: 250 N m to base speed and 80 kW above it, designed for the
+# 220 V a 270 V hybrid pack sags to under load.
+T_max = 250.0
+P_rated = 80.0e3
+V_design = 220.0
