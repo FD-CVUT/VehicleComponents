@@ -23,6 +23,9 @@ __dyad_run_test_case!(
     (m -> m.controller.P_engine, "controller.P_engine", 20000, 0.01, 1e-8),
     (m -> m.controller.tau_engine, "controller.tau_engine", 100, 0.0001, 1e-8),
     (m -> m.controller.tau_machine, "controller.tau_machine", 0, 0.0001, 1e-8),
+    (m -> m.coupled.P_engine, "coupled.P_engine", 10000, 0.01, 1e-8),
+    (m -> m.coupled.tau_engine, "coupled.tau_engine", 50, 0.0001, 1e-8),
+    (m -> m.coupled.tau_machine, "coupled.tau_machine", 50, 0.0001, 1e-8),
   ],
   signals=Tuple[],
 )
@@ -66,6 +69,27 @@ __dyad_run_test_case!(
     (m -> m.controller.engine_on, "controller.engine_on", 0, 0.000001, 1e-8),
     (m -> m.controller.tau_machine, "controller.tau_machine", -150, 0.0001, 1e-8),
     (m -> m.controller.tau_friction, "controller.tau_friction", 50, 0.0001, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Powertrain.Hybrid.Tests.EnergyController,
+  "boost for VehicleComponents.Powertrain.Hybrid.Tests.EnergyController";
+  case_name="boost",
+  component_stem="EnergyController",
+  module_path=String["Powertrain", "Hybrid", "Tests"],
+  start=0e+0,
+  stop=5e+0,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("demand.k" => 350.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.controller.P_engine, "controller.P_engine", 60000, 0.01, 1e-8),
+    (m -> m.controller.tau_engine, "controller.tau_engine", 140, 0.0001, 1e-8),
+    (m -> m.controller.tau_machine, "controller.tau_machine", 150, 0.0001, 1e-8),
   ],
   signals=Tuple[],
 )

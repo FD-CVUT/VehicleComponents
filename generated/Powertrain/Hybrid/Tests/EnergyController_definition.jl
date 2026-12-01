@@ -21,6 +21,17 @@ is min(205, 30e3 / 200) = 150 N m.
 - `regen`, -200 N m at 200 rad/s and 20 m/s, SoC 0.6: the demand power is negative, so the engine
   is reset, `engine_on` = 0; the machine takes min(150, 30e3 / 200, 205) = 150 N m,
   `tau_machine` = -150 N m, and the friction brakes the other `tau_friction` = 50 N m.
+- `boost`, 350 N m at 200 rad/s (P_dem = 70 kW, past `P_line_max`), SoC 0.6: the engine and boost
+  latches set. With the full boost share above `SoC_on`, the engine's cap is min(85.607e3,
+  max(60e3, 70e3 - 150 · 200)) = 60 kW and the excess over the machine (350 - 150) · 200 = 40 kW is
+  under it, so `P_engine` = 60 kW; 60e3 / 200 = 300 N m is past the 140 N m full load, so
+  `tau_engine` = 140 N m, and the machine gives its limit, `tau_machine` = 150 N m.
+
+A second controller, `coupled`, has `electric_drive` false and fixed inputs: 100 N m at 200 rad/s,
+engine at 200 rad/s, SoC 0.65, the same envelope and full load. Past `tau_coupled_on` the engine
+runs, and above `SoC_dis_on` (0.62) the discharge latch sets, the only thing that takes `P_dis`
+(10 kW) off the 20 kW demand: `P_engine` = 10 kW, `tau_engine` = 50 N m, and the machine motors
+the other `tau_machine` = 50 N m. It reads the same in every case; `on_line` checks it.
 """
 @component function EnergyController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -90,6 +101,30 @@ is min(205, 30e3 / 200) = 150 N m.
   # Subcomponent controller of type VehicleComponents.Powertrain.Hybrid.EnergyController
   controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
   push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.EnergyController(; __overrides = controller_overrides))
+  # Subcomponent coupled_demand of type BlockComponents.Sources.Constant
+  coupled_demand_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_demand")
+  push!(__systems, @named coupled_demand = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = coupled_demand_overrides))
+  # Subcomponent coupled_shaft of type BlockComponents.Sources.Constant
+  coupled_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_shaft")
+  push!(__systems, @named coupled_shaft = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = coupled_shaft_overrides))
+  # Subcomponent coupled_speed of type BlockComponents.Sources.Constant
+  coupled_speed_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_speed")
+  push!(__systems, @named coupled_speed = BlockComponents.Sources.Constant(; k=Float64(15.0), __overrides = coupled_speed_overrides))
+  # Subcomponent coupled_soc of type BlockComponents.Sources.Constant
+  coupled_soc_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_soc")
+  push!(__systems, @named coupled_soc = BlockComponents.Sources.Constant(; k=0.65, __overrides = coupled_soc_overrides))
+  # Subcomponent coupled_engine_speed of type BlockComponents.Sources.Constant
+  coupled_engine_speed_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_engine_speed")
+  push!(__systems, @named coupled_engine_speed = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = coupled_engine_speed_overrides))
+  # Subcomponent coupled_envelope of type BlockComponents.Sources.Constant
+  coupled_envelope_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_envelope")
+  push!(__systems, @named coupled_envelope = BlockComponents.Sources.Constant(; k=Float64(205.0), __overrides = coupled_envelope_overrides))
+  # Subcomponent coupled_full_load of type BlockComponents.Sources.Constant
+  coupled_full_load_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_full_load")
+  push!(__systems, @named coupled_full_load = BlockComponents.Sources.Constant(; k=Float64(140.0), __overrides = coupled_full_load_overrides))
+  # Subcomponent coupled of type VehicleComponents.Powertrain.Hybrid.EnergyController
+  coupled_overrides = __pop_subcomponent_overrides!(__overrides, "coupled")
+  push!(__systems, @named coupled = VehicleComponents.Powertrain.Hybrid.EnergyController(; electric_drive=false, __overrides = coupled_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -109,6 +144,13 @@ is min(205, 30e3 / 200) = 150 N m.
   push!(__eqs, connect(engine_speed.y, controller.omega_engine))
   push!(__eqs, connect(envelope.y, controller.T_lim))
   push!(__eqs, connect(full_load.y, controller.available_torque))
+  push!(__eqs, connect(coupled_demand.y, coupled.tau_dem))
+  push!(__eqs, connect(coupled_shaft.y, coupled.omega))
+  push!(__eqs, connect(coupled_speed.y, coupled.v))
+  push!(__eqs, connect(coupled_soc.y, coupled.SoC))
+  push!(__eqs, connect(coupled_engine_speed.y, coupled.omega_engine))
+  push!(__eqs, connect(coupled_envelope.y, coupled.T_lim))
+  push!(__eqs, connect(coupled_full_load.y, coupled.available_torque))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

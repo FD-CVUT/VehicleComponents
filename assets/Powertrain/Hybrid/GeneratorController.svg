@@ -5,9 +5,10 @@
   <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 400 H170"/>
   <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 600 H170"/>
   <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 800 H170"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M830 100 H1000"/>
   <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M830 300 H1000"/>
   <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M830 700 H1000"/>
-  <rect x="170" y="130" width="660" height="740" rx="30" fill="#fff" stroke="#000" stroke-width="8"/>
+  <rect x="170" y="50" width="660" height="820" rx="30" fill="#fff" stroke="#000" stroke-width="8"/>
   <rect x="240" y="330" width="200" height="200" rx="10" fill="#c8c8c8" stroke="#000" stroke-width="8"/>
   <text x="340" y="455" font-family="sans-serif" font-size="80" text-anchor="middle" fill="#000">E</text>
   <path stroke="#000" stroke-width="16" fill="none" d="M440 430 H540"/>

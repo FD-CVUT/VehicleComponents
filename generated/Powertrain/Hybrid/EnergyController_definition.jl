@@ -44,7 +44,7 @@ machine on the crank) runs the engine in traction, releases it while braking and
 discharge latch that lowers the engine's load above `SoC_dis_on`. The discharge latch is placed and
 follows the SoC in both, and only the crank-coupled split reads it. Defaults are sized for the 30 kW, 1.4 kWh Sonata-class
 P2 machine and pack and the mapped engine's best-BSFC line (`Engine.Helpers.OperatingLine`): its
-BSFC is 240 g/kWh at `P_on` 12 kW, climbs from 247 to 361 g/kWh below `P_off` 8 kW, and is 248 g/kWh
+BSFC is 240 g/kWh at `P_on` 12 kW, climbs from 247 to 361 g/kWh below `P_off` 8 kW, and is 250 g/kWh
 at `P_line_max` 60 kW; `P_peak` is the line's top (derived); the rest is the course's Lecture 5
 calibration (assumed). The latches start from the requests at t = 0.
 

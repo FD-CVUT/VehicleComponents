@@ -11,7 +11,8 @@ asks for cranking until it does.
 An engine the energy management turns on gets no fuel below `firing_rpm`; across the band above it
 the fuel permission rises smoothly to the request. Whatever cranks the engine, a closing K0, the
 crank-coupled machine or a starter, takes `crank`, which falls to zero as the engine fires. A model
-gates a K0 request by `fired`, so a stopped engine is not pulled up by the wheels.
+that starts its engine with a separate starter (P3/P4) gates its K0 request by `fired`, so the
+wheels do not push-start the engine; a P2 starts its engine by that pull-up through K0.
 
 Ports: `engine_on` the engine request, 0 off to 1 running; `omega` the engine speed; `fuel_enable`
 the fuel permission, to `Engine.Mapped.fuel_enable`; `fired` the firing fraction, 0 below

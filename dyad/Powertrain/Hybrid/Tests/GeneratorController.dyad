@@ -1,25 +1,37 @@
 """
-An engine-generator as a series hybrid places it: a default `Engine.Mapped` engine, a shaft power
-sensor and a `Drive` with the 60 kW generator file on one shaft, run by a `GeneratorController`,
-delivering into a 270 V `Battery.Rint` bus through an electrical power sensor whose reading is the
+An engine-generator as a series hybrid places it: a default `Engine.Mapped` engine and a `Drive`
+with the 60 kW generator file on one shaft, run by a `GeneratorController` whose speed command
+comes from an `Engine.Helpers.OperatingLine` fed its `P_engine`, delivering into a 270 V
+`Battery.Rint` bus through an electrical power sensor whose reading is the
 controller's `P_elec`. The pack is 10 kWh with 0.0462 Ohm (the course's 1.4 kWh, 0.33 Ohm pack
-with strings in parallel), so its voltage barely moves over the run. The engine starts at the
-commanded speed with its throttle closed; the speed loop's pedal and the power trim settle within a
-few seconds.
+with strings in parallel), so its voltage barely moves over the run. The engine starts at 3000
+rpm with its throttle closed; the power command ramps from 30 kW by a height set per case between
+1 s and 3 s.
 
-`best_point` commands 30 kW at 3000 rpm, the line's best-BSFC point once the generator's losses are
-paid. Both loops integrate their error, so at the end of the 5 s run the bus takes
-`P_elec` = `P_ref` = 30000 W and the shaft turns at `omega_ref`, 3000 rpm = 314.159265 rad/s, while
-the pedal stays inside its clamp and the generator inside its envelope (100 N m at 314 rad/s,
-against min(160, 60e3 / 314.16) = 160 N m).
+At the end both loops have integrated their error away: the bus takes `P_elec` = `P_ref`, the
+trim has made up the losses, and the shaft turns at the line's speed for P_em = P_ref + P_trim.
+With the generator's R = 0.0545510 Ohm and k = 0.685823 V s (`Machines.Tests.Drive`), at speed w
+the request -P_em / w_r (w_r = sqrt(w^2 + 10^2)) draws i = -P_em / (w_r k), the air-gap power
+-k w i = P_em w / w_r reaches the bus less R i^2 and the converter's (1.2 + 0.005 v) |i|, and the
+battery's terminal voltage is v = (270 + sqrt(270^2 + 4 · 0.0462 P_elec)) / 2. Solving these
+with the line gives:
+
+- `best_point`, 30 kW held: v = 275.0393 V, i = -146.4162 A, copper 1169.45 W and converter
+  377.05 W, so P_em = (30000 + 1546.50) · 314.3184 / 314.1593 = 31562.94 W; the line holds 3000
+  rpm from 31 kW to 33 kW, so the shaft turns at 314.159265 rad/s, the line's best-BSFC point.
+- `ramp`, 30 kW to 40 kW: v = 276.6792 V, i = -163.1126 A, copper 1451.37 W and converter 421.38
+  W, so P_em = 41888.43 W, between the line's 41 kW (3490 rpm) and 42 kW (3585 rpm) rows: 3490 +
+  95 · 0.88843 = 3574.40 rpm = 374.3103 rad/s, which P_em w / w_r = 41872.75 W confirms.
+
+The generator stays inside its envelope, 112 N m against min(160, 60e3 / 374.3) = 160 N m.
 """
 test component GeneratorController
-  "Electrical power command"
-  power = BlockComponents.Sources.Constant(k = 30.0e3) {
+  "Electrical power command: 30 kW, ramped by a height set per case from 1 s to 3 s"
+  power = BlockComponents.Sources.Ramp(height = 0.0, offset = 30.0e3, start_time = 1.0, duration = 2.0) {
     "Dyad": {"placement": {"diagram": {"x1": -150, "x2": -50, "y1": 50, "y2": 150}}}
   }
-  "Shaft speed command, 3000 rpm"
-  speed = BlockComponents.Sources.Constant(k = 100 * pi) {
+  "Best-BSFC line for the speed command"
+  line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine() {
     "Dyad": {"placement": {"diagram": {"x1": -150, "x2": -50, "y1": 150, "y2": 250}}}
   }
   "Fuel permitted"
@@ -32,9 +44,6 @@ test component GeneratorController
   }
   engine = VehicleComponents.Powertrain.Engine.Mapped(core(crankshaft(w = initial 100 * pi))) {
     "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 1050, "y1": 550, "y2": 850}}}
-  }
-  shaft_power = RotationalComponents.Sensors.PowerSensor() {
-    "Dyad": {"placement": {"diagram": {"x1": 1150, "x2": 1250, "y1": 740, "y2": 840}}}
   }
   generator = VehicleComponents.Electrical.Machines.Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/EngineGenerator60kW.toml") {
     "Dyad": {"placement": {"diagram": {"x1": 1350, "x2": 1450, "y1": 950, "y2": 1050}}}
@@ -57,8 +66,7 @@ test component GeneratorController
 relations
   connect(atmosphere.port, engine.intake) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(enable.y, engine.fuel_enable) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 725, "y": 825}, {"x": 725, "y": 760}], "E": 2}], "path": {}}}
-  connect(engine.spline, shaft_power.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(shaft_power.spline_b, generator.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1500, "y": 790}, {"x": 1500, "y": 1000}], "E": 2}], "path": {}}}
+  connect(engine.spline, generator.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1500, "y": 790}, {"x": 1500, "y": 1000}], "E": 2}], "path": {}}}
   connect(engine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(generator.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1400, "y": 1100}, {"x": 1000, "y": 1100}, {"x": 1000, "y": 925}, {"x": 900, "y": 925}], "E": 2}], "path": {}}}
   connect(generator.p, bus_power.pc) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1300, "y": 970}, {"x": 1300, "y": 1150}, {"x": 1050, "y": 1150}, {"x": 1050, "y": 1250}], "E": 2}], "path": {}}}
@@ -68,23 +76,31 @@ relations
   connect(battery.n, bus_power.nv) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1480, "y": 1250}, {"x": 1480, "y": 1350}, {"x": 1150, "y": 1350}], "E": 2}], "path": {}}}
   connect(battery.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1480, "y": 1250}], "E": 2}], "path": {}}}
   connect(power.y, controller.P_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(speed.y, controller.omega_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(line.omega, controller.omega_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(controller.P_engine, line.P) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 650, "y": 50}, {"x": 650, "y": -80}, {"x": -200, "y": -80}, {"x": -200, "y": 200}], "E": 2}], "path": {}}}
   connect(engine.omega, controller.omega) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1100, "y": 670}, {"x": 1100, "y": 525}, {"x": 40, "y": 525}, {"x": 40, "y": 300}], "E": 2}], "path": {}}}
   connect(bus_power.power, controller.P_elec) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1120, "y": 1450}, {"x": 75, "y": 1450}, {"x": 75, "y": 400}], "E": 2}], "path": {}}}
   connect(controller.tau_ref, generator.tau_ref) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1400, "y": 150}], "E": 2}], "path": {}}}
   connect(controller.pedal, engine.pedal) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 725, "y": 350}, {"x": 725, "y": 640}], "E": 2}], "path": {}}}
-  # From the default guess the initialization stalls on a reversed field; k w / V is about 0.8 here.
-  guess generator.converter.d = 0.8
 metadata {
   "Dyad": {
     "tests": {
       "best_point": {
-        "stop": 5,
+        "stop": 10,
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
         "atol": {"bus_power.power": 1.0, "engine.omega": 1e-3},
         "expect": {"final": {"bus_power.power": 30000.0, "engine.omega": 314.159265}}
+      },
+      "ramp": {
+        "stop": 10,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"power.height": 10.0e3},
+        "atol": {"bus_power.power": 1.0, "engine.omega": 0.01},
+        "expect": {"final": {"bus_power.power": 40000.0, "engine.omega": 374.3103}}
       }
     }
   }

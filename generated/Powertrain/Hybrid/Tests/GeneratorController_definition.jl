@@ -7,19 +7,31 @@
 @doc Markdown.doc"""
    GeneratorController(; name, __overrides)
 
-An engine-generator as a series hybrid places it: a default `Engine.Mapped` engine, a shaft power
-sensor and a `Drive` with the 60 kW generator file on one shaft, run by a `GeneratorController`,
-delivering into a 270 V `Battery.Rint` bus through an electrical power sensor whose reading is the
+An engine-generator as a series hybrid places it: a default `Engine.Mapped` engine and a `Drive`
+with the 60 kW generator file on one shaft, run by a `GeneratorController` whose speed command
+comes from an `Engine.Helpers.OperatingLine` fed its `P_engine`, delivering into a 270 V
+`Battery.Rint` bus through an electrical power sensor whose reading is the
 controller's `P_elec`. The pack is 10 kWh with 0.0462 Ohm (the course's 1.4 kWh, 0.33 Ohm pack
-with strings in parallel), so its voltage barely moves over the run. The engine starts at the
-commanded speed with its throttle closed; the speed loop's pedal and the power trim settle within a
-few seconds.
+with strings in parallel), so its voltage barely moves over the run. The engine starts at 3000
+rpm with its throttle closed; the power command ramps from 30 kW by a height set per case between
+1 s and 3 s.
 
-`best_point` commands 30 kW at 3000 rpm, the line's best-BSFC point once the generator's losses are
-paid. Both loops integrate their error, so at the end of the 5 s run the bus takes
-`P_elec` = `P_ref` = 30000 W and the shaft turns at `omega_ref`, 3000 rpm = 314.159265 rad/s, while
-the pedal stays inside its clamp and the generator inside its envelope (100 N m at 314 rad/s,
-against min(160, 60e3 / 314.16) = 160 N m).
+At the end both loops have integrated their error away: the bus takes `P_elec` = `P_ref`, the
+trim has made up the losses, and the shaft turns at the line's speed for P_em = P_ref + P_trim.
+With the generator's R = 0.0545510 Ohm and k = 0.685823 V s (`Machines.Tests.Drive`), at speed w
+the request -P_em / w_r (w_r = sqrt(w^2 + 10^2)) draws i = -P_em / (w_r k), the air-gap power
+-k w i = P_em w / w_r reaches the bus less R i^2 and the converter's (1.2 + 0.005 v) |i|, and the
+battery's terminal voltage is v = (270 + sqrt(270^2 + 4 · 0.0462 P_elec)) / 2. Solving these
+with the line gives:
+
+- `best_point`, 30 kW held: v = 275.0393 V, i = -146.4162 A, copper 1169.45 W and converter
+  377.05 W, so P_em = (30000 + 1546.50) · 314.3184 / 314.1593 = 31562.94 W; the line holds 3000
+  rpm from 31 kW to 33 kW, so the shaft turns at 314.159265 rad/s, the line's best-BSFC point.
+- `ramp`, 30 kW to 40 kW: v = 276.6792 V, i = -163.1126 A, copper 1451.37 W and converter 421.38
+  W, so P_em = 41888.43 W, between the line's 41 kW (3490 rpm) and 42 kW (3585 rpm) rows: 3490 +
+  95 · 0.88843 = 3574.40 rpm = 374.3103 rad/s, which P_em w / w_r = 41872.75 W confirms.
+
+The generator stays inside its envelope, 112 N m against min(160, 60e3 / 374.3) = 160 N m.
 """
 @component function GeneratorController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -65,12 +77,12 @@ against min(160, 60e3 / 314.16) = 160 N m).
   __constants = Any[]
 
   ### Components
-  # Subcomponent power of type BlockComponents.Sources.Constant
+  # Subcomponent power of type BlockComponents.Sources.Ramp
   power_overrides = __pop_subcomponent_overrides!(__overrides, "power")
-  push!(__systems, @named power = BlockComponents.Sources.Constant(; k=Float64(30000.0), __overrides = power_overrides))
-  # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=100 * pi, __overrides = speed_overrides))
+  push!(__systems, @named power = BlockComponents.Sources.Ramp(; height=Float64(0.0), offset=Float64(30000.0), start_time=Float64(1.0), duration=Float64(2.0), __overrides = power_overrides))
+  # Subcomponent line of type VehicleComponents.Powertrain.Engine.Helpers.OperatingLine
+  line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
+  push!(__systems, @named line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine(; __overrides = line_overrides))
   # Subcomponent enable of type BlockComponents.Sources.Constant
   enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
   push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = enable_overrides))
@@ -83,9 +95,6 @@ against min(160, 60e3 / 314.16) = 160 N m).
   engine_dict["core.crankshaft.w.initial"] = ModelingToolkit.default_to_parentscope(ModelingToolkit.default_to_parentscope(ModelingToolkit.default_to_parentscope(100 * pi)))
   merge!(engine_dict, engine_overrides)
   push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Mapped(; __overrides = engine_dict))
-  # Subcomponent shaft_power of type RotationalComponents.Sensors.PowerSensor
-  shaft_power_overrides = __pop_subcomponent_overrides!(__overrides, "shaft_power")
-  push!(__systems, @named shaft_power = RotationalComponents.Sensors.PowerSensor(; __overrides = shaft_power_overrides))
   # Subcomponent generator of type VehicleComponents.Electrical.Machines.Drive
   generator_overrides = __pop_subcomponent_overrides!(__overrides, "generator")
   __generator_apply_exclude = Set{String}(["machine.friction.reg", "machine.iron.reg", "machine.windage.TorqueDirection", "machine.constant_loss.TorqueDirection"])
@@ -227,7 +236,6 @@ against min(160, 60e3 / 314.16) = 160 N m).
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  __guesses[generator.converter.d] = (0.8)
 
   ### Initialization Equations
 
@@ -237,8 +245,7 @@ against min(160, 60e3 / 314.16) = 160 N m).
   ### Equations
   push!(__eqs, connect(atmosphere.port, engine.intake))
   push!(__eqs, connect(enable.y, engine.fuel_enable))
-  push!(__eqs, connect(engine.spline, shaft_power.spline_a))
-  push!(__eqs, connect(shaft_power.spline_b, generator.spline))
+  push!(__eqs, connect(engine.spline, generator.spline))
   push!(__eqs, connect(engine.support, mounts.spline))
   push!(__eqs, connect(generator.support, mounts.spline))
   push!(__eqs, connect(generator.p, bus_power.pc))
@@ -248,7 +255,8 @@ against min(160, 60e3 / 314.16) = 160 N m).
   push!(__eqs, connect(battery.n, bus_power.nv))
   push!(__eqs, connect(battery.n, ground.g))
   push!(__eqs, connect(power.y, controller.P_ref))
-  push!(__eqs, connect(speed.y, controller.omega_ref))
+  push!(__eqs, connect(line.omega, controller.omega_ref))
+  push!(__eqs, connect(controller.P_engine, line.P))
   push!(__eqs, connect(engine.omega, controller.omega))
   push!(__eqs, connect(bus_power.power, controller.P_elec))
   push!(__eqs, connect(controller.tau_ref, generator.tau_ref))

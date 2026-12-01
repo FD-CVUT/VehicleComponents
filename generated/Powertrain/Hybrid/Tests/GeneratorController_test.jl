@@ -11,7 +11,7 @@ __dyad_run_test_case!(
   component_stem="GeneratorController",
   module_path=String["Powertrain", "Hybrid", "Tests"],
   start=0e+0,
-  stop=5e+0,
+  stop=1e+1,
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
@@ -21,6 +21,26 @@ __dyad_run_test_case!(
   expected_final=Tuple[
     (m -> m.bus_power.power, "bus_power.power", 30000, 1, 1e-7),
     (m -> m.engine.omega, "engine.omega", 314.159265, 0.001, 1e-7),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Powertrain.Hybrid.Tests.GeneratorController,
+  "ramp for VehicleComponents.Powertrain.Hybrid.Tests.GeneratorController";
+  case_name="ramp",
+  component_stem="GeneratorController",
+  module_path=String["Powertrain", "Hybrid", "Tests"],
+  start=0e+0,
+  stop=1e+1,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("power.height" => 10000.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.bus_power.power, "bus_power.power", 40000, 1, 1e-7),
+    (m -> m.engine.omega, "engine.omega", 374.3103, 0.01, 1e-7),
   ],
   signals=Tuple[],
 )

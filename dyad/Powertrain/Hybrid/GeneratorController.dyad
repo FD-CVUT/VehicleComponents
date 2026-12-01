@@ -3,7 +3,7 @@ Controller of an engine-generator (a series hybrid's genset): an engine and a ge
 shaft, delivering a commanded electrical power to a DC bus at a commanded speed. The generator
 holds the power, the engine the speed.
 
-    P_em    = P_ref + P_trim,   w_r = sqrt(omega^2 + w_min^2)
+    P_em    = P_ref + P_trim,   P_engine = P_em,   w_r = sqrt(omega^2 + w_min^2)
     unload  = sclamp((omega - omega_ref + dw_unload) / (dw_unload / 2))
     limit   = min(T_max, P_rated / max(|omega|, 1 rad/s))
     tau_ref = clamp(-unload P_em / w_r, -limit, limit),   P_held = -tau_ref w_r
@@ -27,16 +27,23 @@ The power has priority only while the engine keeps up. Once the shaft falls more
 below, and the unit delivers what the engine makes at full load a little under the commanded
 speed. `w_min` keeps the torque request finite at standstill.
 
+`P_engine` is the power the engine has to make for the command, the generator's commanded
+air-gap power: it feeds the best-BSFC line that sets `omega_ref`. A measured shaft power must not:
+it falls when the generator unloads, the line then asks for less speed, the pedal closes, the
+generator loads again, and the unit cycles without settling.
+
 Ports: `P_ref` the electrical power to deliver, positive generating; `omega_ref` the shaft speed
-command, from `Engine.Helpers.OperatingLine` fed the measured engine power; `omega` the shaft
-speed; `P_elec` the measured electrical power delivered to the bus; `tau_ref` the generator torque
-command, to `Electrical.Machines.Drive.tau_ref`, negative generating; `pedal` the engine pedal, to
-`Engine.Mapped.pedal`.
+command, from an `Engine.Helpers.OperatingLine` fed `P_engine`; `omega` the shaft speed; `P_elec`
+the measured electrical power delivered to the bus; `P_engine` the engine power the command needs,
+to that line; `tau_ref` the generator torque command, to `Electrical.Machines.Drive.tau_ref`,
+negative generating; `pedal` the engine pedal, to `Engine.Mapped.pedal`.
 
 Assumptions: the generator's envelope is its torque below base speed and its rated power above;
 set `T_max` and `P_rated` to the drive's. Defaults are the 60 kW generator of
 `Drive/EngineGenerator60kW.toml` and the course's bench tuning for the mapped engine (assumed). The
-speed loop starts at a part-load pedal, `x_N` 0.2, and the trim at 0.
+speed loop starts at a part-load pedal, `x_N` 0.2, and the trim at 0. `P_engine` leaves out the
+generator's friction, iron, windage and constant losses, a few hundred watts, so the line puts the
+engine that little below its best-BSFC speed.
 """
 component GeneratorController
   "Electrical power to deliver, positive generating"
@@ -47,6 +54,8 @@ component GeneratorController
   omega = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 550, "y2": 650}}}}
   "Electrical power delivered to the bus"
   P_elec = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}}}}
+  "Engine power the command needs, to the best-BSFC line"
+  P_engine = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 50, "y2": 150}}}}
   "Generator torque command, negative generating"
   tau_ref = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350}}}}
   "Engine pedal, 0 to 1"
@@ -91,6 +100,7 @@ component GeneratorController
   variable u::Real
 relations
   P_em = P_ref + P_trim
+  P_engine = P_em
   w_r = sqrt(omega^2 + w_min^2)
   a_unload = (omega - omega_ref + dw_unload) / (dw_unload / 2)
   unload = 0.5 * (1 + sqrt(a_unload^2 + clamp_width^2) - sqrt((a_unload - 1)^2 + clamp_width^2))

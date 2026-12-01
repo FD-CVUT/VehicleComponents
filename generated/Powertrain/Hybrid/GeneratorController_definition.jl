@@ -11,7 +11,7 @@ Controller of an engine-generator (a series hybrid's genset): an engine and a ge
 shaft, delivering a commanded electrical power to a DC bus at a commanded speed. The generator
 holds the power, the engine the speed.
 
-    P_em    = P_ref + P_trim,   w_r = sqrt(omega^2 + w_min^2)
+    P_em    = P_ref + P_trim,   P_engine = P_em,   w_r = sqrt(omega^2 + w_min^2)
     unload  = sclamp((omega - omega_ref + dw_unload) / (dw_unload / 2))
     limit   = min(T_max, P_rated / max(|omega|, 1 rad/s))
     tau_ref = clamp(-unload P_em / w_r, -limit, limit),   P_held = -tau_ref w_r
@@ -35,16 +35,23 @@ The power has priority only while the engine keeps up. Once the shaft falls more
 below, and the unit delivers what the engine makes at full load a little under the commanded
 speed. `w_min` keeps the torque request finite at standstill.
 
+`P_engine` is the power the engine has to make for the command, the generator's commanded
+air-gap power: it feeds the best-BSFC line that sets `omega_ref`. A measured shaft power must not:
+it falls when the generator unloads, the line then asks for less speed, the pedal closes, the
+generator loads again, and the unit cycles without settling.
+
 Ports: `P_ref` the electrical power to deliver, positive generating; `omega_ref` the shaft speed
-command, from `Engine.Helpers.OperatingLine` fed the measured engine power; `omega` the shaft
-speed; `P_elec` the measured electrical power delivered to the bus; `tau_ref` the generator torque
-command, to `Electrical.Machines.Drive.tau_ref`, negative generating; `pedal` the engine pedal, to
-`Engine.Mapped.pedal`.
+command, from an `Engine.Helpers.OperatingLine` fed `P_engine`; `omega` the shaft speed; `P_elec`
+the measured electrical power delivered to the bus; `P_engine` the engine power the command needs,
+to that line; `tau_ref` the generator torque command, to `Electrical.Machines.Drive.tau_ref`,
+negative generating; `pedal` the engine pedal, to `Engine.Mapped.pedal`.
 
 Assumptions: the generator's envelope is its torque below base speed and its rated power above;
 set `T_max` and `P_rated` to the drive's. Defaults are the 60 kW generator of
 `Drive/EngineGenerator60kW.toml` and the course's bench tuning for the mapped engine (assumed). The
-speed loop starts at a part-load pedal, `x_N` 0.2, and the trim at 0.
+speed loop starts at a part-load pedal, `x_N` 0.2, and the trim at 0. `P_engine` leaves out the
+generator's friction, iron, windage and constant losses, a few hundred watts, so the line puts the
+engine that little below its best-BSFC speed.
 
 ## Parameters:
 
@@ -67,6 +74,7 @@ speed loop starts at a part-load pedal, `x_N` 0.2, and the trim at 0.
  * `omega_ref` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `omega` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `P_elec` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `P_engine` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `tau_ref` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `pedal` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 
@@ -165,6 +173,7 @@ speed loop starts at a part-load pedal, `x_N` 0.2, and the trim at 0.
   append!(__vars, @variables (omega_ref(t)::Real), [input = true])
   append!(__vars, @variables (omega(t)::Real), [input = true])
   append!(__vars, @variables (P_elec(t)::Real), [input = true])
+  append!(__vars, @variables (P_engine(t)::Real), [output = true])
   append!(__vars, @variables (tau_ref(t)::Real), [output = true])
   append!(__vars, @variables (pedal(t)::Real), [output = true])
 
@@ -236,6 +245,7 @@ speed loop starts at a part-load pedal, `x_N` 0.2, and the trim at 0.
 
   ### Equations
   push!(__eqs, P_em ~ P_ref + P_trim)
+  push!(__eqs, P_engine ~ P_em)
   push!(__eqs, w_r ~ sqrt(omega ^ 2 + w_min ^ 2))
   push!(__eqs, a_unload ~ (omega - omega_ref + dw_unload) / (dw_unload / 2))
   push!(__eqs, unload ~ 0.5 * (1 + sqrt(a_unload ^ 2 + clamp_width ^ 2) - sqrt((a_unload - 1) ^ 2 + clamp_width ^ 2)))
