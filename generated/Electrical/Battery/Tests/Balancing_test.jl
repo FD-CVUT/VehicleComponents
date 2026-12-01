@@ -31,3 +31,28 @@ __dyad_run_test_case!(
   ],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Battery.Tests.Balancing,
+  "release for VehicleComponents.Electrical.Battery.Tests.Balancing";
+  case_name="release",
+  component_stem="Balancing",
+  module_path=String["Electrical", "Battery", "Tests"],
+  start=0e+0,
+  stop=4e+1,
+  abstol=1e-10,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("cell_a.Q_nom" => 140.0, "cell_a.R1" => 0.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.channel_a.bleed, "channel_a.bleed", 1, 0.000001, 1e-9),
+    (m -> m.bleed_a.i, "bleed_a.i", 0.285933, 0.000001, 1e-9),
+  ],
+  expected_final=Tuple[
+    (m -> m.channel_a.bleed, "channel_a.bleed", 0, 0.000001, 1e-9),
+    (m -> m.bleed_a.i, "bleed_a.i", 0, 0.000001, 1e-9),
+    (m -> m.cell_a.SoC, "cell_a.SoC", 0.80768, 0.0001, 1e-9),
+    (m -> m.cell_b.SoC, "cell_b.SoC", 0.8, 1e-9, 1e-9),
+  ],
+  signals=Tuple[],
+)

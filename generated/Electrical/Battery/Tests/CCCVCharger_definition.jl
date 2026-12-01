@@ -12,7 +12,8 @@ The default charger (143 A, `V_max` 96 x 4.20 = 403.2 V, `R_reg` 10 microohm, `I
 charger's ceiling at that voltage. At 350 V with a 1 MW limit it is the full 143 A, phase 1. At
 403.199 V the regulator gives (403.2 - 403.199) / 1e-5 = 100 A, above the CC band's top of
 403.2 - 0.00143 V, so phase 2. At 350 V with a 35 kW limit the power gives 35000 / 350 = 100 A,
-still phase 1. At 403.19999 V the current is 1 A, below `I_cut`: phase 3.
+still phase 1. At 403.19999 V the current is 1 A, below `I_cut` in CV: phase 3. At 350 V with
+the limit derated to 0 W the current is 0, but the pack is far below `V_max`: phase 1, not done.
 """
 @component function CCCVCharger(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

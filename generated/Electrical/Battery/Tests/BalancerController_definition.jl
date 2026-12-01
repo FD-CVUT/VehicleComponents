@@ -8,12 +8,14 @@
    BalancerController(; name, __overrides)
 
 A cell measured at 4.12 V over a string minimum of 4.10 V, 20 mV above it and above the 4.05 V
-top-of-charge gate: the channel starts bleeding, its command at the full permission, 1. Over the
-first 10 s the cell voltage ramps down by 12 mV to 4.108 V, which leaves it 8 mV above the
-minimum, inside the 5 to 10 mV band: the latch holds and the command is still 1 at 20 s, where a
-plain 10 mV threshold would have dropped it. Ramped down by 25 mV instead, to 4.095 V, the cell
-crosses the 5 mV reset at 6 s and the command is 0 at 20 s. With a permission of 0.5 the command
-is 0.5.
+top-of-charge gate: the channel starts bleeding (its filters start settled), its command at the
+full permission, 1. Over the first 10 s the cell voltage ramps down by 12 mV to 4.108 V, which
+leaves it 8 mV above the minimum, inside the 5 to 10 mV band; by 20 s the 1 s filters have
+settled to within 8 mV e^-10 of that. The latch holds and the command is still 1 at 20 s, where a
+plain 10 mV threshold would have dropped it. Ramped down by 25 mV instead, to 4.095 V, the
+measured difference ends at -5 mV, below the 5 mV reset, and the command is 0 at 20 s. With a
+permission of 0.5 the command is 0.5 throughout. A cell at 4.03 V over a 3.99 V minimum is 40 mV
+above it but below the 4.04 V top-of-charge reset (4.05 - 0.010): it never bleeds.
 """
 @component function BalancerController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

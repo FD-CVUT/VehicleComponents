@@ -9,7 +9,7 @@
 
 The `Thevenin` rig's cell held at 0 C by a prescribed-temperature boundary, drained at 30 A for 25.7 s.
 
-The Arrhenius factor is f = exp(12500 / 8.314 (1 / 273.15 - 1 / 298.15)) = exp(0.461527) =
+The Arrhenius factor is f = exp(12500 / 8.314 (1 / 273.15 - 1 / 298.15)) = exp(0.461534) =
 1.586506, so R_s = 0.0016 f = 2.538410 mOhm and R_p = 0.00134 f = 2.125918 mOhm. At the start
 v = 3.841 - 30 R_s = 3.7648477 V and the heat is R_s 30^2 = 2.2845691 W. After 25.7 s the
 open-circuit voltage is the `Thevenin` rig's 3.8351767 V and v1 = 30 R_p (1 - 1/e) = 0.0403151 V,
@@ -104,10 +104,10 @@ Since dq1/dt = -q1 / tau1 and v1 = R_p q1 / tau1, v1(20 s) = 0.030 f exp(-20 / 2
   ### Equations
   push!(__eqs, connect(current.y, load.I))
   push!(__eqs, connect(battery.p, load.p))
-  push!(__eqs, connect(load.n, battery.n))
-  push!(__eqs, connect(battery.n, ground.g))
+  push!(__eqs, connect(battery.n, load.n))
+  push!(__eqs, connect(load.p, ground.g))
   push!(__eqs, connect(temperature.y, ambient.T))
-  push!(__eqs, connect(battery.heat_port, ambient.port))
+  push!(__eqs, connect(ambient.port, battery.heat_port))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

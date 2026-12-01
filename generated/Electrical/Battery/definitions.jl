@@ -205,7 +205,6 @@ end
 include("BalancerController_definition.jl")
 include("BleedResistor_definition.jl")
 include("CCCVCharger_definition.jl")
-include("ConstantPowerLoad_definition.jl")
 include("PackThermal_definition.jl")
 include("Rint_definition.jl")
 include("ThermalDerating_definition.jl")

@@ -4,13 +4,15 @@ current is the smallest of three ceilings,
 
     I = min(I_cc, max(0, (V_max - v) / R_reg), max(0, P_max) / max(v, 1 V))
 
-with `v` the terminal voltage `p.v - n.v`. Far below `V_max` it delivers `I_cc` (CC); near
-`V_max` a proportional regulator with droop `R_reg` tapers the current so `v` stays below `V_max`
-by at most `I_cc R_reg` (CV); the power limit `P_max` caps `v I`. The current leaves `p` into the
-battery's positive pin and returns through `n`; the charger never discharges.
+with `v` the terminal voltage `p.v - n.v`. Far below `V_max` it delivers `I_cc` if the power
+limit permits (CC); near `V_max` a proportional regulator with droop `R_reg` tapers the current so
+`v` stays below `V_max` by at most `I_cc R_reg` (CV); the power limit `P_max` caps `v I`. The
+current leaves `p` into the battery's positive pin and returns through `n`; the charger never
+discharges.
 
 `phase` reports 1 while `v <= V_max - I_cc R_reg` (CC), 2 above (CV), and 3 once the current has
-tapered below `I_cut` (done). The current keeps tapering past `I_cut`; nothing switches off.
+tapered below `I_cut` in CV (done). A power limit that holds the current below `I_cut` lower down
+reads as CC, not done. The current keeps tapering past `I_cut`; nothing switches off.
 
 Ports: `p`, `n` the DC terminals; `P_max` the power limit [W], wired always (a value above
 `V_max I_cc` leaves the CC-CV law alone); `phase` the charge phase.
@@ -53,7 +55,7 @@ relations
   p.i = -I
   n.i = I
   I = min(I_cc, max(0.0, (V_max - v) / R_reg), max(0.0, P_max) / max(v, 1.0))
-  phase = ifelse(I < I_cut, 3.0, ifelse(v <= V_max - I_cc * R_reg, 1.0, 2.0))
+  phase = ifelse(v <= V_max - I_cc * R_reg, 1.0, ifelse(I < I_cut, 3.0, 2.0))
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://VehicleComponents/Electrical/Battery/CCCVCharger.svg"}

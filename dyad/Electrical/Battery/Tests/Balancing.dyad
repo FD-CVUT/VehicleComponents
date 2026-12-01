@@ -5,320 +5,66 @@ string minimum from a `Math.Min`, and one `BalancerController` per cell driving 
 resistor. The string rests (no string current) with permission 1.
 
 Cell `a` starts at SoC 0.85, where the curve gives 4.042 + 0.5 x 0.055 = 4.0695 V; cell `b` at
-0.80, 4.042 V. Cell `a` is 27.5 mV above the minimum and above 4.05 V, so its channel bleeds from
-the start; cell `b` is the minimum and its channel stays off, so cell `b` carries no current and
-keeps SoC 0.80. Cell `a` drives its bleed current through the 14.2308 Ohm resistor and its own
-1.6 mOhm, I = (OCV - v1) / 14.2324. At the start I = 4.0695 / 14.2324 = 0.285933 A. Over 100 s it
-draws 0.2859 x 100 / 119160 = 2.40e-4 of SoC, to 0.84976, lowering its open-circuit voltage by
-0.55 x 2.40e-4 = 0.13 mV, while the RC branch charges to 0.00134 x 0.2859 (1 - exp(-100 / 25.7))
-= 0.375 mV; so at 100 s I = (4.0695 - 0.00013 - 0.000375) / 14.2324 = 0.285897 A.
+0.80, 4.042 V. Cell `a` drives its bleed current through the 14.2308 Ohm resistor and its own
+1.6 mOhm, I = (OCV - v1) / 14.2324; at the start I = 4.0695 / 14.2324 = 0.285933 A, which sags
+its terminal by 0.0016 x 0.2859 = 0.46 mV. So its open-circuit margin over cell `b` is 27.5 mV and
+its measured terminal margin 27.04 mV, both above the 10 mV set threshold, and it is above 4.05 V:
+its channel bleeds from the start. Cell `b` is the minimum; its channel stays off, so it carries
+no current and keeps SoC 0.80.
+
+At rest: over 100 s cell `a` draws 0.2859 x 100 / 119160 = 2.40e-4 of SoC, to 0.84976, lowering
+its open-circuit voltage by 0.55 x 2.40e-4 = 0.13 mV, while the RC branch charges to 0.00134 x
+0.2859 (1 - exp(-100 / 25.7)) = 0.375 mV; so at 100 s I = (4.0695 - 0.00013 - 0.000375) /
+14.2324 = 0.285897 A.
+
+Release, closed loop: with cell `a` shrunk to 140 C and no polarization (`R1` = 0), it drains in
+seconds. Its SoC falls at 0.2859 / 140 = 2.042e-3 per second and its voltage at 0.55 times that,
+1.123 mV/s; the 1 s measurement filter lags such a ramp by 1 s, 1.123 mV. The channel resets
+when the measured margin reaches 5 mV, so the terminal margin is then 5 - 1.123 = 3.877 mV and the
+open-circuit margin 3.877 + 0.457 = 4.334 mV: SoC 0.8 + 0.004334 / 0.55 = 0.807880. The command
+then decays over the 0.1 s latch time, drawing a further 0.2859 x 0.1 / 140 = 2.0e-4 of SoC, so
+cell `a` rests at 0.80768 with its bleed off.
 """
 test component Balancing
-  string_current = BlockComponents.Sources.Constant(k = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
-  }
-  string_load = ElectricalComponents.Analog.Sources.CurrentSource() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300, "rot": 270}}
-    }
-  }
-  ground = ElectricalComponents.Analog.Basic.Ground() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 250, "y2": 350, "rot": 180}}
-    }
-  }
-  cell_a = VehicleComponents.Electrical.Battery.Thevenin(Ns = 1.0, Q_nom = 33.1 * 3600.0, R0 = 0.0016, R1 = 0.00134, tau1 = 25.7, soc = initial 0.85) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 750, "y2": 850, "rot": 270}}
-    }
-  }
-  cell_b = VehicleComponents.Electrical.Battery.Thevenin(Ns = 1.0, Q_nom = 33.1 * 3600.0, R0 = 0.0016, R1 = 0.00134, tau1 = 25.7, soc = initial 0.80) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 850, "y2": 950, "rot": 180}}
-    }
-  }
-  bleed_a = VehicleComponents.Electrical.Battery.BleedResistor() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 1150, "y2": 1250, "rot": 270}}
-    }
-  }
-  bleed_b = VehicleComponents.Electrical.Battery.BleedResistor() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 1100, "y2": 1200, "rot": 180}}
-    }
-  }
-  sensor_a = ElectricalComponents.Analog.Sensors.VoltageSensor() {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 800, "y2": 900}}}
-  }
-  sensor_b = ElectricalComponents.Analog.Sensors.VoltageSensor() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1400, "y2": 1500, "rot": 180}}
-    }
-  }
-  minimum = BlockComponents.Math.Min() {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 1150, "y2": 1250}}}
-  }
-  permission = BlockComponents.Sources.Constant(k = 1.0) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 1950, "y2": 2050, "rot": 270}}
-    }
-  }
-  channel_a = VehicleComponents.Electrical.Battery.BalancerController() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 1150, "y2": 1250}}}
-  }
-  channel_b = VehicleComponents.Electrical.Battery.BalancerController() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 1750, "y2": 1850}}}
-  }
+  string_current = BlockComponents.Sources.Constant(k = 0.0) {"Dyad": {"placement": {"diagram": {"x1": 50, "x2": 150, "y1": 250, "y2": 350}}}}
+  string_load = ElectricalComponents.Analog.Sources.CurrentSource() {"Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}}
+  ground_string = ElectricalComponents.Analog.Basic.Ground() {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 600, "y2": 700}}}}
+  cell_b = VehicleComponents.Electrical.Battery.Thevenin(Ns = 1.0, Q_nom = 33.1 * 3600.0, R0 = 0.0016, R1 = 0.00134, tau1 = 25.7, soc = initial 0.80) {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}}
+  cell_a = VehicleComponents.Electrical.Battery.Thevenin(Ns = 1.0, Q_nom = 33.1 * 3600.0, R0 = 0.0016, R1 = 0.00134, tau1 = 25.7, soc = initial 0.85) {"Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 450, "y2": 550}}}}
+  ground = ElectricalComponents.Analog.Basic.Ground() {"Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 600, "y2": 700}}}}
+  bleed_b = VehicleComponents.Electrical.Battery.BleedResistor() {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 250, "y2": 350}}}}
+  bleed_a = VehicleComponents.Electrical.Battery.BleedResistor() {"Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 250, "y2": 350}}}}
+  sensor_b = ElectricalComponents.Analog.Sensors.VoltageSensor() {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 850, "y2": 950}}}}
+  sensor_a = ElectricalComponents.Analog.Sensors.VoltageSensor() {"Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 850, "y2": 950}}}}
+  minimum = BlockComponents.Math.Min() {"Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 1050, "y2": 1150}}}}
+  permission_b = BlockComponents.Sources.Constant(k = 1.0) {"Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1280, "y2": 1380}}}}
+  permission_a = BlockComponents.Sources.Constant(k = 1.0) {"Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 1280, "y2": 1380}}}}
+  channel_b = VehicleComponents.Electrical.Battery.BalancerController() {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 1250, "y2": 1350}}}}
+  channel_a = VehicleComponents.Electrical.Battery.BalancerController() {"Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 1250, "y2": 1350}}}}
 relations
-  connect(string_current.y, string_load.I) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(cell_a.n, ground.g) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 500, "y": 400}, {"x": 750, "y": 400}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(cell_a.p, cell_b.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 900}], "E": 2}], "path": {}}}
-  connect(cell_b.p, string_load.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 1100, "y": 900},
-            {"x": 1100, "y": 100},
-            {"x": 150, "y": 100},
-            {"x": 150, "y": 350},
-            {"x": 500, "y": 350}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(string_load.n, ground.g) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 500, "y": 150},
-            {"x": 650, "y": 150},
-            {"x": 650, "y": 400},
-            {"x": 750, "y": 400}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(cell_a.p, bleed_a.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 500, "y": 1000},
-            {"x": 850, "y": 1000},
-            {"x": 850, "y": 1050},
-            {"x": 1100, "y": 1050},
-            {"x": 1100, "y": 1300},
-            {"x": 1000, "y": 1300}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(bleed_a.n, cell_a.n) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 1000, "y": 1100},
-            {"x": 800, "y": 1100},
-            {"x": 800, "y": 700},
-            {"x": 500, "y": 700}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(cell_b.p, bleed_b.p) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1350, "y": 900}, {"x": 1350, "y": 1150}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(bleed_b.n, cell_b.n) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 1150, "y": 1150},
-            {"x": 1150, "y": 1000},
-            {"x": 900, "y": 1000},
-            {"x": 900, "y": 900}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(cell_a.p, sensor_a.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 500, "y": 950}, {"x": 150, "y": 950}, {"x": 150, "y": 850}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(sensor_a.n, cell_a.n) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 400, "y": 850}, {"x": 400, "y": 700}, {"x": 500, "y": 700}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(cell_b.p, sensor_b.p) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 1400, "y": 900},
-            {"x": 1400, "y": 2100},
-            {"x": 400, "y": 2100},
-            {"x": 400, "y": 1450}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(sensor_b.n, cell_b.n) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 100, "y": 1450},
-            {"x": 100, "y": 650},
-            {"x": 900, "y": 650},
-            {"x": 900, "y": 900}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(sensor_a.v, minimum.u1) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 250, "y": 1150}, {"x": 400, "y": 1150}, {"x": 400, "y": 1170}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(sensor_b.v, minimum.u2) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 300, "y": 1250}, {"x": 400, "y": 1250}, {"x": 400, "y": 1230}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(sensor_a.v, channel_a.voltage) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 250, "y": 1050}, {"x": 650, "y": 1050}, {"x": 650, "y": 1170}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(sensor_b.v, channel_b.voltage) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 300, "y": 1350}, {"x": 650, "y": 1350}, {"x": 650, "y": 1770}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(minimum.y, channel_a.minimum_voltage) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(minimum.y, channel_b.minimum_voltage) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 600, "y": 1200}, {"x": 600, "y": 1800}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(permission.y, channel_a.active) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 500, "y": 1900},
-            {"x": 850, "y": 1900},
-            {"x": 850, "y": 1300},
-            {"x": 650, "y": 1300},
-            {"x": 650, "y": 1230}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(permission.y, channel_b.active) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 500, "y": 1850}, {"x": 650, "y": 1850}, {"x": 650, "y": 1830}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(channel_a.bleed, bleed_a.duty) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(channel_b.bleed, bleed_b.duty) {
-    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1250, "y": 1800}], "E": 2}], "path": {}}
-  }
+  connect(string_current.y, string_load.I) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 250, "y": 300}], "E": 2}], "path": {}}}
+  connect(string_load.p, ground_string.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 150, "y": 500}], "E": 2}], "path": {}}}
+  connect(string_load.n, cell_b.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(cell_b.n, cell_a.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(cell_a.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1000, "y": 500}], "E": 2}], "path": {}}}
+  connect(bleed_b.p, cell_b.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 420, "y": 300}, {"x": 420, "y": 500}], "E": 2}], "path": {}}}
+  connect(bleed_b.n, cell_b.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 580, "y": 300}, {"x": 580, "y": 500}], "E": 2}], "path": {}}}
+  connect(bleed_a.p, cell_a.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 720, "y": 300}, {"x": 720, "y": 500}], "E": 2}], "path": {}}}
+  connect(bleed_a.n, cell_a.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 880, "y": 300}, {"x": 880, "y": 500}], "E": 2}], "path": {}}}
+  connect(sensor_b.p, cell_b.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 420, "y": 900}, {"x": 420, "y": 500}], "E": 2}], "path": {}}}
+  connect(sensor_b.n, cell_b.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 580, "y": 900}, {"x": 580, "y": 500}], "E": 2}], "path": {}}}
+  connect(sensor_a.p, cell_a.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 720, "y": 900}, {"x": 720, "y": 500}], "E": 2}], "path": {}}}
+  connect(sensor_a.n, cell_a.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 880, "y": 900}, {"x": 880, "y": 500}], "E": 2}], "path": {}}}
+  connect(sensor_a.v, minimum.u1) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 800, "y": 1000}, {"x": 570, "y": 1000}, {"x": 570, "y": 1070}], "E": 2}], "path": {}}}
+  connect(sensor_b.v, minimum.u2) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 1130}], "E": 2}], "path": {}}}
+  connect(sensor_b.v, channel_b.voltage) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 1200}, {"x": 410, "y": 1200}, {"x": 410, "y": 1270}], "E": 2}], "path": {}}}
+  connect(sensor_a.v, channel_a.voltage) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 800, "y": 1000}, {"x": 735, "y": 1000}, {"x": 735, "y": 1270}], "E": 2}], "path": {}}}
+  connect(minimum.y, channel_b.minimum_voltage) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 715, "y": 1100}, {"x": 715, "y": 1230}, {"x": 430, "y": 1230}, {"x": 430, "y": 1300}], "E": 2}], "path": {}}}
+  connect(minimum.y, channel_a.minimum_voltage) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 715, "y": 1100}, {"x": 715, "y": 1300}], "E": 2}], "path": {}}}
+  connect(permission_b.y, channel_b.active) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(permission_a.y, channel_a.active) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(channel_b.bleed, bleed_b.duty) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 580, "y": 1300}, {"x": 580, "y": 1420}, {"x": 1200, "y": 1420}, {"x": 1200, "y": 120}, {"x": 500, "y": 120}], "E": 2}], "path": {}}}
+  connect(channel_a.bleed, bleed_a.duty) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1150, "y": 1300}, {"x": 1150, "y": 180}, {"x": 800, "y": 180}], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {
     "tests": {
@@ -327,27 +73,22 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-10,
         "reltol": 1e-10,
-        "atol": {
-          "bleed_a.i": 1e-5,
-          "bleed_b.i": 1e-9,
-          "cell_a.SoC": 1e-5,
-          "cell_b.SoC": 1e-9,
-          "channel_a.bleed": 1e-6,
-          "channel_b.bleed": 1e-6
-        },
+        "atol": {"bleed_a.i": 1e-5, "bleed_b.i": 1e-9, "cell_a.SoC": 1e-5, "cell_b.SoC": 1e-9, "channel_a.bleed": 1e-6, "channel_b.bleed": 1e-6},
         "expect": {
-          "initial": {
-            "bleed_a.i": 0.285933,
-            "bleed_b.i": 0.0,
-            "channel_a.bleed": 1.0,
-            "channel_b.bleed": 0.0
-          },
-          "final": {
-            "bleed_a.i": 0.285897,
-            "bleed_b.i": 0.0,
-            "cell_a.SoC": 0.84976,
-            "cell_b.SoC": 0.8
-          }
+          "initial": {"bleed_a.i": 0.285933, "bleed_b.i": 0.0, "channel_a.bleed": 1.0, "channel_b.bleed": 0.0},
+          "final": {"bleed_a.i": 0.285897, "bleed_b.i": 0.0, "cell_a.SoC": 0.84976, "cell_b.SoC": 0.8}
+        }
+      },
+      "release": {
+        "stop": 40,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "params": {"cell_a.Q_nom": 140.0, "cell_a.R1": 0.0},
+        "atol": {"bleed_a.i": 1e-6, "channel_a.bleed": 1e-6, "cell_a.SoC": 1e-4, "cell_b.SoC": 1e-9},
+        "expect": {
+          "initial": {"channel_a.bleed": 1.0, "bleed_a.i": 0.285933},
+          "final": {"channel_a.bleed": 0.0, "bleed_a.i": 0.0, "cell_a.SoC": 0.80768, "cell_b.SoC": 0.8}
         }
       }
     }

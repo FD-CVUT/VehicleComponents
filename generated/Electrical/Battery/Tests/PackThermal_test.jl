@@ -34,7 +34,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("heater.Q_flow" => 100.0),
   initial_conditions=Tuple[(m -> m.pack.T, 298.15)],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.pack.heat_port.T, "pack.heat_port.T", 298.15, 0.00001, 1e-8)],
   expected_final=Tuple[(m -> m.pack.heat_port.T, "pack.heat_port.T", 304.47121, 0.00001, 1e-8)],
   signals=Tuple[],
 )

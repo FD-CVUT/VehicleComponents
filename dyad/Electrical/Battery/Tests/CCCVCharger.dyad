@@ -4,7 +4,8 @@ The default charger (143 A, `V_max` 96 x 4.20 = 403.2 V, `R_reg` 10 microohm, `I
 charger's ceiling at that voltage. At 350 V with a 1 MW limit it is the full 143 A, phase 1. At
 403.199 V the regulator gives (403.2 - 403.199) / 1e-5 = 100 A, above the CC band's top of
 403.2 - 0.00143 V, so phase 2. At 350 V with a 35 kW limit the power gives 35000 / 350 = 100 A,
-still phase 1. At 403.19999 V the current is 1 A, below `I_cut`: phase 3.
+still phase 1. At 403.19999 V the current is 1 A, below `I_cut` in CV: phase 3. At 350 V with
+the limit derated to 0 W the current is 0, but the pack is far below `V_max`: phase 1, not done.
 """
 test component CCCVCharger
   power = BlockComponents.Sources.Constant(k = 1.0e6) {
@@ -60,7 +61,10 @@ metadata {
         "abstol": 1e-9,
         "reltol": 1e-9,
         "atol": {"pack.i": 1e-6, "charger.phase": 1e-9},
-        "expect": {"final": {"pack.i": 143.0, "charger.phase": 1.0}}
+        "expect": {
+          "initial": {"pack.i": 143.0, "charger.phase": 1.0},
+          "final": {"pack.i": 143.0, "charger.phase": 1.0}
+        }
       },
       "constant_voltage": {
         "stop": 1,
@@ -69,7 +73,10 @@ metadata {
         "reltol": 1e-9,
         "params": {"pack_voltage.k": 403.199},
         "atol": {"pack.i": 1e-6, "charger.phase": 1e-9},
-        "expect": {"final": {"pack.i": 100.0, "charger.phase": 2.0}}
+        "expect": {
+          "initial": {"pack.i": 100.0, "charger.phase": 2.0},
+          "final": {"pack.i": 100.0, "charger.phase": 2.0}
+        }
       },
       "power_limited": {
         "stop": 1,
@@ -78,7 +85,10 @@ metadata {
         "reltol": 1e-9,
         "params": {"power.k": 35000.0},
         "atol": {"pack.i": 1e-6, "charger.phase": 1e-9},
-        "expect": {"final": {"pack.i": 100.0, "charger.phase": 1.0}}
+        "expect": {
+          "initial": {"pack.i": 100.0, "charger.phase": 1.0},
+          "final": {"pack.i": 100.0, "charger.phase": 1.0}
+        }
       },
       "done": {
         "stop": 1,
@@ -87,7 +97,22 @@ metadata {
         "reltol": 1e-9,
         "params": {"pack_voltage.k": 403.19999},
         "atol": {"pack.i": 1e-6, "charger.phase": 1e-9},
-        "expect": {"final": {"pack.i": 1.0, "charger.phase": 3.0}}
+        "expect": {
+          "initial": {"pack.i": 1.0, "charger.phase": 3.0},
+          "final": {"pack.i": 1.0, "charger.phase": 3.0}
+        }
+      },
+      "derated": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"power.k": 0.0},
+        "atol": {"pack.i": 1e-9, "charger.phase": 1e-9},
+        "expect": {
+          "initial": {"pack.i": 0.0, "charger.phase": 1.0},
+          "final": {"pack.i": 0.0, "charger.phase": 1.0}
+        }
       }
     }
   }

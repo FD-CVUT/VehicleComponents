@@ -5,26 +5,30 @@
 
 
 @doc Markdown.doc"""
-   BalancerController(; name, delta_on, delta_off, V_active, latch_time, __overrides)
+   BalancerController(; name, delta_on, delta_off, V_active, measurement_time, latch_time, __overrides)
 
 One channel of a minimum-referenced passive cell balancer: it closes its cell's bleed switch when
 the cell is near the top of charge and above the string's lowest cell, and opens it once the cell
-has come down to that cell or off the top.
+has come down to that cell or off the top, or when balancing is withheld.
 
-    set   = (voltage - minimum_voltage > delta_on)  and (voltage > V_active)
-    reset = (voltage - minimum_voltage < delta_off) or  (voltage < V_active - delta_on)
-    bleed = active latch(set, reset)
+    d     = filtered (voltage - minimum_voltage),  V = filtered voltage
+    set   = (d > delta_on)  and (V > V_active)
+    reset = (d < delta_off) or  (V < V_active - delta_on) or (a <= 0)
+    bleed = a latch(set, reset),  a = clamp(active, 0, 1)
 
-The latch is a `Blocks.HysteresisLatch`: between its set and reset conditions it holds, so a cell
-inside the band keeps its last command and the bleed's own sag on the cell voltage cannot toggle
-it. Place one channel per cell, with a `BleedResistor` across the cell.
+Both measurements pass a first-order filter with `measurement_time`, the BMS's slow measurement:
+in a closed loop the bleed current's own sag on the cell (R0 times the bleed current) moves the
+measured voltage over a threshold only as fast as the filter lets it, slower than the latch's
+memory commits, so the latch does not stall on its threshold. The latch is a
+`Blocks.HysteresisLatch`: between its set and reset conditions it holds. The filters start
+settled at their inputs. Place one channel per cell, with a `BleedResistor` across the cell.
 
 Ports: `voltage` the cell's measured voltage [V]; `minimum_voltage` the lowest measured cell
-voltage of the string [V]; `active` the balancing permission, 0 to 1, from the pack's battery
-management; `bleed` the duty command for the cell's `BleedResistor`, 0 to `active`.
+voltage of the string [V]; `active` the balancing permission, clamped to 0 to 1, from the pack's
+battery management; `bleed` the duty command for the cell's `BleedResistor`, 0 to `active`.
 
 Defaults (assumed): set 10 mV and reset 5 mV above the lowest cell; balancing from 4.05 V, an
-NMC top of charge; the command moves over 0.1 s.
+NMC top of charge; 1 s measurement filters; the command moves over 0.1 s.
 
 ## Parameters:
 
@@ -33,6 +37,7 @@ NMC top of charge; the command moves over 0.1 s.
 | `delta_on`         | Voltage above the lowest cell that starts bleeding                         | V  |   0.010 |
 | `delta_off`         | Voltage above the lowest cell that stops bleeding                         | V  |   0.005 |
 | `V_active`         | Cell voltage above which balancing may start                         | V  |   4.05 |
+| `measurement_time`         | Time constant of the voltage measurements                         | s  |   1.0 |
 | `latch_time`         | Time constant of the command's transition                         | s  |   0.1 |
 
 ## Connectors
@@ -42,7 +47,7 @@ NMC top of charge; the command moves over 0.1 s.
  * `active` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `bleed` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function BalancerController(; name = nothing, var"delta_on"=0.01, var"delta_off"=0.005, var"V_active"=4.05, var"latch_time"=0.1, __overrides = Dict{String, Any}())
+@component function BalancerController(; name = nothing, var"delta_on"=0.01, var"delta_off"=0.005, var"V_active"=4.05, var"measurement_time"=Float64(1.0), var"latch_time"=0.1, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -64,6 +69,7 @@ NMC top of charge; the command moves over 0.1 s.
   haskey(__overrides, "delta_on") && (delta_on = pop!(__overrides, "delta_on"))
   haskey(__overrides, "delta_off") && (delta_off = pop!(__overrides, "delta_off"))
   haskey(__overrides, "V_active") && (V_active = pop!(__overrides, "V_active"))
+  haskey(__overrides, "measurement_time") && (measurement_time = pop!(__overrides, "measurement_time"))
   haskey(__overrides, "latch_time") && (latch_time = pop!(__overrides, "latch_time"))
 
   ### Structural Parameters (functions)
@@ -88,6 +94,9 @@ NMC top of charge; the command moves over 0.1 s.
   __local__V_active = V_active
   append!(__params, @parameters (V_active::Real), [description = "Cell voltage above which balancing may start"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, V_active, __local__V_active)
+  __local__measurement_time = measurement_time
+  append!(__params, @parameters (measurement_time::Real), [description = "Time constant of the voltage measurements"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, measurement_time, __local__measurement_time)
   __local__latch_time = latch_time
   append!(__params, @parameters (latch_time::Real), [description = "Time constant of the command's transition"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, latch_time, __local__latch_time)
@@ -108,9 +117,21 @@ NMC top of charge; the command moves over 0.1 s.
   __constants = Any[]
 
   ### Components
+  # Subcomponent voltage_filter of type BlockComponents.Continuous.FirstOrder
+  voltage_filter_overrides = __pop_subcomponent_overrides!(__overrides, "voltage_filter")
+  voltage_filter_dict = Dict{String, Any}()
+  voltage_filter_dict["x.initial"] = ModelingToolkit.default_to_parentscope(voltage)
+  merge!(voltage_filter_dict, voltage_filter_overrides)
+  push!(__systems, @named voltage_filter = BlockComponents.Continuous.FirstOrder(; T=measurement_time, __overrides = voltage_filter_dict))
   # Subcomponent delta of type BlockComponents.Math.Add
   delta_overrides = __pop_subcomponent_overrides!(__overrides, "delta")
   push!(__systems, @named delta = BlockComponents.Math.Add(; k2=-1.0, __overrides = delta_overrides))
+  # Subcomponent delta_filter of type BlockComponents.Continuous.FirstOrder
+  delta_filter_overrides = __pop_subcomponent_overrides!(__overrides, "delta_filter")
+  delta_filter_dict = Dict{String, Any}()
+  delta_filter_dict["x.initial"] = ModelingToolkit.default_to_parentscope(voltage - minimum_voltage)
+  merge!(delta_filter_dict, delta_filter_overrides)
+  push!(__systems, @named delta_filter = BlockComponents.Continuous.FirstOrder(; T=measurement_time, __overrides = delta_filter_dict))
   # Subcomponent above_lowest of type BlockComponents.Logical.GreaterThreshold
   above_lowest_overrides = __pop_subcomponent_overrides!(__overrides, "above_lowest")
   push!(__systems, @named above_lowest = BlockComponents.Logical.GreaterThreshold(; threshold=delta_on, __overrides = above_lowest_overrides))
@@ -123,9 +144,18 @@ NMC top of charge; the command moves over 0.1 s.
   # Subcomponent off_top of type BlockComponents.Logical.LessThreshold
   off_top_overrides = __pop_subcomponent_overrides!(__overrides, "off_top")
   push!(__systems, @named off_top = BlockComponents.Logical.LessThreshold(; threshold=V_active - delta_on, __overrides = off_top_overrides))
+  # Subcomponent permission of type BlockComponents.Nonlinear.Limiter
+  permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
+  push!(__systems, @named permission = BlockComponents.Nonlinear.Limiter(; y_min=Float64(0.0), y_max=Float64(1.0), __overrides = permission_overrides))
+  # Subcomponent withheld of type BlockComponents.Logical.LessEqualThreshold
+  withheld_overrides = __pop_subcomponent_overrides!(__overrides, "withheld")
+  push!(__systems, @named withheld = BlockComponents.Logical.LessEqualThreshold(; threshold=Float64(0.0), __overrides = withheld_overrides))
   # Subcomponent set_request of type BlockComponents.Logical.And
   set_request_overrides = __pop_subcomponent_overrides!(__overrides, "set_request")
   push!(__systems, @named set_request = BlockComponents.Logical.And(; __overrides = set_request_overrides))
+  # Subcomponent balanced of type BlockComponents.Logical.Or
+  balanced_overrides = __pop_subcomponent_overrides!(__overrides, "balanced")
+  push!(__systems, @named balanced = BlockComponents.Logical.Or(; __overrides = balanced_overrides))
   # Subcomponent reset_request of type BlockComponents.Logical.Or
   reset_request_overrides = __pop_subcomponent_overrides!(__overrides, "reset_request")
   push!(__systems, @named reset_request = BlockComponents.Logical.Or(; __overrides = reset_request_overrides))
@@ -147,20 +177,26 @@ NMC top of charge; the command moves over 0.1 s.
   __assertions = []
 
   ### Equations
+  push!(__eqs, connect(voltage, voltage_filter.u))
   push!(__eqs, connect(voltage, delta.u1))
   push!(__eqs, connect(minimum_voltage, delta.u2))
-  push!(__eqs, connect(delta.y, above_lowest.u))
-  push!(__eqs, connect(delta.y, near_lowest.u))
-  push!(__eqs, connect(voltage, near_top.u))
-  push!(__eqs, connect(voltage, off_top.u))
+  push!(__eqs, connect(delta.y, delta_filter.u))
+  push!(__eqs, connect(delta_filter.y, above_lowest.u))
+  push!(__eqs, connect(delta_filter.y, near_lowest.u))
+  push!(__eqs, connect(voltage_filter.y, near_top.u))
+  push!(__eqs, connect(voltage_filter.y, off_top.u))
+  push!(__eqs, connect(active, permission.u))
+  push!(__eqs, connect(permission.y, withheld.u))
   push!(__eqs, connect(above_lowest.y, set_request.u1))
   push!(__eqs, connect(near_top.y, set_request.u2))
-  push!(__eqs, connect(near_lowest.y, reset_request.u1))
-  push!(__eqs, connect(off_top.y, reset_request.u2))
+  push!(__eqs, connect(near_lowest.y, balanced.u1))
+  push!(__eqs, connect(off_top.y, balanced.u2))
+  push!(__eqs, connect(balanced.y, reset_request.u1))
+  push!(__eqs, connect(withheld.y, reset_request.u2))
   push!(__eqs, connect(set_request.y, latch.set))
   push!(__eqs, connect(reset_request.y, latch.reset))
   push!(__eqs, connect(latch.y, command.u1))
-  push!(__eqs, connect(active, command.u2))
+  push!(__eqs, connect(permission.y, command.u2))
   push!(__eqs, connect(command.y, bleed))
 
   # Return completely constructed System

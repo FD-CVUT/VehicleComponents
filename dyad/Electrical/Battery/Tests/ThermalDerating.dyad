@@ -20,7 +20,7 @@ metadata {
         "abstol": 1e-9,
         "reltol": 1e-9,
         "atol": {"derating.y": 1e-6},
-        "expect": {"final": {"derating.y": 50000.0}}
+        "expect": {"initial": {"derating.y": 50000.0}, "final": {"derating.y": 50000.0}}
       },
       "half": {
         "stop": 1,
@@ -29,7 +29,7 @@ metadata {
         "reltol": 1e-9,
         "params": {"temperature.k": 316.65},
         "atol": {"derating.y": 1e-6},
-        "expect": {"final": {"derating.y": 25000.0}}
+        "expect": {"initial": {"derating.y": 25000.0}, "final": {"derating.y": 25000.0}}
       },
       "stopped": {
         "stop": 1,
@@ -38,7 +38,7 @@ metadata {
         "reltol": 1e-9,
         "params": {"temperature.k": 330.0},
         "atol": {"derating.y": 1e-9},
-        "expect": {"final": {"derating.y": 0.0}}
+        "expect": {"initial": {"derating.y": 0.0}, "final": {"derating.y": 0.0}}
       }
     }
   }

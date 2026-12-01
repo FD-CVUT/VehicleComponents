@@ -34,7 +34,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("voltage.height" => -0.025),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 1, 0.000001, 1e-8)],
   expected_final=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 0, 0.000001, 1e-8)],
   signals=Tuple[],
 )
@@ -51,7 +51,24 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("permission.k" => 0.5),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 0.5, 0.000001, 1e-8)],
   expected_final=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 0.5, 0.000001, 1e-8)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Battery.Tests.BalancerController,
+  "below_top for VehicleComponents.Electrical.Battery.Tests.BalancerController";
+  case_name="below_top",
+  component_stem="BalancerController",
+  module_path=String["Electrical", "Battery", "Tests"],
+  start=0e+0,
+  stop=2e+1,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("voltage.offset" => 4.03, "voltage.height" => 0.0, "minimum.k" => 3.99),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 0, 1e-9, 1e-8)],
+  expected_final=Tuple[(m -> m.balancer.bleed, "balancer.bleed", 0, 1e-9, 1e-8)],
   signals=Tuple[],
 )

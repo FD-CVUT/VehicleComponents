@@ -17,7 +17,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.pack.i, "pack.i", 143, 0.000001, 1e-8),
+    (m -> m.charger.phase, "charger.phase", 1, 1e-9, 1e-8),
+  ],
   expected_final=Tuple[
     (m -> m.pack.i, "pack.i", 143, 0.000001, 1e-8),
     (m -> m.charger.phase, "charger.phase", 1, 1e-9, 1e-8),
@@ -37,7 +40,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("pack_voltage.k" => 403.199),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.pack.i, "pack.i", 100, 0.000001, 1e-8),
+    (m -> m.charger.phase, "charger.phase", 2, 1e-9, 1e-8),
+  ],
   expected_final=Tuple[
     (m -> m.pack.i, "pack.i", 100, 0.000001, 1e-8),
     (m -> m.charger.phase, "charger.phase", 2, 1e-9, 1e-8),
@@ -57,7 +63,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("power.k" => 35000.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.pack.i, "pack.i", 100, 0.000001, 1e-8),
+    (m -> m.charger.phase, "charger.phase", 1, 1e-9, 1e-8),
+  ],
   expected_final=Tuple[
     (m -> m.pack.i, "pack.i", 100, 0.000001, 1e-8),
     (m -> m.charger.phase, "charger.phase", 1, 1e-9, 1e-8),
@@ -77,10 +86,36 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("pack_voltage.k" => 403.19999),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.pack.i, "pack.i", 1, 0.000001, 1e-8),
+    (m -> m.charger.phase, "charger.phase", 3, 1e-9, 1e-8),
+  ],
   expected_final=Tuple[
     (m -> m.pack.i, "pack.i", 1, 0.000001, 1e-8),
     (m -> m.charger.phase, "charger.phase", 3, 1e-9, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Battery.Tests.CCCVCharger,
+  "derated for VehicleComponents.Electrical.Battery.Tests.CCCVCharger";
+  case_name="derated",
+  component_stem="CCCVCharger",
+  module_path=String["Electrical", "Battery", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("power.k" => 0.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.pack.i, "pack.i", 0, 1e-9, 1e-8),
+    (m -> m.charger.phase, "charger.phase", 1, 1e-9, 1e-8),
+  ],
+  expected_final=Tuple[
+    (m -> m.pack.i, "pack.i", 0, 1e-9, 1e-8),
+    (m -> m.charger.phase, "charger.phase", 1, 1e-9, 1e-8),
   ],
   signals=Tuple[],
 )

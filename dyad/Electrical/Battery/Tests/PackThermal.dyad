@@ -35,7 +35,7 @@ metadata {
         "params": {"heater.Q_flow": 100.0},
         "initial": {"pack.T": 298.15},
         "atol": {"pack.heat_port.T": 1e-5},
-        "expect": {"final": {"pack.heat_port.T": 304.47121}}
+        "expect": {"initial": {"pack.heat_port.T": 298.15}, "final": {"pack.heat_port.T": 304.47121}}
       }
     }
   }

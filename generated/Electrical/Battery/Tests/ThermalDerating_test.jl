@@ -17,7 +17,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.derating.y, "derating.y", 50000, 0.000001, 1e-8)],
   expected_final=Tuple[(m -> m.derating.y, "derating.y", 50000, 0.000001, 1e-8)],
   signals=Tuple[],
 )
@@ -34,7 +34,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("temperature.k" => 316.65),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.derating.y, "derating.y", 25000, 0.000001, 1e-8)],
   expected_final=Tuple[(m -> m.derating.y, "derating.y", 25000, 0.000001, 1e-8)],
   signals=Tuple[],
 )
@@ -51,7 +51,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("temperature.k" => 330.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.derating.y, "derating.y", 0, 1e-9, 1e-8)],
   expected_final=Tuple[(m -> m.derating.y, "derating.y", 0, 1e-9, 1e-8)],
   signals=Tuple[],
 )

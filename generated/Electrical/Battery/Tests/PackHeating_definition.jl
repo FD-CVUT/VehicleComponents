@@ -5,17 +5,21 @@
 
 
 @doc Markdown.doc"""
-   ConstantPowerLoad(; name, __overrides)
+   PackHeating(; name, __overrides)
 
-A 20 kW load on a 400 V source draws 20000 / 400 = 50 A. On a 0.5 V source the 1 V floor holds
-the current at 20000 / 1 = 20000 A.
+A cell heating its pack: one Leaf cell (`R0` 1.6 mOhm, no polarization, `Ea` = 0 so its
+resistance stays fixed) drained at 30 A, its heat port on a small `PackThermal` of 1 kg x
+1000 J/(kg K) = 1000 J/K with 1 W/K to 25 C air. The cell dissipates 0.0016 x 30^2 = 1.44 W into
+the pack, which starts at 298.15 K and rises toward 298.15 + 1.44 / 1 = 299.59 K with a time
+constant of 1000 / 1 = 1000 s: after 1000 s it is at 298.15 + 1.44 (1 - 1/e) = 299.06025 K. Heat
+flowing the wrong way would cool the pack instead.
 """
-@component function ConstantPowerLoad(; name = nothing, __overrides = Dict{String, Any}())
+@component function PackHeating(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = ConstantPowerLoad()
+    @named model = PackHeating()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -54,21 +58,24 @@ the current at 20000 / 1 = 20000 A.
   __constants = Any[]
 
   ### Components
-  # Subcomponent power of type BlockComponents.Sources.Constant
-  power_overrides = __pop_subcomponent_overrides!(__overrides, "power")
-  push!(__systems, @named power = BlockComponents.Sources.Constant(; k=Float64(20000.0), __overrides = power_overrides))
-  # Subcomponent load of type VehicleComponents.Electrical.Battery.ConstantPowerLoad
+  # Subcomponent current of type BlockComponents.Sources.Constant
+  current_overrides = __pop_subcomponent_overrides!(__overrides, "current")
+  push!(__systems, @named current = BlockComponents.Sources.Constant(; k=Float64(30.0), __overrides = current_overrides))
+  # Subcomponent load of type ElectricalComponents.Analog.Sources.CurrentSource
   load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
-  push!(__systems, @named load = VehicleComponents.Electrical.Battery.ConstantPowerLoad(; __overrides = load_overrides))
-  # Subcomponent supply_voltage of type BlockComponents.Sources.Constant
-  supply_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "supply_voltage")
-  push!(__systems, @named supply_voltage = BlockComponents.Sources.Constant(; k=Float64(400.0), __overrides = supply_voltage_overrides))
-  # Subcomponent supply of type ElectricalComponents.Analog.Sources.VoltageSource
-  supply_overrides = __pop_subcomponent_overrides!(__overrides, "supply")
-  push!(__systems, @named supply = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = supply_overrides))
+  push!(__systems, @named load = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = load_overrides))
+  # Subcomponent battery of type VehicleComponents.Electrical.Battery.ThermalThevenin
+  battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
+  battery_dict = Dict{String, Any}()
+  battery_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.6)
+  merge!(battery_dict, battery_overrides)
+  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.ThermalThevenin(; Ns=Float64(1.0), Q_nom=33.1 * 3600.0, R0=0.0016, R1=Float64(0.0), Ea=Float64(0.0), __overrides = battery_dict))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
   ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
   push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  # Subcomponent pack of type VehicleComponents.Electrical.Battery.PackThermal
+  pack_overrides = __pop_subcomponent_overrides!(__overrides, "pack")
+  push!(__systems, @named pack = VehicleComponents.Electrical.Battery.PackThermal(; mass=Float64(1.0), cp=Float64(1000.0), G_air=Float64(1.0), __overrides = pack_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -81,13 +88,13 @@ the current at 20000 / 1 = 20000 A.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(power.y, load.P))
-  push!(__eqs, connect(supply_voltage.y, supply.V))
-  push!(__eqs, connect(supply.p, load.p))
-  push!(__eqs, connect(load.n, supply.n))
-  push!(__eqs, connect(supply.n, ground.g))
+  push!(__eqs, connect(current.y, load.I))
+  push!(__eqs, connect(battery.p, load.p))
+  push!(__eqs, connect(battery.n, load.n))
+  push!(__eqs, connect(load.p, ground.g))
+  push!(__eqs, connect(pack.heat_port, battery.heat_port))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export ConstantPowerLoad
+export PackHeating

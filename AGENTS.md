@@ -65,7 +65,11 @@ and arrives with its own test.
 **Simplification.** If a general component only adds to a simple one, it extends it. If it
 replaces part of the simple one's equations, keep only the general one, with a structural parameter
 selecting the simple form. A reduction that only works numerically (a zero time constant) does not
-count; then both stay.
+count; then both stay. Where a structural switch would make the simple form awkward to declare (a
+constant open-circuit voltage written as a flat table), the shared equations go in a partial base
+whose variables carry default bindings, and each variant extends it and binds or overrides them
+(`Electrical.Battery.PartialCell`, `Rint`, `Thevenin`); a general variant may extend a simple one
+the same way (`ThermalThevenin extends Thevenin(R_s = missing, R_p = missing)`).
 
 **Naming.** A name leaves out what its module path already says (`Chassis.Brakes.MasterCylinder`).
 Every public name is US English. Every rename of a course component gets its row in

@@ -52,8 +52,8 @@ position along that side may differ.
    both back after the last run.
 2. On `connection(s) could not be routed legally`, look for a block with more than three ports on
    one edge: the layout grid gives a default-size block 2 cells per edge. Scale its placement up in
-   both directions (250 x 250 for five ports, as `Electrical.Battery.Helpers.Tests.BalancerRequest`
-   does), or give the component a wider or taller icon of its own, and rerun step 1.
+   both directions (250 x 250 for five ports), or give the component a wider or taller icon of its
+   own, and rerun step 1.
 3. When the one-step command still fails, pin the components with `dyad layout extract`, `solve`
    and `apply` (the `dyad-cli` skill has each command).
 

@@ -1,0 +1,38 @@
+"""
+A cell heating its pack: one Leaf cell (`R0` 1.6 mOhm, no polarization, `Ea` = 0 so its
+resistance stays fixed) drained at 30 A, its heat port on a small `PackThermal` of 1 kg x
+1000 J/(kg K) = 1000 J/K with 1 W/K to 25 C air. The cell dissipates 0.0016 x 30^2 = 1.44 W into
+the pack, which starts at 298.15 K and rises toward 298.15 + 1.44 / 1 = 299.59 K with a time
+constant of 1000 / 1 = 1000 s: after 1000 s it is at 298.15 + 1.44 (1 - 1/e) = 299.06025 K. Heat
+flowing the wrong way would cool the pack instead.
+"""
+test component PackHeating
+  current = BlockComponents.Sources.Constant(k = 30.0) {"Dyad": {"placement": {"diagram": {"x1": 330, "x2": 430, "y1": 350, "y2": 450}}}}
+  load = ElectricalComponents.Analog.Sources.CurrentSource() {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 350, "y2": 450, "rot": 270}}}}
+  battery = VehicleComponents.Electrical.Battery.ThermalThevenin(Ns = 1.0, Q_nom = 33.1 * 3600.0, R0 = 0.0016, R1 = 0.0, Ea = 0.0, soc = initial 0.6) {"Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 350, "y2": 450}}}}
+  ground = ElectricalComponents.Analog.Basic.Ground() {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}}
+  pack = VehicleComponents.Electrical.Battery.PackThermal(mass = 1.0, cp = 1000.0, G_air = 1.0) {"Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 200, "y2": 300, "rot": 270}}}}
+relations
+  connect(current.y, load.I) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(battery.p, load.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 120, "y": 400}, {"x": 120, "y": 500}, {"x": 500, "y": 500}], "E": 2}], "path": {}}}
+  connect(battery.n, load.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 300, "y": 400}, {"x": 300, "y": 300}, {"x": 500, "y": 300}], "E": 2}], "path": {}}}
+  connect(load.p, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pack.heat_port, battery.heat_port) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "heating": {
+        "stop": 1000,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"pack.heat_port.T": 1e-5, "battery.dissipated": 1e-9},
+        "expect": {
+          "initial": {"pack.heat_port.T": 298.15, "battery.dissipated": 1.44},
+          "final": {"pack.heat_port.T": 299.06025, "battery.dissipated": 1.44}
+        }
+      }
+    }
+  }
+}
+end

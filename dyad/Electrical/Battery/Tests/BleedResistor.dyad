@@ -66,7 +66,7 @@ metadata {
         "abstol": 1e-9,
         "reltol": 1e-9,
         "atol": {"bleed.i": 1e-7},
-        "expect": {"final": {"bleed.i": 0.1405405}}
+        "expect": {"initial": {"bleed.i": 0.1405405}, "final": {"bleed.i": 0.1405405}}
       },
       "clamped_on": {
         "stop": 1,
@@ -75,7 +75,7 @@ metadata {
         "reltol": 1e-9,
         "params": {"duty.k": 1.5},
         "atol": {"bleed.i": 1e-7},
-        "expect": {"final": {"bleed.i": 0.2810811}}
+        "expect": {"initial": {"bleed.i": 0.2810811}, "final": {"bleed.i": 0.2810811}}
       },
       "clamped_off": {
         "stop": 1,
@@ -84,7 +84,7 @@ metadata {
         "reltol": 1e-9,
         "params": {"duty.k": -0.5},
         "atol": {"bleed.i": 1e-12},
-        "expect": {"final": {"bleed.i": 0.0}}
+        "expect": {"initial": {"bleed.i": 0.0}, "final": {"bleed.i": 0.0}}
       }
     }
   }

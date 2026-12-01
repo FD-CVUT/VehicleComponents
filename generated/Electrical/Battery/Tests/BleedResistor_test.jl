@@ -17,7 +17,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.bleed.i, "bleed.i", 0.1405405, 1e-7, 1e-8)],
   expected_final=Tuple[(m -> m.bleed.i, "bleed.i", 0.1405405, 1e-7, 1e-8)],
   signals=Tuple[],
 )
@@ -34,7 +34,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("duty.k" => 1.5),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.bleed.i, "bleed.i", 0.2810811, 1e-7, 1e-8)],
   expected_final=Tuple[(m -> m.bleed.i, "bleed.i", 0.2810811, 1e-7, 1e-8)],
   signals=Tuple[],
 )
@@ -51,7 +51,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("duty.k" => -0.5),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.bleed.i, "bleed.i", 0, 1e-12, 1e-8)],
   expected_final=Tuple[(m -> m.bleed.i, "bleed.i", 0, 1e-12, 1e-8)],
   signals=Tuple[],
 )
