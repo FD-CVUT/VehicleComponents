@@ -35,7 +35,10 @@ as `1/w` at constant power. A field-oriented PMSM drive does the same with its d
 The field is the exponential of `log_field`, so it cannot go negative, and the solver meets no
 stationary point on its way there. These relations are odd in `field`, `i_out`, `d` and `v_out`
 together, and a field allowed below zero gives every operating point above base speed a mirror
-with the flux and the current reversed, on which initialization can land.
+with the flux and the current reversed, on which initialization can land. The fourth relation
+therefore reads the field as `exp(log_field)`, not as `field`: written on `field`, it leaves the
+initialization a free `field` to solve for, and from a poor duty guess it lands on the mirror while
+`log_field` runs off to minus infinity.
 
 The losses are conduction in the two devices that carry the current at any instant, `V_on |i_out|`,
 and switching, `f_s t_sw v_in |i_out|` (two edges per period, each costing `v_in |i_out| t_sw / 2`).
@@ -255,7 +258,7 @@ method given; (assumed) the course's choice.
   push!(__eqs, i_in ~ d * i_out + P_loss / v_in)
   push!(__eqs, i_cmd ~ (sqrt((i_ref + I_max) ^ 2 + delta_i ^ 2) - sqrt((i_ref - I_max) ^ 2 + delta_i ^ 2)) / 2)
   push!(__eqs, T_i * ModelingToolkit.D_nounits(i_out) ~ i_cmd - i_out)
-  push!(__eqs, (1 - field) + (d_max - abs(d)) - sqrt(((1 - field) - (d_max - abs(d))) ^ 2 + eps ^ 2) ~ 0)
+  push!(__eqs, (1 - exp(log_field)) + (d_max - abs(d)) - sqrt(((1 - exp(log_field)) - (d_max - abs(d))) ^ 2 + eps ^ 2) ~ 0)
   push!(__eqs, P_in ~ v_in * i_in)
   push!(__eqs, P_out ~ v_out * i_out)
   push!(__eqs, P_loss ~ (V_on + f_s * t_sw * v_in) * abs(i_out))

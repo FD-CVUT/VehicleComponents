@@ -22,6 +22,8 @@ __dyad_run_test_case!(
     (m -> m.sensor.tau, "sensor.tau", 1619.506, 0.001, 1e-8),
     (m -> m.drive.converter.field, "drive.converter.field", 1, 0.000001, 1e-8),
     (m -> m.sensor_p2.tau, "sensor_p2.tau", 149.037, 0.001, 1e-8),
+    (m -> m.sensor_gen.tau, "sensor_gen.tau", -51.1786, 0.001, 1e-8),
+    (m -> m.drive_gen.converter.field, "drive_gen.converter.field", 1, 0.000001, 1e-8),
   ],
   signals=Tuple[],
 )
