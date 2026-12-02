@@ -1,0 +1,47 @@
+"""
+The 60 kW engine-generator `Drive` on a 270 V `Battery.Rint` (0.0462 Ohm), its shaft on a free
+0.5 kg m² inertia started at 100 pi rad/s (3000 rpm), asked for no torque: the start a series
+hybrid's generator makes. It guards `PowerElectronics.Converter`'s initialization: the converter's
+relations also hold with the duty at -1 and the field at -V / (k w), and a drive whose speed is a
+state, on a battery, has to start on the root with the field at 1 from the default guesses.
+
+With size_scale = 60/110 = 0.545455 the machine has R = 0.05 (270/350)^2 / size_scale = 0.0545510
+Ohm, base speed 60e3 / 160 = 375 rad/s and losses there of 1.128540 N m, so k = (270 + sqrt(270^2 -
+4 · 375 · 0.0545510 · 161.1285)) / (2 · 375) = 0.6858232 V s and I_max = 161.1285 / k = 234.9418 A.
+At 314.1593 rad/s its back-EMF, k w = 215.46 V, is under the battery, so the field is 1. With no
+torque asked the current stays at 0, and the shaft coasts down against the machine's speed losses,
+0.272727 + 0.545455 + 0.013650 + 0.347247 = 1.179079 N m, on the inertia plus the rotor's 0.05 ·
+60/110 = 0.027273 kg m²: over the 0.01 s run it loses 1.179079 / 0.527273 · 0.01 = 0.022362 rad/s
+(the losses change by under 1e-4 N m on the way), ending at 314.136903 rad/s.
+"""
+test component DriveOnBattery
+  "No torque asked"
+  torque = BlockComponents.Sources.Constant(k = 0.0) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 100, "y2": 200}}}}
+  battery = VehicleComponents.Electrical.Battery.Rint(V_oc = 270.0, R0 = 0.0462, Q_nom = 10.0e3 * 3600.0 / 270.0, soc = initial 0.5) {"Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 300, "y2": 400}}}}
+  ground = ElectricalComponents.Analog.Basic.Ground() {"Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 450, "y2": 550}}}}
+  drive = VehicleComponents.Electrical.Machines.Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/EngineGenerator60kW.toml") {"Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 300, "y2": 400}}}}
+  "Free shaft, 3000 rpm at the start"
+  rotor = RotationalComponents.Components.Inertia(J = 0.5, phi = initial 0.0, w = initial 100 * pi) {"Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 300, "y2": 400}}}}
+  mounts = RotationalComponents.Components.Fixed() {"Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 450, "y2": 550}}}}
+relations
+  connect(torque.y, drive.tau_ref) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 450, "y": 150}], "E": 2}], "path": {}}}
+  connect(battery.p, drive.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 100, "y": 350}, {"x": 100, "y": 250}, {"x": 350, "y": 250}, {"x": 350, "y": 320}], "E": 2}], "path": {}}}
+  connect(battery.n, drive.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 300, "y": 350}, {"x": 300, "y": 380}], "E": 2}], "path": {}}}
+  connect(battery.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 300, "y": 350}], "E": 2}], "path": {}}}
+  connect(drive.spline, rotor.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(drive.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "spin_down": {
+        "stop": 0.01,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"drive.converter.field": 1e-6, "rotor.w": 1e-5},
+        "expect": {"final": {"drive.converter.field": 1.0, "rotor.w": 314.136903}}
+      }
+    }
+  }
+}
+end

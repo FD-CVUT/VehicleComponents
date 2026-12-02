@@ -122,7 +122,8 @@ relations
   i_in = d * i_out + P_loss / v_in
   i_cmd = (sqrt((i_ref + I_max) ^ 2 + delta_i ^ 2) - sqrt((i_ref - I_max) ^ 2 + delta_i ^ 2)) / 2
   T_i * der(i_out) = i_cmd - i_out
-  (1 - field) + (d_max - abs(d)) - sqrt(((1 - field) - (d_max - abs(d))) ^ 2 + eps ^ 2) = 0
+  # On exp(log_field), not field, so initialization cannot solve for a negative field.
+  (1 - exp(log_field)) + (d_max - abs(d)) - sqrt(((1 - exp(log_field)) - (d_max - abs(d))) ^ 2 + eps ^ 2) = 0
   P_in = v_in * i_in
   P_out = v_out * i_out
   P_loss = (V_on + f_s * t_sw * v_in) * abs(i_out)

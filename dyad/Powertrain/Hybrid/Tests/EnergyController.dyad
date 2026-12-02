@@ -1,0 +1,185 @@
+"""
+The energy controller at constant inputs per case, with the default thresholds, a 205 N m P2
+machine envelope and an engine full load of 140 N m. Each latch starts from its requests at t = 0
+and holds them, so the 5 s run ends in the mode the requests pick; at 200 rad/s the machine limit
+is min(205, 30e3 / 200) = 150 N m.
+
+- `on_line`, 100 N m at 200 rad/s (P_dem = 20 kW, past `P_on`), engine at 200 rad/s, SoC 0.6: the
+  engine runs, `engine_on` = 1. `P_engine` = 100 · 200 = 20 kW below the 50 kW absorption cap;
+  `tau_engine` = min(20e3 / 200, 140) = 100 N m and `tau_machine` = 100 - 100 = 0 N m.
+- `charge`, the `on_line` point at SoC 0.54 < `SoC_on` (0.55): the charge latch sets, and the
+  engine power request is `P_engine` = min(20 + 10, 60, 50) = 30 kW, including the line and
+  absorption caps. `tau_engine` = min(30e3 / 200, 140) = 140 N m and `tau_machine` = -40 N m.
+  The engine latch stays at 1 because 20 kW > 12 kW.
+- `regen`, -200 N m at 200 rad/s and 20 m/s, SoC 0.6: the demand power is negative, so the engine
+  is reset (`engine_on` = 0): power is below 8 kW, traction torque is zero and charge is off.
+  With no fades the machine takes min(150, 30e3 / 200, 205) = 150 N m, `tau_machine` = -150 N m;
+  `tau_friction` = 200 - 150 = 50 N m.
+- `boost`, 350 N m at 200 rad/s (P_dem = 70 kW, past `P_line_max`), SoC 0.6: the engine and boost
+  latches set. With the full boost share above `SoC_on`, the engine's cap is min(85.607e3,
+  max(60e3, 70e3 - 150 · 200)) = 60 kW, above the 40 kW excess over the machine. The absorption
+  cap is (350 + 150) · 200 = 100 kW, so `P_engine` = min(60, 100) = 60 kW. `tau_engine` =
+  min(60e3 / 200, 140) = 140 N m and `tau_machine` = min(350 - 140, 150) = 150 N m, 60 N m short.
+
+A second controller, `coupled`, has `electric_drive` false and fixed inputs: 100 N m at 200 rad/s,
+engine at 200 rad/s, SoC 0.65, the same envelope and full load. Past `tau_coupled_on` the engine
+runs, and above `SoC_dis_on` (0.62) the discharge latch sets, the only thing that takes `P_dis`
+(10 kW) off the 20 kW demand: `P_engine` = 20 - 10 = 10 kW below the 50 kW absorption cap,
+`tau_engine` = min(10e3 / 200, 140) = 50 N m, and `tau_machine` = 100 - 50 = 50 N m. It reads the
+same in every case; `on_line` checks it.
+"""
+test component EnergyController
+  "Torque demand, set per case"
+  demand = BlockComponents.Sources.Constant(k = 100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 130, "y2": 220}}}
+  }
+  "Shaft speed, set per case"
+  shaft = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 229.75, "y2": 319.75}}}
+  }
+  "Vehicle speed, set per case"
+  speed = BlockComponents.Sources.Constant(k = 15.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 330.25, "y2": 420.25}}}
+  }
+  "State of charge, set per case"
+  soc = BlockComponents.Sources.Constant(k = 0.6) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 430, "y2": 520}}}
+  }
+  "Engine speed"
+  engine_speed = BlockComponents.Sources.Constant(k = 200.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 529.75, "y2": 619.75}}}
+  }
+  "P2 machine envelope"
+  envelope = BlockComponents.Sources.Constant(k = 205.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 630.25, "y2": 720.25}}}
+  }
+  "Engine full load"
+  full_load = BlockComponents.Sources.Constant(k = 140.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 730, "y2": 820}}}
+  }
+  controller = VehicleComponents.Powertrain.Hybrid.EnergyController() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 1050, "y1": 100, "y2": 850}}}
+  }
+  coupled_demand = BlockComponents.Sources.Constant(k = 100.0) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1030, "y2": 1120}}}}
+  coupled_shaft = BlockComponents.Sources.Constant(k = 200.0) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1129.75, "y2": 1219.75}}}}
+  coupled_speed = BlockComponents.Sources.Constant(k = 15.0) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1230.25, "y2": 1320.25}}}}
+  coupled_soc = BlockComponents.Sources.Constant(k = 0.65) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1330, "y2": 1420}}}}
+  coupled_engine_speed = BlockComponents.Sources.Constant(k = 200.0) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1429.75, "y2": 1519.75}}}}
+  coupled_envelope = BlockComponents.Sources.Constant(k = 205.0) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1530.25, "y2": 1620.25}}}}
+  coupled_full_load = BlockComponents.Sources.Constant(k = 140.0) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 190, "y1": 1630, "y2": 1720}}}}
+  coupled = VehicleComponents.Powertrain.Hybrid.EnergyController(electric_drive = false) {"Dyad": {"placement": {"diagram": {"x1": 300, "x2": 1050, "y1": 1000, "y2": 1750}}}}
+
+relations
+  connect(demand.y, controller.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(shaft.y, controller.omega_shaft) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(speed.y, controller.v) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(soc.y, controller.SoC) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(engine_speed.y, controller.omega_engine) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(envelope.y, controller.T_lim) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(full_load.y, controller.available_torque) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(coupled_demand.y, coupled.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(coupled_shaft.y, coupled.omega_shaft) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(coupled_speed.y, coupled.v) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(coupled_soc.y, coupled.SoC) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(coupled_engine_speed.y, coupled.omega_engine) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(coupled_envelope.y, coupled.T_lim) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(coupled_full_load.y, coupled.available_torque) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "on_line": {
+        "stop": 5,
+        "solver": "Auto",
+        "abstol": 1e-09,
+        "reltol": 1e-09,
+        "atol": {
+          "controller.engine_on": 1e-06,
+          "controller.P_engine": 0.01,
+          "controller.tau_engine": 0.0001,
+          "controller.tau_machine": 0.0001,
+          "coupled.P_engine": 0.01,
+          "coupled.tau_engine": 0.0001,
+          "coupled.tau_machine": 0.0001
+        },
+        "expect": {
+          "final": {
+            "controller.engine_on": 1.0,
+            "controller.P_engine": 20000.0,
+            "controller.tau_engine": 100.0,
+            "controller.tau_machine": 0.0,
+            "coupled.P_engine": 10000.0,
+            "coupled.tau_engine": 50.0,
+            "coupled.tau_machine": 50.0
+          }
+        }
+      },
+      "charge": {
+        "stop": 5,
+        "solver": "Auto",
+        "abstol": 1e-09,
+        "reltol": 1e-09,
+        "params": {
+          "soc.k": 0.54
+        },
+        "atol": {
+          "controller.engine_on": 1e-06,
+          "controller.P_engine": 0.01,
+          "controller.tau_engine": 0.0001,
+          "controller.tau_machine": 0.0001
+        },
+        "expect": {
+          "final": {
+            "controller.engine_on": 1.0,
+            "controller.P_engine": 30000.0,
+            "controller.tau_engine": 140.0,
+            "controller.tau_machine": -40.0
+          }
+        }
+      },
+      "regen": {
+        "stop": 5,
+        "solver": "Auto",
+        "abstol": 1e-09,
+        "reltol": 1e-09,
+        "params": {
+          "demand.k": -200.0,
+          "speed.k": 20.0
+        },
+        "atol": {
+          "controller.engine_on": 1e-06,
+          "controller.tau_machine": 0.0001,
+          "controller.tau_friction": 0.0001
+        },
+        "expect": {
+          "final": {
+            "controller.engine_on": 0.0,
+            "controller.tau_machine": -150.0,
+            "controller.tau_friction": 50.0
+          }
+        }
+      },
+      "boost": {
+        "stop": 5,
+        "solver": "Auto",
+        "abstol": 1e-09,
+        "reltol": 1e-09,
+        "params": {
+          "demand.k": 350.0
+        },
+        "atol": {
+          "controller.P_engine": 0.01,
+          "controller.tau_engine": 0.0001,
+          "controller.tau_machine": 0.0001
+        },
+        "expect": {
+          "final": {
+            "controller.P_engine": 60000.0,
+            "controller.tau_engine": 140.0,
+            "controller.tau_machine": 150.0
+          }
+        }
+      }
+    }
+  }
+}
+end

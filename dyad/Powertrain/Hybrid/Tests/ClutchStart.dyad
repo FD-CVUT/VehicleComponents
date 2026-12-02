@@ -1,0 +1,170 @@
+"""
+A P2 clutch start: a default `Engine.Mapped` engine at rest, pulled up through a
+`Transmission.DisconnectClutch` (K0, 230 N m) by a transmission input held at 150 rad/s
+(1432 rpm), with its fuel from a `StartController` asked to run the engine. K0 closes through a
+0.15 s actuator lag from t = 0; the pedal sits at 0.1.
+
+The closing clutch drags the crankshaft up; below the 400 rpm firing band the start controller
+holds the fuel and asks for cranking, and above 700 rpm it lets the engine fire. K0 locks within
+0.2 s, so at the end of the 1 s run:
+
+- `fuel_enable` = 1 and `crank` = 0: the engine runs far above the band.
+- the engine turns with the shaft, 150 rad/s, to within the clutch's locked slip. Below the slip
+  `w0` = 0.5 rad/s the clutch carries C sin(pi/2 x / w0), so passing at most the engine's 150.2 N m
+  peak at C = 230 N m it slips by x <= (2 w0 / pi) asin(150.2 / 230) = 0.227 rad/s, within the
+  0.23 rad/s check.
+"""
+test component ClutchStart
+  "Engine request"
+  engine_on = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 1000, "y2": 1100}}}
+  }
+  "Pedal"
+  pedal = BlockComponents.Sources.Constant(k = 0.1) {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 200, "y2": 300}}}
+  }
+  "K0 engagement request"
+  engage = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 1250, "y2": 1350}}}
+  }
+  "K0 actuator"
+  actuator = BlockComponents.Continuous.FirstOrder(T = 0.15, x = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 1250, "y2": 1350}}}
+  }
+  "Open air at the standard atmosphere"
+  atmosphere = VehicleComponents.Gas.Atmosphere() {
+    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 700, "y2": 800}}}
+  }
+  engine = VehicleComponents.Powertrain.Engine.Mapped() {
+    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1500, "y1": 600, "y2": 900}}}
+  }
+  k0 = VehicleComponents.Powertrain.Transmission.DisconnectClutch() {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 1350, "y2": 1450}}}
+  }
+  "Transmission input held at 150 rad/s"
+  shaft = RotationalComponents.Sources.ConstantVelocity(w_fixed = 150.0, phi = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1400, "y1": 1150, "y2": 1250}}}
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 1250, "y2": 1350}}}
+  }
+  starter = VehicleComponents.Powertrain.Hybrid.StartController() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 850, "y1": 1050, "y2": 1200}}}
+  }
+relations
+  connect(atmosphere.port, engine.intake) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pedal.y, engine.pedal) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1150, "y": 250}, {"x": 1150, "y": 690}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(engine_on.y, starter.engine_on) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 1050}, {"x": 650, "y": 1087.5}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(engine.omega, starter.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1550, "y": 720},
+            {"x": 1550, "y": 100},
+            {"x": 400, "y": 100},
+            {"x": 400, "y": 1150},
+            {"x": 650, "y": 1150},
+            {"x": 650, "y": 1162.5}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(starter.fuel_enable, engine.fuel_enable) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 900, "y": 1080},
+            {"x": 900, "y": 1050},
+            {"x": 1150, "y": 1050},
+            {"x": 1150, "y": 810}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(engage.y, actuator.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(actuator.y, k0.position) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 800, "y": 1300}], "E": 2}], "path": {}}
+  }
+  connect(engine.spline, k0.spline_a) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1550, "y": 840},
+            {"x": 1550, "y": 1500},
+            {"x": 700, "y": 1500},
+            {"x": 700, "y": 1400}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(k0.spline_b, shaft.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1450, "y": 1400}, {"x": 1450, "y": 1200}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(engine.support, mounts.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1350, "y": 1100}, {"x": 1050, "y": 1100}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(shaft.support, mounts.spline) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1350, "y": 1300},
+            {"x": 1150, "y": 1300},
+            {"x": 1150, "y": 1200},
+            {"x": 1050, "y": 1200}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "start": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"starter.fuel_enable": 1e-9, "starter.crank": 1e-9, "engine.omega": 0.23},
+        "expect": {
+          "final": {"starter.fuel_enable": 1.0, "starter.crank": 0.0, "engine.omega": 150.0}
+        }
+      }
+    }
+  }
+}
+end

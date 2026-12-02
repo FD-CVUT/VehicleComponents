@@ -18,4 +18,5 @@ end
 @testset "`VehicleComponents.Powertrain`" begin
 end
 include("Engine/tests.jl")
+include("Hybrid/tests.jl")
 include("Transmission/tests.jl")

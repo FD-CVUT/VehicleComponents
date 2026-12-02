@@ -1,0 +1,99 @@
+"""
+The start controller at a constant engine request and engine speed per case, with the default
+400 to 700 rpm firing band:
+
+- `cranking`, request 1 at standstill: below the band nothing fires, so `fuel_enable` = 0,
+  `fired` = 0 and `crank` = 1.
+- `in_band`, request 1.2 at 625 rpm: x = (625 - 400) / 300 = 0.75, fired = 0.75^2 (3 - 1.5) =
+  0.84375; the request clamps to 1, so `fuel_enable` = 0.84375 and `crank` = 0.15625.
+- `running`, request 0.8 at 1000 rpm: above the band fired = 1, so `fuel_enable` = 0.8 and
+  `crank` = 0.
+"""
+test component StartController
+  "Engine request, set per case"
+  request = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  "Engine speed, set per case"
+  speed = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  controller = VehicleComponents.Powertrain.Hybrid.StartController() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 350, "y2": 450}}}
+  }
+relations
+  connect(request.y, controller.engine_on) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 375}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, controller.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 425}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "cranking": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {
+          "controller.fuel_enable": 1e-9,
+          "controller.fired": 1e-9,
+          "controller.crank": 1e-9
+        },
+        "expect": {
+          "final": {
+            "controller.fuel_enable": 0.0,
+            "controller.fired": 0.0,
+            "controller.crank": 1.0
+          }
+        }
+      },
+      "in_band": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"request.k": 1.2, "speed.k": 65.44984694978736},
+        "atol": {
+          "controller.fuel_enable": 1e-9,
+          "controller.fired": 1e-9,
+          "controller.crank": 1e-9
+        },
+        "expect": {
+          "final": {
+            "controller.fuel_enable": 0.84375,
+            "controller.fired": 0.84375,
+            "controller.crank": 0.15625
+          }
+        }
+      },
+      "running": {
+        "stop": 1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"request.k": 0.8, "speed.k": 104.71975511965977},
+        "atol": {
+          "controller.fuel_enable": 1e-9,
+          "controller.fired": 1e-9,
+          "controller.crank": 1e-9
+        },
+        "expect": {
+          "final": {
+            "controller.fuel_enable": 0.8,
+            "controller.fired": 1.0,
+            "controller.crank": 0.0
+          }
+        }
+      }
+    }
+  }
+}
+end

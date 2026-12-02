@@ -203,6 +203,7 @@ end
 
 
 include("DCMachine_definition.jl")
+include("DriveOnBattery_definition.jl")
 include("Drive_definition.jl")
 include("FieldEMF_definition.jl")
 include("PowerLimitedMotor_definition.jl")

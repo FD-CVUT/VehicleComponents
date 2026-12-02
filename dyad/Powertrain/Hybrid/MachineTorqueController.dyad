@@ -1,0 +1,63 @@
+"""
+Torque command of a hybrid's electric machine: the energy management's request, plus the torque
+that keeps an engine start from reaching the wheels, referred to the machine shaft and held to the
+machine's envelope.
+
+    limit  = min(T_max, P_rated / max(|omega|, omega_power_floor))
+    tau_ref = clamp(ratio (tau_request + gate (tau_target - tau_measured)), -limit, limit)
+
+While the engine starts, what it takes or gives at its coupling differs from what the energy
+management planned for it, `tau_target`; the machine makes up the difference, `tau_target -
+tau_measured`, so the driveline sees the planned torque. `ratio` refers the request and the
+compensation, both in the energy management's coordinates, to the machine shaft. The positive
+`omega_power_floor` keeps the power limit finite at standstill, where `T_max` binds anyway.
+
+The machine's position sets what the model feeds:
+
+- P2, machine on the transmission input behind K0: `tau_measured` is the torque through K0, from a
+  torque sensor; `gate` and `ratio` are 1.
+- P0/P1, machine on the crank through a belt of ratio `i_crank`: `tau_measured` is the engine's
+  `tau_e`, `gate` the start controller's `crank`, so the compensation acts only while cranking, and
+  `ratio` is 1 / `i_crank`.
+- P3/P4, machine on the output through a reduction `i_output`: `tau_measured` is the torque through
+  K0, `gate` 1, and `ratio` the CVT's ratio over `i_output`, a signal.
+
+Ports: `tau_request` the energy management's machine torque; `tau_target` the engine torque it
+planned; `tau_measured` the torque actually at the engine's coupling; `gate` the compensation's
+weight, 0 to 1; `ratio` the request-to-machine torque ratio; `omega` the machine speed; `tau_ref`
+the machine torque command, to `Electrical.Machines.Drive.tau_ref`.
+
+Assumptions: the envelope is the drive's torque below base speed and its rated power above. Set
+`T_max` and `P_rated` to the drive's; defaults are the 30 kW P2 machine,
+`Drive/P2Hybrid30kW.toml` (assumed).
+"""
+component MachineTorqueController
+  "Machine torque requested by the energy management"
+  tau_request = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}}}}
+  "Engine torque the energy management planned"
+  tau_target = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Torque at the engine's coupling"
+  tau_measured = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}}}}
+  "Compensation weight, 0 to 1"
+  gate = RealInput() {"Dyad": {"placement": {"icon": {"x1": 250, "x2": 350, "y1": -50, "y2": 50}}}}
+  "Request-to-machine torque ratio"
+  ratio = RealInput() {"Dyad": {"placement": {"icon": {"x1": 650, "x2": 750, "y1": -50, "y2": 50}}}}
+  "Machine speed"
+  omega = RealInput() {"Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": 950, "y2": 1050}}}}
+  "Machine torque command"
+  tau_ref = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  "Machine peak torque"
+  parameter T_max::Torque = 205.0
+  "Machine rated power"
+  parameter P_rated::Power = 30.0e3
+  "Positive machine-speed floor for the power envelope"
+  parameter omega_power_floor::AngularVelocity(min = eps(Float64)) = 1.0
+  "Machine torque limit at the present speed"
+  variable limit::Torque
+relations
+  limit = min(T_max, P_rated / max(abs(omega), omega_power_floor))
+  tau_ref = clamp(ratio * (tau_request + gate * (tau_target - tau_measured)), -limit, limit)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Hybrid/MachineTorqueController.svg"}}
+}
+end

@@ -1,0 +1,119 @@
+"""
+An engine-generator as a series hybrid places it: a default `Engine.Mapped` engine and a `Drive`
+with the 60 kW generator file on one shaft, run by a `GeneratorController` whose speed command comes
+from an `Engine.Helpers.OperatingLine` fed its `P_engine`, delivering into a 270 V `Battery.Rint`
+bus through an electrical power sensor whose reading is the controller's `P_elec`. The pack is 10
+kWh with 0.0462 Ohm (the course's 1.4 kWh, 0.33 Ohm pack with strings in parallel), so its voltage
+barely moves over the run. The engine starts at 3000 rpm with its throttle closed; the power command
+ramps from 30 kW by a height set per case between 1 s and 3 s.
+
+At steady state the speed and power errors are nearly zero. The smooth unload clamp is short
+of 1 by about 1.25e-7 at the speed target. Even at 42 kW this leaves a bus error of about
+42e3 · 1.25e-7 · T_P / T_aw_P = 0.021 W, below the 1 W check. The calculation below neglects
+that rounding and the pedal clamp rounding. The bus takes `P_elec` ≈ `P_ref`, and the shaft
+turns at the line's speed for `P_engine` = P_ref + P_trim.
+With the generator's R = 0.0545510 Ohm, k = 0.6858232 V s and I_max = 234.9418 A
+(`Electrical.Machines.Tests.DriveOnBattery`), the battery's terminal voltage is
+v = (270 + sqrt(270^2 + 4 · 0.0462 P_elec)) / 2; the bus gets the air-gap power -k w i less R i^2
+and the converter's (1.2 + 0.005 v) |i|; the current i is the converter's clip of the request
+i_ref = -P_engine / (w_r k), w_r = sqrt(w^2 + 10^2),
+(sqrt((i_ref + I_max)^2 + 1) - sqrt((i_ref - I_max)^2 + 1)) / 2,
+which it trims by 2 to 3 mA here. For a generating current magnitude I = |i|,
+let B = k w - (1.2 + 0.005 v). The low-current root is
+I = 2 P_ref / (B + sqrt(B^2 - 4 R P_ref)), and the clip inverts to
+|i_ref| = I sqrt(1 + 1 / (I_max^2 - I^2)), with currents in A. Solving these with the line gives:
+
+- `best_point`, 30 kW held: v = 275.0393 V; i = -146.41621 A, so copper 1169.45 W and converter
+  377.05 W, and the air gap converts 31546.50 W = -k w i at w = 314.15927 rad/s. Unclipped, i_ref =
+  -146.41838 A, so P_engine = -i_ref k w_r = 146.41838 · 0.6858232 · 314.31838 = 31562.95 W; the
+  line holds 3000 rpm from 31 kW to 33 kW, so the shaft turns at 314.159265 rad/s, the line's
+  best-BSFC point.
+- `ramp`, 30 kW to 40 kW: v = 276.6792 V; i = -163.11261 A, so copper 1451.37 W and converter 421.38
+  W, and the air gap converts 41872.76 W = -k w i at w = 374.31035 rad/s. Unclipped, i_ref =
+  -163.11547 A, so P_engine = 163.11547 · 0.6858232 · 374.44390 = 41888.43 W, between the line's
+  41 kW (3490 rpm) and 42 kW (3585 rpm) rows: 3490 + 95 · 0.88843 = 3574.40 rpm = 374.3103 rad/s,
+  the speed assumed.
+
+The generator stays inside its envelope, 112 N m against min(160, 60e3 / 374.3) = 160 N m.
+"""
+test component GeneratorController
+  "Electrical power command: 30 kW, ramped by a height set per case from 1 s to 3 s"
+  power = BlockComponents.Sources.Ramp(height = 0.0, offset = 30.0e3, start_time = 1.0, duration = 2.0) {
+    "Dyad": {"placement": {"diagram": {"x1": -150, "x2": -50, "y1": 50, "y2": 150}}}
+  }
+  "Best-BSFC line for the speed command"
+  line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine() {
+    "Dyad": {"placement": {"diagram": {"x1": -150, "x2": -50, "y1": 150, "y2": 250}}}
+  }
+  "Fuel permitted"
+  enable = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 775, "y2": 875}}}
+  }
+  "Open air at the standard atmosphere"
+  atmosphere = VehicleComponents.Gas.Atmosphere() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 650, "y2": 750}}}
+  }
+  engine = VehicleComponents.Powertrain.Engine.Mapped(core(crankshaft(w = initial 100 * pi))) {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 1050, "y1": 550, "y2": 850}}}
+  }
+  generator = VehicleComponents.Electrical.Machines.Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/EngineGenerator60kW.toml") {
+    "Dyad": {"placement": {"diagram": {"x1": 1350, "x2": 1450, "y1": 950, "y2": 1050}}}
+  }
+  bus_power = ElectricalComponents.Analog.Sensors.PowerSensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 1200, "y2": 1300}}}
+  }
+  battery = VehicleComponents.Electrical.Battery.Rint(V_oc = 270.0, R0 = 0.0462, Q_nom = 10.0e3 * 3600.0 / 270.0, soc = initial 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 1350, "x2": 1450, "y1": 1200, "y2": 1300}}}
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {"placement": {"diagram": {"x1": 1430, "x2": 1530, "y1": 1400, "y2": 1500}}}
+  }
+  mounts = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 950, "y2": 1050}}}
+  }
+  controller = VehicleComponents.Powertrain.Hybrid.GeneratorController() {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 600, "y1": 0, "y2": 500}}}
+  }
+relations
+  connect(atmosphere.port, engine.intake) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(enable.y, engine.fuel_enable) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 725, "y": 825}, {"x": 725, "y": 760}], "E": 2}], "path": {}}}
+  connect(engine.spline, generator.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1500, "y": 790}, {"x": 1500, "y": 1000}], "E": 2}], "path": {}}}
+  connect(engine.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(generator.support, mounts.spline) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1400, "y": 1100}, {"x": 1000, "y": 1100}, {"x": 1000, "y": 925}, {"x": 900, "y": 925}], "E": 2}], "path": {}}}
+  connect(generator.p, bus_power.pc) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1300, "y": 970}, {"x": 1300, "y": 1150}, {"x": 1050, "y": 1150}, {"x": 1050, "y": 1250}], "E": 2}], "path": {}}}
+  connect(generator.p, bus_power.pv) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1300, "y": 970}, {"x": 1300, "y": 1150}, {"x": 1150, "y": 1150}], "E": 2}], "path": {}}}
+  connect(bus_power.nc, battery.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(battery.n, generator.n) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1480, "y": 1250}, {"x": 1480, "y": 1150}, {"x": 1325, "y": 1150}, {"x": 1325, "y": 1030}], "E": 2}], "path": {}}}
+  connect(battery.n, bus_power.nv) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1480, "y": 1250}, {"x": 1480, "y": 1350}, {"x": 1150, "y": 1350}], "E": 2}], "path": {}}}
+  connect(battery.n, ground.g) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1480, "y": 1250}], "E": 2}], "path": {}}}
+  connect(power.y, controller.P_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(line.omega, controller.omega_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(controller.P_engine, line.P) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 650, "y": 50}, {"x": 650, "y": -80}, {"x": -200, "y": -80}, {"x": -200, "y": 200}], "E": 2}], "path": {}}}
+  connect(engine.omega, controller.omega) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1100, "y": 670}, {"x": 1100, "y": 525}, {"x": 40, "y": 525}, {"x": 40, "y": 300}], "E": 2}], "path": {}}}
+  connect(bus_power.power, controller.P_elec) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1120, "y": 1450}, {"x": 75, "y": 1450}, {"x": 75, "y": 400}], "E": 2}], "path": {}}}
+  connect(controller.tau_ref, generator.tau_ref) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1400, "y": 150}], "E": 2}], "path": {}}}
+  connect(controller.pedal, engine.pedal) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 725, "y": 350}, {"x": 725, "y": 640}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "best_point": {
+        "stop": 10,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"bus_power.power": 1.0, "engine.omega": 1e-3},
+        "expect": {"final": {"bus_power.power": 30000.0, "engine.omega": 314.159265}}
+      },
+      "ramp": {
+        "stop": 10,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"power.height": 10.0e3},
+        "atol": {"bus_power.power": 1.0, "engine.omega": 0.01},
+        "expect": {"final": {"bus_power.power": 40000.0, "engine.omega": 374.3103}}
+      }
+    }
+  }
+}
+end

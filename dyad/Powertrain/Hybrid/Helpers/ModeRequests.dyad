@@ -1,0 +1,104 @@
+"""
+Set and reset requests of `EnergyController`'s four mode latches, from the driver's torque demand
+at the transmission input, the shaft speed and the battery's state of charge.
+
+The engine sets on a demand power above `P_on`, a demand torque beyond the machine's limit, or a
+low battery once the shaft turns faster than `w_on`, and resets below `P_off` with the torque back
+under the limit and the low battery let go below `w_off`; without `electric_drive` it sets and
+resets on the traction torque alone. Boost sets above `P_line_max` and resets `dP_boost` below it;
+charge sets below `SoC_on` and resets above `SoC_off`; discharge sets above `SoC_dis_on` and resets
+below `SoC_dis_off`. The machine limit is min(max(T_lim, 0), P_rated / max(|omega_shaft|,
+`omega_power_floor`)). Torque release requires traction demand below the greater of
+`tau_lim - dtau` and `0.5 * min(tau_lim, dtau)`. For a positive limit both terms are strictly below
+`tau_lim`, leaving a hold band even under derating. At zero limit the threshold is zero, so the
+nonnegative traction demand cannot trigger release. Engine reset also excludes the other start
+conditions: `P_off < P_on` and a charge request allows reset only at or below `w_off < w_on`.
+Without electric drive, `tau_coupled_off < tau_coupled_on` separates set and reset.
+
+Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving;
+`omega_shaft` the transmission input speed; `SoC` the battery's state of charge; `T_lim` the
+machine's torque envelope referred to the transmission input; `charge` the charge latch's output;
+the eight Boolean outputs the latches' requests.
+
+Assumptions: forward driving; SoC is a fraction. `EnergyController` passes down its thresholds.
+For independent use, keep `P_off < P_on`, `tau_coupled_off < tau_coupled_on`, `w_off < w_on`,
+`SoC_on < SoC_off`, `SoC_dis_off < SoC_dis_on`, `dP_boost > 0`, and `dtau > 0`.
+"""
+component ModeRequests
+  "Driver torque demand at the transmission input"
+  tau_dem = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 50, "y2": 150}}}}
+  "Transmission input speed"
+  omega_shaft = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 275, "y2": 375}}}}
+  "Battery state of charge"
+  SoC = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Machine torque envelope at the transmission input"
+  T_lim = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 625, "y2": 725}}}}
+  "Charge latch output"
+  charge = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 850, "y2": 950}}}}
+  engine_set = BooleanOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 50, "y2": 150}}}}
+  engine_reset = BooleanOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 165, "y2": 265}}}}
+  boost_set = BooleanOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 280, "y2": 380}}}}
+  boost_reset = BooleanOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 395, "y2": 495}}}}
+  charge_set = BooleanOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 505, "y2": 605}}}}
+  charge_reset = BooleanOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 620, "y2": 720}}}}
+  discharge_set = BooleanOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 735, "y2": 835}}}}
+  discharge_reset = BooleanOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 850, "y2": 950}}}}
+  "Allow electric-only traction; without it the engine runs in traction"
+  structural parameter electric_drive::Boolean = true
+  "Engine start threshold on demand power"
+  parameter P_on::Power = 12.0e3
+  "Engine stop threshold on demand power"
+  parameter P_off::Power = 8.0e3
+  "Engine start threshold on demand torque without electric drive"
+  parameter tau_coupled_on::Torque = 5.0
+  "Engine stop threshold on demand torque without electric drive"
+  parameter tau_coupled_off::Torque = -5.0
+  "Engine power cap while boosting"
+  parameter P_line_max::Power = 60.0e3
+  "Boost release band below P_line_max"
+  parameter dP_boost::Power = 5.0e3
+  "SoC below which the engine charges the battery"
+  parameter SoC_on::Real = 0.55
+  "SoC above which charging stops"
+  parameter SoC_off::Real = 0.6
+  "SoC above which discharge starts, without electric drive"
+  parameter SoC_dis_on::Real = 0.62
+  "SoC below which discharge stops, without electric drive"
+  parameter SoC_dis_off::Real = 0.60
+  "Machine rated power"
+  parameter P_rated::Power = 30.0e3
+  "Positive shaft-speed floor for the machine power limit"
+  parameter omega_power_floor::AngularVelocity(min = eps(Float64)) = 1.0
+  "Shaft speed above which a low battery starts the engine"
+  parameter w_on::AngularVelocity = 1000.0 * pi / 30
+  "Shaft speed below which a low battery lets the engine go"
+  parameter w_off::AngularVelocity = 850.0 * pi / 30
+  "Nominal torque-start release band"
+  parameter dtau::Torque = 20.0
+  "Demand power"
+  variable P_dem::Power
+  "Driving part of the demand"
+  variable tau_drive::Torque
+  "Machine torque limit at the shaft speed"
+  variable tau_lim::Torque
+relations
+  P_dem = tau_dem * max(omega_shaft, 0)
+  tau_drive = max(tau_dem, 0)
+  tau_lim = min(max(T_lim, 0), P_rated / max(abs(omega_shaft), omega_power_floor))
+  if electric_drive
+    engine_set = P_dem > P_on or tau_drive > tau_lim or (charge > 0.5 and omega_shaft > w_on)
+    engine_reset = P_dem < P_off and tau_drive < max(tau_lim - dtau, 0.5 * min(tau_lim, dtau)) and (charge <= 0.5 or omega_shaft <= w_off)
+  else
+    engine_set = tau_dem > tau_coupled_on
+    engine_reset = tau_dem < tau_coupled_off
+  end
+  discharge_set = SoC > SoC_dis_on
+  discharge_reset = SoC < SoC_dis_off
+  boost_set = P_dem > P_line_max
+  boost_reset = P_dem < P_line_max - dP_boost
+  charge_set = SoC < SoC_on
+  charge_reset = SoC > SoC_off
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Hybrid/Helpers/ModeRequests.svg"}}
+}
+end

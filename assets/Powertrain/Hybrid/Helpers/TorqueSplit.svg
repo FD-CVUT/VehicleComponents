@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" d="M4 4h992v992H4z"/>
+  <path fill="#84bfed" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 100 H150"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 233 H150"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 367 H150"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 500 H150"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 633 H150"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 767 H150"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 900 H150"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M200 940 V1000"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M400 940 V1000"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M600 940 V1000"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M800 940 V1000"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M850 125 H1000"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M850 275 H1000"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M850 425 H1000"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M850 575 H1000"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M850 725 H1000"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M850 875 H1000"/>
+  <rect x="150" y="50" width="700" height="890" rx="30" fill="#fff" stroke="#000" stroke-width="8"/>
+  <path stroke="#bf0000" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round" d="M300 520 H440 M440 520 L580 360 H700 M440 520 H700 M440 520 L580 680 H700"/>
+  <text x="500" y="830" font-family="sans-serif" font-size="70" text-anchor="middle" fill="#000">SPLIT</text>
+</svg>

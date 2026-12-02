@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" d="M4 4h992v992H4z"/>
+  <path fill="#84bfed" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 200 H170"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 500 H170"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M0 800 H170"/>
+  <path stroke="#5757db" stroke-width="12" stroke-linecap="round" fill="none" d="M830 500 H1000"/>
+  <rect x="170" y="130" width="660" height="740" rx="30" fill="#fff" stroke="#000" stroke-width="8"/>
+  <path stroke="#000" stroke-width="16" fill="none" d="M300 440 H440 M560 440 H700"/>
+  <rect x="430" y="300" width="30" height="280" fill="#9a9a9a" stroke="#000" stroke-width="6"/>
+  <rect x="540" y="300" width="30" height="280" fill="#9a9a9a" stroke="#000" stroke-width="6"/>
+  <path stroke="#bf0000" stroke-width="10" fill="none" stroke-linecap="round" d="M360 220 H480 M450 190 L480 220 L450 250 M640 220 H520 M550 190 L520 220 L550 250"/>
+  <text x="500" y="760" font-family="sans-serif" font-size="90" text-anchor="middle" fill="#000">K0</text>
+</svg>

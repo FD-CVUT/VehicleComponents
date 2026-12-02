@@ -42,11 +42,13 @@ Assumptions: the converter and the machine are `PowerElectronics.Converter` and 
 set their own parameters at the declaration, `Drive(converter(V_on = 1.0), machine(w_reg = 5.0))`.
 A reduction gear is a part the model places on `spline`: the Leaf's single-speed reduction is
 `RotationalComponents.Components.IdealGear(ratio = 8.193)`. Defaults are the Nissan Leaf ZE1:
-320 N m to base speed and 110 kW above it at 350 V. Two other machines ship as parameter files:
+320 N m to base speed and 110 kW above it at 350 V. Three other machines ship as parameter files:
 `Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/SeriesHybrid80kW.toml")`,
-250 N m and 80 kW at 220 V, and
+250 N m and 80 kW at 220 V;
 `Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/P2Hybrid30kW.toml")`, a 2011
-Sonata-class P2 machine, 205 N m and 30 kW at 220 V. Source tags: (Nissan) ZE1 specification
+Sonata-class P2 machine, 205 N m and 30 kW at 220 V; and
+`Drive(apply "dyad://VehicleComponents/Electrical/Machines/Drive/EngineGenerator60kW.toml")`, a
+series hybrid's generator sized to the mapped engine, 160 N m and 60 kW at 270 V. Source tags: (Nissan) ZE1 specification
 sheet, catalog 1709; (derived) computed from other numbers, method given; (assumed) the course's
 choice.
 

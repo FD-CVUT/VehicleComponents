@@ -255,7 +255,7 @@ method given; (assumed) the course's choice.
   push!(__eqs, i_in ~ d * i_out + P_loss / v_in)
   push!(__eqs, i_cmd ~ (sqrt((i_ref + I_max) ^ 2 + delta_i ^ 2) - sqrt((i_ref - I_max) ^ 2 + delta_i ^ 2)) / 2)
   push!(__eqs, T_i * ModelingToolkit.D_nounits(i_out) ~ i_cmd - i_out)
-  push!(__eqs, (1 - field) + (d_max - abs(d)) - sqrt(((1 - field) - (d_max - abs(d))) ^ 2 + eps ^ 2) ~ 0)
+  push!(__eqs, (1 - exp(log_field)) + (d_max - abs(d)) - sqrt(((1 - exp(log_field)) - (d_max - abs(d))) ^ 2 + eps ^ 2) ~ 0)
   push!(__eqs, P_in ~ v_in * i_in)
   push!(__eqs, P_out ~ v_out * i_out)
   push!(__eqs, P_loss ~ (V_on + f_s * t_sw * v_in) * abs(i_out))

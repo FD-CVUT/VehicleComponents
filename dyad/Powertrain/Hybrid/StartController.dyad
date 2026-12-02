@@ -1,0 +1,51 @@
+"""
+Engine start control of a hybrid: holds the fuel until the crankshaft turns at firing speed, and
+asks for cranking until it does.
+
+An engine the energy management turns on gets no fuel below `firing_rpm`; across the band
+`firing_width_rpm` above it the firing fraction `fired` rises as a smoothstep from 0 to 1, and the
+fuel permission, the request clamped to [0, 1] times `fired`, with it. Whatever cranks the engine, a
+closing K0, the crank-coupled machine or a starter, takes `crank`, the request times 1 - `fired`,
+which falls to zero as the engine fires. A model that starts its engine with a separate starter
+(P3/P4) gates its K0 request by `fired`, so the wheels do not push-start the engine; a P2 starts its
+engine by that pull-up through K0.
+
+Ports: `engine_on` the engine request, 0 off to 1 running; `omega` the engine speed; `fuel_enable`
+the fuel permission, to `Engine.Mapped.fuel_enable`; `fired` the firing fraction, 0 below
+`firing_rpm` to 1 above the band; `crank` the cranking request, 0 to 1.
+
+Assumptions: the band, 400 to 700 rpm, sits above the speed the mapped engine coasts down to rest
+from (about 190 rpm) and below its 800 rpm idle. For another engine, set the lower end
+and width in rpm so the band ends below stable idle. `omega` is in rad/s. `fired` depends
+only on speed; use `fuel_enable` for the gated fuel command and `crank` to command a starter
+actuator or weight torque compensation.
+"""
+component StartController
+  "Engine request, 0 off to 1 running"
+  engine_on = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}}
+  "Engine speed"
+  omega = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}}
+  "Fuel permission, 0 to 1"
+  fuel_enable = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 150, "y2": 250}}}}
+  "Firing fraction, 0 to 1"
+  fired = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  "Cranking request, 0 to 1"
+  crank = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 750, "y2": 850}}}}
+  "Lower end of the firing band [rpm]"
+  parameter firing_rpm::Real = 400.0
+  "Width of the firing band [rpm]"
+  parameter firing_width_rpm::Real(min = eps(Float64)) = 300.0
+  "Position in the firing band, 0 to 1"
+  variable x::Real
+  "Engine request held to 0..1"
+  variable e::Real
+relations
+  x = clamp((omega * 30 / pi - firing_rpm) / firing_width_rpm, 0, 1)
+  fired = x^2 * (3 - 2 * x)
+  e = clamp(engine_on, 0, 1)
+  fuel_enable = e * fired
+  crank = e * (1 - fired)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Hybrid/StartController.svg"}}
+}
+end

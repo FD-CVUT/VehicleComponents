@@ -1,0 +1,81 @@
+"""
+SoC-corrected fuel consumption of a drive-cycle run: the fuel the engine burned plus the fuel it
+would take to put back the energy the battery's store gave up, both per distance driven.
+
+    m_fuel = ∫ mdot_fuel dt        E_batt = ∫ P_stored dt        s = ∫ v dt
+    m_eq   = E_batt / (eta_eb H_u)                               d = sqrt(s^2 + d_reg^2)
+    fuel_raw    = m_fuel / (rho_f d)
+    fuel_corr   = (m_fuel + m_eq) / (rho_f d)
+    energy_corr = (m_fuel + m_eq) H_u / d
+
+The method is the linear correction of SAE J1711 and UN ECE R101 Annex 8: fuel is corrected in
+proportion to the net battery energy over the run. Those procedures take the slope from a
+regression over several tests; here a stated engine-to-battery efficiency `eta_eb` fixes it.
+
+`P_stored` is the power out of the battery's store, its open-circuit voltage times its
+discharge-positive current (`Battery.Rint.ocv` times a current sensor's reading), not the terminal
+power: a run that returns the charge to its start reports `E_batt = 0` and corrected fuel equal to
+raw fuel, where terminal energy would credit the car with fuel for its own resistive loss. `E_batt`
+is positive when the run ends with less charge than it started.
+
+Ports: `mdot_fuel` the engine's fuel mass flow; `P_stored` the power out of the battery's store,
+positive discharging; `v` the nonnegative vehicle path speed in m/s (use speed magnitude if the
+run includes reverse); `fuel_raw` and `fuel_corr` the raw and corrected fuel volume per distance
+[m^3/m]; `E_batt` the net energy out of the store since t = 0; `energy_corr` the corrected fuel
+energy per distance [J/m]. 1e-8 m^3/m is 1 L/100 km, so a `BlockComponents.Math.Gain(k = 1e8)`
+shows either fuel output in L/100 km.
+
+Assumptions: the integrals start at zero at t = 0. Dividing by `d` in place of `s` keeps the
+outputs finite at standstill without an event; until the car has covered many `d_reg` they are
+totals spread over that length and mean nothing, and at the end of a WLTC (23.3 km) the guard
+changes them by 1e-9 of their value: read them at the end of a run. Fuel constants are petrol's,
+`rho_f` 0.745 kg/L and `H_u` 43.4 MJ/kg (textbook). Choose `eta_eb` from measured or modeled
+fuel-to-stored-energy efficiency at the charging point, or fit it to several charge-balance runs.
+The default 0.30 is 34.7 % on the mapped engine's best-BSFC line at 15 kW (238.75 g/kWh), times
+0.90 for machine and inverter generating and 0.97 for the battery's charging loss (derived).
+"""
+component SoCCorrectedFuel
+  "Engine fuel mass flow"
+  mdot_fuel = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}}}}
+  "Power out of the battery's store, positive discharging"
+  P_stored = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Vehicle speed"
+  v = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}}}}
+  "Raw fuel volume per distance [m^3/m]"
+  fuel_raw = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 100, "y2": 200}}}}
+  "SoC-corrected fuel volume per distance [m^3/m]"
+  fuel_corr = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 350, "y2": 450}}}}
+  "SoC-corrected fuel energy per distance [J/m]"
+  energy_corr = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 600, "y2": 700}}}}
+  "Net energy out of the battery's store since t = 0 [J]"
+  E_batt = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 850, "y2": 950}}}}
+  "Engine-to-battery efficiency, fuel energy to stored energy"
+  parameter eta_eb::Real = 0.30
+  "Fuel lower heating value"
+  parameter H_u::SpecificEnergy = 43.4e6
+  "Fuel density"
+  parameter rho_f::Density = 745.0
+  "Distance that keeps the division finite at standstill"
+  parameter d_reg::Length = 1.0
+  "Fuel burned since t = 0"
+  variable m_fuel::Mass = initial 0.0
+  "Distance driven since t = 0"
+  variable s::Length = initial 0.0
+  "Fuel that would put E_batt back through the engine and the machine"
+  variable m_eq::Mass
+  "Distance, kept away from zero"
+  variable d::Length
+relations
+  initial E_batt = 0.0
+  der(m_fuel) = mdot_fuel
+  der(E_batt) = P_stored
+  der(s) = v
+  m_eq = E_batt / (eta_eb * H_u)
+  d = sqrt(s^2 + d_reg^2)
+  fuel_raw = m_fuel / (rho_f * d)
+  fuel_corr = (m_fuel + m_eq) / (rho_f * d)
+  energy_corr = (m_fuel + m_eq) * H_u / d
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Powertrain/Hybrid/SoCCorrectedFuel.svg"}}
+}
+end
