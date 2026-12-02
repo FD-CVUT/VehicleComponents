@@ -14,8 +14,7 @@ Ports: `tau_dem` the driver's torque demand at the transmission input, positive 
 charge as a fraction; `omega_engine` the engine speed; `T_lim` the machine's torque envelope at
 the transmission input (a constant `T_max` for a P2 machine); `available_torque` the engine's
 full-load torque at its measured speed, which caps the engine's share during CVT transients;
-`P_engine` the capped torque request times actual engine speed, to a `LineSpeedController`;
-`tau_engine` the engine torque
+`P_engine` the engine power request, to a `LineSpeedController`; `tau_engine` the engine torque
 request, through `Engine.Helpers.TorqueToPedal` to the engine's pedal and to a
 `MachineTorqueController`'s `tau_target`; `engine_on` the engine request, 0 to 1, to a
 `StartController` and an `EngagementController`'s `enable`, and with `P_drive` to the
@@ -30,10 +29,10 @@ crank-coupled split reads it. Defaults are sized for the 30 kW, 1.4 kWh Sonata-c
 pack and the mapped engine's best-BSFC line (`Engine.Helpers.OperatingLine`): its BSFC is 240 g/kWh
 at `P_on` 12 kW and climbs from 247 to 361 g/kWh below `P_off` 8 kW. The course defaults are
 `P_line_max` 60 kW, `SoC_on` 0.55 and `SoC_off` 0.6. For the course WLTC runs, declare
-`EnergyController(SoC_on = 0.52, SoC_off = 0.55, P_line_max = 30.0e3)`. `P_peak` is the line's top. For another vehicle, match the machine and pack ceilings and keep the threshold
-ordering in `Helpers.ModeRequests`. This controller assumes forward driving. The latches start
-from their requests at t = 0 (off inside the hold band); their memories switch in a hundredth
-of `latch_time`.
+`EnergyController(SoC_on = 0.52, SoC_off = 0.55, P_line_max = 30.0e3)`. `P_peak` is the line's top.
+For another vehicle, match the machine and pack ceilings and keep the threshold ordering in
+`Helpers.ModeRequests`. This controller assumes forward driving. The latches start from their
+requests at t = 0 (off inside the hold band); their memories switch in a hundredth of `latch_time`.
 """
 component EnergyController
   "Driver torque demand at the transmission input"

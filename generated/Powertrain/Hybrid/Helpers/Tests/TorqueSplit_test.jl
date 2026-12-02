@@ -61,7 +61,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.split.P_engine, "split.P_engine", 28000, 0.000001, 1e-8),
+    (m -> m.split.P_engine, "split.P_engine", 30000, 0.000001, 1e-8),
     (m -> m.split.tau_engine, "split.tau_engine", 140, 1e-9, 1e-8),
     (m -> m.split.tau_machine, "split.tau_machine", -40, 1e-9, 1e-8),
   ],
@@ -165,7 +165,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.split.P_engine, "split.P_engine", 0, 0.000001, 1e-8),
+    (m -> m.split.P_engine, "split.P_engine", 3769.911184, 0.000001, 1e-8),
     (m -> m.split.tau_engine, "split.tau_engine", 45, 1e-9, 1e-8),
     (m -> m.split.tau_machine, "split.tau_machine", 205, 1e-9, 1e-8),
   ],

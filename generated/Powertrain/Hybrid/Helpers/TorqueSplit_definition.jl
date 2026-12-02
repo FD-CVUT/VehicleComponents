@@ -21,9 +21,10 @@ over `dSoC_boost` below `SoC_on`. Launch: a demand beyond the machine's limit as
 the excess at no less than `w_idle`. Regen: braking goes to the machine first, up to its torque
 left after generating, the charge power `P_regen / omega_shaft` and its envelope, faded out below
 `v_fade` (and, without `electric_drive`, below `w_off` on the shaft) and over `dSoC_full` below
-`SoC_full`; the friction brakes take the rest. The engine's torque request is the mode power over
-its speed floored at `w_idle`, capped at `available_torque` and at the demand plus the torque
-the machine can absorb. `P_engine` is the capped torque request times the actual engine speed.
+`SoC_full`; the friction brakes take the rest. `P_engine` is the engine power request for the
+operating line. The mode power is capped at the driving torque plus what the machine can absorb,
+times the engine speed floored at `w_idle`. The torque request divides `P_engine` by that same
+speed and is limited separately by the nonnegative full-load torque at the measured speed.
 The charge, boost and SoC fades use smoothsteps; the low-speed regen fade is linear.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input; `omega_shaft` the
@@ -101,7 +102,7 @@ are requests, not delivered torque through a slipping clutch.
 | `cap`         | Engine power ceiling                         | W  |
 | `tau_excess`         | Demand torque beyond the machine's limit                         | N.m  |
 | `w_e`         | Engine speed floored at idle                         | rad/s  |
-| `P_mode`         | Mode power before the engine torque caps                         | W  |
+| `P_mode`         | Mode power before the machine absorption cap                         | W  |
 | `tau_assist`         | Machine share of the driving demand; negative generates                         | N.m  |
 | `fade`         | Regen low-speed fade, 0 to 1                         | --  |
 | `soc_x`         | Regen SoC position, 0 to 1                         | --  |
@@ -244,7 +245,7 @@ are requests, not delivered torque through a slipping clutch.
   append!(__vars, @variables (cap(t)::Real), [description = "Engine power ceiling"])
   append!(__vars, @variables (tau_excess(t)::Real), [description = "Demand torque beyond the machine's limit"])
   append!(__vars, @variables (w_e(t)::Real), [description = "Engine speed floored at idle"])
-  append!(__vars, @variables (P_mode(t)::Real), [description = "Mode power before the engine torque caps"])
+  append!(__vars, @variables (P_mode(t)::Real), [description = "Mode power before the machine absorption cap"])
   append!(__vars, @variables (tau_assist(t)::Real), [description = "Machine share of the driving demand; negative generates"])
   append!(__vars, @variables (fade(t)::Real), [description = "Regen low-speed fade, 0 to 1"])
   append!(__vars, @variables (soc_x(t)::Real), [description = "Regen SoC position, 0 to 1"])
@@ -368,8 +369,8 @@ are requests, not delivered torque through a slipping clutch.
   push!(__eqs, tau_excess ~ max(tau_drive - tau_lim, 0))
   push!(__eqs, w_e ~ max(omega_engine, w_idle))
   push!(__eqs, P_mode ~ engine_on * min(max(min(P_shift, cap), tau_excess * w_e), P_peak))
-  push!(__eqs, tau_engine ~ min(min(P_mode / w_e, max(available_torque, 0)), tau_drive + tau_lim))
-  push!(__eqs, P_engine ~ tau_engine * omega_engine)
+  push!(__eqs, P_engine ~ min(P_mode, (tau_drive + tau_lim) * w_e))
+  push!(__eqs, tau_engine ~ min(P_engine / w_e, max(available_torque, 0)))
   push!(__eqs, tau_assist ~ clamp(tau_drive - tau_engine, -tau_lim, tau_lim))
   push!(__eqs, soc_x ~ clamp((SoC - SoC_full + dSoC_full) / dSoC_full, 0, 1))
   push!(__eqs, soc_allow ~ 1 - soc_x ^ 2 * (3 - 2 * soc_x))

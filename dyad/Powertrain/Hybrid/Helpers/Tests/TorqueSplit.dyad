@@ -7,26 +7,30 @@ over 5 N m both charge gates are 1.
 - `electric`, engine latch 0, 50 N m demand at 200 rad/s: the machine carries it all,
   `tau_machine` = 50 N m, `P_engine` = 0, `P_drive` = 50 · 200 = 10 kW.
 - `on_line`, engine latch 1, 100 N m at 200 rad/s, engine at 200 rad/s: the engine is asked for the
-  driving power, `P_engine` = 20 kW, `tau_engine` = 20e3 / 200 = 100 N m, and the machine idles.
+  driving power, `P_engine` = 100 · 200 = 20 kW, below the 50 kW absorption cap. Thus
+  `tau_engine` = 20e3 / 200 = 100 N m and `tau_machine` = 100 - 100 = 0 N m.
 - `charge`, the `on_line` point with the charge latch at 1: the engine is asked for 10 kW more,
-  min(20 + 10, 60) = 30 kW, but 30e3 / 200 = 150 N m exceeds its full load. Thus
-  `tau_engine` = 140 N m, `P_engine` = 140 · 200 = 28 kW, and `tau_machine` = 100 - 140 = -40 N m.
+  so `P_engine` = min(20 + 10, 60, 50) = 30 kW (60 kW line cap and 50 kW absorption cap).
+  Full load limits `tau_engine` = min(30e3 / 200, 140) = 140 N m; `tau_machine` = -40 N m.
 - `boost`, engine and boost latches at 1, 400 N m at 200 rad/s (80 kW), full load 400 N m, SoC
   0.6 (above `SoC_on`, boost share 1): cap = min(85.607e3, max(60e3, 80e3 - 150 · 200)) =
-  60 kW, above the 50 kW excess over the machine. Thus `tau_engine` = 60e3 / 200 = 300 N m,
-  `P_engine` = 300 · 200 = 60 kW, and `tau_machine` = 400 - 300 = 100 N m.
+  60 kW, above the 50 kW excess over the machine. `P_engine` = min(60, 110) = 60 kW
+  (absorption cap (400 + 150) · 200 = 110 kW). `tau_engine` = min(60e3 / 200, 400) = 300 N m
+  and `tau_machine` = 400 - 300 = 100 N m.
 - `regen`, engine off, -200 N m at 200 rad/s and 20 m/s: the machine takes min(150, 30e3 / 200,
-  205) = 150 N m, `tau_machine` = -150 N m, and the friction brakes the rest, `tau_friction` = 50 N m. The driving demand power is zero.
+  205) = 150 N m, `tau_machine` = -150 N m, and `tau_friction` = 200 - 150 = 50 N m. With no
+  positive torque demand, `P_drive` = 0 W.
 - `regen_faded`, the `regen` demand at 1 m/s with SoC 0.775: the low-speed fade 1 / (10 / 3.6) =
   0.36 caps regen at 0.36 · 205 = 73.8 N m, and the full-battery fade, halfway through its band
   (smoothstep 0.5), halves it: `tau_machine` = -36.9 N m, `tau_friction` = 163.1 N m.
 - `launch`, engine latch 1, 250 N m at standstill with the engine stopped: tau_lim = 205 N m, the
-  idle-speed calculation requests `tau_engine` = 250 - 205 = 45 N m, so `P_engine` = 45 · 0 = 0 W
-  at the actual engine speed, and the machine gives its 205 N m.
+  mode power is (250 - 205) · (800π / 30) = 3769.911184 W, below the absorption cap
+  (250 + 205) · (800π / 30). Thus `P_engine` = 3769.911184 W, `tau_engine` = 45 N m below full
+  load, and `tau_machine` = 250 - 45 = 205 N m.
 - `limited_absorption`, 100 N m at 200 rad/s, engine on at 100 rad/s, machine derated to 10 N m:
-  the 20 kW demand gives a nominal 200 N m engine request, above both the 140 N m full load
-  and the 100 + 10 = 110 N m that can be used. The engine is asked for 110 N m and the machine
-  absorbs 10 N m, giving 100 N m net. `P_engine` = 110 · 100 = 11 kW.
+  the mode power is max(20e3, (100 - 10) · 100) = 20 kW; `P_engine` = min(20e3,
+  (100 + 10) · 100) = 11 kW. `tau_engine` = min(11e3 / 100, 140) = 110 N m and
+  `tau_machine` = 100 - 110 = -10 N m.
 """
 test component TorqueSplit
   "Torque demand, set per case"
@@ -131,7 +135,7 @@ metadata {
         "atol": {"split.P_engine": 1e-6, "split.tau_engine": 1e-9, "split.tau_machine": 1e-9},
         "expect": {
           "final": {
-            "split.P_engine": 28000.0,
+            "split.P_engine": 30000.0,
             "split.tau_engine": 140.0,
             "split.tau_machine": -40.0
           }
@@ -200,7 +204,7 @@ metadata {
         "atol": {"split.P_engine": 1e-6, "split.tau_engine": 1e-9, "split.tau_machine": 1e-9},
         "expect": {
           "final": {
-            "split.P_engine": 0.0,
+            "split.P_engine": 3769.911184,
             "split.tau_engine": 45.0,
             "split.tau_machine": 205.0
           }

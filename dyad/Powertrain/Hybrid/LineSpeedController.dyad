@@ -10,8 +10,8 @@ asks of it. In electric drive the line read at the driving power keeps the ratio
 would want it, so an engine start does not begin against an idle-speed ratio. The floor keeps the
 shaft above the speed at which K0 locks a running engine.
 
-Ports: `P_engine` the power of the capped engine torque request from `EnergyController`;
-`P_drive` the driving power demand; `engine_on` the engine request, 0 to 1; `omega_target` the input speed target, to
+Ports: `P_engine` the engine power request from `EnergyController`; `P_drive` the driving power
+demand; `engine_on` the engine request, 0 to 1; `omega_target` the input speed target, to
 `Transmission.RatioController.omega_target`.
 
 Assumptions: both lines are an `Engine.Helpers.OperatingLine` read from `file`, the default mapped

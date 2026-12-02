@@ -16,8 +16,12 @@ under the limit and the low battery let go below `w_off`; without `electric_driv
 resets on the traction torque alone. Boost sets above `P_line_max` and resets `dP_boost` below it;
 charge sets below `SoC_on` and resets above `SoC_off`; discharge sets above `SoC_dis_on` and resets
 below `SoC_dis_off`. The machine limit is min(max(T_lim, 0), P_rated / max(|omega_shaft|,
-`omega_power_floor`)). The torque-start release accepts traction demand below `dtau`
-when the machine can meet it, or demand more than `dtau` below the machine limit.
+`omega_power_floor`)). Torque release requires traction demand below the greater of
+`tau_lim - dtau` and `0.5 * min(tau_lim, dtau)`. For a positive limit both terms are strictly below
+`tau_lim`, leaving a hold band even under derating. At zero limit the threshold is zero, so the
+nonnegative traction demand cannot trigger release. Engine reset also excludes the other start
+conditions: `P_off < P_on` and a charge request allows reset only at or below `w_off < w_on`.
+Without electric drive, `tau_coupled_off < tau_coupled_on` separates set and reset.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving;
 `omega_shaft` the transmission input speed; `SoC` the battery's state of charge; `T_lim` the
@@ -47,7 +51,7 @@ For independent use, keep `P_off < P_on`, `tau_coupled_off < tau_coupled_on`, `w
 | `omega_power_floor`         | Positive shaft-speed floor for the machine power limit                         | rad/s  |   1.0 |
 | `w_on`         | Shaft speed above which a low battery starts the engine                         | rad/s  |   1000.0 * pi / 30 |
 | `w_off`         | Shaft speed below which a low battery lets the engine go                         | rad/s  |   850.0 * pi / 30 |
-| `dtau`         | Torque-start release band and low-demand threshold                         | N.m  |   20.0 |
+| `dtau`         | Nominal torque-start release band                         | N.m  |   20.0 |
 
 ## Connectors
 
@@ -165,7 +169,7 @@ For independent use, keep `P_off < P_on`, `tau_coupled_off < tau_coupled_on`, `w
   append!(__params, @parameters (w_off::Real), [description = "Shaft speed below which a low battery lets the engine go"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, w_off, __local__w_off)
   __local__dtau = dtau
-  append!(__params, @parameters (dtau::Real), [description = "Torque-start release band and low-demand threshold"])
+  append!(__params, @parameters (dtau::Real), [description = "Nominal torque-start release band"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, dtau, __local__dtau)
 
   ### Final Parameters (assignments)
@@ -233,7 +237,7 @@ For independent use, keep `P_off < P_on`, `tau_coupled_off < tau_coupled_on`, `w
   ### Control Structures
   if electric_drive
     push!(__eqs, engine_set ~ ((P_dem > P_on) | (tau_drive > tau_lim)) | (((charge > 0.5) & (omega_shaft > w_on))))
-    push!(__eqs, engine_reset ~ ((P_dem < P_off) & (((tau_drive < tau_lim - dtau) | (((tau_drive < dtau) & (tau_drive <= tau_lim)))))) & (((charge <= 0.5) | (omega_shaft <= w_off))))
+    push!(__eqs, engine_reset ~ ((P_dem < P_off) & (tau_drive < max(tau_lim - dtau, 0.5 * min(tau_lim, dtau)))) & (((charge <= 0.5) | (omega_shaft <= w_off))))
   else
     push!(__eqs, engine_set ~ tau_dem > tau_coupled_on)
     push!(__eqs, engine_reset ~ tau_dem < tau_coupled_off)

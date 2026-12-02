@@ -96,6 +96,26 @@ __dyad_run_test_case!(
 )
 __dyad_run_test_case!(
   VehicleComponents.Powertrain.Hybrid.Helpers.Tests.ModeRequests,
+  "derated_hold for VehicleComponents.Powertrain.Hybrid.Helpers.Tests.ModeRequests";
+  case_name="derated_hold",
+  component_stem="ModeRequests",
+  module_path=String["Powertrain", "Hybrid", "Helpers", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("demand.k" => 7.0, "shaft.k" => 0.0, "envelope.k" => 10.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.requests.engine_set, "requests.engine_set", 0, 1e-8, 1e-8),
+    (m -> m.requests.engine_reset, "requests.engine_reset", 0, 1e-8, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Powertrain.Hybrid.Helpers.Tests.ModeRequests,
   "derated_start for VehicleComponents.Powertrain.Hybrid.Helpers.Tests.ModeRequests";
   case_name="derated_start",
   component_stem="ModeRequests",
