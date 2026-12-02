@@ -61,7 +61,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.split.P_engine, "split.P_engine", 30000, 0.000001, 1e-8),
+    (m -> m.split.P_engine, "split.P_engine", 28000, 0.000001, 1e-8),
     (m -> m.split.tau_engine, "split.tau_engine", 140, 1e-9, 1e-8),
     (m -> m.split.tau_machine, "split.tau_machine", -40, 1e-9, 1e-8),
   ],
@@ -82,9 +82,9 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.split.P_engine, "split.P_engine", 50000, 0.000001, 1e-8),
-    (m -> m.split.tau_engine, "split.tau_engine", 250, 1e-9, 1e-8),
-    (m -> m.split.tau_machine, "split.tau_machine", 150, 1e-9, 1e-8),
+    (m -> m.split.P_engine, "split.P_engine", 60000, 0.000001, 1e-8),
+    (m -> m.split.tau_engine, "split.tau_engine", 300, 1e-9, 1e-8),
+    (m -> m.split.tau_machine, "split.tau_machine", 100, 1e-9, 1e-8),
   ],
   signals=Tuple[],
 )
@@ -103,6 +103,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
+    (m -> m.split.P_engine, "split.P_engine", 11000, 1e-8, 1e-8),
     (m -> m.split.tau_engine, "split.tau_engine", 110, 1e-8, 1e-8),
     (m -> m.split.tau_machine, "split.tau_machine", -10, 1e-8, 1e-8),
   ],
@@ -164,7 +165,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.split.P_engine, "split.P_engine", 3769.911184, 0.000001, 1e-8),
+    (m -> m.split.P_engine, "split.P_engine", 0, 0.000001, 1e-8),
     (m -> m.split.tau_engine, "split.tau_engine", 45, 1e-9, 1e-8),
     (m -> m.split.tau_machine, "split.tau_machine", 205, 1e-9, 1e-8),
   ],

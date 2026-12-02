@@ -13,10 +13,10 @@ over `dSoC_boost` below `SoC_on`. Launch: a demand beyond the machine's limit as
 the excess at no less than `w_idle`. Regen: braking goes to the machine first, up to its torque
 left after generating, the charge power `P_regen / omega_shaft` and its envelope, faded out below
 `v_fade` (and, without `electric_drive`, below `w_off` on the shaft) and over `dSoC_full` below
-`SoC_full`; the friction brakes take the rest. The engine's torque request is its power over its
-speed floored at `w_idle`, capped at `available_torque` and at the demand plus the torque the
-machine can absorb. The charge, boost and SoC fades use smoothsteps; the low-speed regen fade
-is linear.
+`SoC_full`; the friction brakes take the rest. The engine's torque request is the mode power over
+its speed floored at `w_idle`, capped at `available_torque` and at the demand plus the torque
+the machine can absorb. `P_engine` is the capped torque request times the actual engine speed.
+The charge, boost and SoC fades use smoothsteps; the low-speed regen fade is linear.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input; `omega_shaft` the
 transmission input speed; `v` the vehicle speed; `SoC` the battery's state of charge;
@@ -70,7 +70,7 @@ component TorqueSplit
   "Allow electric-only traction; without it the engine runs in traction"
   structural parameter electric_drive::Boolean = true
   "Engine power cap while boosting"
-  parameter P_line_max::Power = 30.0e3
+  parameter P_line_max::Power = 60.0e3
   "Engine peak power, the top of the line"
   parameter P_peak::Power = 85.607e3
   "Charging power added to the demand"
@@ -78,7 +78,7 @@ component TorqueSplit
   "Discharging power taken off the demand, without electric drive"
   parameter P_dis::Power = 10.0e3
   "SoC below which the engine charges the battery"
-  parameter SoC_on::Real = 0.52
+  parameter SoC_on::Real = 0.55
   "SoC at which regen stops"
   parameter SoC_full::Real = 0.8
   "SoC band over which regen fades out below SoC_full"
@@ -131,6 +131,8 @@ component TorqueSplit
   variable tau_excess::Torque
   "Engine speed floored at idle"
   variable w_e::AngularVelocity
+  "Mode power before the engine torque caps"
+  variable P_mode::Power
   "Machine share of the driving demand; negative generates"
   variable tau_assist::Torque
   "Regen low-speed fade, 0 to 1"
@@ -156,9 +158,10 @@ relations
   cap = (1 - boost) * P_peak + boost * min(P_peak, max(P_line_max, P_drive - a_boost * tau_lim * max(omega_shaft, 0)))
   tau_excess = max(tau_drive - tau_lim, 0)
   w_e = max(omega_engine, w_idle)
-  P_engine = engine_on * min(max(min(P_shift, cap), tau_excess * w_e), P_peak)
+  P_mode = engine_on * min(max(min(P_shift, cap), tau_excess * w_e), P_peak)
   # Engine torque beyond demand must have a load the generator can absorb.
-  tau_engine = min(min(P_engine / w_e, max(available_torque, 0)), tau_drive + tau_lim)
+  tau_engine = min(min(P_mode / w_e, max(available_torque, 0)), tau_drive + tau_lim)
+  P_engine = tau_engine * omega_engine
   tau_assist = clamp(tau_drive - tau_engine, -tau_lim, tau_lim)
   soc_x = clamp((SoC - SoC_full + dSoC_full) / dSoC_full, 0, 1)
   soc_allow = 1 - soc_x^2 * (3 - 2 * soc_x)

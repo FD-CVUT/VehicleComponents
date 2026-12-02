@@ -8,8 +8,8 @@ under the limit and the low battery let go below `w_off`; without `electric_driv
 resets on the traction torque alone. Boost sets above `P_line_max` and resets `dP_boost` below it;
 charge sets below `SoC_on` and resets above `SoC_off`; discharge sets above `SoC_dis_on` and resets
 below `SoC_dis_off`. The machine limit is min(max(T_lim, 0), P_rated / max(|omega_shaft|,
-`omega_power_floor`)). At low machine limits, the torque start releases at zero traction
-demand rather than requiring negative traction torque.
+`omega_power_floor`)). The torque-start release accepts traction demand below `dtau`
+when the machine can meet it, or demand more than `dtau` below the machine limit.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving;
 `omega_shaft` the transmission input speed; `SoC` the battery's state of charge; `T_lim` the
@@ -50,13 +50,13 @@ component ModeRequests
   "Engine stop threshold on demand torque without electric drive"
   parameter tau_coupled_off::Torque = -5.0
   "Engine power cap while boosting"
-  parameter P_line_max::Power = 30.0e3
+  parameter P_line_max::Power = 60.0e3
   "Boost release band below P_line_max"
   parameter dP_boost::Power = 5.0e3
   "SoC below which the engine charges the battery"
-  parameter SoC_on::Real = 0.52
+  parameter SoC_on::Real = 0.55
   "SoC above which charging stops"
-  parameter SoC_off::Real = 0.55
+  parameter SoC_off::Real = 0.6
   "SoC above which discharge starts, without electric drive"
   parameter SoC_dis_on::Real = 0.62
   "SoC below which discharge stops, without electric drive"
@@ -69,7 +69,7 @@ component ModeRequests
   parameter w_on::AngularVelocity = 1000.0 * pi / 30
   "Shaft speed below which a low battery lets the engine go"
   parameter w_off::AngularVelocity = 850.0 * pi / 30
-  "Release band of the torque start below the machine limit"
+  "Torque-start release band and low-demand threshold"
   parameter dtau::Torque = 20.0
   "Demand power"
   variable P_dem::Power
@@ -83,7 +83,8 @@ relations
   tau_lim = min(max(T_lim, 0), P_rated / max(abs(omega_shaft), omega_power_floor))
   if electric_drive
     engine_set = P_dem > P_on or tau_drive > tau_lim or (charge > 0.5 and omega_shaft > w_on)
-    engine_reset = P_dem < P_off and (tau_drive == 0 or tau_drive < tau_lim - dtau) and (charge <= 0.5 or omega_shaft <= w_off)
+    # Keep the low-demand release from overriding a start beyond the machine limit.
+    engine_reset = P_dem < P_off and (tau_drive < tau_lim - dtau or (tau_drive < dtau and tau_drive <= tau_lim)) and (charge <= 0.5 or omega_shaft <= w_off)
   else
     engine_set = tau_dem > tau_coupled_on
     engine_reset = tau_dem < tau_coupled_off

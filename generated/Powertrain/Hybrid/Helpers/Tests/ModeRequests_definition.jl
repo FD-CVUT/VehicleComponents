@@ -10,21 +10,25 @@
 The latch requests at constant inputs per case, with the default thresholds and a 205 N m P2
 machine envelope. A true request reads 1, a false one 0.
 
-- `engine_start`, 100 N m at 200 rad/s, P_dem = 20 kW, SoC 0.6, charge latch 0: above `P_on` (12 kW)
-  the engine is set; under `P_line_max - dP_boost` (25 kW) boost is reset; SoC 0.6 is above `SoC_off`
-  (0.55), so charge resets, and at `SoC_dis_off` (0.60), below `SoC_dis_on`, neither discharge
-  request is true.
-- `low_battery_standstill`, no demand at standstill, SoC 0.5, charge latch 1: the low battery sets
-  charge, but the shaft is below `w_on`, so the engine is not set, and at standstill below `w_off`
+- `engine_start`, 100 N m at 200 rad/s gives P_dem = 20 kW: above `P_on` (12 kW) the engine
+  sets, and above `P_off` (8 kW) it does not reset. Below 60 kW boost does not set, and below
+  `P_line_max - dP_boost` (60 - 5 = 55 kW) it resets. SoC 0.6 equals `SoC_off` and
+  `SoC_dis_off`, above `SoC_on` and below `SoC_dis_on`, so neither latch gets a request.
+- `below_boost`, 200 N m at 200 rad/s gives P_dem = 40 kW: below 60 kW boost does not set;
+  below 55 kW it resets.
+- `low_battery_standstill`, no demand at standstill, SoC 0.54, charge latch 1: 0.54 < `SoC_on` (0.55)
+  sets charge and 0.54 < `SoC_off` (0.6) leaves charge reset false, but the shaft is below `w_on`, so the engine is not set, and at standstill below `w_off`
   it is reset; below `SoC_dis_off` (0.60) discharge is reset.
-- `boost`, 350 N m at 200 rad/s, P_dem = 70 kW: past `P_line_max` (30 kW) boost is set, and the
-  engine with it.
-- `rollback`, a -200 N m brake demand while the shaft rolls backwards at -200 rad/s: the
-  forward-only speed used for demand power is zero, so neither the engine nor boost starts.
-- `derated_release`, 0 N m at standstill, with a 10 N m envelope and no charge request: zero
-  demand is below `P_off` and not beyond the machine limit. The torque-start release would
-  otherwise be 10 - 20 = -10 N m, unreachable by the nonnegative traction demand. At zero
-  traction the engine can reset.
+- `boost`, 350 N m at 200 rad/s, P_dem = 70 kW: past `P_line_max` (60 kW) boost is set and is not reset (70 > 55 kW).
+  The engine sets because 70 kW > 12 kW.
+- `rollback`, a -350 N m brake demand while the shaft rolls backwards at -200 rad/s: the
+  forward-only speed and traction torque are both zero, so neither the engine nor boost starts.
+  The signed torque-speed product would be 70 kW, above both start thresholds.
+- `derated_release`, 1 N m at standstill with a 10 N m envelope and no charge request: 0 kW
+  is below `P_off` and 1 N m is below both the machine limit and `dtau` (20 N m), so only
+  engine reset is true.
+- `derated_start`, same with 11 N m: 11 > 10 N m sets the engine and prevents a reset, even
+  though 11 < 20 N m.
 """
 @component function ModeRequests(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

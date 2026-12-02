@@ -15,18 +15,18 @@ is min(205, 30e3 / 200) = 150 N m.
 - `on_line`, 100 N m at 200 rad/s (P_dem = 20 kW, past `P_on`), engine at 200 rad/s, SoC 0.6: the
   engine runs, `engine_on` = 1, on its line at the driving power, `P_engine` = 20 kW and
   `tau_engine` = 100 N m, and the machine idles, `tau_machine` = 0.
-- `charge`, the `on_line` point at SoC 0.5, below `SoC_on`: the charge latch sets, the engine is
-  asked for 10 kW more, 30 kW, which at 150 N m is past its full load, so `tau_engine` = 140 N m and
-  the machine generates the rest, `tau_machine` = -40 N m.
+- `charge`, the `on_line` point at SoC 0.54 < `SoC_on` (0.55): the charge latch sets, and the
+  nominal request is min(20 + 10, 60) = 30 kW. Full load caps 30e3 / 200 = 150 N m at
+  `tau_engine` = 140 N m, so `P_engine` = 140 · 200 = 28 kW and `tau_machine` = 100 - 140 = -40 N m.
+  The engine latch stays at 1 because 20 kW > 12 kW.
 - `regen`, -200 N m at 200 rad/s and 20 m/s, SoC 0.6: the demand power is negative, so the engine
   is reset, `engine_on` = 0; the machine takes min(150, 30e3 / 200, 205) = 150 N m,
   `tau_machine` = -150 N m, and the friction brakes the other `tau_friction` = 50 N m.
 - `boost`, 350 N m at 200 rad/s (P_dem = 70 kW, past `P_line_max`), SoC 0.6: the engine and boost
   latches set. With the full boost share above `SoC_on`, the engine's cap is min(85.607e3,
-  max(30e3, 70e3 - 150 · 200)) = 40 kW, the same as the excess over the machine, (350 - 150) ·
-  200 = 40 kW. The engine gets a 40 kW request; 40e3 / 200 = 200 N m is past the 140 N m full
-  load, so `tau_engine` = 140 N m and the machine gives its limit, `tau_machine` = 150 N m. The
-  combined sources cannot supply the remaining 60 N m.
+  max(60e3, 70e3 - 150 · 200)) = 60 kW, above the 40 kW excess over the machine. Full load
+  caps 60e3 / 200 = 300 N m at `tau_engine` = 140 N m, so `P_engine` = 140 · 200 = 28 kW and
+  `tau_machine` = min(350 - 140, 150) = 150 N m. The combined sources are 60 N m short.
 
 A second controller, `coupled`, has `electric_drive` false and fixed inputs: 100 N m at 200 rad/s,
 engine at 200 rad/s, SoC 0.65, the same envelope and full load. Past `tau_coupled_on` the engine

@@ -16,8 +16,8 @@ under the limit and the low battery let go below `w_off`; without `electric_driv
 resets on the traction torque alone. Boost sets above `P_line_max` and resets `dP_boost` below it;
 charge sets below `SoC_on` and resets above `SoC_off`; discharge sets above `SoC_dis_on` and resets
 below `SoC_dis_off`. The machine limit is min(max(T_lim, 0), P_rated / max(|omega_shaft|,
-`omega_power_floor`)). At low machine limits, the torque start releases at zero traction
-demand rather than requiring negative traction torque.
+`omega_power_floor`)). The torque-start release accepts traction demand below `dtau`
+when the machine can meet it, or demand more than `dtau` below the machine limit.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving;
 `omega_shaft` the transmission input speed; `SoC` the battery's state of charge; `T_lim` the
@@ -37,17 +37,17 @@ For independent use, keep `P_off < P_on`, `tau_coupled_off < tau_coupled_on`, `w
 | `P_off`         | Engine stop threshold on demand power                         | W  |   8.0e3 |
 | `tau_coupled_on`         | Engine start threshold on demand torque without electric drive                         | N.m  |   5.0 |
 | `tau_coupled_off`         | Engine stop threshold on demand torque without electric drive                         | N.m  |   -5.0 |
-| `P_line_max`         | Engine power cap while boosting                         | W  |   30.0e3 |
+| `P_line_max`         | Engine power cap while boosting                         | W  |   60.0e3 |
 | `dP_boost`         | Boost release band below P_line_max                         | W  |   5.0e3 |
-| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.52 |
-| `SoC_off`         | SoC above which charging stops                         | --  |   0.55 |
+| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.55 |
+| `SoC_off`         | SoC above which charging stops                         | --  |   0.6 |
 | `SoC_dis_on`         | SoC above which discharge starts, without electric drive                         | --  |   0.62 |
 | `SoC_dis_off`         | SoC below which discharge stops, without electric drive                         | --  |   0.60 |
 | `P_rated`         | Machine rated power                         | W  |   30.0e3 |
 | `omega_power_floor`         | Positive shaft-speed floor for the machine power limit                         | rad/s  |   1.0 |
 | `w_on`         | Shaft speed above which a low battery starts the engine                         | rad/s  |   1000.0 * pi / 30 |
 | `w_off`         | Shaft speed below which a low battery lets the engine go                         | rad/s  |   850.0 * pi / 30 |
-| `dtau`         | Release band of the torque start below the machine limit                         | N.m  |   20.0 |
+| `dtau`         | Torque-start release band and low-demand threshold                         | N.m  |   20.0 |
 
 ## Connectors
 
@@ -73,7 +73,7 @@ For independent use, keep `P_off < P_on`, `tau_coupled_off < tau_coupled_on`, `w
 | `tau_drive`         | Driving part of the demand                         | N.m  |
 | `tau_lim`         | Machine torque limit at the shaft speed                         | N.m  |
 """
-@component function ModeRequests(; name = nothing, var"electric_drive"=true, var"P_on"=Float64(12000.0), var"P_off"=Float64(8000.0), var"tau_coupled_on"=Float64(5.0), var"tau_coupled_off"=-5.0, var"P_line_max"=Float64(30000.0), var"dP_boost"=Float64(5000.0), var"SoC_on"=0.52, var"SoC_off"=0.55, var"SoC_dis_on"=0.62, var"SoC_dis_off"=0.6, var"P_rated"=Float64(30000.0), var"omega_power_floor"=Float64(1.0), var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"dtau"=Float64(20.0), __overrides = Dict{String, Any}())
+@component function ModeRequests(; name = nothing, var"electric_drive"=true, var"P_on"=Float64(12000.0), var"P_off"=Float64(8000.0), var"tau_coupled_on"=Float64(5.0), var"tau_coupled_off"=-5.0, var"P_line_max"=Float64(60000.0), var"dP_boost"=Float64(5000.0), var"SoC_on"=0.55, var"SoC_off"=0.6, var"SoC_dis_on"=0.62, var"SoC_dis_off"=0.6, var"P_rated"=Float64(30000.0), var"omega_power_floor"=Float64(1.0), var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"dtau"=Float64(20.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -165,7 +165,7 @@ For independent use, keep `P_off < P_on`, `tau_coupled_off < tau_coupled_on`, `w
   append!(__params, @parameters (w_off::Real), [description = "Shaft speed below which a low battery lets the engine go"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, w_off, __local__w_off)
   __local__dtau = dtau
-  append!(__params, @parameters (dtau::Real), [description = "Release band of the torque start below the machine limit"])
+  append!(__params, @parameters (dtau::Real), [description = "Torque-start release band and low-demand threshold"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, dtau, __local__dtau)
 
   ### Final Parameters (assignments)
@@ -233,7 +233,7 @@ For independent use, keep `P_off < P_on`, `tau_coupled_off < tau_coupled_on`, `w
   ### Control Structures
   if electric_drive
     push!(__eqs, engine_set ~ ((P_dem > P_on) | (tau_drive > tau_lim)) | (((charge > 0.5) & (omega_shaft > w_on))))
-    push!(__eqs, engine_reset ~ ((P_dem < P_off) & (((tau_drive == 0) | (tau_drive < tau_lim - dtau)))) & (((charge <= 0.5) | (omega_shaft <= w_off))))
+    push!(__eqs, engine_reset ~ ((P_dem < P_off) & (((tau_drive < tau_lim - dtau) | (((tau_drive < dtau) & (tau_drive <= tau_lim)))))) & (((charge <= 0.5) | (omega_shaft <= w_off))))
   else
     push!(__eqs, engine_set ~ tau_dem > tau_coupled_on)
     push!(__eqs, engine_reset ~ tau_dem < tau_coupled_off)

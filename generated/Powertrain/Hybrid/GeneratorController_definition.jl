@@ -26,9 +26,8 @@ The power has priority only while the engine keeps up. Once the shaft falls more
 below, and the unit delivers what the engine makes at full load a little under the commanded
 speed. `w_min` keeps the torque request finite at standstill.
 
-`P_engine` feeds the best-BSFC line that sets `omega_ref`. A measured shaft power must not: it
-falls when the generator unloads, the line then asks for less speed, the pedal closes, the
-generator loads again, and the unit cycles without settling.
+`P_engine` feeds the best-BSFC line that sets `omega_ref`. This keeps the speed target tied to
+the requested operating point during unloading and lets the pedal rise toward full load.
 
 Ports: `P_ref` the electrical power to deliver, positive generating; `omega_ref` the shaft speed
 command, from an `Engine.Helpers.OperatingLine` fed `P_engine`; `omega` the shaft speed; `P_elec`
@@ -41,9 +40,9 @@ set `T_max` and `P_rated` to the drive's. Defaults are the 60 kW generator of
 `Drive/EngineGenerator60kW.toml` and the course's bench tuning for the mapped engine (assumed). The
 speed-loop integrator starts at `x_N` 0.2 and the trim at 0. To set the integrator start for
 a different engine, use `GeneratorController(x_N = initial 0.2)` with the desired value. Use
-nonnegative `P_ref` with a forward-spinning shaft; this is not a start/stop supervisor. `P_engine` leaves out the
-generator's friction, iron, windage and constant losses, a few hundred watts, so the line puts the
-engine that little below its best-BSFC speed.
+nonnegative `P_ref` with a forward-spinning shaft and supervise starting and stopping externally.
+`P_engine` excludes the generator's friction, iron, windage and constant losses, a few hundred
+watts, so the line puts the engine that little below its best-BSFC speed.
 
 ## Parameters:
 

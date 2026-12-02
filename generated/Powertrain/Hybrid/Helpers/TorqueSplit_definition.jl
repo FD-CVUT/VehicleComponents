@@ -21,10 +21,10 @@ over `dSoC_boost` below `SoC_on`. Launch: a demand beyond the machine's limit as
 the excess at no less than `w_idle`. Regen: braking goes to the machine first, up to its torque
 left after generating, the charge power `P_regen / omega_shaft` and its envelope, faded out below
 `v_fade` (and, without `electric_drive`, below `w_off` on the shaft) and over `dSoC_full` below
-`SoC_full`; the friction brakes take the rest. The engine's torque request is its power over its
-speed floored at `w_idle`, capped at `available_torque` and at the demand plus the torque the
-machine can absorb. The charge, boost and SoC fades use smoothsteps; the low-speed regen fade
-is linear.
+`SoC_full`; the friction brakes take the rest. The engine's torque request is the mode power over
+its speed floored at `w_idle`, capped at `available_torque` and at the demand plus the torque
+the machine can absorb. `P_engine` is the capped torque request times the actual engine speed.
+The charge, boost and SoC fades use smoothsteps; the low-speed regen fade is linear.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input; `omega_shaft` the
 transmission input speed; `v` the vehicle speed; `SoC` the battery's state of charge;
@@ -45,11 +45,11 @@ are requests, not delivered torque through a slipping clutch.
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `electric_drive`         | Allow electric-only traction; without it the engine runs in traction                         | --  |   true |
-| `P_line_max`         | Engine power cap while boosting                         | W  |   30.0e3 |
+| `P_line_max`         | Engine power cap while boosting                         | W  |   60.0e3 |
 | `P_peak`         | Engine peak power, the top of the line                         | W  |   85.607e3 |
 | `P_chg`         | Charging power added to the demand                         | W  |   10.0e3 |
 | `P_dis`         | Discharging power taken off the demand, without electric drive                         | W  |   10.0e3 |
-| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.52 |
+| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.55 |
 | `SoC_full`         | SoC at which regen stops                         | --  |   0.8 |
 | `dSoC_full`         | SoC band over which regen fades out below SoC_full                         | --  |   0.05 |
 | `dSoC_boost`         | SoC band below SoC_on over which boost assist fades out                         | --  |   0.05 |
@@ -101,13 +101,14 @@ are requests, not delivered torque through a slipping clutch.
 | `cap`         | Engine power ceiling                         | W  |
 | `tau_excess`         | Demand torque beyond the machine's limit                         | N.m  |
 | `w_e`         | Engine speed floored at idle                         | rad/s  |
+| `P_mode`         | Mode power before the engine torque caps                         | W  |
 | `tau_assist`         | Machine share of the driving demand; negative generates                         | N.m  |
 | `fade`         | Regen low-speed fade, 0 to 1                         | --  |
 | `soc_x`         | Regen SoC position, 0 to 1                         | --  |
 | `soc_allow`         | Regen allowance from SoC, 0 to 1                         | --  |
 | `tau_regen`         | Braking torque the machine takes                         | N.m  |
 """
-@component function TorqueSplit(; name = nothing, var"electric_drive"=true, var"P_line_max"=Float64(30000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_on"=0.52, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_rated"=Float64(30000.0), var"omega_power_floor"=Float64(1.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), __overrides = Dict{String, Any}())
+@component function TorqueSplit(; name = nothing, var"electric_drive"=true, var"P_line_max"=Float64(60000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_on"=0.55, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_rated"=Float64(30000.0), var"omega_power_floor"=Float64(1.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -243,6 +244,7 @@ are requests, not delivered torque through a slipping clutch.
   append!(__vars, @variables (cap(t)::Real), [description = "Engine power ceiling"])
   append!(__vars, @variables (tau_excess(t)::Real), [description = "Demand torque beyond the machine's limit"])
   append!(__vars, @variables (w_e(t)::Real), [description = "Engine speed floored at idle"])
+  append!(__vars, @variables (P_mode(t)::Real), [description = "Mode power before the engine torque caps"])
   append!(__vars, @variables (tau_assist(t)::Real), [description = "Machine share of the driving demand; negative generates"])
   append!(__vars, @variables (fade(t)::Real), [description = "Regen low-speed fade, 0 to 1"])
   append!(__vars, @variables (soc_x(t)::Real), [description = "Regen SoC position, 0 to 1"])
@@ -295,6 +297,9 @@ are requests, not delivered torque through a slipping clutch.
   __ovr_w_e = pop!(__overrides, "w_e", nothing); isnothing(__ovr_w_e) || push!(__eqs, w_e ~ __ovr_w_e)
   __ovr_w_e__initial = pop!(__overrides, "w_e.initial", nothing); isnothing(__ovr_w_e__initial) || (__initial_conditions[w_e] = __ovr_w_e__initial)
   __ovr_w_e__guess = pop!(__overrides, "w_e.guess", nothing)
+  __ovr_P_mode = pop!(__overrides, "P_mode", nothing); isnothing(__ovr_P_mode) || push!(__eqs, P_mode ~ __ovr_P_mode)
+  __ovr_P_mode__initial = pop!(__overrides, "P_mode.initial", nothing); isnothing(__ovr_P_mode__initial) || (__initial_conditions[P_mode] = __ovr_P_mode__initial)
+  __ovr_P_mode__guess = pop!(__overrides, "P_mode.guess", nothing)
   __ovr_tau_assist = pop!(__overrides, "tau_assist", nothing); isnothing(__ovr_tau_assist) || push!(__eqs, tau_assist ~ __ovr_tau_assist)
   __ovr_tau_assist__initial = pop!(__overrides, "tau_assist.initial", nothing); isnothing(__ovr_tau_assist__initial) || (__initial_conditions[tau_assist] = __ovr_tau_assist__initial)
   __ovr_tau_assist__guess = pop!(__overrides, "tau_assist.guess", nothing)
@@ -335,6 +340,7 @@ are requests, not delivered torque through a slipping clutch.
   isnothing(__ovr_cap__guess) || (__guesses[cap] = __ovr_cap__guess)
   isnothing(__ovr_tau_excess__guess) || (__guesses[tau_excess] = __ovr_tau_excess__guess)
   isnothing(__ovr_w_e__guess) || (__guesses[w_e] = __ovr_w_e__guess)
+  isnothing(__ovr_P_mode__guess) || (__guesses[P_mode] = __ovr_P_mode__guess)
   isnothing(__ovr_tau_assist__guess) || (__guesses[tau_assist] = __ovr_tau_assist__guess)
   isnothing(__ovr_fade__guess) || (__guesses[fade] = __ovr_fade__guess)
   isnothing(__ovr_soc_x__guess) || (__guesses[soc_x] = __ovr_soc_x__guess)
@@ -361,8 +367,9 @@ are requests, not delivered torque through a slipping clutch.
   push!(__eqs, cap ~ (1 - boost) * P_peak + boost * min(P_peak, max(P_line_max, P_drive - a_boost * tau_lim * max(omega_shaft, 0))))
   push!(__eqs, tau_excess ~ max(tau_drive - tau_lim, 0))
   push!(__eqs, w_e ~ max(omega_engine, w_idle))
-  push!(__eqs, P_engine ~ engine_on * min(max(min(P_shift, cap), tau_excess * w_e), P_peak))
-  push!(__eqs, tau_engine ~ min(min(P_engine / w_e, max(available_torque, 0)), tau_drive + tau_lim))
+  push!(__eqs, P_mode ~ engine_on * min(max(min(P_shift, cap), tau_excess * w_e), P_peak))
+  push!(__eqs, tau_engine ~ min(min(P_mode / w_e, max(available_torque, 0)), tau_drive + tau_lim))
+  push!(__eqs, P_engine ~ tau_engine * omega_engine)
   push!(__eqs, tau_assist ~ clamp(tau_drive - tau_engine, -tau_lim, tau_lim))
   push!(__eqs, soc_x ~ clamp((SoC - SoC_full + dSoC_full) / dSoC_full, 0, 1))
   push!(__eqs, soc_allow ~ 1 - soc_x ^ 2 * (3 - 2 * soc_x))

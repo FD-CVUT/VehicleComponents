@@ -15,15 +15,15 @@ the machine and the friction brakes.
 discharge, and `Helpers.TorqueSplit` turns their outputs into the requests: electric only, engine
 on its best-BSFC line, charging by a load-point shift, boost, launch on a demand beyond the
 machine, and regen before the friction brakes. Each latch output relaxes between 0 and 1 over
-`latch_time`, so the modes blend rather than switch, and a demand dithering inside a band moves no
-latch.
+`latch_time`. A demand dithering inside a band leaves the latch unchanged.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving;
 `omega_shaft` the transmission input speed; `v` the vehicle speed; `SoC` the battery's state of
-charge as a fraction; `omega_engine` the engine speed; `T_lim` the machine's torque envelope referred to the
-transmission input (a constant `T_max` for a P2 machine); `available_torque` the engine's
+charge as a fraction; `omega_engine` the engine speed; `T_lim` the machine's torque envelope at
+the transmission input (a constant `T_max` for a P2 machine); `available_torque` the engine's
 full-load torque at its measured speed, which caps the engine's share during CVT transients;
-`P_engine` the engine power request, to a `LineSpeedController`; `tau_engine` the engine torque
+`P_engine` the capped torque request times actual engine speed, to a `LineSpeedController`;
+`tau_engine` the engine torque
 request, through `Engine.Helpers.TorqueToPedal` to the engine's pedal and to a
 `MachineTorqueController`'s `tau_target`; `engine_on` the engine request, 0 to 1, to a
 `StartController` and an `EngagementController`'s `enable`, and with `P_drive` to the
@@ -36,9 +36,9 @@ machine on the crank) runs the engine in traction, releases it while braking, an
 engine's load above `SoC_dis_on`. The discharge latch follows the SoC in both, and only the
 crank-coupled split reads it. Defaults are sized for the 30 kW, 1.4 kWh Sonata-class P2 machine and
 pack and the mapped engine's best-BSFC line (`Engine.Helpers.OperatingLine`): its BSFC is 240 g/kWh
-at `P_on` 12 kW and climbs from 247 to 361 g/kWh below `P_off` 8 kW. The WLTC calibration uses
-`P_line_max` 30 kW and a charge band from `SoC_on` 0.52 to `SoC_off` 0.55. `P_peak` is the
-line's top. For another vehicle, match the machine and pack ceilings and keep the threshold
+at `P_on` 12 kW and climbs from 247 to 361 g/kWh below `P_off` 8 kW. The course defaults are
+`P_line_max` 60 kW, `SoC_on` 0.55 and `SoC_off` 0.6. For the course WLTC runs, declare
+`EnergyController(SoC_on = 0.52, SoC_off = 0.55, P_line_max = 30.0e3)`. `P_peak` is the line's top. For another vehicle, match the machine and pack ceilings and keep the threshold
 ordering in `Helpers.ModeRequests`. This controller assumes forward driving. The latches start
 from their requests at t = 0 (off inside the hold band); their memories switch in a hundredth
 of `latch_time`.
@@ -52,15 +52,15 @@ of `latch_time`.
 | `P_off`         | Engine stop threshold on demand power                         | W  |   8.0e3 |
 | `tau_coupled_on`         | Engine start threshold on demand torque without electric drive                         | N.m  |   5.0 |
 | `tau_coupled_off`         | Engine stop threshold on demand torque without electric drive                         | N.m  |   -5.0 |
-| `P_line_max`         | Engine power cap while boosting                         | W  |   30.0e3 |
+| `P_line_max`         | Engine power cap while boosting                         | W  |   60.0e3 |
 | `dP_boost`         | Boost release band below P_line_max                         | W  |   5.0e3 |
 | `P_peak`         | Engine peak power, the top of the line                         | W  |   85.607e3 |
 | `P_chg`         | Charging power added to the demand                         | W  |   10.0e3 |
 | `P_dis`         | Discharging power taken off the demand, without electric drive                         | W  |   10.0e3 |
 | `SoC_dis_on`         | SoC above which discharge starts, without electric drive                         | --  |   0.62 |
 | `SoC_dis_off`         | SoC below which discharge stops, without electric drive                         | --  |   0.60 |
-| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.52 |
-| `SoC_off`         | SoC above which charging stops                         | --  |   0.55 |
+| `SoC_on`         | SoC below which the engine charges the battery                         | --  |   0.55 |
+| `SoC_off`         | SoC above which charging stops                         | --  |   0.6 |
 | `SoC_full`         | SoC at which regen stops                         | --  |   0.8 |
 | `dSoC_full`         | SoC band over which regen fades out below SoC_full                         | --  |   0.05 |
 | `dSoC_boost`         | SoC band below SoC_on over which boost assist fades out                         | --  |   0.05 |
@@ -72,7 +72,7 @@ of `latch_time`.
 | `w_on`         | Shaft speed above which a low battery starts the engine                         | rad/s  |   1000.0 * pi / 30 |
 | `w_off`         | Shaft speed below which a low battery lets the engine go                         | rad/s  |   850.0 * pi / 30 |
 | `tau_traction`         | Traction torque over which the charge adder fades in                         | N.m  |   5.0 |
-| `dtau`         | Release band of the torque start below the machine limit                         | N.m  |   20.0 |
+| `dtau`         | Torque-start release band and low-demand threshold                         | N.m  |   20.0 |
 | `latch_time`         | Mode blend time                         | s  |   0.2 |
 
 ## Connectors
@@ -91,7 +91,7 @@ of `latch_time`.
  * `tau_friction` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `P_drive` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function EnergyController(; name = nothing, var"electric_drive"=true, var"P_on"=Float64(12000.0), var"P_off"=Float64(8000.0), var"tau_coupled_on"=Float64(5.0), var"tau_coupled_off"=-5.0, var"P_line_max"=Float64(30000.0), var"dP_boost"=Float64(5000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_dis_on"=0.62, var"SoC_dis_off"=0.6, var"SoC_on"=0.52, var"SoC_off"=0.55, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_rated"=Float64(30000.0), var"omega_power_floor"=Float64(1.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), var"dtau"=Float64(20.0), var"latch_time"=0.2, __overrides = Dict{String, Any}())
+@component function EnergyController(; name = nothing, var"electric_drive"=true, var"P_on"=Float64(12000.0), var"P_off"=Float64(8000.0), var"tau_coupled_on"=Float64(5.0), var"tau_coupled_off"=-5.0, var"P_line_max"=Float64(60000.0), var"dP_boost"=Float64(5000.0), var"P_peak"=Float64(85607.0), var"P_chg"=Float64(10000.0), var"P_dis"=Float64(10000.0), var"SoC_dis_on"=0.62, var"SoC_dis_off"=0.6, var"SoC_on"=0.55, var"SoC_off"=0.6, var"SoC_full"=0.8, var"dSoC_full"=0.05, var"dSoC_boost"=0.05, var"P_rated"=Float64(30000.0), var"omega_power_floor"=Float64(1.0), var"P_regen"=Float64(30000.0), var"v_fade"=10.0 / 3.6, var"w_idle"=800.0 * pi / 30, var"w_on"=1000.0 * pi / 30, var"w_off"=850.0 * pi / 30, var"tau_traction"=Float64(5.0), var"dtau"=Float64(20.0), var"latch_time"=0.2, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -224,7 +224,7 @@ of `latch_time`.
   append!(__params, @parameters (tau_traction::Real), [description = "Traction torque over which the charge adder fades in", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, tau_traction, __local__tau_traction)
   __local__dtau = dtau
-  append!(__params, @parameters (dtau::Real), [description = "Release band of the torque start below the machine limit"])
+  append!(__params, @parameters (dtau::Real), [description = "Torque-start release band and low-demand threshold"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, dtau, __local__dtau)
   __local__latch_time = latch_time
   append!(__params, @parameters (latch_time::Real), [description = "Mode blend time", bounds = (0.000001, Inf)])

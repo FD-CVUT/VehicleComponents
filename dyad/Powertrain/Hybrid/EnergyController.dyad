@@ -7,15 +7,15 @@ the machine and the friction brakes.
 discharge, and `Helpers.TorqueSplit` turns their outputs into the requests: electric only, engine
 on its best-BSFC line, charging by a load-point shift, boost, launch on a demand beyond the
 machine, and regen before the friction brakes. Each latch output relaxes between 0 and 1 over
-`latch_time`, so the modes blend rather than switch, and a demand dithering inside a band moves no
-latch.
+`latch_time`. A demand dithering inside a band leaves the latch unchanged.
 
 Ports: `tau_dem` the driver's torque demand at the transmission input, positive driving;
 `omega_shaft` the transmission input speed; `v` the vehicle speed; `SoC` the battery's state of
-charge as a fraction; `omega_engine` the engine speed; `T_lim` the machine's torque envelope referred to the
-transmission input (a constant `T_max` for a P2 machine); `available_torque` the engine's
+charge as a fraction; `omega_engine` the engine speed; `T_lim` the machine's torque envelope at
+the transmission input (a constant `T_max` for a P2 machine); `available_torque` the engine's
 full-load torque at its measured speed, which caps the engine's share during CVT transients;
-`P_engine` the engine power request, to a `LineSpeedController`; `tau_engine` the engine torque
+`P_engine` the capped torque request times actual engine speed, to a `LineSpeedController`;
+`tau_engine` the engine torque
 request, through `Engine.Helpers.TorqueToPedal` to the engine's pedal and to a
 `MachineTorqueController`'s `tau_target`; `engine_on` the engine request, 0 to 1, to a
 `StartController` and an `EngagementController`'s `enable`, and with `P_drive` to the
@@ -28,9 +28,9 @@ machine on the crank) runs the engine in traction, releases it while braking, an
 engine's load above `SoC_dis_on`. The discharge latch follows the SoC in both, and only the
 crank-coupled split reads it. Defaults are sized for the 30 kW, 1.4 kWh Sonata-class P2 machine and
 pack and the mapped engine's best-BSFC line (`Engine.Helpers.OperatingLine`): its BSFC is 240 g/kWh
-at `P_on` 12 kW and climbs from 247 to 361 g/kWh below `P_off` 8 kW. The WLTC calibration uses
-`P_line_max` 30 kW and a charge band from `SoC_on` 0.52 to `SoC_off` 0.55. `P_peak` is the
-line's top. For another vehicle, match the machine and pack ceilings and keep the threshold
+at `P_on` 12 kW and climbs from 247 to 361 g/kWh below `P_off` 8 kW. The course defaults are
+`P_line_max` 60 kW, `SoC_on` 0.55 and `SoC_off` 0.6. For the course WLTC runs, declare
+`EnergyController(SoC_on = 0.52, SoC_off = 0.55, P_line_max = 30.0e3)`. `P_peak` is the line's top. For another vehicle, match the machine and pack ceilings and keep the threshold
 ordering in `Helpers.ModeRequests`. This controller assumes forward driving. The latches start
 from their requests at t = 0 (off inside the hold band); their memories switch in a hundredth
 of `latch_time`.
@@ -73,7 +73,7 @@ component EnergyController
   "Engine stop threshold on demand torque without electric drive"
   parameter tau_coupled_off::Torque = -5.0
   "Engine power cap while boosting"
-  parameter P_line_max::Power = 30.0e3
+  parameter P_line_max::Power = 60.0e3
   "Boost release band below P_line_max"
   parameter dP_boost::Power = 5.0e3
   "Engine peak power, the top of the line"
@@ -87,9 +87,9 @@ component EnergyController
   "SoC below which discharge stops, without electric drive"
   parameter SoC_dis_off::Real = 0.60
   "SoC below which the engine charges the battery"
-  parameter SoC_on::Real = 0.52
+  parameter SoC_on::Real = 0.55
   "SoC above which charging stops"
-  parameter SoC_off::Real = 0.55
+  parameter SoC_off::Real = 0.6
   "SoC at which regen stops"
   parameter SoC_full::Real = 0.8
   "SoC band over which regen fades out below SoC_full"
@@ -112,7 +112,7 @@ component EnergyController
   parameter w_off::AngularVelocity = 850.0 * pi / 30
   "Traction torque over which the charge adder fades in"
   parameter tau_traction::Torque(min = eps(Float64)) = 5.0
-  "Release band of the torque start below the machine limit"
+  "Torque-start release band and low-demand threshold"
   parameter dtau::Torque = 20.0
   "Mode blend time"
   parameter latch_time::Time(min = 1e-6) = 0.2

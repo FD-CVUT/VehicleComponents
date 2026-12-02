@@ -40,12 +40,12 @@ __dyad_run_test_case!(
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("soc.k" => 0.5),
+  params=Dict{String, Any}("soc.k" => 0.54),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
     (m -> m.controller.engine_on, "controller.engine_on", 1, 0.000001, 1e-8),
-    (m -> m.controller.P_engine, "controller.P_engine", 30000, 0.01, 1e-8),
+    (m -> m.controller.P_engine, "controller.P_engine", 28000, 0.01, 1e-8),
     (m -> m.controller.tau_engine, "controller.tau_engine", 140, 0.0001, 1e-8),
     (m -> m.controller.tau_machine, "controller.tau_machine", -40, 0.0001, 1e-8),
   ],
@@ -87,7 +87,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.controller.P_engine, "controller.P_engine", 40000, 0.01, 1e-8),
+    (m -> m.controller.P_engine, "controller.P_engine", 28000, 0.01, 1e-8),
     (m -> m.controller.tau_engine, "controller.tau_engine", 140, 0.0001, 1e-8),
     (m -> m.controller.tau_machine, "controller.tau_machine", 150, 0.0001, 1e-8),
   ],
