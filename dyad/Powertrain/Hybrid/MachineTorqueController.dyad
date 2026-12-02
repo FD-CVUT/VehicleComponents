@@ -9,8 +9,8 @@ machine's envelope.
 While the engine starts, what it takes or gives at its coupling differs from what the energy
 management planned for it, `tau_target`; the machine makes up the difference, `tau_target -
 tau_measured`, so the driveline sees the planned torque. `ratio` refers the request and the
-compensation, both in the energy management's coordinates, to the machine shaft. The positive `omega_power_floor`
-keeps the power limit finite at standstill, where `T_max` binds anyway.
+compensation, both in the energy management's coordinates, to the machine shaft. The positive
+`omega_power_floor` keeps the power limit finite at standstill, where `T_max` binds anyway.
 
 The machine's position sets what the model feeds:
 

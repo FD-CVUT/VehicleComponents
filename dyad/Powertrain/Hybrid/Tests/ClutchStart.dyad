@@ -11,7 +11,8 @@ holds the fuel and asks for cranking, and above 700 rpm it lets the engine fire.
 - `fuel_enable` = 1 and `crank` = 0: the engine runs far above the band.
 - the engine turns with the shaft, 150 rad/s, to within the clutch's locked slip. Below the slip
   `w0` = 0.5 rad/s the clutch carries C sin(pi/2 x / w0), so passing at most the engine's 150.2 N m
-  peak at C = 230 N m it slips by x <= (2 w0 / pi) asin(150.2 / 230) = 0.227 rad/s, within the 0.23 rad/s check.
+  peak at C = 230 N m it slips by x <= (2 w0 / pi) asin(150.2 / 230) = 0.227 rad/s, within the
+  0.23 rad/s check.
 """
 test component ClutchStart
   "Engine request"

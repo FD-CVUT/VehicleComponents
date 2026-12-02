@@ -58,7 +58,7 @@ are requests, not delivered torque through a slipping clutch.
 | `omega_power_floor`         | Positive shaft-speed floor for the machine and regen power limits                         | rad/s  |   1.0 |
 | `P_regen`         | Charge-power ceiling for regen                         | W  |   30.0e3 |
 | `v_fade`         | Speed below which regen fades to zero                         | m/s  |   10.0 / 3.6 |
-| `w_idle`         | Engine speed floor for the torque request                         | rad/s  |   800.0 * pi / 30 |
+| `w_idle`         | Engine speed floor for the torque request and the absorption cap                         | rad/s  |   800.0 * pi / 30 |
 | `w_on`         | Top of the charge adder's shaft-speed band                         | rad/s  |   1000.0 * pi / 30 |
 | `w_off`         | Bottom of the charge adder's shaft-speed band                         | rad/s  |   850.0 * pi / 30 |
 | `tau_traction`         | Traction torque over which the charge adder fades in                         | N.m  |   5.0 |
@@ -196,7 +196,7 @@ are requests, not delivered torque through a slipping clutch.
   append!(__params, @parameters (v_fade::Real), [description = "Speed below which regen fades to zero", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, v_fade, __local__v_fade)
   __local__w_idle = w_idle
-  append!(__params, @parameters (w_idle::Real), [description = "Engine speed floor for the torque request"])
+  append!(__params, @parameters (w_idle::Real), [description = "Engine speed floor for the torque request and the absorption cap"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, w_idle, __local__w_idle)
   __local__w_on = w_on
   append!(__params, @parameters (w_on::Real), [description = "Top of the charge adder's shaft-speed band"])

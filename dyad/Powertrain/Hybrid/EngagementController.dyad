@@ -15,10 +15,10 @@ Ports: `omega_engine` the engine speed; `omega_shaft` the speed of the shaft K0 
 transmission input; `enable` the permission, 0 to 1, 1 where nothing supervises it; `engage` the
 engagement request, 0 open to 1 closed, to K0's actuator.
 
-Assumptions: the thresholds are the course's Lecture 5 calibration for the mapped engine and its CVT.
-The two speed signals use rad/s; the thresholds and tanh scale widths use rpm. Set the
-launch center in the useful engine torque band and the lock center just above idle. This
-forward-speed schedule does not check synchronization or measure actual clutch position.
+Assumptions: the thresholds are the course's Lecture 5 calibration for the mapped engine and its
+CVT. The two speed signals use rad/s; the thresholds and tanh scale widths use rpm. Set the launch
+center in the useful engine torque band and the lock center just above idle. This forward-speed
+schedule does not check synchronization or measure actual clutch position.
 """
 component EngagementController
   "Engine speed"

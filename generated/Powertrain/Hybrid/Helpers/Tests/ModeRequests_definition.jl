@@ -16,17 +16,16 @@ machine envelope. A true request reads 1, a false one 0.
   `SoC_dis_off`, above `SoC_on` and below `SoC_dis_on`, so neither latch gets a request.
 - `below_boost`, 200 N m at 200 rad/s gives P_dem = 40 kW: below 60 kW boost does not set;
   below 55 kW it resets.
-- `low_battery_standstill`, no demand at standstill, SoC 0.54, charge latch 1: 0.54 < `SoC_on` (0.55)
-  sets charge and 0.54 < `SoC_off` (0.6) leaves charge reset false. With 0 kW, no traction demand
-  beyond 205 N m and speed below `w_on`, the engine is not set. Speed is below `w_off`, 0 kW is
-  below 8 kW and 0 N m is below max(205 - 20, 10) = 185 N m, so the engine resets. Discharge does
+- `low_battery_standstill`, no demand at standstill, SoC 0.54, charge latch 1: 0.54 < `SoC_on`
+  (0.55) sets charge and 0.54 < `SoC_off` (0.6) leaves charge reset false. With 0 kW, no traction
+  demand beyond 205 N m and speed below `w_on`, the engine is not set. Speed is below `w_off`, 0 kW
+  is below 8 kW and 0 N m is below max(205 - 20, 10) = 185 N m, so the engine resets. Discharge does
   not set (0.54 < 0.62) and resets (0.54 < 0.60).
 - `boost`, 350 N m at 200 rad/s, P_dem = 70 kW: past `P_line_max` (60 kW) boost is set and is not
-  reset (70 > 55 kW).
-  The engine sets because 70 kW > 12 kW.
-- `rollback`, a -350 N m brake demand while the shaft rolls backwards at -200 rad/s: the
-  forward-only speed and traction torque are both zero, so neither the engine nor boost starts.
-  The signed torque-speed product would be 70 kW, above both start thresholds.
+  reset (70 > 55 kW). The engine sets because 70 kW > 12 kW.
+- `rollback`, a -350 N m brake demand while the shaft rolls backwards at -200 rad/s:
+  rollback braking, so the forward-speed power and traction torque are both zero and neither the
+  engine nor boost starts.
 - `derated_release`, 1 N m at standstill with a 10 N m envelope and no charge request: 0 kW
   is below `P_off` and 1 N m is below the release threshold max(10 - 20, 0.5 · 10) = 5 N m,
   so reset is true; neither power, torque nor charge calls for a start.

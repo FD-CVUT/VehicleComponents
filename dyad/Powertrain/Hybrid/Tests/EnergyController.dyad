@@ -24,8 +24,9 @@ is min(205, 30e3 / 200) = 150 N m.
 A second controller, `coupled`, has `electric_drive` false and fixed inputs: 100 N m at 200 rad/s,
 engine at 200 rad/s, SoC 0.65, the same envelope and full load. Past `tau_coupled_on` the engine
 runs, and above `SoC_dis_on` (0.62) the discharge latch sets, the only thing that takes `P_dis`
-(10 kW) off the 20 kW demand: `P_engine` = 20 - 10 = 10 kW below the 50 kW absorption cap, `tau_engine` =
-min(10e3 / 200, 140) = 50 N m, and `tau_machine` = 100 - 50 = 50 N m. It reads the same in every case; `on_line` checks it.
+(10 kW) off the 20 kW demand: `P_engine` = 20 - 10 = 10 kW below the 50 kW absorption cap,
+`tau_engine` = min(10e3 / 200, 140) = 50 N m, and `tau_machine` = 100 - 50 = 50 N m. It reads the
+same in every case; `on_line` checks it.
 """
 test component EnergyController
   "Torque demand, set per case"

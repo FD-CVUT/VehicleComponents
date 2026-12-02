@@ -30,9 +30,9 @@ I = 2 P_ref / (B + sqrt(B^2 - 4 R P_ref)), and the clip inverts to
   best-BSFC point.
 - `ramp`, 30 kW to 40 kW: v = 276.6792 V; i = -163.11261 A, so copper 1451.37 W and converter 421.38
   W, and the air gap converts 41872.76 W = -k w i at w = 374.31035 rad/s. Unclipped, i_ref =
-  -163.11547 A, so P_engine = 163.11547 · 0.6858232 · 374.44390 = 41888.43 W, between the line's 41
-  kW (3490 rpm) and 42 kW (3585 rpm) rows: 3490 + 95 · 0.88843 = 3574.40 rpm = 374.3103 rad/s, the
-  speed assumed.
+  -163.11547 A, so P_engine = 163.11547 · 0.6858232 · 374.44390 = 41888.43 W, between the line's
+  41 kW (3490 rpm) and 42 kW (3585 rpm) rows: 3490 + 95 · 0.88843 = 3574.40 rpm = 374.3103 rad/s,
+  the speed assumed.
 
 The generator stays inside its envelope, 112 N m against min(160, 60e3 / 374.3) = 160 N m.
 """

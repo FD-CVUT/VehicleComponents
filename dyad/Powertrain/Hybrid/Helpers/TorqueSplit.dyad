@@ -94,7 +94,7 @@ component TorqueSplit
   parameter P_regen::Power = 30.0e3
   "Speed below which regen fades to zero"
   parameter v_fade::Velocity(min = eps(Float64)) = 10.0 / 3.6
-  "Engine speed floor for the torque request"
+  "Engine speed floor for the torque request and the absorption cap"
   parameter w_idle::AngularVelocity = 800.0 * pi / 30
   "Top of the charge adder's shaft-speed band"
   parameter w_on::AngularVelocity = 1000.0 * pi / 30
