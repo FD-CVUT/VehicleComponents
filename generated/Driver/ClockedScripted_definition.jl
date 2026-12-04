@@ -11,6 +11,9 @@
 at or after its time, ticks every `period` from t = 0, and holds until the next row's tick. A row
 whose time falls on a tick takes effect at that tick.
 
+It is a `Driver.Scripted`, not a `Driver.Clocked`: the tables read a held tick time and feed the
+ports directly, with no holds, so a slot constrained to `Driver.Clocked` does not take it.
+
 The table, its columns and the ports are those of `Driver.Scripted`.
 
 ## Parameters:
