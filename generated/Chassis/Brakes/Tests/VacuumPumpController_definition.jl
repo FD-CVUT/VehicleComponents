@@ -7,7 +7,8 @@
 @doc Markdown.doc"""
    VacuumPumpController(; name, __overrides)
 
-A constant booster sensor pressure drives a default `VacuumPumpController` with its duty output open.
+A constant booster sensor pressure drives a default `VacuumPumpController` with its duty output
+open.
 
 - `starts_on`: 41 kPa exceeds 40 kPa, so duty starts at 1 and stays there through 3 s.
 - `stays_on`: 18 kPa is inside the band, so the latch holds its forced-on duty of 1 at 3 s.
