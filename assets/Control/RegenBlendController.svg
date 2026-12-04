@@ -1,7 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
   <path fill="#fff" stroke="#84bfed" stroke-width="8" d="M4 4h992v992H4z"/>
-  <path fill="none" stroke="#5757db" stroke-width="12" d="M0 150 H170 M0 325 H170 M0 500 H170 M0 675 H170 M0 850 H170 M830 300 H1000 M830 700 H1000"/>
-  <rect x="170" y="110" width="660" height="780" rx="30" fill="#fff" stroke="#141414" stroke-width="8"/>
-  <path fill="none" stroke="#bf0000" stroke-width="13" d="M260 475 H450 L590 315 H745 M450 475 L590 640 H745"/>
-  <text x="500" y="790" font-family="sans-serif" font-size="78" text-anchor="middle">REGEN</text>
+  <path fill="none" stroke="#5757db" stroke-width="12"
+        d="M0 150 H170 M0 325 H170 M0 500 H170 M0 675 H170 M0 850 H170
+           M830 300 H1000 M830 700 H1000"/>
+  <rect x="170" y="110" width="660" height="780" rx="30" fill="#fff"
+        stroke="#141414" stroke-width="8"/>
+  <path fill="none" stroke="#bf0000" stroke-width="13"
+        d="M415 500 H505 L600 300 H830 M505 500 L600 700 H830"/>
+  <g fill="#50545a" font-family="DejaVu Sans, sans-serif" font-size="51">
+    <text x="198" y="170">τ_ref</text>
+    <text x="198" y="345">v</text>
+    <text x="198" y="520">ω</text>
+    <text x="198" y="695">τ_available</text>
+    <text x="198" y="865">P_charge</text>
+    <text x="800" y="280" text-anchor="end">τ_motor</text>
+    <text x="800" y="680" text-anchor="end">τ_brake</text>
+  </g>
+  <text x="610" y="815" font-family="DejaVu Sans, sans-serif" font-size="78"
+        text-anchor="middle">REGEN</text>
 </svg>

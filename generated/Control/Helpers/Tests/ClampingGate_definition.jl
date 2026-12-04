@@ -7,9 +7,11 @@
 @doc Markdown.doc"""
    ClampingGate(; name, __overrides)
 
-An upper-bound command and error +2 m/s yield zero to the integrator; reversing to -2 m/s
-at 0.5 s passes -2 m/s. At the lower bound with error -2 m/s, the gate again passes zero;
-reversing to +2 m/s passes +2 m/s. The gate is memoryless.
+With bounds [-5, 5], command 5 and error +2 deepen upper saturation, so y = 0.
+At command 5 and error -2, upper saturation eases, so y = -2.
+At command -5 and error -2, lower saturation deepens, so y = 0.
+Inside the bounds at command 0, error +2 passes, so y = 2.
+With the gate disabled at command 0 and error +2, y = 0 even though the command is in bounds.
 """
 @component function ClampingGate(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -55,9 +57,9 @@ reversing to +2 m/s passes +2 m/s. The gate is memoryless.
   __constants = Any[]
 
   ### Components
-  # Subcomponent error of type BlockComponents.Sources.Step
+  # Subcomponent error of type BlockComponents.Sources.Constant
   error_overrides = __pop_subcomponent_overrides!(__overrides, "error")
-  push!(__systems, @named error = BlockComponents.Sources.Step(; offset=Float64(2.0), height=-4.0, start_time=0.5, __overrides = error_overrides))
+  push!(__systems, @named error = BlockComponents.Sources.Constant(; k=Float64(2.0), __overrides = error_overrides))
   # Subcomponent command of type BlockComponents.Sources.Constant
   command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
   push!(__systems, @named command = BlockComponents.Sources.Constant(; k=Float64(5.0), __overrides = command_overrides))

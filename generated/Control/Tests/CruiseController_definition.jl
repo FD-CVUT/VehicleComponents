@@ -5,25 +5,34 @@
 
 
 @doc Markdown.doc"""
-   CruiseClimb(; name, __overrides)
+   CruiseController(; name, __overrides)
 
-An ideal force actuator drives a 1000 kg body uphill, without aero or rolling drag. Grade
-1/sqrt(99) with g = 10 gives a constant downhill force of 1000 N. The body starts at 10 m/s.
-A demand of 12 m/s gives e = 2 and a clipped command of 1000 N, balancing the hill. The
-integral contribution stays at its initialized 0.5 m/s even though the error persists.
+A 1000 kg body climbs without aero or rolling drag. Grade 1/sqrt(99) with g = 10 gives a
+constant downhill force of 1000 N. The body starts at 10 m/s.
 
-At t = 1 s the setpoint steps to 9.75 m/s. Now e = -0.25, so the integral can unwind, and the
-command drops immediately to 2000(0.5 - 0.25) = 500 N. In the unsaturated interval, with
-s = t - 1, e'' + 2e' + e = 0, e(0) = -0.25 and e'(0) = 0.5. Thus e = (-0.25 + 0.25s) exp(-s).
-At s = 0.5, v = 9.75 + 0.125 exp(-0.5) = 9.8258163 m/s, and the command is
-1000 - 1000e' = 1000 - 375 exp(-0.5) = 772.5510 N.
+PI climb: A setpoint of 12 m/s gives error e = 2 and a clipped command of 1000 N, balancing
+the hill. Integration freezes at its initial state 1. At t = 1 s the setpoint drops to
+9.75 m/s and e = -0.25. The raw command is now 2000(1 - 0.25) = 1500 N. The opposite-sign
+error unwinds the state at e / Ti = -0.125 per second while 1000 N still holds v at 10 m/s,
+including at t = 2 s. The state reaches 0.75 at t = 3 s and the limiter releases.
+For s = t - 3, e'' + 2e' + e = 0, with e(0) = -0.25 and e'(0) = 0, so
+e = -0.25(1 + s) exp(-s). At t = 3.5 s, v = 9.75 + 0.375 exp(-0.5) = 9.9774490 m/s
+and y = 1000 - 125 exp(-0.5) = 924.1837 N.
+
+PID climb: A constant setpoint of 10.1 m/s and wd = 0 give the derivative input -v.
+With k = 3500, Ti = 1.75, Td = 1/14 and Nd = 1/7, the filter time is 0.5 s. Start the
+integrator at 8/35 and filter at -9.9. The solutions v = 10.1 - 0.1 exp(-t), integral state
+2/7 - (2/35) exp(-t), and filter state -10.1 + 0.2 exp(-t) satisfy both state equations.
+The P, I and D contributions sum to a command of 1000 + 100 exp(-t) N, below the 2000 N bound
+and consistent with the body acceleration. At 1 s this gives y = 1036.7879 N and
+v = 10.0632121 m/s.
 """
-@component function CruiseClimb(; name = nothing, __overrides = Dict{String, Any}())
+@component function CruiseController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = CruiseClimb()
+    @named model = CruiseController()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -65,12 +74,12 @@ At s = 0.5, v = 9.75 + 0.125 exp(-0.5) = 9.8258163 m/s, and the command is
   # Subcomponent setpoint of type BlockComponents.Sources.Step
   setpoint_overrides = __pop_subcomponent_overrides!(__overrides, "setpoint")
   push!(__systems, @named setpoint = BlockComponents.Sources.Step(; offset=Float64(12.0), height=-2.25, start_time=Float64(1.0), __overrides = setpoint_overrides))
-  # Subcomponent cruise of type VehicleComponents.Control.Cruise
+  # Subcomponent cruise of type VehicleComponents.Control.CruiseController
   cruise_overrides = __pop_subcomponent_overrides!(__overrides, "cruise")
   cruise_dict = Dict{String, Any}()
-  cruise_dict["integrator.x0"] = ModelingToolkit.default_to_parentscope(0.5)
+  cruise_dict["integrator.x0"] = ModelingToolkit.default_to_parentscope(1.0)
   merge!(cruise_dict, cruise_overrides)
-  push!(__systems, @named cruise = VehicleComponents.Control.Cruise(; with_D=false, k=Float64(2000.0), Ti=Float64(2.0), y_min=Float64(0.0), y_max=Float64(1000.0), __overrides = cruise_dict))
+  push!(__systems, @named cruise = VehicleComponents.Control.CruiseController(; k=Float64(2000.0), Ti=Float64(2.0), y_min=Float64(0.0), y_max=Float64(1000.0), __overrides = cruise_dict))
   # Subcomponent traction of type TranslationalComponents.Sources.Force
   traction_overrides = __pop_subcomponent_overrides!(__overrides, "traction")
   push!(__systems, @named traction = TranslationalComponents.Sources.Force(; __overrides = traction_overrides))
@@ -116,4 +125,4 @@ At s = 0.5, v = 9.75 + 0.125 exp(-0.5) = 9.8258163 m/s, and the command is
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export CruiseClimb
+export CruiseController

@@ -202,6 +202,5 @@ component.
 end
 
 
-include("ClampingGate_definition.jl")
-include("CruiseClimb_definition.jl")
-include("RegenBlend_definition.jl")
+include("CruiseController_definition.jl")
+include("RegenBlendController_definition.jl")

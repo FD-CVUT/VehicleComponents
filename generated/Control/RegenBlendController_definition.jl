@@ -5,31 +5,28 @@
 
 
 @doc Markdown.doc"""
-   RegenBlendController(; name, use_limits, v_fade, __overrides)
+   RegenBlendController(; name, v_fade, omega_power_floor, __overrides)
 
-Machine-first regenerative braking for forward driving, with all torques referred to one machine
-shaft. `tau_ref` is the signed demand [N m], `v` the measured road speed [m/s], `omega` the measured
-machine speed [rad/s], `tau_available` the available generating torque magnitude [N m], and
-`P_charge` the available battery charging power [W]. `tau_motor` commands signed electromagnetic
-torque to the drive; `tau_brake` is the nonnegative residual for the friction brakes. The model
-converts that residual to wheel coordinates and allocates it; neither output is a measured torque.
+Blend regenerative and friction braking at the machine shaft. Fade the available regenerative
+ceiling at low road speed and cap it by the battery charge-power limit using a positive shaft
+speed floor. Friction brakes supply the remainder; positive traction passes through unchanged.
 
-The generating share is limited by demand, the available machine torque faded linearly from
-zero to full between 0 and `v_fade`, and battery power divided by shaft speed. The power
-conversion assumes lossless transfer, a conservative ceiling for a dissipative drive in steady
-regen. No generating torque is requested at zero or reverse shaft speed in the limited mode.
-The model supplies live machine and battery/BMS limits, with any other consumers of that
-capability already accounted for. Positive traction is passed through unchanged.
+Ports: `tau_ref` is the signed shaft torque request [N m], `v` the forward road speed [m/s],
+`omega` the measured shaft speed [rad/s], `tau_available` the generating torque ceiling [N m],
+and `P_charge` the available charge power [W]. `tau_motor` is the signed machine command [N m];
+`tau_brake` is the total positive friction demand [N m] referred to the machine shaft.
 
-With `use_limits = false`, the course's simpler split instead fades the demanded brake torque;
-wire zero to the unused inputs `omega`, `tau_available`, and `P_charge` in this mode.
+Assumptions: The placing model supplies limits net of other consumers and converts and allocates
+friction torque at the wheels. Nonpositive road speed gives zero fade. The power limit uses
+shaft power, without modeling conversion losses. `Powertrain.Hybrid.Helpers.TorqueSplit` still
+computes the hybrids' own regen share until the hybrid examples (#22) place this block.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `use_limits`         | Use live machine and battery limits rather than the fade-only split                         | --  |   true |
 | `v_fade`         | Road speed at which the low-speed fade reaches one                         | m/s  |   10.0 / 3.6 |
+| `omega_power_floor`         | Positive shaft speed floor for the charge-power limit                         | rad/s  |   1.0 |
 
 ## Connectors
 
@@ -45,12 +42,12 @@ wire zero to the unused inputs `omega`, `tau_available`, and `P_charge` in this 
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `demand`         |                          | N.m  |
-| `regen`         |                          | N.m  |
-| `fade`         |                          | --  |
-| `candidate`         |                          | N.m  |
+| `demand`         | Braking demand magnitude at the machine shaft                         | N.m  |
+| `regen`         | Regenerative torque magnitude after both limits                         | N.m  |
+| `fade`         | Fraction of available torque allowed by road speed                         | --  |
+| `candidate`         | Requested regenerative torque before the charge-power limit                         | N.m  |
 """
-@component function RegenBlendController(; name = nothing, var"use_limits"=true, var"v_fade"=10.0 / 3.6, __overrides = Dict{String, Any}())
+@component function RegenBlendController(; name = nothing, var"v_fade"=10.0 / 3.6, var"omega_power_floor"=Float64(1.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -69,8 +66,8 @@ wire zero to the unused inputs `omega`, `tau_available`, and `P_charge` in this 
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "use_limits") && (use_limits = pop!(__overrides, "use_limits"))
   haskey(__overrides, "v_fade") && (v_fade = pop!(__overrides, "v_fade"))
+  haskey(__overrides, "omega_power_floor") && (omega_power_floor = pop!(__overrides, "omega_power_floor"))
 
   ### Structural Parameters (functions)
 
@@ -88,6 +85,9 @@ wire zero to the unused inputs `omega`, `tau_available`, and `P_charge` in this 
   __local__v_fade = v_fade
   append!(__params, @parameters (v_fade::Real), [description = "Road speed at which the low-speed fade reaches one", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, v_fade, __local__v_fade)
+  __local__omega_power_floor = omega_power_floor
+  append!(__params, @parameters (omega_power_floor::Real), [description = "Positive shaft speed floor for the charge-power limit", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, omega_power_floor, __local__omega_power_floor)
 
   ### Final Parameters (assignments)
 
@@ -101,10 +101,10 @@ wire zero to the unused inputs `omega`, `tau_available`, and `P_charge` in this 
   append!(__vars, @variables (tau_brake(t)::Real), [output = true])
 
   ### Variables (declarations)
-  append!(__vars, @variables (demand(t)::Real))
-  append!(__vars, @variables (regen(t)::Real))
-  append!(__vars, @variables (fade(t)::Real))
-  append!(__vars, @variables (candidate(t)::Real))
+  append!(__vars, @variables (demand(t)::Real), [description = "Braking demand magnitude at the machine shaft"])
+  append!(__vars, @variables (regen(t)::Real), [description = "Regenerative torque magnitude after both limits"])
+  append!(__vars, @variables (fade(t)::Real), [description = "Fraction of available torque allowed by road speed"])
+  append!(__vars, @variables (candidate(t)::Real), [description = "Requested regenerative torque before the charge-power limit"])
 
   ### Variables (assignments)
   __ovr_demand = pop!(__overrides, "demand", nothing); isnothing(__ovr_demand) || push!(__eqs, demand ~ __ovr_demand)
@@ -142,17 +142,10 @@ wire zero to the unused inputs `omega`, `tau_available`, and `P_charge` in this 
   ### Equations
   push!(__eqs, fade ~ min(max(v / v_fade, 0.0), 1.0))
   push!(__eqs, demand ~ max(-tau_ref, 0.0))
+  push!(__eqs, candidate ~ min(demand, fade * max(tau_available, 0.0)))
+  push!(__eqs, regen ~ min(candidate, max(P_charge, 0.0) / max(omega, omega_power_floor)))
   push!(__eqs, tau_motor ~ max(tau_ref, 0.0) - regen)
   push!(__eqs, tau_brake ~ demand - regen)
-
-  ### Control Structures
-  if use_limits
-    push!(__eqs, candidate ~ min(demand, fade * max(tau_available, 0.0)))
-    push!(__eqs, regen ~ ifelse(omega > 0.0, ifelse(candidate * omega > max(P_charge, 0.0), max(P_charge, 0.0) / ifelse(omega > 0.0, omega, 1.0), candidate), 0.0))
-  else
-    push!(__eqs, candidate ~ fade * demand)
-    push!(__eqs, regen ~ candidate)
-  end
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

@@ -5,21 +5,26 @@
 
 
 @doc Markdown.doc"""
-   RegenBlend(; name, __overrides)
+   RegenBlendController(; name, __overrides)
 
-Policy bench with independent limit signals, in machine coordinates. At 4 m/s, the fade is one
-(`v_fade = 2`); with -100 N m requested and 60 N m available, the motor gets -60 and the brake 40.
-At 100 rad/s, 2500 W allows 25 N m, giving -25 and 75. At 1 m/s the half fade allows 30 N m,
-giving -30 and 70 when power permits. With zero charging power or a stopped shaft, all 100 N m
-goes to friction. Positive demand of 20 N m passes through and leaves no friction request.
-The legacy split ignores the limits; at 1 m/s it sends half of -100 to the motor and 50 to friction.
+For a 100 N m braking demand, motor torque is minus regen and the brake supplies 100 minus
+regen. At 4 m/s, fade is one; 10000 W / (100 rad/s) gives a power ceiling of 100 N m.
+
+- Torque-limited: min(100, 60, 100) = 60, giving (-60, 40) N m.
+- Derated: min(100, 20, 100) = 20, giving (-20, 80) N m.
+- Power-limited: 2500 / 100 = 25 below 60, giving (-25, 75) N m.
+- Half fade: at 1 m/s, 60 * (1 / 2) = 30 below 100, giving (-30, 70) N m.
+- No charge power: 0 / 100 = 0, giving (0, 100) N m.
+- Shaft at standstill: road speed is 1 m/s (locked wheel), so half of 20 is 10 N m.
+  The 10 W charge limit divided by max(0, 1) also gives 10 N m, yielding (-10, 90) N m.
+- Traction: +20 N m passes through; zero braking demand gives (+20, 0) N m.
 """
-@component function RegenBlend(; name = nothing, __overrides = Dict{String, Any}())
+@component function RegenBlendController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = RegenBlend()
+    @named model = RegenBlendController()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -58,21 +63,21 @@ The legacy split ignores the limits; at 1 m/s it sends half of -100 to the motor
   __constants = Any[]
 
   ### Components
-  # Subcomponent demand of type BlockComponents.Sources.Step
+  # Subcomponent demand of type BlockComponents.Sources.Constant
   demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Sources.Step(; offset=-100.0, height=Float64(120.0), start_time=0.8, __overrides = demand_overrides))
-  # Subcomponent speed of type BlockComponents.Sources.Step
+  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=-100.0, __overrides = demand_overrides))
+  # Subcomponent speed of type BlockComponents.Sources.Constant
   speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Step(; offset=Float64(4.0), height=-3.0, start_time=0.5, __overrides = speed_overrides))
-  # Subcomponent shaft of type BlockComponents.Sources.Step
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(4.0), __overrides = speed_overrides))
+  # Subcomponent shaft of type BlockComponents.Sources.Constant
   shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
-  push!(__systems, @named shaft = BlockComponents.Sources.Step(; offset=Float64(100.0), height=-100.0, start_time=0.5, __overrides = shaft_overrides))
-  # Subcomponent capacity of type BlockComponents.Sources.Step
+  push!(__systems, @named shaft = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = shaft_overrides))
+  # Subcomponent capacity of type BlockComponents.Sources.Constant
   capacity_overrides = __pop_subcomponent_overrides!(__overrides, "capacity")
-  push!(__systems, @named capacity = BlockComponents.Sources.Step(; offset=Float64(60.0), height=-40.0, start_time=0.25, __overrides = capacity_overrides))
-  # Subcomponent charge of type BlockComponents.Sources.Step
+  push!(__systems, @named capacity = BlockComponents.Sources.Constant(; k=Float64(60.0), __overrides = capacity_overrides))
+  # Subcomponent charge of type BlockComponents.Sources.Constant
   charge_overrides = __pop_subcomponent_overrides!(__overrides, "charge")
-  push!(__systems, @named charge = BlockComponents.Sources.Step(; offset=Float64(10000.0), height=-10000.0, start_time=0.75, __overrides = charge_overrides))
+  push!(__systems, @named charge = BlockComponents.Sources.Constant(; k=Float64(10000.0), __overrides = charge_overrides))
   # Subcomponent blend of type VehicleComponents.Control.RegenBlendController
   blend_overrides = __pop_subcomponent_overrides!(__overrides, "blend")
   push!(__systems, @named blend = VehicleComponents.Control.RegenBlendController(; v_fade=Float64(2.0), __overrides = blend_overrides))
@@ -97,4 +102,4 @@ The legacy split ignores the limits; at 1 m/s it sends half of -100 to the motor
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export RegenBlend
+export RegenBlendController

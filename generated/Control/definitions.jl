@@ -202,5 +202,5 @@ component.
 end
 
 
-include("Cruise_definition.jl")
+include("CruiseController_definition.jl")
 include("RegenBlendController_definition.jl")

@@ -18,3 +18,4 @@ end
 @testset "`VehicleComponents.Control.Helpers`" begin
 include("ClampingGate_test.jl")
 end
+include("Tests/tests.jl")

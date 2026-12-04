@@ -5,31 +5,32 @@
 
 
 @doc Markdown.doc"""
-   Cruise(; name, with_I, with_D, k, Ti, Td, y_max, y_min, wd, Nd, __overrides)
+   CruiseController(; name, with_I, with_D, k, Ti, Td, y_max, y_min, wd, Nd, __overrides)
 
-Speed controller with limited PID output. `u_s` is the setpoint [m/s], `u_m` the measured
-speed [m/s], and `y` the actuator command in the units set by `k` and the output bounds.
-The proportional and integral paths act on the speed error; the filtered derivative acts
-on `wd * u_s - u_m`. Set `wd = 0` to avoid derivative kick from a setpoint step.
+Speed controller with limited PID output. The proportional and integral paths act on speed
+error; the filtered derivative acts on `wd * u_s - u_m`. Set `wd = 0` to avoid derivative kick
+from a setpoint step. The clamping gate freezes integration only when the error would deepen
+saturation. The I and D switches select P, PI, PD or PID without changing the wiring.
 
-Use a positive gain and ordered output limits. The clamping gate freezes integration only
-when the command is at a bound and the error would drive it farther out. The I and D switches
-select P, PI, PD or PID without changing the wiring. Override either filter's initial state
-at its part declaration when starting from a nonzero operating point.
+Ports: `u_s` is the setpoint [m/s], `u_m` the measured speed [m/s], and `y` the limited actuator
+command in the units set by `k` and the output bounds.
+
+Assumptions: Use a positive gain and ordered output limits. Override either filter's initial
+state on its instance when starting from a nonzero operating point.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `with_I`         |                          | --  |   true |
-| `with_D`         |                          | --  |   true |
+| `with_I`         | Enable integral action                         | --  |   true |
+| `with_D`         | Enable filtered derivative action                         | --  |   true |
 | `k`         | Output per m/s of speed error                         | --  |   1.0 |
-| `Ti`         |                          | s  |   0.5 |
-| `Td`         |                          | s  |   0.1 |
-| `y_max`         |                          | --  |   1e300 |
-| `y_min`         |                          | --  |   -y_max |
-| `wd`         |                          | --  |   1.0 |
-| `Nd`         |                          | --  |   10.0 |
+| `Ti`         | Integral time constant                         | s  |   0.5 |
+| `Td`         | Derivative time constant; zero disables derivative action                         | s  |   0.1 |
+| `y_max`         | Upper actuator command bound                         | --  |   1e300 |
+| `y_min`         | Lower actuator command bound                         | --  |   -y_max |
+| `wd`         | Setpoint weight in the derivative path                         | --  |   1.0 |
+| `Nd`         | Ratio of derivative time to filter time                         | --  |   10.0 |
 
 ## Connectors
 
@@ -37,12 +38,12 @@ at its part declaration when starting from a nonzero operating point.
  * `u_m` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `y` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function Cruise(; name = nothing, var"with_I"=true, var"with_D"=true, var"k"=Float64(1.0), var"Ti"=0.5, var"Td"=0.1, var"y_max"=Float64(1e+300), var"wd"=Float64(1.0), var"Nd"=Float64(10.0), var"y_min"=nothing, __overrides = Dict{String, Any}())
+@component function CruiseController(; name = nothing, var"with_I"=true, var"with_D"=true, var"k"=Float64(1.0), var"Ti"=0.5, var"Td"=0.1, var"y_max"=Float64(1e+300), var"wd"=Float64(1.0), var"Nd"=Float64(10.0), var"y_min"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = Cruise()
+    @named model = CruiseController()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -86,22 +87,22 @@ at its part declaration when starting from a nonzero operating point.
   append!(__params, @parameters (k::Real), [description = "Output per m/s of speed error", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, k, __local__k)
   __local__Ti = Ti
-  append!(__params, @parameters (Ti::Real), [bounds = (eps(Float64), Inf)])
+  append!(__params, @parameters (Ti::Real), [description = "Integral time constant", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Ti, __local__Ti)
   __local__Td = Td
-  append!(__params, @parameters (Td::Real), [bounds = (0.0, Inf)])
+  append!(__params, @parameters (Td::Real), [description = "Derivative time constant; zero disables derivative action", bounds = (0.0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Td, __local__Td)
   __local__y_max = y_max
-  append!(__params, @parameters (y_max::Real))
+  append!(__params, @parameters (y_max::Real), [description = "Upper actuator command bound"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, y_max, __local__y_max)
   __local__y_min = y_min
-  append!(__params, @parameters (y_min::Real))
+  append!(__params, @parameters (y_min::Real), [description = "Lower actuator command bound"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, y_min, __local__y_min)
   __local__wd = wd
-  append!(__params, @parameters (wd::Real))
+  append!(__params, @parameters (wd::Real), [description = "Setpoint weight in the derivative path"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, wd, __local__wd)
   __local__Nd = Nd
-  append!(__params, @parameters (Nd::Real), [bounds = (eps(Float64), Inf)])
+  append!(__params, @parameters (Nd::Real), [description = "Ratio of derivative time to filter time", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Nd, __local__Nd)
 
   ### Final Parameters (assignments)
@@ -127,7 +128,7 @@ at its part declaration when starting from a nonzero operating point.
   push!(__systems, @named add_d = BlockComponents.Math.Add(; k1=wd, k2=-1.0, __overrides = add_d_overrides))
   # Subcomponent derivative of type BlockComponents.Continuous.Derivative
   derivative_overrides = __pop_subcomponent_overrides!(__overrides, "derivative")
-  push!(__systems, @named derivative = BlockComponents.Continuous.Derivative(; k=Td, T=ifelse((with_D) & (Td > 0.0), Td / Nd, 1.0), x0=Float64(0.0), __overrides = derivative_overrides))
+  push!(__systems, @named derivative = BlockComponents.Continuous.Derivative(; k=Td, T=ifelse((with_D) & (Td > 0.0), Td / Nd, 1.0), __overrides = derivative_overrides))
   # Subcomponent d_switch of type VehicleComponents.Blocks.ParameterSwitch
   d_switch_overrides = __pop_subcomponent_overrides!(__overrides, "d_switch")
   push!(__systems, @named d_switch = VehicleComponents.Blocks.ParameterSwitch(; on=with_D, __overrides = d_switch_overrides))
@@ -136,7 +137,7 @@ at its part declaration when starting from a nonzero operating point.
   push!(__systems, @named clamp = VehicleComponents.Control.Helpers.ClampingGate(; y_max=y_max, y_min=y_min, on=with_I, __overrides = clamp_overrides))
   # Subcomponent integrator of type BlockComponents.Continuous.Integrator
   integrator_overrides = __pop_subcomponent_overrides!(__overrides, "integrator")
-  push!(__systems, @named integrator = BlockComponents.Continuous.Integrator(; k=1.0 / Ti, x0=Float64(0.0), __overrides = integrator_overrides))
+  push!(__systems, @named integrator = BlockComponents.Continuous.Integrator(; k=1.0 / Ti, __overrides = integrator_overrides))
   # Subcomponent i_switch of type VehicleComponents.Blocks.ParameterSwitch
   i_switch_overrides = __pop_subcomponent_overrides!(__overrides, "i_switch")
   push!(__systems, @named i_switch = VehicleComponents.Blocks.ParameterSwitch(; on=with_I, __overrides = i_switch_overrides))
@@ -186,4 +187,4 @@ at its part declaration when starting from a nonzero operating point.
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export Cruise
+export CruiseController

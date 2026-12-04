@@ -9,6 +9,5 @@ if isfile(joinpath((@__DIR__) |> Base.dirname |> Base.dirname |> Base.dirname, "
 end
 
 
-include("ClampingGate_experiment.jl")
-include("CruiseClimb_experiment.jl")
-include("RegenBlend_experiment.jl")
+include("CruiseController_experiment.jl")
+include("RegenBlendController_experiment.jl")

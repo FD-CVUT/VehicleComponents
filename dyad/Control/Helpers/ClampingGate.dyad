@@ -1,15 +1,29 @@
 """
-Conditional integration for a positive-gain controller. `u` is the speed error [m/s], `u_lim`
-is the limited command, and `y` is the speed error passed to the integrator. At either bound,
-block only errors that would drive the command farther out of bounds. With `on = false`, hold
-an integrator by passing zero regardless of the command.
+Conditional integration: at either bound, block an error only if it would drive the command
+farther out. With `on = false`, always pass zero to hold the integrator.
+
+Ports: `u` is the error, `u_lim` is the limited command, and `y` is the gated error.
+
+Assumptions: The controller gain is positive and the limits match those of the command limiter.
 """
 component ClampingGate
-  u = RealInput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}}
-  u_lim = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}}
-  y = RealOutput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  "Error before gating"
+  u = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}
+  }
+  "Limited controller command"
+  u_lim = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}
+  }
+  "Error passed to the integrator"
+  y = RealOutput() {
+    "Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
+  }
+  "Upper command bound"
   parameter y_max::Real = 1e300
+  "Lower command bound"
   parameter y_min::Real = -y_max
+  "Enable conditional integration"
   structural parameter on::Boolean = true
 relations
   if on
@@ -17,5 +31,7 @@ relations
   else
     y = 0.0
   end
-metadata {"Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Helpers/ClampingGate.svg"}}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Helpers/ClampingGate.svg"}}
+}
 end

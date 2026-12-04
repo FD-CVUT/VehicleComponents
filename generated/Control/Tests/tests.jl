@@ -16,7 +16,6 @@ end
 
 
 @testset "`VehicleComponents.Control.Tests`" begin
-include("ClampingGate_test.jl")
-include("CruiseClimb_test.jl")
-include("RegenBlend_test.jl")
+include("CruiseController_test.jl")
+include("RegenBlendController_test.jl")
 end

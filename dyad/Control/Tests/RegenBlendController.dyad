@@ -1,0 +1,149 @@
+"""
+For a 100 N m braking demand, motor torque is minus regen and the brake supplies 100 minus
+regen. At 4 m/s, fade is one; 10000 W / (100 rad/s) gives a power ceiling of 100 N m.
+
+- Torque-limited: min(100, 60, 100) = 60, giving (-60, 40) N m.
+- Derated: min(100, 20, 100) = 20, giving (-20, 80) N m.
+- Power-limited: 2500 / 100 = 25 below 60, giving (-25, 75) N m.
+- Half fade: at 1 m/s, 60 * (1 / 2) = 30 below 100, giving (-30, 70) N m.
+- No charge power: 0 / 100 = 0, giving (0, 100) N m.
+- Shaft at standstill: road speed is 1 m/s (locked wheel), so half of 20 is 10 N m.
+  The 10 W charge limit divided by max(0, 1) also gives 10 N m, yielding (-10, 90) N m.
+- Traction: +20 N m passes through; zero braking demand gives (+20, 0) N m.
+"""
+test component RegenBlendController
+  demand = BlockComponents.Sources.Constant(k = -100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  }
+  speed = BlockComponents.Sources.Constant(k = 4.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  shaft = BlockComponents.Sources.Constant(k = 100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
+  }
+  capacity = BlockComponents.Sources.Constant(k = 60.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 950, "y2": 1050}}}
+  }
+  charge = BlockComponents.Sources.Constant(k = 10000.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1200, "y2": 1300}}}
+  }
+  blend = VehicleComponents.Control.RegenBlendController(v_fade = 2.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 700, "y1": 650, "y2": 900}}}
+  }
+relations
+  connect(demand.y, blend.tau_ref) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 687.5}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, blend.v) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 500},
+            {"x": 350, "y": 700},
+            {"x": 400, "y": 700},
+            {"x": 400, "y": 731.25}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(shaft.y, blend.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 775}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(capacity.y, blend.tau_available) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 1000},
+            {"x": 350, "y": 850},
+            {"x": 400, "y": 850},
+            {"x": 400, "y": 818.75}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(charge.y, blend.P_charge) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 1250}, {"x": 400, "y": 862.5}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "torque_limited": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "expect": {"final": {"blend.tau_motor": -60.0, "blend.tau_brake": 40.0}}
+      },
+      "derated": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"capacity.k": 20.0},
+        "expect": {"final": {"blend.tau_motor": -20.0, "blend.tau_brake": 80.0}}
+      },
+      "power_limited": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"charge.k": 2500.0},
+        "expect": {"final": {"blend.tau_motor": -25.0, "blend.tau_brake": 75.0}}
+      },
+      "half_fade": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"speed.k": 1.0},
+        "expect": {"final": {"blend.tau_motor": -30.0, "blend.tau_brake": 70.0}}
+      },
+      "no_charge_power": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"charge.k": 0.0},
+        "expect": {"final": {"blend.tau_motor": 0.0, "blend.tau_brake": 100.0}}
+      },
+      "shaft_standstill": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {
+          "speed.k": 1.0, "shaft.k": 0.0, "capacity.k": 20.0, "charge.k": 10.0
+        },
+        "expect": {"final": {"blend.tau_motor": -10.0, "blend.tau_brake": 90.0}}
+      },
+      "traction": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"demand.k": 20.0},
+        "expect": {"final": {"blend.tau_motor": 20.0, "blend.tau_brake": 0.0}}
+      }
+    }
+  }
+}
+end

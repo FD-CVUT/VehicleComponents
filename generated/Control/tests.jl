@@ -16,7 +16,7 @@ end
 
 
 @testset "`VehicleComponents.Control`" begin
-include("Cruise_test.jl")
+include("CruiseController_test.jl")
 include("RegenBlendController_test.jl")
 end
 include("Helpers/tests.jl")

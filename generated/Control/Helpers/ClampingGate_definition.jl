@@ -7,18 +7,20 @@
 @doc Markdown.doc"""
    ClampingGate(; name, on, y_max, y_min, __overrides)
 
-Conditional integration for a positive-gain controller. `u` is the speed error [m/s], `u_lim`
-is the limited command, and `y` is the speed error passed to the integrator. At either bound,
-block only errors that would drive the command farther out of bounds. With `on = false`, hold
-an integrator by passing zero regardless of the command.
+Conditional integration: at either bound, block an error only if it would drive the command
+farther out. With `on = false`, always pass zero to hold the integrator.
+
+Ports: `u` is the error, `u_lim` is the limited command, and `y` is the gated error.
+
+Assumptions: The controller gain is positive and the limits match those of the command limiter.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `on`         |                          | --  |   true |
-| `y_max`         |                          | --  |   1e300 |
-| `y_min`         |                          | --  |   -y_max |
+| `on`         | Enable conditional integration                         | --  |   true |
+| `y_max`         | Upper command bound                         | --  |   1e300 |
+| `y_min`         | Lower command bound                         | --  |   -y_max |
 
 ## Connectors
 
@@ -66,10 +68,10 @@ an integrator by passing zero regardless of the command.
 
   ### Symbolic Parameters
   __local__y_max = y_max
-  append!(__params, @parameters (y_max::Real))
+  append!(__params, @parameters (y_max::Real), [description = "Upper command bound"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, y_max, __local__y_max)
   __local__y_min = y_min
-  append!(__params, @parameters (y_min::Real))
+  append!(__params, @parameters (y_min::Real), [description = "Lower command bound"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, y_min, __local__y_min)
 
   ### Final Parameters (assignments)

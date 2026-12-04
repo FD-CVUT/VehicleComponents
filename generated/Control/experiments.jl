@@ -9,5 +9,5 @@ if isfile(joinpath((@__DIR__) |> Base.dirname |> Base.dirname, "dyad", "Control"
 end
 
 
-include("Cruise_experiment.jl")
+include("CruiseController_experiment.jl")
 include("RegenBlendController_experiment.jl")
