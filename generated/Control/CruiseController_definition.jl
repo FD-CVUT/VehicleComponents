@@ -17,8 +17,8 @@ Ports: `u_s` is the setpoint [m/s], `u_m` the measured speed [m/s], and `y` the 
 command in the units set by `k` and the output bounds. A km/h setpoint from `Driver.DriveCycle.y`
 needs a `Gain(k = 1/3.6)`.
 
-Assumptions: Use ordered output limits. Override either filter's initial state on its instance
-when starting from a nonzero operating point. This controller uses clamping anti-windup, which
+Assumptions: Use ordered output limits. Override the integrator's or the derivative filter's
+initial state (`x0`) on its instance when starting from a nonzero operating point. This controller uses clamping anti-windup, which
 stdlib `LimPID`'s back-calculation does not offer, and has no `wp` or feed-forward.
 
 ## Parameters:
