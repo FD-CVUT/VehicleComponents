@@ -15,7 +15,7 @@ __dyad_run_test_case!(
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("cruise.with_D" => false),
+  params=Dict{String, Any}("cruise.with_D" => false, "cruise.Td" => 0.0, "cruise.integrator.x0" => 1.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[

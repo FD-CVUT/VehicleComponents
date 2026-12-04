@@ -22,8 +22,10 @@ Ports: `tau_dem` is the signed machine-shaft torque demand [N m], `v` the forwar
 [N m], wired to `Electrical.Machines.Drive.tau_ref`. `tau_friction` is the total positive friction
 demand [N m] referred to the machine shaft.
 
-Assumptions: The placing model supplies limits net of other consumers and converts and allocates
-friction torque at the wheels. The power limit uses shaft power without modeling conversion losses.
+Assumptions: Forward driving only. The placing model supplies limits net of other consumers and
+converts and allocates friction torque at the wheels. The power limit uses shaft power without
+modeling conversion losses. To keep the course's slip-independent power limit, feed `omega` from
+`v * ratio / radius` instead of measuring shaft speed.
 
 ## Parameters:
 

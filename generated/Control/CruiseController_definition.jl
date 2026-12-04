@@ -29,7 +29,7 @@ stdlib `LimPID`'s back-calculation does not offer, and has no `wp` or feed-forwa
 | `with_D`         | Enable filtered derivative action                         | --  |   true |
 | `k`         | Output per m/s of speed error                         | --  |   1.0 |
 | `Ti`         | Integral time constant                         | s  |   0.5 |
-| `Td`         | Derivative time constant                         | s  |   0.1 |
+| `Td`         | Derivative time constant, used only with with_D enabled (must then be positive)                         | s  |   0.1 |
 | `y_max`         | Upper actuator command bound                         | --  |   1e300 |
 | `y_min`         | Lower actuator command bound                         | --  |   -y_max |
 | `wd`         | Setpoint weight in the derivative path                         | --  |   1.0 |
@@ -93,7 +93,7 @@ stdlib `LimPID`'s back-calculation does not offer, and has no `wp` or feed-forwa
   append!(__params, @parameters (Ti::Real), [description = "Integral time constant", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Ti, __local__Ti)
   __local__Td = Td
-  append!(__params, @parameters (Td::Real), [description = "Derivative time constant", bounds = (eps(Float64), Inf)])
+  append!(__params, @parameters (Td::Real), [description = "Derivative time constant, used only with with_D enabled (must then be positive)", bounds = (0.0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Td, __local__Td)
   __local__y_max = y_max
   append!(__params, @parameters (y_max::Real), [description = "Upper actuator command bound"])
@@ -131,7 +131,7 @@ stdlib `LimPID`'s back-calculation does not offer, and has no `wp` or feed-forwa
   push!(__systems, @named add_d = BlockComponents.Math.Add(; k1=wd, k2=-1.0, __overrides = add_d_overrides))
   # Subcomponent derivative of type BlockComponents.Continuous.Derivative
   derivative_overrides = __pop_subcomponent_overrides!(__overrides, "derivative")
-  push!(__systems, @named derivative = BlockComponents.Continuous.Derivative(; k=Td, T=Td / Nd, __overrides = derivative_overrides))
+  push!(__systems, @named derivative = BlockComponents.Continuous.Derivative(; k=Td, T=ifelse(with_D, Td / Nd, 1.0), __overrides = derivative_overrides))
   # Subcomponent d_switch of type VehicleComponents.Blocks.ParameterSwitch
   d_switch_overrides = __pop_subcomponent_overrides!(__overrides, "d_switch")
   push!(__systems, @named d_switch = VehicleComponents.Blocks.ParameterSwitch(; on=with_D, __overrides = d_switch_overrides))

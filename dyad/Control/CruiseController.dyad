@@ -34,8 +34,8 @@ component CruiseController
   parameter k::Real(min = eps(Float64)) = 1.0
   "Integral time constant"
   parameter Ti::Time(min = eps(Float64)) = 0.5
-  "Derivative time constant"
-  parameter Td::Time(min = eps(Float64)) = 0.1
+  "Derivative time constant, used only with with_D enabled (must then be positive)"
+  parameter Td::Time(min = 0.0) = 0.1
   "Upper actuator command bound"
   parameter y_max::Real = 1e300
   "Lower actuator command bound"
@@ -50,7 +50,8 @@ component CruiseController
   add_d = BlockComponents.Math.Add(k1 = wd, k2 = -1.0) {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 600, "y2": 700}}}
   }
-  derivative = BlockComponents.Continuous.Derivative(k = Td, T = Td / Nd) {
+  # The inactive filter needs a nonzero time constant even when Td is zero.
+  derivative = BlockComponents.Continuous.Derivative(k = Td, T = ifelse(with_D, Td / Nd, 1.0)) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 600, "y2": 700}}}
   }
   d_switch = VehicleComponents.Blocks.ParameterSwitch(on = with_D) {

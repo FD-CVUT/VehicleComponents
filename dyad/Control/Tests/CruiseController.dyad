@@ -24,7 +24,7 @@ test component CruiseController
     "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 200, "y2": 300}}}
   }
   cruise = VehicleComponents.Control.CruiseController(
-    k = 2000.0, Ti = 2.0, y_min = 0.0, y_max = 1000.0, integrator(x0 = 1.0)
+    k = 2000.0, Ti = 2.0, y_min = 0.0, y_max = 1000.0
   ) {
     "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 350, "y2": 450}}}
   }
@@ -117,7 +117,7 @@ metadata {
         "stop": 3.5,
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "params": {"cruise.with_D": false},
+        "params": {"cruise.with_D": false, "cruise.Td": 0.0, "cruise.integrator.x0": 1.0},
         "atol": {"cruise.y": 0.03, "speed.v": 0.0001},
         "expect": {"final": {"cruise.y": 924.1837, "speed.v": 9.9774490}}
       },

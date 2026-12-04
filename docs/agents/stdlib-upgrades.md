@@ -38,6 +38,7 @@ the copied equations; the load flange and the `mu_scale` input stay the library'
 | Component | Computes |
 |---|---|
 | `Body.Planar.SlipWheelJoint` | Combined-slip planar tire contact, with the slip speed regularized inside the square root |
+
 ## Clamped PID → BlockComponents `LimPID`
 
 A BlockComponents `LimPID` with selectable clamping anti-windup replaces both components below.

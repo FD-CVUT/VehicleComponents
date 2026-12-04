@@ -76,10 +76,7 @@ v = 10.0632121 m/s.
   push!(__systems, @named setpoint = BlockComponents.Sources.Step(; offset=Float64(12.0), height=-2.25, start_time=Float64(1.0), __overrides = setpoint_overrides))
   # Subcomponent cruise of type VehicleComponents.Control.CruiseController
   cruise_overrides = __pop_subcomponent_overrides!(__overrides, "cruise")
-  cruise_dict = Dict{String, Any}()
-  cruise_dict["integrator.x0"] = ModelingToolkit.default_to_parentscope(1.0)
-  merge!(cruise_dict, cruise_overrides)
-  push!(__systems, @named cruise = VehicleComponents.Control.CruiseController(; k=Float64(2000.0), Ti=Float64(2.0), y_min=Float64(0.0), y_max=Float64(1000.0), __overrides = cruise_dict))
+  push!(__systems, @named cruise = VehicleComponents.Control.CruiseController(; k=Float64(2000.0), Ti=Float64(2.0), y_min=Float64(0.0), y_max=Float64(1000.0), __overrides = cruise_overrides))
   # Subcomponent traction of type TranslationalComponents.Sources.Force
   traction_overrides = __pop_subcomponent_overrides!(__overrides, "traction")
   push!(__systems, @named traction = TranslationalComponents.Sources.Force(; __overrides = traction_overrides))
