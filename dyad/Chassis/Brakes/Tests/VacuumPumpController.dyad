@@ -6,14 +6,16 @@ Above 14 kPa, the hose pressure excess is multiplied by exp(-(Q/V_h) ∫command 
 where Q/V_h = 0.49e-3/0.05e-3 = 9.8 /s. A switch settles with the latch's 0.01 s
 output time constant and its 0.0001 s memory time constant, both short compared with 3 s.
 
-- `stays_on`: 30 kPa is between 17 and 40 kPa, so the set latch holds command 1.
-  The hose starts at 101325 Pa; after 3 s its excess is 87325 Pa × exp(-29.4), giving 14 kPa.
-- `switches_on`: 50 kPa exceeds 40 kPa, so the reset latch settles to command 1. Its
-  two lags lose at most 0.0101 s of full command, so the excess from 30 kPa is at most
+- `starts_on`: 41 kPa exceeds 40 kPa, so the latch starts and holds at command 1.
+  From 101325 Pa the hose excess at 3 s is 87325 Pa × exp(-29.4), giving 14 kPa.
+- `switches_on`: 41 kPa exceeds 40 kPa, so the forced-off latch settles to command 1.
+  The two lags lose at most 0.0101 s of full command, so the excess from 30 kPa is at most
   16000 Pa × exp(-9.8 × (3 - 0.0101)), giving 14 kPa.
-- `stays_off`: 30 kPa is between the thresholds, so the reset latch holds command 0.
-  No air is removed and the hose holds its starting 30 kPa.
-- `switches_off`: 10 kPa is below 17 kPa, so the set latch decays to command 0 by 3 s.
+- `stays_on`: 18 kPa is above 17 kPa but below 40 kPa, so the forced-on latch holds command 1.
+  From 101325 Pa the hose excess at 3 s is again 87325 Pa × exp(-29.4), giving 14 kPa.
+- `stays_off`: 39 kPa is below 40 kPa but above 17 kPa, so the latch starts and holds at
+  command 0. No air is removed and the hose holds its starting 30 kPa.
+- `switches_off`: 16 kPa is below 17 kPa, so the forced-on latch decays to command 0 by 3 s.
   The hose starts at 14 kPa, where the flow law removes no air at any command.
 """
 test component VacuumPumpController
@@ -35,21 +37,32 @@ relations
 metadata {
   "Dyad": {
     "tests": {
-      "stays_on": {
+      "starts_on": {
         "stop": 3,
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-10,
+        "params": {"sensor.k": 41e3},
         "atol": {"pump.vacuum.p": 0.01, "controller.command": 1e-8},
-        "expect": {"final": {"pump.vacuum.p": 14e3, "controller.command": 1.0}}
+        "expect": {"initial": {"controller.command": 1.0}, "final": {"pump.vacuum.p": 14e3, "controller.command": 1.0}}
       },
       "switches_on": {
         "stop": 3,
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-10,
-        "params": {"sensor.k": 50e3},
+        "params": {"sensor.k": 41e3},
         "initial": {"pump.p_h": 30e3, "controller.latch.m": 0.0, "controller.latch.x": 0.0},
+        "atol": {"pump.vacuum.p": 0.01, "controller.command": 1e-8},
+        "expect": {"final": {"pump.vacuum.p": 14e3, "controller.command": 1.0}}
+      },
+      "stays_on": {
+        "stop": 3,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "params": {"sensor.k": 18e3},
+        "initial": {"controller.latch.m": 1.0, "controller.latch.x": 1.0},
         "atol": {"pump.vacuum.p": 0.01, "controller.command": 1e-8},
         "expect": {"final": {"pump.vacuum.p": 14e3, "controller.command": 1.0}}
       },
@@ -58,17 +71,18 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-10,
-        "initial": {"pump.p_h": 30e3, "controller.latch.m": 0.0, "controller.latch.x": 0.0},
+        "params": {"sensor.k": 39e3},
+        "initial": {"pump.p_h": 30e3},
         "atol": {"pump.vacuum.p": 0.01, "controller.command": 1e-8},
-        "expect": {"final": {"pump.vacuum.p": 30e3, "controller.command": 0.0}}
+        "expect": {"initial": {"controller.command": 0.0}, "final": {"pump.vacuum.p": 30e3, "controller.command": 0.0}}
       },
       "switches_off": {
         "stop": 3,
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-10,
-        "params": {"sensor.k": 10e3},
-        "initial": {"pump.p_h": 14e3},
+        "params": {"sensor.k": 16e3},
+        "initial": {"pump.p_h": 14e3, "controller.latch.m": 1.0, "controller.latch.x": 1.0},
         "atol": {"controller.command": 1e-8},
         "expect": {"final": {"controller.command": 0.0}}
       }

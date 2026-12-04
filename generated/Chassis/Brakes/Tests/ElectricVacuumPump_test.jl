@@ -38,3 +38,20 @@ __dyad_run_test_case!(
   expected_final=Tuple[(m -> m.pump.vacuum.p, "pump.vacuum.p", 30000, 0.01, 1e-9)],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump,
+  "half for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
+  case_name="half",
+  component_stem="ElectricVacuumPump",
+  module_path=String["Chassis", "Brakes", "Tests"],
+  start=0e+0,
+  stop=2e-1,
+  abstol=1e-8,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("drive.k" => 0.5),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[(m -> m.pump.vacuum.p, "pump.vacuum.p", 46774.04, 0.01, 1e-9)],
+  signals=Tuple[],
+)

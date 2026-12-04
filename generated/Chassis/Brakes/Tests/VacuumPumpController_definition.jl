@@ -14,14 +14,16 @@ Above 14 kPa, the hose pressure excess is multiplied by exp(-(Q/V_h) ∫command 
 where Q/V_h = 0.49e-3/0.05e-3 = 9.8 /s. A switch settles with the latch's 0.01 s
 output time constant and its 0.0001 s memory time constant, both short compared with 3 s.
 
-- `stays_on`: 30 kPa is between 17 and 40 kPa, so the set latch holds command 1.
-  The hose starts at 101325 Pa; after 3 s its excess is 87325 Pa × exp(-29.4), giving 14 kPa.
-- `switches_on`: 50 kPa exceeds 40 kPa, so the reset latch settles to command 1. Its
-  two lags lose at most 0.0101 s of full command, so the excess from 30 kPa is at most
+- `starts_on`: 41 kPa exceeds 40 kPa, so the latch starts and holds at command 1.
+  From 101325 Pa the hose excess at 3 s is 87325 Pa × exp(-29.4), giving 14 kPa.
+- `switches_on`: 41 kPa exceeds 40 kPa, so the forced-off latch settles to command 1.
+  The two lags lose at most 0.0101 s of full command, so the excess from 30 kPa is at most
   16000 Pa × exp(-9.8 × (3 - 0.0101)), giving 14 kPa.
-- `stays_off`: 30 kPa is between the thresholds, so the reset latch holds command 0.
-  No air is removed and the hose holds its starting 30 kPa.
-- `switches_off`: 10 kPa is below 17 kPa, so the set latch decays to command 0 by 3 s.
+- `stays_on`: 18 kPa is above 17 kPa but below 40 kPa, so the forced-on latch holds command 1.
+  From 101325 Pa the hose excess at 3 s is again 87325 Pa × exp(-29.4), giving 14 kPa.
+- `stays_off`: 39 kPa is below 40 kPa but above 17 kPa, so the latch starts and holds at
+  command 0. No air is removed and the hose holds its starting 30 kPa.
+- `switches_off`: 16 kPa is below 17 kPa, so the forced-on latch decays to command 0 by 3 s.
   The hose starts at 14 kPa, where the flow law removes no air at any command.
 """
 @component function VacuumPumpController(; name = nothing, __overrides = Dict{String, Any}())

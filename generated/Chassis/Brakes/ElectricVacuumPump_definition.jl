@@ -15,11 +15,12 @@ Ports: `vacuum` the hose from the booster's check valve; `command` the motor com
 The booster's check valve feeds air into the hose and sees the hose pressure p_h. At full command,
 the pump moves a constant volume flow `Q` down to its ultimate pressure `p_min`:
 
-    mdot_pump = Q/(R T) max(p_h - p_min, 0) command
+    mdot_pump = Q/(R T) max(p_h - p_min, 0) min(max(command, 0), 1)
     V_h/(R T) dp_h/dt = vacuum.mdot - mdot_pump
 
 Assumptions: the hose contains ideal air at the fixed temperature `T` and pressures are absolute.
-The hose starts at atmospheric pressure; give another start at the declaration,
+The pump follows the clamped command with no lag; the controller's `latch_time` represents the
+switch and motor spin-up. The hose starts at atmospheric pressure; give another start at the declaration,
 `ElectricVacuumPump(p_h = initial 30e3)`.
 
 `Q` and `p_min` are derived from Hella's UP28, which evacuates 3.2 L to 500 mbar in 5.5 to 6 s and
@@ -159,7 +160,7 @@ atmosphere. ([`Port`](@ref))
   __assertions = []
 
   ### Equations
-  push!(__eqs, mdot_pump ~ Q / (R * T) * max(p_h - p_min, 0.0) * command)
+  push!(__eqs, mdot_pump ~ Q / (R * T) * max(p_h - p_min, 0.0) * min(max(command, 0.0), 1.0))
   push!(__eqs, V_h / (R * T) * ModelingToolkit.D_nounits(p_h) ~ vacuum.mdot - mdot_pump)
   push!(__eqs, vacuum.p ~ p_h)
 

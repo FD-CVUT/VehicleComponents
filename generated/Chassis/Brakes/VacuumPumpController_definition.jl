@@ -7,16 +7,18 @@
 @doc Markdown.doc"""
    VacuumPumpController(; name, p_on, p_off, latch_time, __overrides)
 
-Hysteresis controller for an electric brake vacuum pump. The input `p` is the booster's
-absolute vacuum-sensor pressure and `command` is the motor command, 0 to 1.
+Hysteresis controller for an electric brake vacuum pump. The latch sets above `p_on` and resets
+below `p_off`, holding its state between the thresholds. These thresholds represent 18 and 25 inHg
+of vacuum, respectively. Read the booster, not the hose: the hose follows the pump within
+milliseconds and can rebound past `p_off` as the pump slows, causing chatter.
 
-The latch sets above `p_on` and resets below `p_off`, holding its state between the thresholds.
-These thresholds represent 18 and 25 inHg of vacuum, respectively. Read the booster, not the
-hose: the hose follows the pump within milliseconds and can rebound past `p_off` as the pump
-slows, causing chatter. The assumed `latch_time` represents the switch and motor spin-up.
+The controller starts running when the initial sensor pressure is above `p_on`, and stopped
+otherwise, as the course pump did from `p_init`. It starts stopped between the thresholds; to
+start running there, use `VacuumPumpController(latch(m = initial 1.0, x = initial 1.0))`.
 
-The latch starts set, as with the booster at atmospheric pressure. To start stopped below
-`p_on`, use `VacuumPumpController(latch(m = initial 0.0, x = initial 0.0))`.
+Ports: `p` the booster's absolute vacuum-sensor pressure [Pa]; `command` the motor command, 0 to 1.
+
+Assumptions: `latch_time` represents the switch and motor spin-up.
 
 ## Parameters:
 
@@ -99,11 +101,7 @@ The latch starts set, as with the booster at atmospheric pressure. To start stop
   push!(__systems, @named below = BlockComponents.Logical.LessThreshold(; threshold=p_off, __overrides = below_overrides))
   # Subcomponent latch of type VehicleComponents.Blocks.HysteresisLatch
   latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
-  latch_dict = Dict{String, Any}()
-  latch_dict["m.initial"] = ModelingToolkit.default_to_parentscope(1.0)
-  latch_dict["x.initial"] = ModelingToolkit.default_to_parentscope(1.0)
-  merge!(latch_dict, latch_overrides)
-  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = latch_dict))
+  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = latch_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

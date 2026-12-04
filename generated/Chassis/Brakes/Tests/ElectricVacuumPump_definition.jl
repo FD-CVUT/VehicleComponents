@@ -15,6 +15,9 @@ motor command set per case.
   0.01 Pa, so the final pressure is 14 kPa within tolerance.
 - `stopped`: command 0 gives zero pump flow and hence dp_h/dt = 0; the hose holds
   its initial 30 kPa at 3 s.
+- `half`: command 0.5 and zero inlet flow give dp_h/dt = -0.5 (Q/V_h)(p_h - p_min).
+  With Q/V_h = 0.49e-3/0.05e-3 = 9.8 /s, integrate from 101325 Pa to get
+  14000 + (101325 - 14000) × exp(-0.5 × 9.8 × 0.2) = 46774.04 Pa at 0.2 s.
 """
 @component function ElectricVacuumPump(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
