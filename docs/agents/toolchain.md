@@ -25,24 +25,25 @@ for the library parts the new standard library replaces.
 
 ## Dependencies
 
-The Dyad build bundles the Dyad standard libraries in its system image, so they need no registry
-and no precompiling. Every other dependency is in General, except `DiscreteComponents` (with its
-`SynchJulia` and `SynchToolkit`), which only DyadRegistry serves: the clocked components build on
-it, and the public Dyad build does not bundle it. DyadRegistry is private, so installing it takes
-a JuliaHub token.
+The Dyad build bundles the Dyad standard libraries in its system image, so they need no registry and
+no precompiling. Every other dependency is in General, except `DiscreteComponents` (with its
+`SynchJulia` and `SynchToolkit`), which only DyadRegistry serves: it supplies the clocks, samplers
+and holds of clocked components, and the public Dyad build does not bundle it. DyadRegistry is
+private, so installing it takes a JuliaHub token.
 
-CI gets the token from the repository secret `JULIAHUB_AUTH_TOML`: the whole `auth.toml` a
-JuliaHub sign-in writes (access, id and refresh tokens and their expiry), for a long-lived token
-that a JuliaHub admin issues and renews. `setup-dyad` writes it to
-`~/.julia/servers/juliahub.com/auth.toml`, points `JULIA_PKG_SERVER` at `https://juliahub.com`,
-and adds General and DyadRegistry (uuid `07e6f81e-a02a-4ea6-9289-c3820c24b8ed`) before
-`Pkg.instantiate`. When the token expires or is revoked, every CI and nightly run fails at "Add
-General and DyadRegistry" with an error naming the secret; ask a JuliaHub admin for a new token
-and replace the secret with its `auth.toml`. Pull requests from forks get no secrets, so their
-runs stop earlier, at "Sign in to the JuliaHub package server".
+CI gets the token from the repository secret `JULIAHUB_AUTH_TOML`: the whole `auth.toml` a JuliaHub
+sign-in writes (access, id and refresh tokens and their expiry), for a long-lived token that a
+JuliaHub admin issues and renews. `setup-dyad` writes it to
+`~/.julia/servers/juliahub.com/auth.toml`, points `JULIA_PKG_SERVER` at `https://juliahub.com`, and
+adds General and DyadRegistry (uuid `07e6f81e-a02a-4ea6-9289-c3820c24b8ed`) before
+`Pkg.instantiate`. Pkg renews an expired access token with the refresh token, so CI breaks when the
+refresh token expires or is revoked: every CI and nightly run then fails at "Add General and
+DyadRegistry" with an error naming the secret; ask a JuliaHub admin for a new token and replace the
+secret with its `auth.toml`. Pull requests from forks get no secrets, so their runs stop earlier, at
+"Sign in to the JuliaHub package server".
 
-Locally, sign in with `node "$DYAD_CLI" auth login` (it writes the same `auth.toml`), set
-`JULIA_PKG_SERVER=https://juliahub.com`, and add the registry once:
+Locally, sign in with `node "$DYAD_CLI" auth login` (it writes the same `auth.toml`), and add the
+registry once through the JuliaHub package server:
 
 ```sh
 JULIA_PKG_SERVER=https://juliahub.com scripts/dyad-julia -e \

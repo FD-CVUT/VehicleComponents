@@ -111,20 +111,18 @@ runs:
         (umask 077 && printf '%s\n' "$AUTH_TOML" > "$dir/auth.toml")
         echo "JULIA_PKG_SERVER=https://juliahub.com" >> "$GITHUB_ENV"
 
-    # A depot that already holds a registry gets no defaults, so General is named alongside
+    # A depot that already holds a registry gets no defaults, so General is named before
     # DyadRegistry; the server lists DyadRegistry only to a token that may read it.
     - name: Add General and DyadRegistry
       shell: bash
       run: |
         scripts/dyad-julia -e '
           using Pkg
+          Pkg.Registry.add("General")
           try
-              Pkg.Registry.add([
-                  Pkg.RegistrySpec(name = "General"),
-                  Pkg.RegistrySpec(name = "DyadRegistry", uuid = "07e6f81e-a02a-4ea6-9289-c3820c24b8ed"),
-              ])
-          catch
-              println("::error::juliahub.com did not serve DyadRegistry: the JULIAHUB_AUTH_TOML token has likely expired or been revoked; see docs/agents/toolchain.md.")
+              Pkg.Registry.add(uuid = "07e6f81e-a02a-4ea6-9289-c3820c24b8ed")
+          catch err
+              println("::error::juliahub.com did not serve DyadRegistry, so the JULIAHUB_AUTH_TOML token is expired, revoked or lacks access (see docs/agents/toolchain.md): ", sprint(showerror, err))
               rethrow()
           end'
 
