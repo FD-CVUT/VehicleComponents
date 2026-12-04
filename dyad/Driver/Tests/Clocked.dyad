@@ -1,0 +1,54 @@
+"""
+A driver on `Driver.Clocked` with ticks every 0.03 s, fed the sampled time t_k as throttle, a
+2 t_k as brake and -t_k as steering. At t = 0 the first tick reads t_0 = 0, so all three start at
+0. The last tick before 0.107 s is at 0.09 s, so at 0.107 s throttle is 0.09, brake 0.18 and
+steering -0.09 rad: each output holds its own command from the tick at 0.09 s, and none takes
+another's value.
+"""
+test component Clocked
+  extends VehicleComponents.Driver.Clocked(period = 0.03)
+  time_source = BlockComponents.Sources.ContinuousClock() {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 1100, "y2": 1200}}}
+  }
+  brake_command = BlockComponents.Math.Gain(k = 2.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 1250, "y2": 1350}}}
+  }
+  steer_command = BlockComponents.Math.Gain(k = -1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 1400, "y2": 1500}}}
+  }
+  throttle_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1100, "y2": 1200}}}
+  }
+  brake_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1250, "y2": 1350}}}
+  }
+  steer_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1400, "y2": 1500}}}
+  }
+relations
+  connect(time_source.y, throttle_sampler.u)
+  connect(time_source.y, steer_command.u)
+  connect(time_source.y, brake_command.u)
+  connect(brake_command.y, brake_sampler.u)
+  connect(steer_command.y, steer_sampler.u)
+  connect(throttle_sampler.y, throttle_hold.u)
+  connect(brake_sampler.y, brake_hold.u)
+  connect(steer_sampler.y, steer_hold.u)
+metadata {
+  "Dyad": {
+    "tests": {
+      "between_ticks": {
+        "stop": 0.107,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"throttle_signal": 1e-9, "brake_signal": 1e-9, "steer_signal": 1e-9},
+        "expect": {
+          "initial": {"throttle_signal": 0, "brake_signal": 0, "steer_signal": 0},
+          "final": {"throttle_signal": 0.09, "brake_signal": 0.18, "steer_signal": -0.09}
+        }
+      }
+    }
+  }
+}
+end

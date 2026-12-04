@@ -1,0 +1,24 @@
+"""
+With ticks every 0.03 s, y starts at the first tick, 0 s, and the last tick before 0.107 s is at
+0.09 s, so y is 0.09 s there.
+"""
+test component SampledClock
+  sampled = VehicleComponents.Driver.Helpers.SampledClock(period = 0.03) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+relations
+metadata {
+  "Dyad": {
+    "tests": {
+      "between_ticks": {
+        "stop": 0.107,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"sampled.y": 1e-9},
+        "expect": {"initial": {"sampled.y": 0}, "final": {"sampled.y": 0.09}}
+      }
+    }
+  }
+}
+end

@@ -7,6 +7,9 @@ own time until the next; table time starts at t = 0, and values outside the tabl
 row. Playback neither clamps nor converts: a value outside [0, 1] or in other units reaches the
 ports as written.
 
+The tables read the time from the `clock` slot, a `BlockComponents.Interfaces.SO` whose output is
+the time at which they are read; by default the simulation time.
+
 Ports are those of `Driver.Interface`.
 """
 component Scripted
@@ -19,7 +22,8 @@ component Scripted
   structural parameter brake_data::DyadData.DyadTimeseries = DyadData.DyadTimeseries(table, independent_var = "time", dependent_vars = ["brake"])
   "Steer command table"
   structural parameter steer_data::DyadData.DyadTimeseries = DyadData.DyadTimeseries(table, independent_var = "time", dependent_vars = ["steer"])
-  clock = BlockComponents.Sources.ContinuousClock() {^clock}
+  "Time the tables read"
+  clock::BlockComponents.Interfaces.SO = BlockComponents.Sources.ContinuousClock() {^clock}
   throttle_table = BlockComponents.Tables.Interpolation(dataset = throttle_data, interpolation_type = BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type = BlockComponents.Tables.ExtrapolationType.Constant()) {^throttle_table}
   brake_table = BlockComponents.Tables.Interpolation(dataset = brake_data, interpolation_type = BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type = BlockComponents.Tables.ExtrapolationType.Constant()) {^brake_table}
   steer_table = BlockComponents.Tables.Interpolation(dataset = steer_data, interpolation_type = BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type = BlockComponents.Tables.ExtrapolationType.Constant()) {^steer_table}

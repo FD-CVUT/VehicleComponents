@@ -41,3 +41,12 @@ __dyad_run_test_case!(__harness_warm_up_electrical, "electrical warm-up";
     start = 0.0, stop = 1.0, abstol = 1e-6, reltol = 1e-6, solver = ODEAlg.Auto(),
     expected_final = Tuple[(m -> m.inductor.i, "inductor.i", 1 - exp(-1), 1e-4, 1e-4)],
     signals = Tuple[(m -> m.inductor.i, "inductor.i", 1e-4, 1e-4)])
+
+# DiscreteComponents' clocked systems compile their own code paths the first time a model uses
+# them; the library's sampled clock pays that here, outside every rig's time.
+__dyad_run_test_case!(VehicleComponents.Driver.Helpers.SampledClock, "clocked warm-up";
+    case_name = "warm_up_clocked", component_stem = "warm_up_clocked",
+    module_path = String[],
+    start = 0.0, stop = 0.025, abstol = 1e-6, reltol = 1e-6, solver = ODEAlg.Auto(),
+    expected_final = Tuple[(m -> m.y, "y", 0.02, 1e-6, 1e-6)],
+    signals = Tuple[(m -> m.y, "y", 1e-6, 1e-6)])
