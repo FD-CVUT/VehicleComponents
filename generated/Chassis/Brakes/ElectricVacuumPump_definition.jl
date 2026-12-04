@@ -5,38 +5,30 @@
 
 
 @doc Markdown.doc"""
-   ElectricVacuumPump(; name, Q, p_min, p_on, p_off, V_h, T_latch, T, R, __overrides)
+   ElectricVacuumPump(; name, Q, p_min, V_h, T, R, __overrides)
 
 Electric vane vacuum pump with its suction hose, for a booster with no manifold vacuum: a diesel,
 an unthrottled gasoline engine, a hybrid or an EV.
 
-Ports: `vacuum` the hose from the booster's check valve; `p_sense` the booster's vacuum-sensor
-pressure, absolute, which switches the pump; `running` the pump's on/off state, 0 to 1.
+Ports: `vacuum` the hose from the booster's check valve; `duty` the motor duty, clamped to 0 to 1.
 
-The booster's check valve feeds air into the hose, and the hose pressure p_h is what the check
-valve sees. The booster's sensor runs the pump through a continuous latch: on above `p_on`, off
-below `p_off`, holding its state in between. The switch reads the booster, not the hose, because
-the hose follows the pump within milliseconds and would rebound past `p_off` as the pump slows,
-so the latch would chatter. Running, the pump moves a constant volume flow `Q` down to its
-ultimate pressure `p_min`:
+The booster's check valve feeds air into the hose and sees the hose pressure p_h. At full duty,
+the pump moves a constant volume flow `Q` down to its ultimate pressure `p_min`:
 
-    mdot_pump = Q/(R T) max(p_h - p_min, 0) y
+    mdot_pump = Q/(R T) max(p_h - p_min, 0) min(max(duty, 0), 1)
     V_h/(R T) dp_h/dt = vacuum.mdot - mdot_pump
 
-with the latch state y relaxing to its target over `T_latch`. The air side follows `Gas.Port`'s
-conventions: absolute pressures, ideal air.
-
-Assumptions: the hose air is at the fixed temperature `T`; the latch's transition time stands in
-for the switch and the motor spin-up. The hose starts at the atmosphere and the pump running, as a
-pump switched on with the booster at the atmosphere would; give another start at the declaration,
-`ElectricVacuumPump(p_h = initial 30e3, y = initial 0.0)`.
+Assumptions: the hose contains ideal air at the fixed temperature `T` and pressures are absolute.
+The pump follows the clamped duty with no lag: a spin-up is the lag of whatever drives `duty`.
+The hose starts at atmospheric pressure; give another start at the declaration,
+`ElectricVacuumPump(p_h = initial 30e3)`.
 
 `Q` and `p_min` are derived from Hella's UP28, which evacuates 3.2 L to 500 mbar in 5.5 to 6 s and
 reaches at least 86 % vacuum: p_min = 0.14 · 101325 = 14.2 kPa, rounded to 14 kPa. A volume V pumped
 from the atmosphere follows V dp/dt = -Q (p - p_min), so it reaches p_1 = 50 kPa after t = (V/Q)
 ln((101325 - 14000)/(50000 - 14000)) = 0.8861 V/Q. The middle of the datum, t = 5.75 s, gives Q =
-0.8861 · 3.2e-3/5.75 = 0.493e-3 m³/s, rounded to 0.49e-3 m³/s (5.79 s). The switch points are the
-aftermarket 18 and 25 inHg of vacuum; `V_h` and `T_latch` are assumed.
+0.8861 · 3.2e-3/5.75 = 0.493e-3 m³/s, rounded to 0.49e-3 m³/s (5.79 s). The hose volume `V_h` is
+assumed.
 
 ## Parameters:
 
@@ -44,10 +36,7 @@ aftermarket 18 and 25 inHg of vacuum; `V_h` and `T_latch` are assumed.
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `Q`         | Displaced volume flow [m³/s]                         | --  |   0.49e-3 |
 | `p_min`         | Ultimate pressure                         | Pa  |   14e3 |
-| `p_on`         | Switch-on pressure, 18 inHg of vacuum                         | Pa  |   40e3 |
-| `p_off`         | Switch-off pressure, 25 inHg of vacuum                         | Pa  |   17e3 |
 | `V_h`         | Suction hose volume between check valve and pump                         | m3  |   0.05e-3 |
-| `T_latch`         | Latch transition time                         | s  |   0.01 |
 | `T`         | Air temperature                         | K  |   298.15 |
 | `R`         | Gas constant of air [J/(kg K)]                         | --  |   287.05 |
 
@@ -71,19 +60,16 @@ for a different job: it is where the fluid has its tabulated density, and 1 kPa 
 a 10 MPa apply. The air side's ambient is what a booster's assist and a pump's work are measured
 against, where 1 kPa is 1.5 % of a booster's 68 kPa working difference, so it is the real
 atmosphere. ([`Port`](@ref))
- * `p_sense` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `running` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `duty` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
 
 ## Variables
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
 | `p_h`         | Hose absolute pressure                         | Pa  |
-| `y`         | Latch state: relaxes to 1 while running, 0 while stopped                         | --  |
-| `request`         | Latch target                         | --  |
 | `mdot_pump`         | Air mass flow the pump removes                         | kg/s  |
 """
-@component function ElectricVacuumPump(; name = nothing, var"Q"=0.00049, var"p_min"=Float64(14000.0), var"p_on"=Float64(40000.0), var"p_off"=Float64(17000.0), var"V_h"=0.00005, var"T_latch"=0.01, var"T"=298.15, var"R"=287.05, __overrides = Dict{String, Any}())
+@component function ElectricVacuumPump(; name = nothing, var"Q"=0.00049, var"p_min"=Float64(14000.0), var"V_h"=0.00005, var"T"=298.15, var"R"=287.05, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -104,10 +90,7 @@ atmosphere. ([`Port`](@ref))
   ### Keyword argument overrides
   haskey(__overrides, "Q") && (Q = pop!(__overrides, "Q"))
   haskey(__overrides, "p_min") && (p_min = pop!(__overrides, "p_min"))
-  haskey(__overrides, "p_on") && (p_on = pop!(__overrides, "p_on"))
-  haskey(__overrides, "p_off") && (p_off = pop!(__overrides, "p_off"))
   haskey(__overrides, "V_h") && (V_h = pop!(__overrides, "V_h"))
-  haskey(__overrides, "T_latch") && (T_latch = pop!(__overrides, "T_latch"))
   haskey(__overrides, "T") && (T = pop!(__overrides, "T"))
   haskey(__overrides, "R") && (R = pop!(__overrides, "R"))
 
@@ -130,18 +113,9 @@ atmosphere. ([`Port`](@ref))
   __local__p_min = p_min
   append!(__params, @parameters (p_min::Real), [description = "Ultimate pressure"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, p_min, __local__p_min)
-  __local__p_on = p_on
-  append!(__params, @parameters (p_on::Real), [description = "Switch-on pressure, 18 inHg of vacuum"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, p_on, __local__p_on)
-  __local__p_off = p_off
-  append!(__params, @parameters (p_off::Real), [description = "Switch-off pressure, 25 inHg of vacuum"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, p_off, __local__p_off)
   __local__V_h = V_h
   append!(__params, @parameters (V_h::Real), [description = "Suction hose volume between check valve and pump"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, V_h, __local__V_h)
-  __local__T_latch = T_latch
-  append!(__params, @parameters (T_latch::Real), [description = "Latch transition time", bounds = (0.001, Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, T_latch, __local__T_latch)
   __local__T = T
   append!(__params, @parameters (T::Real), [description = "Air temperature", bounds = (0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T, __local__T)
@@ -152,13 +126,10 @@ atmosphere. ([`Port`](@ref))
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (p_sense(t)::Real), [input = true])
-  append!(__vars, @variables (running(t)::Real), [output = true])
+  append!(__vars, @variables (duty(t)::Real), [input = true])
 
   ### Variables (declarations)
   append!(__vars, @variables (p_h(t)::Real), [description = "Hose absolute pressure"])
-  append!(__vars, @variables (y(t)::Real), [description = "Latch state: relaxes to 1 while running, 0 while stopped"])
-  append!(__vars, @variables (request(t)::Real), [description = "Latch target"])
   append!(__vars, @variables (mdot_pump(t)::Real), [description = "Air mass flow the pump removes"])
 
   ### Variables (assignments)
@@ -166,13 +137,6 @@ atmosphere. ([`Port`](@ref))
   __ovr_p_h__initial = pop!(__overrides, "p_h.initial", nothing); __ic_p_h = @something(__ovr_p_h__initial, 101325.0)
   ismissing(__ic_p_h) || (__initial_conditions[p_h] = __ic_p_h)
   __ovr_p_h__guess = pop!(__overrides, "p_h.guess", nothing)
-  __ovr_y = pop!(__overrides, "y", nothing); isnothing(__ovr_y) || push!(__eqs, y ~ __ovr_y)
-  __ovr_y__initial = pop!(__overrides, "y.initial", nothing); __ic_y = @something(__ovr_y__initial, 1.0)
-  ismissing(__ic_y) || (__initial_conditions[y] = __ic_y)
-  __ovr_y__guess = pop!(__overrides, "y.guess", nothing)
-  __ovr_request = pop!(__overrides, "request", nothing); isnothing(__ovr_request) || push!(__eqs, request ~ __ovr_request)
-  __ovr_request__initial = pop!(__overrides, "request.initial", nothing); isnothing(__ovr_request__initial) || (__initial_conditions[request] = __ovr_request__initial)
-  __ovr_request__guess = pop!(__overrides, "request.guess", nothing)
   __ovr_mdot_pump = pop!(__overrides, "mdot_pump", nothing); isnothing(__ovr_mdot_pump) || push!(__eqs, mdot_pump ~ __ovr_mdot_pump)
   __ovr_mdot_pump__initial = pop!(__overrides, "mdot_pump.initial", nothing); isnothing(__ovr_mdot_pump__initial) || (__initial_conditions[mdot_pump] = __ovr_mdot_pump__initial)
   __ovr_mdot_pump__guess = pop!(__overrides, "mdot_pump.guess", nothing)
@@ -188,8 +152,6 @@ atmosphere. ([`Port`](@ref))
 
   ### Guesses
   isnothing(__ovr_p_h__guess) || (__guesses[p_h] = __ovr_p_h__guess)
-  isnothing(__ovr_y__guess) || (__guesses[y] = __ovr_y__guess)
-  isnothing(__ovr_request__guess) || (__guesses[request] = __ovr_request__guess)
   isnothing(__ovr_mdot_pump__guess) || (__guesses[mdot_pump] = __ovr_mdot_pump__guess)
 
   ### Initialization Equations
@@ -198,12 +160,9 @@ atmosphere. ([`Port`](@ref))
   __assertions = []
 
   ### Equations
-  push!(__eqs, request ~ ifelse(y < 0.5, ifelse(p_sense > p_on, 1.0, 0.0), ifelse(p_sense < p_off, 0.0, 1.0)))
-  push!(__eqs, ModelingToolkit.D_nounits(y) ~ (request - y) / T_latch)
-  push!(__eqs, mdot_pump ~ Q / (R * T) * max(p_h - p_min, 0.0) * y)
+  push!(__eqs, mdot_pump ~ Q / (R * T) * max(p_h - p_min, 0.0) * min(max(duty, 0.0), 1.0))
   push!(__eqs, V_h / (R * T) * ModelingToolkit.D_nounits(p_h) ~ vacuum.mdot - mdot_pump)
   push!(__eqs, vacuum.p ~ p_h)
-  push!(__eqs, running ~ y)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

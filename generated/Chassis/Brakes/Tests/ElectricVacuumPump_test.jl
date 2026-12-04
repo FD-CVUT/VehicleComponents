@@ -6,28 +6,42 @@
 
 __dyad_run_test_case!(
   VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump,
-  "stays_on for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
-  case_name="stays_on",
+  "clamped_high for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
+  case_name="clamped_high",
   component_stem="ElectricVacuumPump",
   module_path=String["Chassis", "Brakes", "Tests"],
   start=0e+0,
-  stop=3e+0,
+  stop=2e-1,
   abstol=1e-8,
   reltol=1e-10,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}(),
+  params=Dict{String, Any}("drive.k" => 2.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
-  expected_final=Tuple[
-    (m -> m.pump.vacuum.p, "pump.vacuum.p", 14000, 0.01, 1e-9),
-    (m -> m.pump.running, "pump.running", 1, 1e-8, 1e-9),
-  ],
+  expected_final=Tuple[(m -> m.pump.vacuum.p, "pump.vacuum.p", 26300.46, 0.01, 1e-9)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
   VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump,
-  "switches_on for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
-  case_name="switches_on",
+  "half for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
+  case_name="half",
+  component_stem="ElectricVacuumPump",
+  module_path=String["Chassis", "Brakes", "Tests"],
+  start=0e+0,
+  stop=2e-1,
+  abstol=1e-8,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("drive.k" => 0.5),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[(m -> m.pump.vacuum.p, "pump.vacuum.p", 46774.04, 0.01, 1e-9)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump,
+  "clamped_low for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
+  case_name="clamped_low",
   component_stem="ElectricVacuumPump",
   module_path=String["Chassis", "Brakes", "Tests"],
   start=0e+0,
@@ -35,58 +49,9 @@ __dyad_run_test_case!(
   abstol=1e-8,
   reltol=1e-10,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("sensor.k" => 50000.0),
-  initial_conditions=Tuple[
-    (m -> m.pump.p_h, 30000.0),
-    (m -> m.pump.y, 0.0),
-  ],
+  params=Dict{String, Any}("drive.k" => -0.5),
+  initial_conditions=Tuple[],
   expected_initial=Tuple[],
-  expected_final=Tuple[
-    (m -> m.pump.vacuum.p, "pump.vacuum.p", 14000, 0.01, 1e-9),
-    (m -> m.pump.running, "pump.running", 1, 1e-8, 1e-9),
-  ],
-  signals=Tuple[],
-)
-__dyad_run_test_case!(
-  VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump,
-  "stays_off for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
-  case_name="stays_off",
-  component_stem="ElectricVacuumPump",
-  module_path=String["Chassis", "Brakes", "Tests"],
-  start=0e+0,
-  stop=3e+0,
-  abstol=1e-8,
-  reltol=1e-10,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}(),
-  initial_conditions=Tuple[
-    (m -> m.pump.p_h, 30000.0),
-    (m -> m.pump.y, 0.0),
-  ],
-  expected_initial=Tuple[],
-  expected_final=Tuple[
-    (m -> m.pump.vacuum.p, "pump.vacuum.p", 30000, 0.01, 1e-9),
-    (m -> m.pump.running, "pump.running", 0, 1e-8, 1e-9),
-  ],
-  signals=Tuple[],
-)
-__dyad_run_test_case!(
-  VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump,
-  "switches_off for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
-  case_name="switches_off",
-  component_stem="ElectricVacuumPump",
-  module_path=String["Chassis", "Brakes", "Tests"],
-  start=0e+0,
-  stop=3e+0,
-  abstol=1e-8,
-  reltol=1e-10,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("sensor.k" => 10000.0),
-  initial_conditions=Tuple[
-    (m -> m.pump.p_h, 14000.0),
-    (m -> m.pump.y, 1.0),
-  ],
-  expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.pump.running, "pump.running", 0, 1e-8, 1e-9)],
+  expected_final=Tuple[(m -> m.pump.vacuum.p, "pump.vacuum.p", 101325, 0.01, 1e-9)],
   signals=Tuple[],
 )

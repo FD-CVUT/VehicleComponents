@@ -1,0 +1,64 @@
+"""
+A constant booster sensor pressure drives a default `VacuumPumpController` with its duty output
+open.
+
+- `starts_on`: 41 kPa exceeds 40 kPa, so duty starts at 1 and stays there through 3 s.
+- `stays_on`: 18 kPa is inside the band, so the latch holds its forced-on duty of 1 at 3 s.
+- `stays_off`: 39 kPa is inside the band, so duty starts at 0 and stays there through 3 s.
+- `switches_off`: 16 kPa is below 17 kPa, so the forced-on duty decays to 0 by 3 s.
+"""
+test component VacuumPumpController
+  "Booster vacuum-sensor pressure, absolute, overridden per case"
+  sensor = BlockComponents.Sources.Constant(k = 30e3) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  controller = VehicleComponents.Chassis.Brakes.VacuumPumpController() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+relations
+  connect(sensor.y, controller.p_vac) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "starts_on": {
+        "stop": 3,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "params": {"sensor.k": 41e3},
+        "atol": {"controller.duty": 1e-8},
+        "expect": {"initial": {"controller.duty": 1.0}, "final": {"controller.duty": 1.0}}
+      },
+      "stays_on": {
+        "stop": 3,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "params": {"sensor.k": 18e3},
+        "initial": {"controller.latch.m": 1.0, "controller.latch.x": 1.0},
+        "atol": {"controller.duty": 1e-8},
+        "expect": {"final": {"controller.duty": 1.0}}
+      },
+      "stays_off": {
+        "stop": 3,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "params": {"sensor.k": 39e3},
+        "atol": {"controller.duty": 1e-8},
+        "expect": {"initial": {"controller.duty": 0.0}, "final": {"controller.duty": 0.0}}
+      },
+      "switches_off": {
+        "stop": 3,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "params": {"sensor.k": 16e3},
+        "initial": {"controller.latch.m": 1.0, "controller.latch.x": 1.0},
+        "atol": {"controller.duty": 1e-8},
+        "expect": {"final": {"controller.duty": 0.0}}
+      }
+    }
+  }
+}
+end
