@@ -3,6 +3,12 @@ description: >-
   Install the Dyad compiler from the Dyad Studio release pinned in mise.toml and the Julia build
   of the kernel it carries, then instantiate the package.
 
+inputs:
+  juliahub-auth-toml:
+    description: >-
+      A JuliaHub auth.toml whose token reads DyadRegistry, which serves DiscreteComponents.
+    required: true
+
 outputs:
   cli:
     description: Path to the pinned compiler's dyad-cli.js, run with Node.
@@ -89,7 +95,39 @@ runs:
         path: ~/.julia/juliaup
         key: dyad-julia-${{ steps.kernel.outputs.channel }}-${{ runner.os }}-${{ runner.arch }}
 
-    # The Dyad build bundles the Dyad libraries; what the Manifest still needs comes from General.
+    # Pkg reads the token for the server JULIA_PKG_SERVER names from the depot's servers/ folder,
+    # outside every cache path. Fork PRs get no secrets, so they stop here.
+    - name: Sign in to the JuliaHub package server
+      shell: bash
+      env:
+        AUTH_TOML: ${{ inputs.juliahub-auth-toml }}
+      run: |
+        if [ -z "$AUTH_TOML" ]; then
+          echo "::error::No JuliaHub token: DiscreteComponents installs only from DyadRegistry, which needs the JULIAHUB_AUTH_TOML secret. Pull requests from forks do not receive it; see docs/agents/toolchain.md."
+          exit 1
+        fi
+        dir="$HOME/.julia/servers/juliahub.com"
+        mkdir -p "$dir"
+        (umask 077 && printf '%s\n' "$AUTH_TOML" > "$dir/auth.toml")
+        echo "JULIA_PKG_SERVER=https://juliahub.com" >> "$GITHUB_ENV"
+
+    # A depot that already holds a registry gets no defaults, so General is named before
+    # DyadRegistry; the server lists DyadRegistry only to a token that may read it.
+    - name: Add General and DyadRegistry
+      shell: bash
+      run: |
+        scripts/dyad-julia -e '
+          using Pkg
+          Pkg.Registry.add("General")
+          try
+              Pkg.Registry.add(uuid = "07e6f81e-a02a-4ea6-9289-c3820c24b8ed")
+          catch err
+              println("::error::juliahub.com did not serve DyadRegistry, so the JULIAHUB_AUTH_TOML token is expired, revoked or lacks access (see docs/agents/toolchain.md): ", sprint(showerror, err))
+              rethrow()
+          end'
+
+    # The Dyad build bundles the Dyad standard libraries; the rest of the Manifest comes from General
+    # and DyadRegistry.
     - name: Instantiate the package
       shell: bash
       run: scripts/dyad-julia --project=. -e 'using Pkg; Pkg.instantiate()'

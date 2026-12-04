@@ -2,7 +2,7 @@
 
 julia_version = "1.13.2"
 manifest_format = "2.1"
-project_hash = "472ce48bb891b14319fefaa2fbf76ede470e8b47"
+project_hash = "bee7afcf68e4e6ce0e26fa5bd3d4e05e72438b1c"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -205,6 +205,10 @@ version = "1.12.8"
     ChainRulesCore = "d360d2e6-b24c-11e9-a2a3-2a2ae2dbcce4"
     ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 
+[[deps.CEnum]]
+uuid = "fa961155-64e5-5f13-b03f-caf6b980ea82"
+version = "0.5.0"
+
 [[deps.CSV]]
 deps = ["CodecZlib", "DataStrings", "Dates", "Downloads", "Durations", "Mmap", "Parsers", "PooledArrays", "PrecompileTools", "Printf", "Tables", "Unicode"]
 uuid = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
@@ -261,6 +265,17 @@ weakdeps = ["Dates", "LinearAlgebra"]
 
     [deps.Compat.extensions]
     CompatLinearAlgebraExt = "LinearAlgebra"
+
+[[deps.Compiler]]
+git-tree-sha1 = "382d79bfe72a406294faca39ef0c3cef6e6ce1f1"
+registries = "General"
+uuid = "807dbc54-b67e-4c79-8afb-eafe4df6f2e1"
+version = "0.1.1"
+
+[[deps.CompilerCaching]]
+deps = ["LMDB", "SHA", "Scratch"]
+uuid = "9db33cc3-5358-4881-8759-fa4194144afd"
+version = "0.5.1"
 
 [[deps.CompilerSupportLibraries_jll]]
 deps = ["Artifacts", "Libdl"]
@@ -488,6 +503,13 @@ version = "0.7.21"
     Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
     Tracker = "9f7883ad-71c0-57eb-9f7f-b5c9e6d3789c"
     Zygote = "e88e6eb3-aa80-5325-afca-941959d7151f"
+
+[[deps.DiscreteComponents]]
+deps = ["BlockComponents", "DyadData", "DyadInterface", "LinearAlgebra", "Markdown", "ModelingToolkit", "Moshi", "OrdinaryDiffEqDefault", "PrecompileTools", "RuntimeGeneratedFunctions", "StableRNGs", "SymbolicUtils", "Symbolics", "SynchJulia", "SynchToolkit"]
+git-tree-sha1 = "1726d8cfa2cb3240d1f50a84f350fa641029762a"
+registries = "DyadRegistry"
+uuid = "b5590941-51af-4a5a-9bca-5ae7cd448b75"
+version = "0.7.0"
 
 [[deps.Distributed]]
 deps = ["Random", "Serialization", "Sockets"]
@@ -800,6 +822,13 @@ deps = ["BlockComponents", "DyadInterface", "Markdown", "ModelingToolkit", "Mode
 uuid = "b6ec4bdb-baef-4449-8ab3-f7a9cc7f1342"
 version = "3.0.0"
 
+[[deps.IRStructurizer]]
+deps = ["AbstractTrees", "Compiler", "MLStyle", "PrecompileTools"]
+git-tree-sha1 = "39ff1f24524e01c26f7ec5f8b0a27808acab3374"
+registries = "General"
+uuid = "93e32bba-5bb8-402b-805d-ffb066edee93"
+version = "0.8.1"
+
 [[deps.ImplicitDiscreteSolve]]
 deps = ["CommonSolve", "ConcreteStructs", "DiffEqBase", "NonlinearSolveBase", "NonlinearSolveFirstOrder", "OrdinaryDiffEqCore", "Reexport", "SciMLBase", "SymbolicIndexingInterface"]
 uuid = "3263718b-31ed-49cf-8a0f-35a466e8af96"
@@ -942,6 +971,16 @@ version = "2.2.2"
     Polyester = "f517fe37-dbe3-4b94-8317-1923a5111588"
     PureKLU = "0c0d3e7f-3a8b-4f7e-b6f1-9a4d2e7c1f01"
     SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
+
+[[deps.LMDB]]
+deps = ["CEnum", "LMDB_jll"]
+uuid = "11f193de-5e89-5f17-923a-7d207d56daf9"
+version = "3.0.1"
+
+[[deps.LMDB_jll]]
+deps = ["Artifacts", "JLLWrappers", "Libdl"]
+uuid = "6206cf0b-f360-5984-af49-5437264c140e"
+version = "1.0.0+0"
 
 [[deps.LaTeXStrings]]
 uuid = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
@@ -1121,6 +1160,12 @@ version = "1.2.0"
 deps = ["Artifacts", "IntelOpenMP_jll", "JLLWrappers", "LazyArtifacts", "Libdl", "oneTBB_jll"]
 uuid = "856f044c-d86e-5d09-b602-aeab76dc8ba7"
 version = "2025.2.0+0"
+
+[[deps.MLStyle]]
+git-tree-sha1 = "bc38dff0548128765760c79eb7388a4b37fae2c8"
+registries = "General"
+uuid = "d8e11817-5142-5d16-987a-aa16d5891078"
+version = "0.4.17"
 
 [[deps.MacroTools]]
 uuid = "1914dd2f-81c6-5fcd-8719-6d5c9610ff09"
@@ -1875,6 +1920,13 @@ deps = ["Dictionaries", "Indexing"]
 uuid = "03a91e81-4c3e-53e1-a0a4-9c0c8f19dd66"
 version = "1.3.0"
 
+[[deps.StableRNGs]]
+deps = ["Random"]
+git-tree-sha1 = "448c4447d4e21ad257d862afec062b66d4f639eb"
+registries = "General"
+uuid = "860ef19b-820b-49d6-a774-d7a799459cd3"
+version = "1.1.0"
+
 [[deps.StarAlgebras]]
 deps = ["LinearAlgebra", "MutableArithmetics", "SparseArrays"]
 uuid = "0c0c59c1-dc5f-42e9-9a8b-b5dc384a6cd1"
@@ -2016,6 +2068,28 @@ version = "7.45.0"
     SymPy = "24249f21-da20-56a4-8eb1-6a02cf4ae2e6"
     SymPyPythonCall = "bc8888f7-b21e-4b7c-a06a-5d9c9496438c"
 
+[[deps.SynchJulia]]
+deps = ["CompilerCaching", "IRStructurizer", "PrecompileTools", "Preferences"]
+git-tree-sha1 = "717567e53d58a3e1c0e87ddb65e33ef5e45fdfd9"
+registries = "DyadRegistry"
+uuid = "a1b2c3d4-5e6f-7a8b-9c0d-e1f2a3b4c5d6"
+version = "0.10.2"
+weakdeps = ["ArrayInterface"]
+
+    [deps.SynchJulia.extensions]
+    SynchJuliaArrayInterfaceExt = "ArrayInterface"
+
+[[deps.SynchToolkit]]
+deps = ["FunctionWrappers", "Graphs", "Logging", "ModelingToolkit", "ModelingToolkitBase", "ModelingToolkitTearing", "Moshi", "OrderedCollections", "OrdinaryDiffEqTsit5", "PrecompileTools", "RuntimeGeneratedFunctions", "SciMLBase", "Setfield", "StaticArrays", "SymbolicIndexingInterface", "SymbolicUtils", "Symbolics", "SynchJulia", "UUIDs"]
+git-tree-sha1 = "4fb670c5cb46dc19b1ef80ab9a32cb5873386b91"
+registries = "DyadRegistry"
+uuid = "f500ffa8-9682-42ac-8d34-0ca7926c2e94"
+version = "0.6.0"
+weakdeps = ["DyadInterface"]
+
+    [deps.SynchToolkit.extensions]
+    SynchToolkitDyadInterfaceExt = "DyadInterface"
+
 [[deps.TOML]]
 deps = ["Dates"]
 uuid = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
@@ -2112,7 +2186,7 @@ version = "0.3.2"
     LLVM = "929cbde3-209d-540e-8aea-75f648917ca0"
 
 [[deps.VehicleComponents]]
-deps = ["BlockComponents", "DyadData", "DyadInterface", "ElectricalComponents", "ForwardDiff", "HydraulicComponents", "JSON", "LinearAlgebra", "Markdown", "ModelingToolkit", "MultibodyComponents", "OpenCRG", "OrdinaryDiffEqDefault", "PrecompileTools", "RotationalComponents", "RuntimeGeneratedFunctions", "TOML", "ThermalComponents", "TranslationalComponents"]
+deps = ["BlockComponents", "DiscreteComponents", "DyadData", "DyadInterface", "ElectricalComponents", "ForwardDiff", "HydraulicComponents", "JSON", "LinearAlgebra", "Markdown", "ModelingToolkit", "MultibodyComponents", "OpenCRG", "OrdinaryDiffEqDefault", "PrecompileTools", "RotationalComponents", "RuntimeGeneratedFunctions", "TOML", "ThermalComponents", "TranslationalComponents"]
 path = "."
 uuid = "8c616c4b-ea35-4d9d-a47e-f6124bcac953"
 version = "0.1.0"
@@ -2150,6 +2224,10 @@ version = "2022.3.0+0"
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "Libdl"]
 uuid = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
 version = "17.8.3+0"
+
+[registries.DyadRegistry]
+url = "https://github.com/JuliaComputing/DyadRegistry"
+uuid = "07e6f81e-a02a-4ea6-9289-c3820c24b8ed"
 
 [registries.General]
 url = "https://github.com/JuliaRegistries/General.git"
