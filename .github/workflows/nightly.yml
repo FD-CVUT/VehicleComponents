@@ -23,5 +23,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-dyad
+        with:
+          juliahub-auth-toml: ${{ secrets.JULIAHUB_AUTH_TOML }}
       - name: Run the example tier
         run: scripts/dyad-julia --project=. test/runtests.jl examples

@@ -24,6 +24,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-dyad
+        with:
+          juliahub-auth-toml: ${{ secrets.JULIAHUB_AUTH_TOML }}
       - name: Check generated code
         run: scripts/check-generated
       - name: Run the fast tier
