@@ -1,0 +1,41 @@
+"""
+    y = 0 if (u_lim >= y_max and u > 0) or (u_lim <= y_min and u < 0), else u
+
+With `on = false`, always pass zero to hold the integrator.
+
+Ports: `u` is the error, `u_lim` is the limited command, and `y` is the gated error.
+
+Assumptions: The controller gain is positive and the limits match those of the command limiter.
+If the loop leaves saturation while the error still has the limit's sign, integration resumes
+just inside the bound and can push the command straight back. The solver then slides along the
+bound with small steps; back-calculation avoids this.
+"""
+component ClampingGate
+  "Error before gating"
+  u = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}
+  }
+  "Limited controller command"
+  u_lim = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}
+  }
+  "Error passed to the integrator"
+  y = RealOutput() {
+    "Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
+  }
+  "Upper command bound"
+  parameter y_max::Real = 1e300
+  "Lower command bound"
+  parameter y_min::Real = -y_max
+  "Enable conditional integration"
+  structural parameter on::Boolean = true
+relations
+  if on
+    y = ifelse((u_lim >= y_max and u > 0.0) or (u_lim <= y_min and u < 0.0), 0.0, u)
+  else
+    y = 0.0
+  end
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Helpers/ClampingGate.svg"}}
+}
+end

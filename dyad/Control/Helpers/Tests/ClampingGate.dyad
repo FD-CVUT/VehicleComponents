@@ -1,0 +1,76 @@
+"""
+With bounds [-5, 5], command 5 and error +2 deepen upper saturation, so y = 0.
+At command 5 and error -2, upper saturation eases, so y = -2.
+At command -5 and error -2, lower saturation deepens, so y = 0.
+Inside the bounds at command 0, error +2 passes, so y = 2.
+With the gate disabled at command 0 and error +2, y = 0 even though the command is in bounds.
+"""
+test component ClampingGate
+  error = BlockComponents.Sources.Constant(k = 2.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  command = BlockComponents.Sources.Constant(k = 5.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  gate = VehicleComponents.Control.Helpers.ClampingGate(y_min = -5.0, y_max = 5.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 350, "y2": 450}}}
+  }
+relations
+  connect(error.y, gate.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 375}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(command.y, gate.u_lim) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 425}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "upper_deepening": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "expect": {"final": {"gate.y": 0.0}}
+      },
+      "upper_easing": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"error.k": -2.0},
+        "expect": {"final": {"gate.y": -2.0}}
+      },
+      "lower_deepening": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"error.k": -2.0, "command.k": -5.0},
+        "expect": {"final": {"gate.y": 0.0}}
+      },
+      "inside": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"command.k": 0.0},
+        "expect": {"final": {"gate.y": 2.0}}
+      },
+      "disabled": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"command.k": 0.0, "gate.on": false},
+        "expect": {"final": {"gate.y": 0.0}}
+      }
+    }
+  }
+}
+end

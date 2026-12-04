@@ -1,0 +1,141 @@
+"""
+A 1000 kg body climbs without aero or rolling drag. Grade 1/sqrt(99) with g = 10 gives a
+constant downhill force of 1000 N. The body starts at 10 m/s.
+
+PI climb: A setpoint of 12 m/s gives error e = 2 and a clipped command of 1000 N, balancing
+the hill. Integration freezes at its initial state 1. At t = 1 s the setpoint drops to
+9.75 m/s and e = -0.25. The raw command is now 2000(1 - 0.25) = 1500 N. The opposite-sign
+error unwinds the state at e / Ti = -0.125 per second while 1000 N still holds v at 10 m/s.
+The state reaches 0.75 at t = 3 s and the limiter releases.
+For s = t - 3, e'' + 2e' + e = 0, with e(0) = -0.25 and e'(0) = 0, so
+e = -0.25(1 + s) exp(-s). At t = 3.5 s, v = 9.75 + 0.375 exp(-0.5) = 9.9774490 m/s
+and y = 1000 - 125 exp(-0.5) = 924.1837 N.
+
+PID climb: A constant setpoint of 10.1 m/s and wd = 0 give the derivative input -v.
+With k = 3500, Ti = 1.75, Td = 1/14 and Nd = 1/7, the filter time is 0.5 s. Start the
+integrator at 8/35 and filter at -9.9. The solutions v = 10.1 - 0.1 exp(-t), integral state
+2/7 - (2/35) exp(-t), and filter state -10.1 + 0.2 exp(-t) satisfy both state equations.
+The P, I and D contributions sum to a command of 1000 + 100 exp(-t) N, below the 2000 N bound
+and consistent with the body acceleration. At 1 s this gives y = 1036.7879 N and
+v = 10.0632121 m/s.
+"""
+test component CruiseController
+  setpoint = BlockComponents.Sources.Step(offset = 12.0, height = -2.25, start_time = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 200, "y2": 300}}}
+  }
+  cruise = VehicleComponents.Control.CruiseController(
+    k = 2000.0, Ti = 2.0, y_min = 0.0, y_max = 1000.0
+  ) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 350, "y2": 450}}}
+  }
+  traction = TranslationalComponents.Sources.Force() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 850, "x2": 950, "y1": 450, "y2": 350, "rot": 90}}
+    }
+  }
+  fixed = TranslationalComponents.Components.Fixed() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 250, "y2": 350, "rot": 270}}
+    }
+  }
+  body = VehicleComponents.Body.Longitudinal.Vehicle(
+    m = 1000.0, CdA = 0.0, g = 10.0, mass(v = initial 10.0)
+  ) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 650, "y2": 750}}}
+  }
+  grade = BlockComponents.Sources.Constant(k = 1.0 / sqrt(99.0)) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 700, "y2": 800}}}
+  }
+  rolling = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 200, "x2": 300, "y1": 950, "y2": 1050, "rot": 270}}
+    }
+  }
+  speed = TranslationalComponents.Sensors.VelocitySensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(setpoint.y, cruise.u_s) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 550, "y": 250}, {"x": 550, "y": 375}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.v, cruise.u_m) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 550, "y": 500}, {"x": 550, "y": 425}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(cruise.y, traction.f) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(traction.flange_a, fixed.flange) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 900, "y": 300}], "E": 2}], "path": {}}
+  }
+  connect(traction.flange_b, body.flange) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 900, "y": 700}], "E": 2}], "path": {}}
+  }
+  connect(body.flange, speed.flange) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 750, "y": 700},
+            {"x": 750, "y": 600},
+            {"x": 300, "y": 600},
+            {"x": 300, "y": 500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(grade.y, body.grade) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 550, "y": 750}, {"x": 550, "y": 700}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(rolling.y, body.f_r) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 250, "y": 650}, {"x": 550, "y": 650}, {"x": 550, "y": 675}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "released": {
+        "solver": "Auto",
+        "stop": 3.5,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"cruise.with_D": false, "cruise.Td": 0.0, "cruise.integrator.x0": 1.0},
+        "atol": {"cruise.y": 0.03, "speed.v": 0.0001},
+        "expect": {"final": {"cruise.y": 924.1837, "speed.v": 9.9774490}}
+      },
+      "pid": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {
+          "setpoint.offset": 10.1, "setpoint.height": 0.0,
+          "cruise.k": 3500.0, "cruise.Ti": 1.75, "cruise.Td": 0.07142857142857142,
+          "cruise.Nd": 0.14285714285714285, "cruise.wd": 0.0, "cruise.y_max": 2000.0,
+          "cruise.integrator.x0": 0.22857142857142856, "cruise.derivative.x0": -9.9
+        },
+        "atol": {"cruise.y": 0.03, "speed.v": 0.0001},
+        "expect": {"final": {"cruise.y": 1036.7879, "speed.v": 10.0632121}}
+      }
+    }
+  }
+}
+end
