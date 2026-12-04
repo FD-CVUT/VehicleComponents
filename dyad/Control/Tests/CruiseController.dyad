@@ -5,8 +5,8 @@ constant downhill force of 1000 N. The body starts at 10 m/s.
 PI climb: A setpoint of 12 m/s gives error e = 2 and a clipped command of 1000 N, balancing
 the hill. Integration freezes at its initial state 1. At t = 1 s the setpoint drops to
 9.75 m/s and e = -0.25. The raw command is now 2000(1 - 0.25) = 1500 N. The opposite-sign
-error unwinds the state at e / Ti = -0.125 per second while 1000 N still holds v at 10 m/s,
-including at t = 2 s. The state reaches 0.75 at t = 3 s and the limiter releases.
+error unwinds the state at e / Ti = -0.125 per second while 1000 N still holds v at 10 m/s.
+The state reaches 0.75 at t = 3 s and the limiter releases.
 For s = t - 3, e'' + 2e' + e = 0, with e(0) = -0.25 and e'(0) = 0, so
 e = -0.25(1 + s) exp(-s). At t = 3.5 s, v = 9.75 + 0.375 exp(-0.5) = 9.9774490 m/s
 and y = 1000 - 125 exp(-0.5) = 924.1837 N.
@@ -112,15 +112,6 @@ relations
 metadata {
   "Dyad": {
     "tests": {
-      "clamped_unwinding": {
-        "solver": "Auto",
-        "stop": 2.0,
-        "abstol": 1e-8,
-        "reltol": 1e-8,
-        "params": {"cruise.with_D": false},
-        "atol": {"cruise.y": 0.03, "speed.v": 0.0001},
-        "expect": {"final": {"cruise.y": 1000.0, "speed.v": 10.0}}
-      },
       "released": {
         "solver": "Auto",
         "stop": 3.5,

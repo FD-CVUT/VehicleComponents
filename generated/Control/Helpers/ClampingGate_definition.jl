@@ -7,12 +7,16 @@
 @doc Markdown.doc"""
    ClampingGate(; name, on, y_max, y_min, __overrides)
 
-Conditional integration: at either bound, block an error only if it would drive the command
-farther out. With `on = false`, always pass zero to hold the integrator.
+    y = 0 if (u_lim >= y_max and u > 0) or (u_lim <= y_min and u < 0), else u
+
+With `on = false`, always pass zero to hold the integrator.
 
 Ports: `u` is the error, `u_lim` is the limited command, and `y` is the gated error.
 
 Assumptions: The controller gain is positive and the limits match those of the command limiter.
+If the loop leaves saturation while the error still has the limit's sign, integration resumes
+just inside the bound and can push the command straight back. The solver then slides along the
+bound with small steps; back-calculation avoids this.
 
 ## Parameters:
 

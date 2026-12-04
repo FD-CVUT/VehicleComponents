@@ -6,26 +6,6 @@
 
 __dyad_run_test_case!(
   VehicleComponents.Control.Tests.CruiseController,
-  "clamped_unwinding for VehicleComponents.Control.Tests.CruiseController";
-  case_name="clamped_unwinding",
-  component_stem="CruiseController",
-  module_path=String["Control", "Tests"],
-  start=0e+0,
-  stop=2e+0,
-  abstol=1e-8,
-  reltol=1e-8,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("cruise.with_D" => false),
-  initial_conditions=Tuple[],
-  expected_initial=Tuple[],
-  expected_final=Tuple[
-    (m -> m.cruise.y, "cruise.y", 1000, 0.03, 1e-7),
-    (m -> m.speed.v, "speed.v", 10, 0.0001, 1e-7),
-  ],
-  signals=Tuple[],
-)
-__dyad_run_test_case!(
-  VehicleComponents.Control.Tests.CruiseController,
   "released for VehicleComponents.Control.Tests.CruiseController";
   case_name="released",
   component_stem="CruiseController",

@@ -7,16 +7,16 @@
 @doc Markdown.doc"""
    RegenBlendController(; name, __overrides)
 
-For a 100 N m braking demand, motor torque is minus regen and the brake supplies 100 minus
+For a 100 N m braking demand, `tau_machine` is minus regen and `tau_friction` is 100 minus
 regen. At 4 m/s, fade is one; 10000 W / (100 rad/s) gives a power ceiling of 100 N m.
 
 - Torque-limited: min(100, 60, 100) = 60, giving (-60, 40) N m.
-- Derated: min(100, 20, 100) = 20, giving (-20, 80) N m.
 - Power-limited: 2500 / 100 = 25 below 60, giving (-25, 75) N m.
 - Half fade: at 1 m/s, 60 * (1 / 2) = 30 below 100, giving (-30, 70) N m.
-- No charge power: 0 / 100 = 0, giving (0, 100) N m.
+- Negative charge power: max(-1000, 0) / 100 = 0, giving (0, 100 - 0) = (0, 100) N m.
 - Shaft at standstill: road speed is 1 m/s (locked wheel), so half of 20 is 10 N m.
-  The 10 W charge limit divided by max(0, 1) also gives 10 N m, yielding (-10, 90) N m.
+  The 5 W / max(0, 1) rad/s = 5 N m power limit binds below the faded ceiling, giving
+  (-5, 100 - 5) = (-5, 95) N m.
 - Traction: +20 N m passes through; zero braking demand gives (+20, 0) N m.
 """
 @component function RegenBlendController(; name = nothing, __overrides = Dict{String, Any}())
@@ -93,7 +93,7 @@ regen. At 4 m/s, fade is one; 10000 W / (100 rad/s) gives a power ceiling of 100
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(demand.y, blend.tau_ref))
+  push!(__eqs, connect(demand.y, blend.tau_dem))
   push!(__eqs, connect(speed.y, blend.v))
   push!(__eqs, connect(shaft.y, blend.omega))
   push!(__eqs, connect(capacity.y, blend.tau_available))

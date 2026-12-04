@@ -7,19 +7,23 @@
 @doc Markdown.doc"""
    RegenBlendController(; name, v_fade, omega_power_floor, __overrides)
 
-Blend regenerative and friction braking at the machine shaft. Fade the available regenerative
-ceiling at low road speed and cap it by the battery charge-power limit using a positive shaft
-speed floor. Friction brakes supply the remainder; positive traction passes through unchanged.
+    demand       = max(-tau_dem, 0),   fade = clamp(v / v_fade, 0, 1)
+    regen        = min(demand, fade max(tau_available, 0),
+                       max(P_charge, 0) / max(|omega|, omega_power_floor))
+    tau_machine  = max(tau_dem, 0) - regen
+    tau_friction = demand - regen
 
-Ports: `tau_ref` is the signed shaft torque request [N m], `v` the forward road speed [m/s],
-`omega` the measured shaft speed [rad/s], `tau_available` the generating torque ceiling [N m],
-and `P_charge` the available charge power [W]. `tau_motor` is the signed machine command [N m];
-`tau_brake` is the total positive friction demand [N m] referred to the machine shaft.
+Blend regenerative and friction braking at the machine shaft. Friction brakes supply the
+remainder; positive traction passes through unchanged.
+
+Ports: `tau_dem` is the signed machine-shaft torque demand [N m], `v` the forward road speed
+[m/s], `omega` the measured shaft speed [rad/s], `tau_available` the generating torque ceiling
+[N m], and `P_charge` the available charge power [W]. `tau_machine` is the signed machine command
+[N m], wired to `Electrical.Machines.Drive.tau_ref`. `tau_friction` is the total positive friction
+demand [N m] referred to the machine shaft.
 
 Assumptions: The placing model supplies limits net of other consumers and converts and allocates
-friction torque at the wheels. Nonpositive road speed gives zero fade. The power limit uses
-shaft power, without modeling conversion losses. `Powertrain.Hybrid.Helpers.TorqueSplit` still
-computes the hybrids' own regen share until the hybrid examples (#22) place this block.
+friction torque at the wheels. The power limit uses shaft power without modeling conversion losses.
 
 ## Parameters:
 
@@ -30,13 +34,13 @@ computes the hybrids' own regen share until the hybrid examples (#22) place this
 
 ## Connectors
 
- * `tau_ref` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `tau_dem` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `v` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `omega` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `tau_available` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `P_charge` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `tau_motor` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `tau_brake` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `tau_machine` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `tau_friction` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 
 ## Variables
 
@@ -45,7 +49,6 @@ computes the hybrids' own regen share until the hybrid examples (#22) place this
 | `demand`         | Braking demand magnitude at the machine shaft                         | N.m  |
 | `regen`         | Regenerative torque magnitude after both limits                         | N.m  |
 | `fade`         | Fraction of available torque allowed by road speed                         | --  |
-| `candidate`         | Requested regenerative torque before the charge-power limit                         | N.m  |
 """
 @component function RegenBlendController(; name = nothing, var"v_fade"=10.0 / 3.6, var"omega_power_floor"=Float64(1.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -92,19 +95,18 @@ computes the hybrids' own regen share until the hybrid examples (#22) place this
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (tau_ref(t)::Real), [input = true])
+  append!(__vars, @variables (tau_dem(t)::Real), [input = true])
   append!(__vars, @variables (v(t)::Real), [input = true])
   append!(__vars, @variables (omega(t)::Real), [input = true])
   append!(__vars, @variables (tau_available(t)::Real), [input = true])
   append!(__vars, @variables (P_charge(t)::Real), [input = true])
-  append!(__vars, @variables (tau_motor(t)::Real), [output = true])
-  append!(__vars, @variables (tau_brake(t)::Real), [output = true])
+  append!(__vars, @variables (tau_machine(t)::Real), [output = true])
+  append!(__vars, @variables (tau_friction(t)::Real), [output = true])
 
   ### Variables (declarations)
   append!(__vars, @variables (demand(t)::Real), [description = "Braking demand magnitude at the machine shaft"])
   append!(__vars, @variables (regen(t)::Real), [description = "Regenerative torque magnitude after both limits"])
   append!(__vars, @variables (fade(t)::Real), [description = "Fraction of available torque allowed by road speed"])
-  append!(__vars, @variables (candidate(t)::Real), [description = "Requested regenerative torque before the charge-power limit"])
 
   ### Variables (assignments)
   __ovr_demand = pop!(__overrides, "demand", nothing); isnothing(__ovr_demand) || push!(__eqs, demand ~ __ovr_demand)
@@ -116,9 +118,6 @@ computes the hybrids' own regen share until the hybrid examples (#22) place this
   __ovr_fade = pop!(__overrides, "fade", nothing); isnothing(__ovr_fade) || push!(__eqs, fade ~ __ovr_fade)
   __ovr_fade__initial = pop!(__overrides, "fade.initial", nothing); isnothing(__ovr_fade__initial) || (__initial_conditions[fade] = __ovr_fade__initial)
   __ovr_fade__guess = pop!(__overrides, "fade.guess", nothing)
-  __ovr_candidate = pop!(__overrides, "candidate", nothing); isnothing(__ovr_candidate) || push!(__eqs, candidate ~ __ovr_candidate)
-  __ovr_candidate__initial = pop!(__overrides, "candidate.initial", nothing); isnothing(__ovr_candidate__initial) || (__initial_conditions[candidate] = __ovr_candidate__initial)
-  __ovr_candidate__guess = pop!(__overrides, "candidate.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -132,7 +131,6 @@ computes the hybrids' own regen share until the hybrid examples (#22) place this
   isnothing(__ovr_demand__guess) || (__guesses[demand] = __ovr_demand__guess)
   isnothing(__ovr_regen__guess) || (__guesses[regen] = __ovr_regen__guess)
   isnothing(__ovr_fade__guess) || (__guesses[fade] = __ovr_fade__guess)
-  isnothing(__ovr_candidate__guess) || (__guesses[candidate] = __ovr_candidate__guess)
 
   ### Initialization Equations
 
@@ -140,12 +138,11 @@ computes the hybrids' own regen share until the hybrid examples (#22) place this
   __assertions = []
 
   ### Equations
-  push!(__eqs, fade ~ min(max(v / v_fade, 0.0), 1.0))
-  push!(__eqs, demand ~ max(-tau_ref, 0.0))
-  push!(__eqs, candidate ~ min(demand, fade * max(tau_available, 0.0)))
-  push!(__eqs, regen ~ min(candidate, max(P_charge, 0.0) / max(omega, omega_power_floor)))
-  push!(__eqs, tau_motor ~ max(tau_ref, 0.0) - regen)
-  push!(__eqs, tau_brake ~ demand - regen)
+  push!(__eqs, fade ~ clamp(v / v_fade, 0.0, 1.0))
+  push!(__eqs, demand ~ max(-tau_dem, 0.0))
+  push!(__eqs, regen ~ min(demand, fade * max(tau_available, 0.0), max(P_charge, 0.0) / max(abs(omega), omega_power_floor)))
+  push!(__eqs, tau_machine ~ max(tau_dem, 0.0) - regen)
+  push!(__eqs, tau_friction ~ demand - regen)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

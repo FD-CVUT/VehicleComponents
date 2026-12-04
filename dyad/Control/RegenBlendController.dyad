@@ -1,21 +1,25 @@
 """
-Blend regenerative and friction braking at the machine shaft. Fade the available regenerative
-ceiling at low road speed and cap it by the battery charge-power limit using a positive shaft
-speed floor. Friction brakes supply the remainder; positive traction passes through unchanged.
+    demand       = max(-tau_dem, 0),   fade = clamp(v / v_fade, 0, 1)
+    regen        = min(demand, fade max(tau_available, 0),
+                       max(P_charge, 0) / max(|omega|, omega_power_floor))
+    tau_machine  = max(tau_dem, 0) - regen
+    tau_friction = demand - regen
 
-Ports: `tau_ref` is the signed shaft torque request [N m], `v` the forward road speed [m/s],
-`omega` the measured shaft speed [rad/s], `tau_available` the generating torque ceiling [N m],
-and `P_charge` the available charge power [W]. `tau_motor` is the signed machine command [N m];
-`tau_brake` is the total positive friction demand [N m] referred to the machine shaft.
+Blend regenerative and friction braking at the machine shaft. Friction brakes supply the
+remainder; positive traction passes through unchanged.
+
+Ports: `tau_dem` is the signed machine-shaft torque demand [N m], `v` the forward road speed
+[m/s], `omega` the measured shaft speed [rad/s], `tau_available` the generating torque ceiling
+[N m], and `P_charge` the available charge power [W]. `tau_machine` is the signed machine command
+[N m], wired to `Electrical.Machines.Drive.tau_ref`. `tau_friction` is the total positive friction
+demand [N m] referred to the machine shaft.
 
 Assumptions: The placing model supplies limits net of other consumers and converts and allocates
-friction torque at the wheels. Nonpositive road speed gives zero fade. The power limit uses
-shaft power, without modeling conversion losses. `Powertrain.Hybrid.Helpers.TorqueSplit` still
-computes the hybrids' own regen share until the hybrid examples (#22) place this block.
+friction torque at the wheels. The power limit uses shaft power without modeling conversion losses.
 """
 component RegenBlendController
-  "Signed torque request at the machine shaft"
-  tau_ref = RealInput(units = "N.m") {
+  "Signed torque demand at the machine shaft"
+  tau_dem = RealInput(units = "N.m") {
     "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 100, "y2": 200}}}
   }
   "Forward road speed"
@@ -35,11 +39,11 @@ component RegenBlendController
     "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 800, "y2": 900}}}
   }
   "Signed machine torque command"
-  tau_motor = RealOutput(units = "N.m") {
+  tau_machine = RealOutput(units = "N.m") {
     "Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350}}}
   }
   "Total friction brake torque magnitude referred to the machine shaft"
-  tau_brake = RealOutput(units = "N.m") {
+  tau_friction = RealOutput(units = "N.m") {
     "Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750}}}
   }
   "Road speed at which the low-speed fade reaches one"
@@ -52,15 +56,12 @@ component RegenBlendController
   variable regen::Torque
   "Fraction of available torque allowed by road speed"
   variable fade::Real
-  "Requested regenerative torque before the charge-power limit"
-  variable candidate::Torque
 relations
-  fade = min(max(v / v_fade, 0.0), 1.0)
-  demand = max(-tau_ref, 0.0)
-  candidate = min(demand, fade * max(tau_available, 0.0))
-regen = min(candidate, max(P_charge, 0.0) / max(omega, omega_power_floor))
-  tau_motor = max(tau_ref, 0.0) - regen
-  tau_brake = demand - regen
+  fade = clamp(v / v_fade, 0.0, 1.0)
+  demand = max(-tau_dem, 0.0)
+  regen = min(demand, fade * max(tau_available, 0.0), max(P_charge, 0.0) / max(abs(omega), omega_power_floor))
+  tau_machine = max(tau_dem, 0.0) - regen
+  tau_friction = demand - regen
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/RegenBlendController.svg"}}
 }

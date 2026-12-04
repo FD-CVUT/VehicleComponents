@@ -7,16 +7,19 @@
 @doc Markdown.doc"""
    CruiseController(; name, with_I, with_D, k, Ti, Td, y_max, y_min, wd, Nd, __overrides)
 
-Speed controller with limited PID output. The proportional and integral paths act on speed
-error; the filtered derivative acts on `wd * u_s - u_m`. Set `wd = 0` to avoid derivative kick
-from a setpoint step. The clamping gate freezes integration only when the error would deepen
-saturation. The I and D switches select P, PI, PD or PID without changing the wiring.
+    e = u_s - u_m
+    y = clamp(k (e + x_i + D), y_min, y_max),   der(x_i) = gate(e) / Ti
+    D = Td s / (1 + Td s / Nd) (wd u_s - u_m)
+
+Integration freezes only while the error would deepen saturation.
 
 Ports: `u_s` is the setpoint [m/s], `u_m` the measured speed [m/s], and `y` the limited actuator
-command in the units set by `k` and the output bounds.
+command in the units set by `k` and the output bounds. A km/h setpoint from `Driver.DriveCycle.y`
+needs a `Gain(k = 1/3.6)`.
 
-Assumptions: Use a positive gain and ordered output limits. Override either filter's initial
-state on its instance when starting from a nonzero operating point.
+Assumptions: Use ordered output limits. Override either filter's initial state on its instance
+when starting from a nonzero operating point. This controller uses clamping anti-windup, which
+stdlib `LimPID`'s back-calculation does not offer, and has no `wp` or feed-forward.
 
 ## Parameters:
 
@@ -26,7 +29,7 @@ state on its instance when starting from a nonzero operating point.
 | `with_D`         | Enable filtered derivative action                         | --  |   true |
 | `k`         | Output per m/s of speed error                         | --  |   1.0 |
 | `Ti`         | Integral time constant                         | s  |   0.5 |
-| `Td`         | Derivative time constant; zero disables derivative action                         | s  |   0.1 |
+| `Td`         | Derivative time constant                         | s  |   0.1 |
 | `y_max`         | Upper actuator command bound                         | --  |   1e300 |
 | `y_min`         | Lower actuator command bound                         | --  |   -y_max |
 | `wd`         | Setpoint weight in the derivative path                         | --  |   1.0 |
@@ -90,7 +93,7 @@ state on its instance when starting from a nonzero operating point.
   append!(__params, @parameters (Ti::Real), [description = "Integral time constant", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Ti, __local__Ti)
   __local__Td = Td
-  append!(__params, @parameters (Td::Real), [description = "Derivative time constant; zero disables derivative action", bounds = (0.0, Inf)])
+  append!(__params, @parameters (Td::Real), [description = "Derivative time constant", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Td, __local__Td)
   __local__y_max = y_max
   append!(__params, @parameters (y_max::Real), [description = "Upper actuator command bound"])
@@ -120,15 +123,15 @@ state on its instance when starting from a nonzero operating point.
   __constants = Any[]
 
   ### Components
-  # Subcomponent error of type BlockComponents.Math.Add
+  # Subcomponent error of type BlockComponents.Math.Feedback
   error_overrides = __pop_subcomponent_overrides!(__overrides, "error")
-  push!(__systems, @named error = BlockComponents.Math.Add(; k1=Float64(1.0), k2=-1.0, __overrides = error_overrides))
+  push!(__systems, @named error = BlockComponents.Math.Feedback(; __overrides = error_overrides))
   # Subcomponent add_d of type BlockComponents.Math.Add
   add_d_overrides = __pop_subcomponent_overrides!(__overrides, "add_d")
   push!(__systems, @named add_d = BlockComponents.Math.Add(; k1=wd, k2=-1.0, __overrides = add_d_overrides))
   # Subcomponent derivative of type BlockComponents.Continuous.Derivative
   derivative_overrides = __pop_subcomponent_overrides!(__overrides, "derivative")
-  push!(__systems, @named derivative = BlockComponents.Continuous.Derivative(; k=Td, T=ifelse((with_D) & (Td > 0.0), Td / Nd, 1.0), __overrides = derivative_overrides))
+  push!(__systems, @named derivative = BlockComponents.Continuous.Derivative(; k=Td, T=Td / Nd, __overrides = derivative_overrides))
   # Subcomponent d_switch of type VehicleComponents.Blocks.ParameterSwitch
   d_switch_overrides = __pop_subcomponent_overrides!(__overrides, "d_switch")
   push!(__systems, @named d_switch = VehicleComponents.Blocks.ParameterSwitch(; on=with_D, __overrides = d_switch_overrides))
@@ -146,7 +149,7 @@ state on its instance when starting from a nonzero operating point.
   push!(__systems, @named zero_signal = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_signal_overrides))
   # Subcomponent add_pid of type BlockComponents.Math.Add3
   add_pid_overrides = __pop_subcomponent_overrides!(__overrides, "add_pid")
-  push!(__systems, @named add_pid = BlockComponents.Math.Add3(; k1=Float64(1.0), k2=Float64(1.0), k3=Float64(1.0), __overrides = add_pid_overrides))
+  push!(__systems, @named add_pid = BlockComponents.Math.Add3(; __overrides = add_pid_overrides))
   # Subcomponent gain of type BlockComponents.Math.Gain
   gain_overrides = __pop_subcomponent_overrides!(__overrides, "gain")
   push!(__systems, @named gain = BlockComponents.Math.Gain(; k=k, __overrides = gain_overrides))

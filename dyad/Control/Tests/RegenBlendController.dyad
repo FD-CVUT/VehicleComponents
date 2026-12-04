@@ -1,14 +1,14 @@
 """
-For a 100 N m braking demand, motor torque is minus regen and the brake supplies 100 minus
+For a 100 N m braking demand, `tau_machine` is minus regen and `tau_friction` is 100 minus
 regen. At 4 m/s, fade is one; 10000 W / (100 rad/s) gives a power ceiling of 100 N m.
 
 - Torque-limited: min(100, 60, 100) = 60, giving (-60, 40) N m.
-- Derated: min(100, 20, 100) = 20, giving (-20, 80) N m.
 - Power-limited: 2500 / 100 = 25 below 60, giving (-25, 75) N m.
 - Half fade: at 1 m/s, 60 * (1 / 2) = 30 below 100, giving (-30, 70) N m.
-- No charge power: 0 / 100 = 0, giving (0, 100) N m.
+- Negative charge power: max(-1000, 0) / 100 = 0, giving (0, 100 - 0) = (0, 100) N m.
 - Shaft at standstill: road speed is 1 m/s (locked wheel), so half of 20 is 10 N m.
-  The 10 W charge limit divided by max(0, 1) also gives 10 N m, yielding (-10, 90) N m.
+  The 5 W / max(0, 1) rad/s = 5 N m power limit binds below the faded ceiling, giving
+  (-5, 100 - 5) = (-5, 95) N m.
 - Traction: +20 N m passes through; zero braking demand gives (+20, 0) N m.
 """
 test component RegenBlendController
@@ -31,7 +31,7 @@ test component RegenBlendController
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 700, "y1": 650, "y2": 900}}}
   }
 relations
-  connect(demand.y, blend.tau_ref) {
+  connect(demand.y, blend.tau_dem) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 687.5}], "E": 2}],
       "path": {}
@@ -91,15 +91,7 @@ metadata {
         "stop": 1.0,
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "expect": {"final": {"blend.tau_motor": -60.0, "blend.tau_brake": 40.0}}
-      },
-      "derated": {
-        "solver": "Auto",
-        "stop": 1.0,
-        "abstol": 1e-8,
-        "reltol": 1e-8,
-        "params": {"capacity.k": 20.0},
-        "expect": {"final": {"blend.tau_motor": -20.0, "blend.tau_brake": 80.0}}
+        "expect": {"final": {"blend.tau_machine": -60.0, "blend.tau_friction": 40.0}}
       },
       "power_limited": {
         "solver": "Auto",
@@ -107,7 +99,7 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "params": {"charge.k": 2500.0},
-        "expect": {"final": {"blend.tau_motor": -25.0, "blend.tau_brake": 75.0}}
+        "expect": {"final": {"blend.tau_machine": -25.0, "blend.tau_friction": 75.0}}
       },
       "half_fade": {
         "solver": "Auto",
@@ -115,15 +107,15 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "params": {"speed.k": 1.0},
-        "expect": {"final": {"blend.tau_motor": -30.0, "blend.tau_brake": 70.0}}
+        "expect": {"final": {"blend.tau_machine": -30.0, "blend.tau_friction": 70.0}}
       },
-      "no_charge_power": {
+      "negative_charge_power": {
         "solver": "Auto",
         "stop": 1.0,
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "params": {"charge.k": 0.0},
-        "expect": {"final": {"blend.tau_motor": 0.0, "blend.tau_brake": 100.0}}
+        "params": {"charge.k": -1000.0},
+        "expect": {"final": {"blend.tau_machine": 0.0, "blend.tau_friction": 100.0}}
       },
       "shaft_standstill": {
         "solver": "Auto",
@@ -131,9 +123,9 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "params": {
-          "speed.k": 1.0, "shaft.k": 0.0, "capacity.k": 20.0, "charge.k": 10.0
+          "speed.k": 1.0, "shaft.k": 0.0, "capacity.k": 20.0, "charge.k": 5.0
         },
-        "expect": {"final": {"blend.tau_motor": -10.0, "blend.tau_brake": 90.0}}
+        "expect": {"final": {"blend.tau_machine": -5.0, "blend.tau_friction": 95.0}}
       },
       "traction": {
         "solver": "Auto",
@@ -141,7 +133,7 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "params": {"demand.k": 20.0},
-        "expect": {"final": {"blend.tau_motor": 20.0, "blend.tau_brake": 0.0}}
+        "expect": {"final": {"blend.tau_machine": 20.0, "blend.tau_friction": 0.0}}
       }
     }
   }

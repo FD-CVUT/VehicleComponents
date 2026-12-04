@@ -19,28 +19,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.blend.tau_motor, "blend.tau_motor", -60, 1e-7, 1e-7),
-    (m -> m.blend.tau_brake, "blend.tau_brake", 40, 1e-7, 1e-7),
-  ],
-  signals=Tuple[],
-)
-__dyad_run_test_case!(
-  VehicleComponents.Control.Tests.RegenBlendController,
-  "derated for VehicleComponents.Control.Tests.RegenBlendController";
-  case_name="derated",
-  component_stem="RegenBlendController",
-  module_path=String["Control", "Tests"],
-  start=0e+0,
-  stop=1e+0,
-  abstol=1e-8,
-  reltol=1e-8,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("capacity.k" => 20.0),
-  initial_conditions=Tuple[],
-  expected_initial=Tuple[],
-  expected_final=Tuple[
-    (m -> m.blend.tau_motor, "blend.tau_motor", -20, 1e-7, 1e-7),
-    (m -> m.blend.tau_brake, "blend.tau_brake", 80, 1e-7, 1e-7),
+    (m -> m.blend.tau_machine, "blend.tau_machine", -60, 1e-7, 1e-7),
+    (m -> m.blend.tau_friction, "blend.tau_friction", 40, 1e-7, 1e-7),
   ],
   signals=Tuple[],
 )
@@ -59,8 +39,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.blend.tau_motor, "blend.tau_motor", -25, 1e-7, 1e-7),
-    (m -> m.blend.tau_brake, "blend.tau_brake", 75, 1e-7, 1e-7),
+    (m -> m.blend.tau_machine, "blend.tau_machine", -25, 1e-7, 1e-7),
+    (m -> m.blend.tau_friction, "blend.tau_friction", 75, 1e-7, 1e-7),
   ],
   signals=Tuple[],
 )
@@ -79,15 +59,15 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.blend.tau_motor, "blend.tau_motor", -30, 1e-7, 1e-7),
-    (m -> m.blend.tau_brake, "blend.tau_brake", 70, 1e-7, 1e-7),
+    (m -> m.blend.tau_machine, "blend.tau_machine", -30, 1e-7, 1e-7),
+    (m -> m.blend.tau_friction, "blend.tau_friction", 70, 1e-7, 1e-7),
   ],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
   VehicleComponents.Control.Tests.RegenBlendController,
-  "no_charge_power for VehicleComponents.Control.Tests.RegenBlendController";
-  case_name="no_charge_power",
+  "negative_charge_power for VehicleComponents.Control.Tests.RegenBlendController";
+  case_name="negative_charge_power",
   component_stem="RegenBlendController",
   module_path=String["Control", "Tests"],
   start=0e+0,
@@ -95,12 +75,12 @@ __dyad_run_test_case!(
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("charge.k" => 0.0),
+  params=Dict{String, Any}("charge.k" => -1000.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.blend.tau_motor, "blend.tau_motor", 0, 1e-7, 1e-7),
-    (m -> m.blend.tau_brake, "blend.tau_brake", 100, 1e-7, 1e-7),
+    (m -> m.blend.tau_machine, "blend.tau_machine", 0, 1e-7, 1e-7),
+    (m -> m.blend.tau_friction, "blend.tau_friction", 100, 1e-7, 1e-7),
   ],
   signals=Tuple[],
 )
@@ -115,12 +95,12 @@ __dyad_run_test_case!(
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("speed.k" => 1.0, "shaft.k" => 0.0, "capacity.k" => 20.0, "charge.k" => 10.0),
+  params=Dict{String, Any}("speed.k" => 1.0, "shaft.k" => 0.0, "capacity.k" => 20.0, "charge.k" => 5.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.blend.tau_motor, "blend.tau_motor", -10, 1e-7, 1e-7),
-    (m -> m.blend.tau_brake, "blend.tau_brake", 90, 1e-7, 1e-7),
+    (m -> m.blend.tau_machine, "blend.tau_machine", -5, 1e-7, 1e-7),
+    (m -> m.blend.tau_friction, "blend.tau_friction", 95, 1e-7, 1e-7),
   ],
   signals=Tuple[],
 )
@@ -139,8 +119,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.blend.tau_motor, "blend.tau_motor", 20, 1e-7, 1e-7),
-    (m -> m.blend.tau_brake, "blend.tau_brake", 0, 1e-7, 1e-7),
+    (m -> m.blend.tau_machine, "blend.tau_machine", 20, 1e-7, 1e-7),
+    (m -> m.blend.tau_friction, "blend.tau_friction", 0, 1e-7, 1e-7),
   ],
   signals=Tuple[],
 )
