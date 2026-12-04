@@ -6,36 +6,19 @@
 
 __dyad_run_test_case!(
   VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump,
-  "running for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
-  case_name="running",
+  "clamped_high for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
+  case_name="clamped_high",
   component_stem="ElectricVacuumPump",
   module_path=String["Chassis", "Brakes", "Tests"],
   start=0e+0,
-  stop=3e+0,
+  stop=2e-1,
   abstol=1e-8,
   reltol=1e-10,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}(),
+  params=Dict{String, Any}("drive.k" => 2.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.pump.vacuum.p, "pump.vacuum.p", 14000, 0.01, 1e-9)],
-  signals=Tuple[],
-)
-__dyad_run_test_case!(
-  VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump,
-  "stopped for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
-  case_name="stopped",
-  component_stem="ElectricVacuumPump",
-  module_path=String["Chassis", "Brakes", "Tests"],
-  start=0e+0,
-  stop=3e+0,
-  abstol=1e-8,
-  reltol=1e-10,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("drive.k" => 0.0),
-  initial_conditions=Tuple[(m -> m.pump.p_h, 30000.0)],
-  expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.pump.vacuum.p, "pump.vacuum.p", 30000, 0.01, 1e-9)],
+  expected_final=Tuple[(m -> m.pump.vacuum.p, "pump.vacuum.p", 26300.46, 0.01, 1e-9)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -53,5 +36,22 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[(m -> m.pump.vacuum.p, "pump.vacuum.p", 46774.04, 0.01, 1e-9)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump,
+  "clamped_low for VehicleComponents.Chassis.Brakes.Tests.ElectricVacuumPump";
+  case_name="clamped_low",
+  component_stem="ElectricVacuumPump",
+  module_path=String["Chassis", "Brakes", "Tests"],
+  start=0e+0,
+  stop=3e+0,
+  abstol=1e-8,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("drive.k" => -0.5),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[(m -> m.pump.vacuum.p, "pump.vacuum.p", 101325, 0.01, 1e-9)],
   signals=Tuple[],
 )

@@ -7,18 +7,21 @@
 @doc Markdown.doc"""
    VacuumPumpController(; name, p_on, p_off, latch_time, __overrides)
 
-Hysteresis controller for an electric brake vacuum pump. The latch sets above `p_on` and resets
-below `p_off`, holding its state between the thresholds. These thresholds represent 18 and 25 inHg
-of vacuum, respectively. Read the booster, not the hose: the hose follows the pump within
-milliseconds and can rebound past `p_off` as the pump slows, causing chatter.
+Hysteresis controller for an electric brake vacuum pump:
 
-The controller starts running when the initial sensor pressure is above `p_on`, and stopped
-otherwise, as the course pump did from `p_init`. It starts stopped between the thresholds; to
-start running there, use `VacuumPumpController(latch(m = initial 1.0, x = initial 1.0))`.
+    set   = p_vac > p_on
+    reset = p_vac < p_off
+    duty  = latch(set, reset)
 
-Ports: `p` the booster's absolute vacuum-sensor pressure [Pa]; `command` the motor command, 0 to 1.
+The latch holds its state between the thresholds. Read the booster, not the hose: the hose follows
+the pump within milliseconds and can rebound past `p_off` as the pump slows, causing chatter.
 
-Assumptions: `latch_time` represents the switch and motor spin-up.
+It starts running when `p_vac` starts above `p_on`, else stopped; to start running between the
+thresholds, use `VacuumPumpController(latch(m = initial 1.0, x = initial 1.0))`.
+
+Ports: `p_vac` reads the booster's `p_vac` (absolute pressure [Pa]); `duty` is the motor duty, 0 to 1.
+
+Assumptions: `latch_time` is the duty's transition time and stands in for the relay.
 
 ## Parameters:
 
@@ -26,12 +29,12 @@ Assumptions: `latch_time` represents the switch and motor spin-up.
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `p_on`         | Switch-on pressure, 18 inHg of vacuum                         | Pa  |   40e3 |
 | `p_off`         | Switch-off pressure, 25 inHg of vacuum                         | Pa  |   17e3 |
-| `latch_time`         | Time constant of the command's transition                         | s  |   0.01 |
+| `latch_time`         | Time constant of the duty's transition                         | s  |   0.01 |
 
 ## Connectors
 
- * `p` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `command` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `p_vac` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `duty` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
 @component function VacuumPumpController(; name = nothing, var"p_on"=Float64(40000.0), var"p_off"=Float64(17000.0), var"latch_time"=0.01, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -76,14 +79,14 @@ Assumptions: `latch_time` represents the switch and motor spin-up.
   append!(__params, @parameters (p_off::Real), [description = "Switch-off pressure, 25 inHg of vacuum"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, p_off, __local__p_off)
   __local__latch_time = latch_time
-  append!(__params, @parameters (latch_time::Real), [description = "Time constant of the command's transition"])
+  append!(__params, @parameters (latch_time::Real), [description = "Time constant of the duty's transition", bounds = (0.000001, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, latch_time, __local__latch_time)
 
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (p(t)::Real), [input = true])
-  append!(__vars, @variables (command(t)::Real), [output = true])
+  append!(__vars, @variables (p_vac(t)::Real), [input = true])
+  append!(__vars, @variables (duty(t)::Real), [output = true])
 
   ### Variables (declarations)
 
@@ -101,7 +104,7 @@ Assumptions: `latch_time` represents the switch and motor spin-up.
   push!(__systems, @named below = BlockComponents.Logical.LessThreshold(; threshold=p_off, __overrides = below_overrides))
   # Subcomponent latch of type VehicleComponents.Blocks.HysteresisLatch
   latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
-  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = latch_overrides))
+  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = latch_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -114,11 +117,11 @@ Assumptions: `latch_time` represents the switch and motor spin-up.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(p, above.u))
-  push!(__eqs, connect(p, below.u))
+  push!(__eqs, connect(p_vac, above.u))
+  push!(__eqs, connect(p_vac, below.u))
   push!(__eqs, connect(above.y, latch.set))
   push!(__eqs, connect(below.y, latch.reset))
-  push!(__eqs, connect(latch.y, command))
+  push!(__eqs, connect(latch.y, duty))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

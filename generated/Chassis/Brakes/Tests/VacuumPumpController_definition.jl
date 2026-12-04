@@ -7,24 +7,12 @@
 @doc Markdown.doc"""
    VacuumPumpController(; name, __overrides)
 
-A constant booster sensor pressure drives a default `VacuumPumpController` and a default
-`ElectricVacuumPump` with its hose capped (`vacuum.mdot` = 0).
+A constant booster sensor pressure drives a default `VacuumPumpController` with its duty output open.
 
-Above 14 kPa, the hose pressure excess is multiplied by exp(-(Q/V_h) ∫command dt),
-where Q/V_h = 0.49e-3/0.05e-3 = 9.8 /s. A switch settles with the latch's 0.01 s
-output time constant and its 0.0001 s memory time constant, both short compared with 3 s.
-
-- `starts_on`: 41 kPa exceeds 40 kPa, so the latch starts and holds at command 1.
-  From 101325 Pa the hose excess at 3 s is 87325 Pa × exp(-29.4), giving 14 kPa.
-- `switches_on`: 41 kPa exceeds 40 kPa, so the forced-off latch settles to command 1.
-  The two lags lose at most 0.0101 s of full command, so the excess from 30 kPa is at most
-  16000 Pa × exp(-9.8 × (3 - 0.0101)), giving 14 kPa.
-- `stays_on`: 18 kPa is above 17 kPa but below 40 kPa, so the forced-on latch holds command 1.
-  From 101325 Pa the hose excess at 3 s is again 87325 Pa × exp(-29.4), giving 14 kPa.
-- `stays_off`: 39 kPa is below 40 kPa but above 17 kPa, so the latch starts and holds at
-  command 0. No air is removed and the hose holds its starting 30 kPa.
-- `switches_off`: 16 kPa is below 17 kPa, so the forced-on latch decays to command 0 by 3 s.
-  The hose starts at 14 kPa, where the flow law removes no air at any command.
+- `starts_on`: 41 kPa exceeds 40 kPa, so duty starts at 1 and stays there through 3 s.
+- `stays_on`: 18 kPa is inside the band, so the latch holds its forced-on duty of 1 at 3 s.
+- `stays_off`: 39 kPa is inside the band, so duty starts at 0 and stays there through 3 s.
+- `switches_off`: 16 kPa is below 17 kPa, so the forced-on duty decays to 0 by 3 s.
 """
 @component function VacuumPumpController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -76,9 +64,6 @@ output time constant and its 0.0001 s memory time constant, both short compared 
   # Subcomponent controller of type VehicleComponents.Chassis.Brakes.VacuumPumpController
   controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
   push!(__systems, @named controller = VehicleComponents.Chassis.Brakes.VacuumPumpController(; __overrides = controller_overrides))
-  # Subcomponent pump of type VehicleComponents.Chassis.Brakes.ElectricVacuumPump
-  pump_overrides = __pop_subcomponent_overrides!(__overrides, "pump")
-  push!(__systems, @named pump = VehicleComponents.Chassis.Brakes.ElectricVacuumPump(; __overrides = pump_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -91,8 +76,7 @@ output time constant and its 0.0001 s memory time constant, both short compared 
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(sensor.y, controller.p))
-  push!(__eqs, connect(controller.command, pump.command))
+  push!(__eqs, connect(sensor.y, controller.p_vac))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

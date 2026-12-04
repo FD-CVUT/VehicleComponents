@@ -7,17 +7,15 @@
 @doc Markdown.doc"""
    ElectricVacuumPump(; name, __overrides)
 
-One default `ElectricVacuumPump` with its hose capped (`vacuum.mdot` = 0) and a constant
-motor command set per case.
+One default `ElectricVacuumPump` with its hose capped (`vacuum.mdot` = 0), a constant duty input,
+and Q/V_h = 0.49e-3/0.05e-3 = 9.8 /s. From 101325 Pa the pressure is
+14000 + 87325 × exp(-(Q/V_h) × clamped duty × t) Pa.
 
-- `running`: command 1 gives dp_h/dt = -(Q/V_h)(p_h - p_min), with Q/V_h = 9.8 /s.
-  From 101325 Pa, the excess at 3 s is (101325 - 14000) Pa × exp(-29.4), less than
-  0.01 Pa, so the final pressure is 14 kPa within tolerance.
-- `stopped`: command 0 gives zero pump flow and hence dp_h/dt = 0; the hose holds
-  its initial 30 kPa at 3 s.
-- `half`: command 0.5 and zero inlet flow give dp_h/dt = -0.5 (Q/V_h)(p_h - p_min).
-  With Q/V_h = 0.49e-3/0.05e-3 = 9.8 /s, integrate from 101325 Pa to get
-  14000 + (101325 - 14000) × exp(-0.5 × 9.8 × 0.2) = 46774.04 Pa at 0.2 s.
+- `clamped_high`: input 2 clamps to duty 1, giving 14000 + 87325 × exp(-1.96) = 26300.46 Pa
+  at 0.2 s. Without the clamp the exponent would be -3.92.
+- `half`: input 0.5 gives 14000 + 87325 × exp(-0.98) = 46774.04 Pa at 0.2 s.
+- `clamped_low`: input -0.5 clamps to duty 0, so no air moves and the hose holds 101325 Pa
+  at 3 s. Without the clamp the pump would add air and the pressure would rise.
 """
 @component function ElectricVacuumPump(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -81,7 +79,7 @@ motor command set per case.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(drive.y, pump.command))
+  push!(__eqs, connect(drive.y, pump.duty))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

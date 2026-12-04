@@ -10,17 +10,17 @@
 Electric vane vacuum pump with its suction hose, for a booster with no manifold vacuum: a diesel,
 an unthrottled gasoline engine, a hybrid or an EV.
 
-Ports: `vacuum` the hose from the booster's check valve; `command` the motor command, 0 to 1.
+Ports: `vacuum` the hose from the booster's check valve; `duty` the motor duty, clamped to 0 to 1.
 
-The booster's check valve feeds air into the hose and sees the hose pressure p_h. At full command,
+The booster's check valve feeds air into the hose and sees the hose pressure p_h. At full duty,
 the pump moves a constant volume flow `Q` down to its ultimate pressure `p_min`:
 
-    mdot_pump = Q/(R T) max(p_h - p_min, 0) min(max(command, 0), 1)
+    mdot_pump = Q/(R T) max(p_h - p_min, 0) min(max(duty, 0), 1)
     V_h/(R T) dp_h/dt = vacuum.mdot - mdot_pump
 
 Assumptions: the hose contains ideal air at the fixed temperature `T` and pressures are absolute.
-The pump follows the clamped command with no lag; the controller's `latch_time` represents the
-switch and motor spin-up. The hose starts at atmospheric pressure; give another start at the declaration,
+The pump follows the clamped duty with no lag: a spin-up is the lag of whatever drives `duty`.
+The hose starts at atmospheric pressure; give another start at the declaration,
 `ElectricVacuumPump(p_h = initial 30e3)`.
 
 `Q` and `p_min` are derived from Hella's UP28, which evacuates 3.2 L to 500 mbar in 5.5 to 6 s and
@@ -60,7 +60,7 @@ for a different job: it is where the fluid has its tabulated density, and 1 kPa 
 a 10 MPa apply. The air side's ambient is what a booster's assist and a pump's work are measured
 against, where 1 kPa is 1.5 % of a booster's 68 kPa working difference, so it is the real
 atmosphere. ([`Port`](@ref))
- * `command` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `duty` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
 
 ## Variables
 
@@ -126,7 +126,7 @@ atmosphere. ([`Port`](@ref))
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (command(t)::Real), [input = true])
+  append!(__vars, @variables (duty(t)::Real), [input = true])
 
   ### Variables (declarations)
   append!(__vars, @variables (p_h(t)::Real), [description = "Hose absolute pressure"])
@@ -160,7 +160,7 @@ atmosphere. ([`Port`](@ref))
   __assertions = []
 
   ### Equations
-  push!(__eqs, mdot_pump ~ Q / (R * T) * max(p_h - p_min, 0.0) * min(max(command, 0.0), 1.0))
+  push!(__eqs, mdot_pump ~ Q / (R * T) * max(p_h - p_min, 0.0) * min(max(duty, 0.0), 1.0))
   push!(__eqs, V_h / (R * T) * ModelingToolkit.D_nounits(p_h) ~ vacuum.mdot - mdot_pump)
   push!(__eqs, vacuum.p ~ p_h)
 

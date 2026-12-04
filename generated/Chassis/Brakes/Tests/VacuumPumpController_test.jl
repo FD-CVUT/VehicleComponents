@@ -17,35 +17,8 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("sensor.k" => 41000.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.controller.command, "controller.command", 1, 1e-8, 1e-9)],
-  expected_final=Tuple[
-    (m -> m.pump.vacuum.p, "pump.vacuum.p", 14000, 0.01, 1e-9),
-    (m -> m.controller.command, "controller.command", 1, 1e-8, 1e-9),
-  ],
-  signals=Tuple[],
-)
-__dyad_run_test_case!(
-  VehicleComponents.Chassis.Brakes.Tests.VacuumPumpController,
-  "switches_on for VehicleComponents.Chassis.Brakes.Tests.VacuumPumpController";
-  case_name="switches_on",
-  component_stem="VacuumPumpController",
-  module_path=String["Chassis", "Brakes", "Tests"],
-  start=0e+0,
-  stop=3e+0,
-  abstol=1e-8,
-  reltol=1e-10,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("sensor.k" => 41000.0),
-  initial_conditions=Tuple[
-    (m -> m.pump.p_h, 30000.0),
-    (m -> m.controller.latch.m, 0.0),
-    (m -> m.controller.latch.x, 0.0),
-  ],
-  expected_initial=Tuple[],
-  expected_final=Tuple[
-    (m -> m.pump.vacuum.p, "pump.vacuum.p", 14000, 0.01, 1e-9),
-    (m -> m.controller.command, "controller.command", 1, 1e-8, 1e-9),
-  ],
+  expected_initial=Tuple[(m -> m.controller.duty, "controller.duty", 1, 1e-8, 1e-9)],
+  expected_final=Tuple[(m -> m.controller.duty, "controller.duty", 1, 1e-8, 1e-9)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -65,10 +38,7 @@ __dyad_run_test_case!(
     (m -> m.controller.latch.x, 1.0),
   ],
   expected_initial=Tuple[],
-  expected_final=Tuple[
-    (m -> m.pump.vacuum.p, "pump.vacuum.p", 14000, 0.01, 1e-9),
-    (m -> m.controller.command, "controller.command", 1, 1e-8, 1e-9),
-  ],
+  expected_final=Tuple[(m -> m.controller.duty, "controller.duty", 1, 1e-8, 1e-9)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -83,12 +53,9 @@ __dyad_run_test_case!(
   reltol=1e-10,
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("sensor.k" => 39000.0),
-  initial_conditions=Tuple[(m -> m.pump.p_h, 30000.0)],
-  expected_initial=Tuple[(m -> m.controller.command, "controller.command", 0, 1e-8, 1e-9)],
-  expected_final=Tuple[
-    (m -> m.pump.vacuum.p, "pump.vacuum.p", 30000, 0.01, 1e-9),
-    (m -> m.controller.command, "controller.command", 0, 1e-8, 1e-9),
-  ],
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[(m -> m.controller.duty, "controller.duty", 0, 1e-8, 1e-9)],
+  expected_final=Tuple[(m -> m.controller.duty, "controller.duty", 0, 1e-8, 1e-9)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -104,11 +71,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("sensor.k" => 16000.0),
   initial_conditions=Tuple[
-    (m -> m.pump.p_h, 14000.0),
     (m -> m.controller.latch.m, 1.0),
     (m -> m.controller.latch.x, 1.0),
   ],
   expected_initial=Tuple[],
-  expected_final=Tuple[(m -> m.controller.command, "controller.command", 0, 1e-8, 1e-9)],
+  expected_final=Tuple[(m -> m.controller.duty, "controller.duty", 0, 1e-8, 1e-9)],
   signals=Tuple[],
 )

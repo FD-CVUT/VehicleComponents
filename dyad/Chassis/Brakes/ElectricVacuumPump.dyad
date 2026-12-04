@@ -2,17 +2,17 @@
 Electric vane vacuum pump with its suction hose, for a booster with no manifold vacuum: a diesel,
 an unthrottled gasoline engine, a hybrid or an EV.
 
-Ports: `vacuum` the hose from the booster's check valve; `command` the motor command, 0 to 1.
+Ports: `vacuum` the hose from the booster's check valve; `duty` the motor duty, clamped to 0 to 1.
 
-The booster's check valve feeds air into the hose and sees the hose pressure p_h. At full command,
+The booster's check valve feeds air into the hose and sees the hose pressure p_h. At full duty,
 the pump moves a constant volume flow `Q` down to its ultimate pressure `p_min`:
 
-    mdot_pump = Q/(R T) max(p_h - p_min, 0) min(max(command, 0), 1)
+    mdot_pump = Q/(R T) max(p_h - p_min, 0) min(max(duty, 0), 1)
     V_h/(R T) dp_h/dt = vacuum.mdot - mdot_pump
 
 Assumptions: the hose contains ideal air at the fixed temperature `T` and pressures are absolute.
-The pump follows the clamped command with no lag; the controller's `latch_time` represents the
-switch and motor spin-up. The hose starts at atmospheric pressure; give another start at the declaration,
+The pump follows the clamped duty with no lag: a spin-up is the lag of whatever drives `duty`.
+The hose starts at atmospheric pressure; give another start at the declaration,
 `ElectricVacuumPump(p_h = initial 30e3)`.
 
 `Q` and `p_min` are derived from Hella's UP28, which evacuates 3.2 L to 500 mbar in 5.5 to 6 s and
@@ -25,8 +25,8 @@ assumed.
 component ElectricVacuumPump
   "Hose from the booster's check valve"
   vacuum = VehicleComponents.Gas.Port() {^vacuum}
-  "Motor command, 0 to 1"
-  command = RealInput() {^command}
+  "Motor duty, clamped to 0 to 1"
+  duty = RealInput() {^duty}
   "Displaced volume flow [m³/s]"
   parameter Q::Real = 0.49e-3
   "Ultimate pressure"
@@ -42,7 +42,7 @@ component ElectricVacuumPump
   "Air mass flow the pump removes"
   variable mdot_pump::MassFlowRate
 relations
-  mdot_pump = Q / (R * T) * max(p_h - p_min, 0.0) * min(max(command, 0.0), 1.0)
+  mdot_pump = Q / (R * T) * max(p_h - p_min, 0.0) * min(max(duty, 0.0), 1.0)
   V_h / (R * T) * der(p_h) = vacuum.mdot - mdot_pump
   vacuum.p = p_h
 metadata {
@@ -51,7 +51,7 @@ metadata {
     "vacuum": {
       "Dyad": {"placement": {"icon": {"iconName": "gas_port_a", "x1": -50, "x2": 50, "y1": 450, "y2": 550}}}
     },
-    "command": {
+    "duty": {
       "Dyad": {"placement": {"icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90}}}
     }
   }
