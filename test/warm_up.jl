@@ -41,3 +41,26 @@ __dyad_run_test_case!(__harness_warm_up_electrical, "electrical warm-up";
     start = 0.0, stop = 1.0, abstol = 1e-6, reltol = 1e-6, solver = ODEAlg.Auto(),
     expected_final = Tuple[(m -> m.inductor.i, "inductor.i", 1 - exp(-1), 1e-4, 1e-4)],
     signals = Tuple[(m -> m.inductor.i, "inductor.i", 1e-4, 1e-4)])
+
+# DiscreteComponents' clocked systems compile their own code paths the first time a model uses
+# them; a sampled, held time pays that here, outside every rig's time.
+function __harness_warm_up_clocked(; name, __overrides = Dict{String, Any}())
+    B = VehicleComponents.BlockComponents
+    C = VehicleComponents.DiscreteComponents
+    @named time_source = B.Sources.ContinuousClock()
+    @named sampler = C.Sampler()
+    @named clock = C.PeriodicClock(; dt = 0.1)
+    @named hold = C.ZeroOrderHold()
+    eqs = [ModelingToolkit.connect(time_source.y, sampler.u),
+        ModelingToolkit.connect(sampler.y, hold.u),
+        ModelingToolkit.connect(sampler.y, clock.y)]
+    return ModelingToolkit.System(eqs, ModelingToolkit.t_nounits, [], []; name,
+        systems = [time_source, sampler, clock, hold])
+end
+
+__dyad_run_test_case!(__harness_warm_up_clocked, "clocked warm-up";
+    case_name = "warm_up_clocked", component_stem = "warm_up_clocked",
+    module_path = String[],
+    start = 0.0, stop = 0.25, abstol = 1e-6, reltol = 1e-6, solver = ODEAlg.Auto(),
+    expected_final = Tuple[(m -> m.hold.y, "hold.y", 0.2, 1e-6, 1e-6)],
+    signals = Tuple[(m -> m.hold.y, "hold.y", 1e-6, 1e-6)])

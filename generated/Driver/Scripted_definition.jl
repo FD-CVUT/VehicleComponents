@@ -15,6 +15,9 @@ own time until the next; table time starts at t = 0, and values outside the tabl
 row. Playback neither clamps nor converts: a value outside [0, 1] or in other units reaches the
 ports as written.
 
+The tables read the time from the `clock` slot, a `BlockComponents.Interfaces.SO`;
+`Driver.ClockedScripted` fills it with a clock held between periodic ticks.
+
 Ports are those of `Driver.Interface`.
 
 ## Parameters:

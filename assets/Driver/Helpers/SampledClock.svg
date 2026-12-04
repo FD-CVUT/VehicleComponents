@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" d="M4 4h992v992H4z"/>
+  <path fill="#84bfed" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
+  <path stroke="#000" stroke-width="8" fill="none" d="M150 850H850M150 850V150"/>
+  <path stroke="#939598" stroke-width="6" stroke-dasharray="20 16" fill="none" d="M150 850L790 210"/>
+  <path stroke="#bf0000" stroke-width="12" fill="none" d="M150 850H310V690H470V530H630V370H790V210"/>
+  <path stroke="#000" stroke-width="6" fill="none" d="M310 830V870M470 830V870M630 830V870M790 830V870"/>
+  <path stroke="#000" stroke-width="8" fill="none" d="M850 500H1000"/>
+</svg>

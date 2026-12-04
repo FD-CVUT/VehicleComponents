@@ -82,3 +82,45 @@ __dyad_run_test_case!(
   ],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Driver.Tests.Scripted,
+  "before_tick for VehicleComponents.Driver.Tests.Scripted";
+  case_name="before_tick",
+  component_stem="Scripted",
+  module_path=String["Driver", "Tests"],
+  start=0e+0,
+  stop=1.07e-1,
+  abstol=1e-6,
+  reltol=1e-6,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}(),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.clocked.throttle_signal, "clocked.throttle_signal", 0, 1e-9, 1e-5),
+    (m -> m.clocked.brake_signal, "clocked.brake_signal", 0, 1e-9, 1e-5),
+    (m -> m.clocked.steer_signal, "clocked.steer_signal", 0, 1e-9, 1e-5),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Driver.Tests.Scripted,
+  "after_tick for VehicleComponents.Driver.Tests.Scripted";
+  case_name="after_tick",
+  component_stem="Scripted",
+  module_path=String["Driver", "Tests"],
+  start=0e+0,
+  stop=1.15e-1,
+  abstol=1e-6,
+  reltol=1e-6,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}(),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.clocked.throttle_signal, "clocked.throttle_signal", 0.25, 1e-9, 1e-5),
+    (m -> m.clocked.brake_signal, "clocked.brake_signal", 0, 1e-9, 1e-5),
+    (m -> m.clocked.steer_signal, "clocked.steer_signal", 0.1, 1e-9, 1e-5),
+  ],
+  signals=Tuple[],
+)

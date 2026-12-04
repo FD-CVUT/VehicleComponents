@@ -14,8 +14,13 @@ The two presets read their tables: `CoastDown` holds full throttle until 9 s and
 throttle to 0.25 and steering to 0.1 rad, so at 0.107 s throttle is 0.25, brake 0 and steering
 0.1 rad.
 
-`between_ticks` needs its own instance: `table` is a String, and the compiler rejects a String
-override in a case's `params` with `urn:mtkir:unrenderable-param-value`.
+`clocked` plays the same table on 10 ms ticks. The row at 0.105 s takes effect at the first tick
+at or after it, 0.11 s: at 0.107 s (`before_tick`) the tick at 0.10 s still holds the first row,
+so all three outputs are 0; at 0.115 s (`after_tick`) throttle is 0.25, brake 0 and steering
+0.1 rad.
+
+`between_ticks` and `clocked` need their own instances: `table` is a String, and the compiler
+rejects a String override in a case's `params` with `urn:mtkir:unrenderable-param-value`.
 """
 @component function Scripted(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -70,6 +75,9 @@ override in a case's `params` with `urn:mtkir:unrenderable-param-value`.
   # Subcomponent step of type VehicleComponents.Driver.Scripted
   step_overrides = __pop_subcomponent_overrides!(__overrides, "step")
   push!(__systems, @named step = VehicleComponents.Driver.Scripted(; table="dyad://VehicleComponents/data/drivers/tests/steer_step.csv", __overrides = step_overrides))
+  # Subcomponent clocked of type VehicleComponents.Driver.ClockedScripted
+  clocked_overrides = __pop_subcomponent_overrides!(__overrides, "clocked")
+  push!(__systems, @named clocked = VehicleComponents.Driver.ClockedScripted(; table="dyad://VehicleComponents/data/drivers/tests/steer_step.csv", __overrides = clocked_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

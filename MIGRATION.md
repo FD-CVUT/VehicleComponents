@@ -71,10 +71,10 @@ pushes a rod toward +s and builds pressure; a chain of the library's own parts b
 | `Vehicle.Engine.TestAirPath`, `Vehicle.Engine.TestMappedEngine` | `Powertrain.Engine.Air.Tests.AirPath`, `Powertrain.Engine.Tests.Mapped` | Tests, not parts. |
 | `Vehicle.BrakeSplit` | `Chassis.Brakes.Split` | The `input` mode and the `BrakeInput` enum are gone, and with them the conditional `brake` and `ratio` inputs: `u` is always a magnitude, max(u, 0) `gain`. For `SignedDriver` and `FixedEngine`, feed `u` through a `BlockComponents.Math.Gain(k = -1.0)`. For `FixedElectric`, feed `u` the product of brake and ratio from a `BlockComponents.Math.Product` and set `gain = 2.0`. |
 | `Driver` | `Driver.Interface` | |
-| `ClockedDriver` | not yet in the library | Needs `DiscreteComponents`; FD-CVUT/VehicleComponents#29. |
-| `ScriptedDriver` | `Driver.Scripted` | Unclocked: a breakpoint takes effect at its own time, not at the next 10 ms tick. The `period`, `clock`, `*_hold`, `*_sampler` and `*_clock` parts are gone. |
-| `CoastDownDriver` | `Driver.CoastDown` | |
-| `HardStopDriver` | `Driver.HardStop` | |
+| `ClockedDriver` | `Driver.Clocked` | A child feeds `throttle_hold.u`, `brake_hold.u` and `steer_hold.u` with signals on any discrete clock; `Clocked` puts the three on its own clock through `brake_clock` and `steer_clock`, which the course's `ScriptedDriver` placed itself. `period` and the part names are unchanged. |
+| `ScriptedDriver` | `Driver.ClockedScripted` | A breakpoint still takes effect at the first `period` tick at or after its time, but the table is read at the held tick time, from a `Driver.Helpers.SampledClock` in the `clock` slot, rather than sampled after it: the `*_hold`, `*_sampler` and `*_clock` parts are gone, and the outputs are the tables' outputs. For a breakpoint taking effect at its own time, use `Driver.Scripted`. |
+| `CoastDownDriver` | `Driver.CoastDown` | Unclocked, as `Driver.Scripted`. The course's 10 ms ticks are `Driver.ClockedScripted(table = "dyad://VehicleComponents/data/drivers/coast_down.csv")`. |
+| `HardStopDriver` | `Driver.HardStop` | Unclocked, as `Driver.Scripted`. The course's 10 ms ticks are `Driver.ClockedScripted(table = "dyad://VehicleComponents/data/drivers/hard_stop.csv")`. |
 | `Vehicle.DriveCycle` | `Driver.DriveCycle` | |
 | `RoadGrip` | `Road.Grip` | |
 | `RoadSlope` | `Road.Slope` | |

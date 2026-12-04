@@ -203,5 +203,6 @@ component.
 end
 
 
+include("Clocked_definition.jl")
 include("DriveCycle_definition.jl")
 include("Scripted_definition.jl")

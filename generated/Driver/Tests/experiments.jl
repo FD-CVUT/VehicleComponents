@@ -9,5 +9,6 @@ if isfile(joinpath((@__DIR__) |> Base.dirname |> Base.dirname |> Base.dirname, "
 end
 
 
+include("Clocked_experiment.jl")
 include("DriveCycle_experiment.jl")
 include("Scripted_experiment.jl")

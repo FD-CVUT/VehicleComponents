@@ -1,0 +1,36 @@
+"""
+Simulation time sampled on a periodic clock and held between ticks: y = t_k on
+[t_k, t_k + period), with ticks t_k = k period from t = 0.
+
+Ports: `y` the held tick time [s].
+
+A table read through it changes value only at ticks, so a breakpoint takes effect at the first
+tick at or after its time.
+"""
+component SampledClock
+  extends BlockComponents.Interfaces.SO
+  "Sampling period"
+  structural parameter period::Time = 0.01
+  time_source = BlockComponents.Sources.ContinuousClock() {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 450, "y2": 550}}}
+  }
+  sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 450, "y2": 550}}}
+  }
+  clock = DiscreteComponents.PeriodicClock(dt = period) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 600, "x2": 700, "y1": 350, "y2": 450, "rot": 270}}
+    }
+  }
+  hold = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(time_source.y, sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sampler.y, hold.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sampler.y, clock.y) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 650, "y": 500}], "E": 2}], "path": {}}}
+  connect(hold.y, y) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Driver/Helpers/SampledClock.svg"}}
+}
+end
