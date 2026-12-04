@@ -1,0 +1,202 @@
+"""
+Speed controller with limited PID output. `u_s` is the setpoint [m/s], `u_m` the measured
+speed [m/s], and `y` the actuator command in the units set by `k` and the output bounds.
+The proportional and integral paths act on the speed error; the filtered derivative acts
+on `wd * u_s - u_m`. Set `wd = 0` to avoid derivative kick from a setpoint step.
+
+Use a positive gain and ordered output limits. The clamping gate freezes integration only
+when the command is at a bound and the error would drive it farther out. The I and D switches
+select P, PI, PD or PID without changing the wiring. Override either filter's initial state
+at its part declaration when starting from a nonzero operating point.
+"""
+component Cruise
+  "Set speed"
+  u_s = RealInput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}}
+  "Measured speed"
+  u_m = RealInput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}}
+  "Limited actuator command"
+  y = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  structural parameter with_I::Boolean = true
+  structural parameter with_D::Boolean = true
+  "Output per m/s of speed error"
+  parameter k::Real(min = eps(Float64)) = 1.0
+  parameter Ti::Time(min = eps(Float64)) = 0.5
+  parameter Td::Time(min = 0.0) = 0.1
+  parameter y_max::Real = 1e300
+  parameter y_min::Real = -y_max
+  parameter wd::Real = 1.0
+  parameter Nd::Real(min = eps(Float64)) = 10.0
+  error = BlockComponents.Math.Add(k1 = 1.0, k2 = -1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 300, "y2": 400}}}
+  }
+  add_d = BlockComponents.Math.Add(k1 = wd, k2 = -1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 600, "y2": 700}}}
+  }
+  # The discarded branch does not need a fast filter when D is off.
+  derivative = BlockComponents.Continuous.Derivative(k = Td, T = ifelse(with_D and Td > 0.0, Td / Nd, 1.0), x0 = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 600, "y2": 700}}}
+  }
+  d_switch = VehicleComponents.Blocks.ParameterSwitch(on = with_D) {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 650, "y2": 750}}}
+  }
+  clamp = VehicleComponents.Control.Helpers.ClampingGate(y_max = y_max, y_min = y_min, on = with_I) {
+    "Dyad": {"placement": {"diagram": {"x1": 1750, "x2": 1850, "y1": 500, "y2": 600}}}
+  }
+  integrator = BlockComponents.Continuous.Integrator(k = 1.0 / Ti, x0 = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 2000, "x2": 2100, "y1": 500, "y2": 600}}}
+  }
+  i_switch = VehicleComponents.Blocks.ParameterSwitch(on = with_I) {
+    "Dyad": {"placement": {"diagram": {"x1": 2250, "x2": 2350, "y1": 550, "y2": 650}}}
+  }
+  zero_signal = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 850, "y2": 950}}}
+  }
+  add_pid = BlockComponents.Math.Add3(k1 = 1.0, k2 = 1.0, k3 = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 350, "y2": 450}}}
+  }
+  gain = BlockComponents.Math.Gain(k = k) {
+    "Dyad": {"placement": {"diagram": {"x1": 1250, "x2": 1350, "y1": 300, "y2": 400}}}
+  }
+  limiter = BlockComponents.Nonlinear.Limiter(y_max = y_max, y_min = y_min) {
+    "Dyad": {"placement": {"diagram": {"x1": 1500, "x2": 1600, "y1": 300, "y2": 400}}}
+  }
+relations
+  connect(u_s, error.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 250, "y": 250}, {"x": 250, "y": 320}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(u_m, error.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 100, "y": 750},
+            {"x": 100, "y": 400},
+            {"x": 250, "y": 400},
+            {"x": 250, "y": 380}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(error.y, add_pid.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 350}, {"x": 950, "y": 370}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(add_pid.y, gain.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1200, "y": 400}, {"x": 1200, "y": 350}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(gain.y, limiter.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(limiter.y, y) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1650, "y": 350}, {"x": 1650, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(u_s, add_d.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 250}, {"x": 150, "y": 620}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(u_m, add_d.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 750}, {"x": 150, "y": 680}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(add_d.y, derivative.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(derivative.y, d_switch.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 650}, {"x": 700, "y": 670}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(zero_signal.y, d_switch.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 900}, {"x": 700, "y": 730}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(d_switch.y, add_pid.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 700}, {"x": 900, "y": 400}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(error.y, clamp.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 900, "y": 350},
+            {"x": 900, "y": 200},
+            {"x": 1700, "y": 200},
+            {"x": 1700, "y": 525}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(limiter.y, clamp.u_lim) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 350},
+            {"x": 1650, "y": 550},
+            {"x": 1700, "y": 550},
+            {"x": 1700, "y": 575}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(clamp.y, integrator.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(integrator.y, i_switch.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2200, "y": 550}, {"x": 2200, "y": 570}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(zero_signal.y, i_switch.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2200, "y": 900}, {"x": 2200, "y": 630}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(i_switch.y, add_pid.u3) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2400, "y": 600},
+            {"x": 2400, "y": 700},
+            {"x": 950, "y": 700},
+            {"x": 950, "y": 430}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {"Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Cruise.svg"}}}
+end

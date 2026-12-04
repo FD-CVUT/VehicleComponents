@@ -1,0 +1,21 @@
+"""
+Conditional integration for a positive-gain controller. `u` is the speed error [m/s], `u_lim`
+is the limited command, and `y` is the speed error passed to the integrator. At either bound,
+block only errors that would drive the command farther out of bounds. With `on = false`, hold
+an integrator by passing zero regardless of the command.
+"""
+component ClampingGate
+  u = RealInput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}}
+  u_lim = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}}
+  y = RealOutput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  parameter y_max::Real = 1e300
+  parameter y_min::Real = -y_max
+  structural parameter on::Boolean = true
+relations
+  if on
+    y = ifelse((u_lim >= y_max and u > 0.0) or (u_lim <= y_min and u < 0.0), 0.0, u)
+  else
+    y = 0.0
+  end
+metadata {"Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Helpers/ClampingGate.svg"}}}
+end

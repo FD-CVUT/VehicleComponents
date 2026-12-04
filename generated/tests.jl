@@ -22,6 +22,7 @@ end
 include("Blocks/tests.jl")
 include("Body/tests.jl")
 include("Chassis/tests.jl")
+include("Control/tests.jl")
 include("Driver/tests.jl")
 include("Electrical/tests.jl")
 include("Examples/tests.jl")
