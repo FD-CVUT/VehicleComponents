@@ -17,7 +17,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.sampled.y, "sampled.y", 0, 1e-9, 1e-8)],
   expected_final=Tuple[(m -> m.sampled.y, "sampled.y", 0.09, 1e-9, 1e-8)],
   signals=Tuple[],
 )

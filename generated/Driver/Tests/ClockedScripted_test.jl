@@ -17,7 +17,14 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.clocked.throttle_signal, "clocked.throttle_signal", 0, 1e-9, 1e-5),
+    (m -> m.clocked.brake_signal, "clocked.brake_signal", 0, 1e-9, 1e-5),
+    (m -> m.clocked.steer_signal, "clocked.steer_signal", 0, 1e-9, 1e-5),
+    (m -> m.on_tick.throttle_signal, "on_tick.throttle_signal", 0, 1e-9, 1e-5),
+    (m -> m.on_tick.brake_signal, "on_tick.brake_signal", 0, 1e-9, 1e-5),
+    (m -> m.on_tick.steer_signal, "on_tick.steer_signal", 0, 1e-9, 1e-5),
+  ],
   expected_final=Tuple[
     (m -> m.clocked.throttle_signal, "clocked.throttle_signal", 0, 1e-9, 1e-5),
     (m -> m.clocked.brake_signal, "clocked.brake_signal", 0, 1e-9, 1e-5),
@@ -41,7 +48,14 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.clocked.throttle_signal, "clocked.throttle_signal", 0, 1e-9, 1e-5),
+    (m -> m.clocked.brake_signal, "clocked.brake_signal", 0, 1e-9, 1e-5),
+    (m -> m.clocked.steer_signal, "clocked.steer_signal", 0, 1e-9, 1e-5),
+    (m -> m.on_tick.throttle_signal, "on_tick.throttle_signal", 0, 1e-9, 1e-5),
+    (m -> m.on_tick.brake_signal, "on_tick.brake_signal", 0, 1e-9, 1e-5),
+    (m -> m.on_tick.steer_signal, "on_tick.steer_signal", 0, 1e-9, 1e-5),
+  ],
   expected_final=Tuple[
     (m -> m.clocked.throttle_signal, "clocked.throttle_signal", 0.25, 1e-9, 1e-5),
     (m -> m.clocked.brake_signal, "clocked.brake_signal", 0, 1e-9, 1e-5),

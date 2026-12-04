@@ -8,9 +8,10 @@
    Clocked(; name, period, __overrides)
 
 A driver on `Driver.Clocked` with ticks every 0.03 s, fed the sampled time t_k as throttle, a
-constant 0.5 as brake and -t_k as steering. The last tick before 0.107 s is at 0.09 s, so at
-0.107 s throttle is 0.09, brake 0.5 and steering -0.09 rad: each output holds its own command
-from the tick at 0.09 s, and none takes another's value.
+2 t_k as brake and -t_k as steering. At t = 0 the first tick reads t_0 = 0, so all three start at
+0. The last tick before 0.107 s is at 0.09 s, so at 0.107 s throttle is 0.09, brake 0.18 and
+steering -0.09 rad: each output holds its own command from the tick at 0.09 s, and none takes
+another's value.
 
 ## Parameters:
 
@@ -95,9 +96,9 @@ from the tick at 0.09 s, and none takes another's value.
   # Subcomponent time_source of type BlockComponents.Sources.ContinuousClock
   time_source_overrides = __pop_subcomponent_overrides!(__overrides, "time_source")
   push!(__systems, @named time_source = BlockComponents.Sources.ContinuousClock(; __overrides = time_source_overrides))
-  # Subcomponent brake_command of type BlockComponents.Sources.Constant
+  # Subcomponent brake_command of type BlockComponents.Math.Gain
   brake_command_overrides = __pop_subcomponent_overrides!(__overrides, "brake_command")
-  push!(__systems, @named brake_command = BlockComponents.Sources.Constant(; k=0.5, __overrides = brake_command_overrides))
+  push!(__systems, @named brake_command = BlockComponents.Math.Gain(; k=Float64(2.0), __overrides = brake_command_overrides))
   # Subcomponent steer_command of type BlockComponents.Math.Gain
   steer_command_overrides = __pop_subcomponent_overrides!(__overrides, "steer_command")
   push!(__systems, @named steer_command = BlockComponents.Math.Gain(; k=-1.0, __overrides = steer_command_overrides))
@@ -132,6 +133,7 @@ from the tick at 0.09 s, and none takes another's value.
   push!(__eqs, connect(steer_hold.y, steer_signal))
   push!(__eqs, connect(time_source.y, throttle_sampler.u))
   push!(__eqs, connect(time_source.y, steer_command.u))
+  push!(__eqs, connect(time_source.y, brake_command.u))
   push!(__eqs, connect(brake_command.y, brake_sampler.u))
   push!(__eqs, connect(steer_command.y, steer_sampler.u))
   push!(__eqs, connect(throttle_sampler.y, throttle_hold.u))

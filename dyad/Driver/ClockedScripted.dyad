@@ -1,7 +1,10 @@
 """
 `Driver.Scripted` read on a periodic clock: each row of the table takes effect at the first tick
-at or after its time, ticks every `period` from t = 0, and holds until the next row's tick. A row
-whose time falls on a tick takes effect at that tick.
+at or after its time, ticks every `period` from t = 0, and holds until the next row's tick.
+
+Ticks are k `period` in floating point. With the default 0.01 s a row written on a tick (0.33 s,
+12.07 s) takes effect at that tick; with another period a tick can round below the row's time
+(11 x 0.03 = 0.32999999999999996 s), and the row then waits one tick.
 
 It is a `Driver.Scripted`, not a `Driver.Clocked`: the tables read a held tick time and feed the
 ports directly, with no holds, so a slot constrained to `Driver.Clocked` does not take it.

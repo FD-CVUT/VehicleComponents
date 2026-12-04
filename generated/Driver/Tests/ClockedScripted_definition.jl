@@ -7,8 +7,8 @@
 @doc Markdown.doc"""
    ClockedScripted(; name, __overrides)
 
-Both instances play `tests/steer_step.csv`, whose row at 0.105 s steps throttle to 0.25 and
-steering to 0.1 rad; brake stays 0.
+Both instances play `tests/steer_step.csv`, which starts at 0 and whose row at 0.105 s steps
+throttle to 0.25 and steering to 0.1 rad; brake stays 0. Both start at 0, from the tick at t = 0.
 
 `clocked` ticks every 10 ms, so the row takes effect at the first tick after it, 0.11 s: at
 0.107 s (`before_tick`) the tick at 0.10 s still holds the first row and all three outputs are 0;

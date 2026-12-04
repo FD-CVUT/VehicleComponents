@@ -17,10 +17,14 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.throttle_signal, "throttle_signal", 0, 1e-9, 1e-8),
+    (m -> m.brake_signal, "brake_signal", 0, 1e-9, 1e-8),
+    (m -> m.steer_signal, "steer_signal", 0, 1e-9, 1e-8),
+  ],
   expected_final=Tuple[
     (m -> m.throttle_signal, "throttle_signal", 0.09, 1e-9, 1e-8),
-    (m -> m.brake_signal, "brake_signal", 0.5, 1e-9, 1e-8),
+    (m -> m.brake_signal, "brake_signal", 0.18, 1e-9, 1e-8),
     (m -> m.steer_signal, "steer_signal", -0.09, 1e-9, 1e-8),
   ],
   signals=Tuple[],

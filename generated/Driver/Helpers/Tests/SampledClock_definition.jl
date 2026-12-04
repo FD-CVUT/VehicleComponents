@@ -7,7 +7,8 @@
 @doc Markdown.doc"""
    SampledClock(; name, __overrides)
 
-With ticks every 0.03 s, the last tick before 0.107 s is at 0.09 s, so y is 0.09 s.
+With ticks every 0.03 s, y starts at the first tick, 0 s, and the last tick before 0.107 s is at
+0.09 s, so y is 0.09 s there.
 """
 @component function SampledClock(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
