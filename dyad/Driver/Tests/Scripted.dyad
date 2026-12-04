@@ -6,13 +6,8 @@ The two presets read their tables: `CoastDown` holds full throttle until 9 s and
 throttle to 0.25 and steering to 0.1 rad, so at 0.107 s throttle is 0.25, brake 0 and steering
 0.1 rad.
 
-`clocked` plays the same table on 10 ms ticks. The row at 0.105 s takes effect at the first tick
-at or after it, 0.11 s: at 0.107 s (`before_tick`) the tick at 0.10 s still holds the first row,
-so all three outputs are 0; at 0.115 s (`after_tick`) throttle is 0.25, brake 0 and steering
-0.1 rad.
-
-`between_ticks` and `clocked` need their own instances: `table` is a String, and the compiler
-rejects a String override in a case's `params` with `urn:mtkir:unrenderable-param-value`.
+`between_ticks` needs its own instance: `table` is a String, and the compiler rejects a String
+override in a case's `params` with `urn:mtkir:unrenderable-param-value`.
 """
 test component Scripted
   coast = VehicleComponents.Driver.CoastDown() {
@@ -23,9 +18,6 @@ test component Scripted
   }
   step = VehicleComponents.Driver.Scripted(table = "dyad://VehicleComponents/data/drivers/tests/steer_step.csv") {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
-  }
-  clocked = VehicleComponents.Driver.ClockedScripted(table = "dyad://VehicleComponents/data/drivers/tests/steer_step.csv") {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 950, "y2": 1050}}}
   }
 relations
 metadata {
@@ -76,34 +68,6 @@ metadata {
         "expect": {
           "initial": {"step.throttle_signal": 0, "step.brake_signal": 0, "step.steer_signal": 0},
           "final": {"step.throttle_signal": 0.25, "step.brake_signal": 0, "step.steer_signal": 0.1}
-        }
-      },
-      "before_tick": {
-        "stop": 0.107,
-        "solver": "Auto",
-        "abstol": 1e-6,
-        "reltol": 1e-6,
-        "atol": {
-          "clocked.throttle_signal": 1e-9,
-          "clocked.brake_signal": 1e-9,
-          "clocked.steer_signal": 1e-9
-        },
-        "expect": {
-          "final": {"clocked.throttle_signal": 0, "clocked.brake_signal": 0, "clocked.steer_signal": 0}
-        }
-      },
-      "after_tick": {
-        "stop": 0.115,
-        "solver": "Auto",
-        "abstol": 1e-6,
-        "reltol": 1e-6,
-        "atol": {
-          "clocked.throttle_signal": 1e-9,
-          "clocked.brake_signal": 1e-9,
-          "clocked.steer_signal": 1e-9
-        },
-        "expect": {
-          "final": {"clocked.throttle_signal": 0.25, "clocked.brake_signal": 0, "clocked.steer_signal": 0.1}
         }
       }
     }

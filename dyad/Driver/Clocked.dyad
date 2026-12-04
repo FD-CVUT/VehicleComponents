@@ -1,10 +1,12 @@
 """
 Driver that issues its commands on a periodic clock and holds each one between ticks.
 
-A driver extending it feeds `throttle_hold.u`, `brake_hold.u` and `steer_hold.u` from signals on
-any discrete clock; `clock` puts all three on one clock of period `period`, and each hold carries
-its input to the matching output from one tick to the next. Before the first tick, at t = 0, the
-outputs are 0.
+A driver extending it feeds `throttle_hold.u`, `brake_hold.u` and `steer_hold.u` from clocked
+signals, such as a `DiscreteComponents.Sampler`'s output. `clock` is already connected to
+`throttle_hold.u` and, through `brake_clock` and `steer_clock`, puts all three inputs on its clock
+of period `period`; a child connects nothing else to `clock.y`, since every signal joined there is
+equated with the throttle command. Each hold carries its input to the matching output from one
+tick to the next.
 
 Ports are those of `Driver.Interface`.
 """

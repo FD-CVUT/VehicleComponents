@@ -16,6 +16,7 @@ end
 
 
 @testset "`VehicleComponents.Driver.Tests`" begin
+include("ClockedScripted_test.jl")
 include("Clocked_test.jl")
 include("DriveCycle_test.jl")
 include("Scripted_test.jl")

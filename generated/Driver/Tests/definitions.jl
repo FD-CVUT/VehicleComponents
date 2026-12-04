@@ -203,6 +203,7 @@ component.
 end
 
 
+include("ClockedScripted_definition.jl")
 include("Clocked_definition.jl")
 include("DriveCycle_definition.jl")
 include("Scripted_definition.jl")

@@ -1,0 +1,78 @@
+"""
+Both instances play `tests/steer_step.csv`, whose row at 0.105 s steps throttle to 0.25 and
+steering to 0.1 rad; brake stays 0.
+
+`clocked` ticks every 10 ms, so the row takes effect at the first tick after it, 0.11 s: at
+0.107 s (`before_tick`) the tick at 0.10 s still holds the first row and all three outputs are 0;
+at 0.115 s (`after_tick`) throttle is 0.25, brake 0 and steering 0.1 rad.
+
+`on_tick` ticks every 0.0525 s, so its third tick, 2 x 0.0525 s = 0.105 s exactly, falls on the
+row: the row takes effect at that tick, and throttle is 0.25 and steering 0.1 rad at both 0.107 s
+and 0.115 s, before its next tick at 0.1575 s.
+
+Each instance places its own table: `table` is a String, and the compiler rejects a String
+override in a case's `params` with `urn:mtkir:unrenderable-param-value`.
+"""
+test component ClockedScripted
+  clocked = VehicleComponents.Driver.ClockedScripted(table = "dyad://VehicleComponents/data/drivers/tests/steer_step.csv") {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  on_tick = VehicleComponents.Driver.ClockedScripted(table = "dyad://VehicleComponents/data/drivers/tests/steer_step.csv", period = 0.0525) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+relations
+metadata {
+  "Dyad": {
+    "tests": {
+      "before_tick": {
+        "stop": 0.107,
+        "solver": "Auto",
+        "abstol": 1e-6,
+        "reltol": 1e-6,
+        "atol": {
+          "clocked.throttle_signal": 1e-9,
+          "clocked.brake_signal": 1e-9,
+          "clocked.steer_signal": 1e-9,
+          "on_tick.throttle_signal": 1e-9,
+          "on_tick.brake_signal": 1e-9,
+          "on_tick.steer_signal": 1e-9
+        },
+        "expect": {
+          "final": {
+            "clocked.throttle_signal": 0,
+            "clocked.brake_signal": 0,
+            "clocked.steer_signal": 0,
+            "on_tick.throttle_signal": 0.25,
+            "on_tick.brake_signal": 0,
+            "on_tick.steer_signal": 0.1
+          }
+        }
+      },
+      "after_tick": {
+        "stop": 0.115,
+        "solver": "Auto",
+        "abstol": 1e-6,
+        "reltol": 1e-6,
+        "atol": {
+          "clocked.throttle_signal": 1e-9,
+          "clocked.brake_signal": 1e-9,
+          "clocked.steer_signal": 1e-9,
+          "on_tick.throttle_signal": 1e-9,
+          "on_tick.brake_signal": 1e-9,
+          "on_tick.steer_signal": 1e-9
+        },
+        "expect": {
+          "final": {
+            "clocked.throttle_signal": 0.25,
+            "clocked.brake_signal": 0,
+            "clocked.steer_signal": 0.1,
+            "on_tick.throttle_signal": 0.25,
+            "on_tick.brake_signal": 0,
+            "on_tick.steer_signal": 0.1
+          }
+        }
+      }
+    }
+  }
+}
+end
