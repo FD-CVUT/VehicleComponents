@@ -14,14 +14,18 @@ Hysteresis controller for an electric brake vacuum pump:
     duty  = latch(set, reset)
 
 The latch holds its state between the thresholds. Read the booster, not the hose: the hose follows
-the pump within milliseconds and can rebound past `p_off` as the pump slows, causing chatter.
+the pump within about 0.1 s, far faster than the booster, and can rebound past `p_off` as the pump
+slows, causing chatter.
 
 It starts running when `p_vac` starts above `p_on`, else stopped; to start running between the
 thresholds, use `VacuumPumpController(latch(m = initial 1.0, x = initial 1.0))`.
 
-Ports: `p_vac` reads the booster's `p_vac` (absolute pressure [Pa]); `duty` is the motor duty, 0 to 1.
+Ports: `p_vac` reads the booster's `p_vac` (absolute pressure [Pa]); `duty` is the motor duty,
+0 to 1.
 
-Assumptions: `latch_time` is the duty's transition time and stands in for the relay.
+Assumptions: the switch points are aftermarket settings of 18 and 25 inHg of vacuum. The assumed
+`latch_time` is the duty's transition time and stands in for the relay; the latch's memory
+switches in a hundredth of it.
 
 ## Parameters:
 
@@ -29,7 +33,7 @@ Assumptions: `latch_time` is the duty's transition time and stands in for the re
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `p_on`         | Switch-on pressure, 18 inHg of vacuum                         | Pa  |   40e3 |
 | `p_off`         | Switch-off pressure, 25 inHg of vacuum                         | Pa  |   17e3 |
-| `latch_time`         | Time constant of the duty's transition                         | s  |   0.01 |
+| `latch_time`         | Duty transition time; the latch's memory switches in a hundredth of it (assumed)                         | s  |   0.01 |
 
 ## Connectors
 
@@ -79,7 +83,7 @@ Assumptions: `latch_time` is the duty's transition time and stands in for the re
   append!(__params, @parameters (p_off::Real), [description = "Switch-off pressure, 25 inHg of vacuum"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, p_off, __local__p_off)
   __local__latch_time = latch_time
-  append!(__params, @parameters (latch_time::Real), [description = "Time constant of the duty's transition", bounds = (0.000001, Inf)])
+  append!(__params, @parameters (latch_time::Real), [description = "Duty transition time; the latch's memory switches in a hundredth of it (assumed)", bounds = (0.000001, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, latch_time, __local__latch_time)
 
   ### Final Parameters (assignments)
@@ -115,6 +119,7 @@ Assumptions: `latch_time` is the duty's transition time and stands in for the re
 
   ### Assertions
   __assertions = []
+  push!(__assertions, (p_off < p_on => "VacuumPumpController: p_off must be below p_on (at VacuumPumpController.dyad:43:3)"))
 
   ### Equations
   push!(__eqs, connect(p_vac, above.u))

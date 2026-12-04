@@ -6,14 +6,18 @@ Hysteresis controller for an electric brake vacuum pump:
     duty  = latch(set, reset)
 
 The latch holds its state between the thresholds. Read the booster, not the hose: the hose follows
-the pump within milliseconds and can rebound past `p_off` as the pump slows, causing chatter.
+the pump within about 0.1 s, far faster than the booster, and can rebound past `p_off` as the pump
+slows, causing chatter.
 
 It starts running when `p_vac` starts above `p_on`, else stopped; to start running between the
 thresholds, use `VacuumPumpController(latch(m = initial 1.0, x = initial 1.0))`.
 
-Ports: `p_vac` reads the booster's `p_vac` (absolute pressure [Pa]); `duty` is the motor duty, 0 to 1.
+Ports: `p_vac` reads the booster's `p_vac` (absolute pressure [Pa]); `duty` is the motor duty,
+0 to 1.
 
-Assumptions: `latch_time` is the duty's transition time and stands in for the relay.
+Assumptions: the switch points are aftermarket settings of 18 and 25 inHg of vacuum. The assumed
+`latch_time` is the duty's transition time and stands in for the relay; the latch's memory
+switches in a hundredth of it.
 """
 component VacuumPumpController
   "Booster vacuum-sensor pressure, absolute"
@@ -24,7 +28,7 @@ component VacuumPumpController
   parameter p_on::Pressure = 40e3
   "Switch-off pressure, 25 inHg of vacuum"
   parameter p_off::Pressure = 17e3
-  "Time constant of the duty's transition"
+  "Duty transition time; the latch's memory switches in a hundredth of it (assumed)"
   parameter latch_time::Time(min = 1e-6) = 0.01
   above = BlockComponents.Logical.GreaterThreshold(threshold = p_on) {
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 300, "y2": 400}}}
@@ -36,6 +40,7 @@ component VacuumPumpController
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
   }
 relations
+  assert(p_off < p_on, "VacuumPumpController: p_off must be below p_on")
   connect(p_vac, above.u) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 150, "y": 500}, {"x": 150, "y": 350}], "E": 2}],
