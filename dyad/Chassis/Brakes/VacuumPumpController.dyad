@@ -1,0 +1,64 @@
+"""
+Hysteresis controller for an electric brake vacuum pump. The input `p` is the booster's
+absolute vacuum-sensor pressure and `command` is the motor command, 0 to 1.
+
+The latch sets above `p_on` and resets below `p_off`, holding its state between the thresholds.
+These thresholds represent 18 and 25 inHg of vacuum, respectively. Read the booster, not the
+hose: the hose follows the pump within milliseconds and can rebound past `p_off` as the pump
+slows, causing chatter. The assumed `latch_time` represents the switch and motor spin-up.
+
+The latch starts set, as with the booster at atmospheric pressure. To start stopped below
+`p_on`, use `VacuumPumpController(latch(m = initial 0.0, x = initial 0.0))`.
+"""
+component VacuumPumpController
+  "Booster vacuum-sensor pressure, absolute"
+  p = RealInput(units = "Pa") {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Motor command, 0 to 1"
+  command = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  "Switch-on pressure, 18 inHg of vacuum"
+  parameter p_on::Pressure = 40e3
+  "Switch-off pressure, 25 inHg of vacuum"
+  parameter p_off::Pressure = 17e3
+  "Time constant of the command's transition"
+  parameter latch_time::Time = 0.01
+  above = BlockComponents.Logical.GreaterThreshold(threshold = p_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 300, "y2": 400}}}
+  }
+  below = BlockComponents.Logical.LessThreshold(threshold = p_off) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 550, "y2": 650}}}
+  }
+  latch = VehicleComponents.Blocks.HysteresisLatch(m = initial 1.0, x = initial 1.0, latch_time = latch_time) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(p, above.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 500}, {"x": 150, "y": 350}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(p, below.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 200, "y": 500}, {"x": 200, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(above.y, latch.set) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 350}, {"x": 450, "y": 475}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(below.y, latch.reset) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 600}, {"x": 450, "y": 525}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(latch.y, command) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Chassis/Brakes/VacuumPumpController.svg"}
+  }
+}
+end

@@ -1,0 +1,78 @@
+"""
+A constant booster sensor pressure drives a default `VacuumPumpController` and a default
+`ElectricVacuumPump` with its hose capped (`vacuum.mdot` = 0).
+
+Above 14 kPa, the hose pressure excess is multiplied by exp(-(Q/V_h) ∫command dt),
+where Q/V_h = 0.49e-3/0.05e-3 = 9.8 /s. A switch settles with the latch's 0.01 s
+output time constant and its 0.0001 s memory time constant, both short compared with 3 s.
+
+- `stays_on`: 30 kPa is between 17 and 40 kPa, so the set latch holds command 1.
+  The hose starts at 101325 Pa; after 3 s its excess is 87325 Pa × exp(-29.4), giving 14 kPa.
+- `switches_on`: 50 kPa exceeds 40 kPa, so the reset latch settles to command 1. Its
+  two lags lose at most 0.0101 s of full command, so the excess from 30 kPa is at most
+  16000 Pa × exp(-9.8 × (3 - 0.0101)), giving 14 kPa.
+- `stays_off`: 30 kPa is between the thresholds, so the reset latch holds command 0.
+  No air is removed and the hose holds its starting 30 kPa.
+- `switches_off`: 10 kPa is below 17 kPa, so the set latch decays to command 0 by 3 s.
+  The hose starts at 14 kPa, where the flow law removes no air at any command.
+"""
+test component VacuumPumpController
+  "Booster vacuum-sensor pressure, absolute, overridden per case"
+  sensor = BlockComponents.Sources.Constant(k = 30e3) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  controller = VehicleComponents.Chassis.Brakes.VacuumPumpController() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+  pump = VehicleComponents.Chassis.Brakes.ElectricVacuumPump() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300, "rot": 270}}
+    }
+  }
+relations
+  connect(sensor.y, controller.p) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(controller.command, pump.command) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "stays_on": {
+        "stop": 3,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "atol": {"pump.vacuum.p": 0.01, "controller.command": 1e-8},
+        "expect": {"final": {"pump.vacuum.p": 14e3, "controller.command": 1.0}}
+      },
+      "switches_on": {
+        "stop": 3,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "params": {"sensor.k": 50e3},
+        "initial": {"pump.p_h": 30e3, "controller.latch.m": 0.0, "controller.latch.x": 0.0},
+        "atol": {"pump.vacuum.p": 0.01, "controller.command": 1e-8},
+        "expect": {"final": {"pump.vacuum.p": 14e3, "controller.command": 1.0}}
+      },
+      "stays_off": {
+        "stop": 3,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "initial": {"pump.p_h": 30e3, "controller.latch.m": 0.0, "controller.latch.x": 0.0},
+        "atol": {"pump.vacuum.p": 0.01, "controller.command": 1e-8},
+        "expect": {"final": {"pump.vacuum.p": 30e3, "controller.command": 0.0}}
+      },
+      "switches_off": {
+        "stop": 3,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-10,
+        "params": {"sensor.k": 10e3},
+        "initial": {"pump.p_h": 14e3},
+        "atol": {"controller.command": 1e-8},
+        "expect": {"final": {"controller.command": 0.0}}
+      }
+    }
+  }
+}
+end

@@ -25,5 +25,6 @@ include("Line_test.jl")
 include("MasterCylinder_test.jl")
 include("Split_test.jl")
 include("VacuumBooster_test.jl")
+include("VacuumPumpController_test.jl")
 include("VacuumSourceSelector_test.jl")
 end

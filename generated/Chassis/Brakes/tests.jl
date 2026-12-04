@@ -26,6 +26,7 @@ include("Pedal_test.jl")
 include("Split_test.jl")
 include("StaticBooster_test.jl")
 include("VacuumBooster_test.jl")
+include("VacuumPumpController_test.jl")
 include("VacuumSourceSelector_test.jl")
 end
 include("Tests/tests.jl")

@@ -7,22 +7,14 @@
 @doc Markdown.doc"""
    ElectricVacuumPump(; name, __overrides)
 
-One default `ElectricVacuumPump` (Q = 0.49e-3 m³/s, p_min = 14 kPa, on above 40 kPa, off below
-17 kPa, V_h = 0.05e-3 m³) with its hose capped, so no air enters it, and a constant sensor
-pressure set per case.
+One default `ElectricVacuumPump` with its hose capped (`vacuum.mdot` = 0) and a constant
+motor command set per case.
 
-Running with nothing flowing in, the hose follows dp_h/dt = -(Q/V_h)(p_h - p_min), down to
-p_min with the time constant V_h/Q = 0.05e-3/0.49e-3 = 0.102 s; by 3 s that is within e^-29 of
-14 kPa. Stopped, the hose holds its pressure.
-
-- `stays_on`, the default start (hose at 101325 Pa, pump running), sensor at 30 kPa, between
-  the switch points: the latch holds the pump on, so the hose reaches 14 kPa and `running` is 1.
-- `switches_on`, starting at 30 kPa with the pump stopped, sensor at 50 kPa, above p_on: the
-  pump starts and the hose reaches 14 kPa, `running` 1.
-- `stays_off`, starting at 30 kPa with the pump stopped, sensor at 30 kPa: the latch holds the
-  pump off, so the hose stays at 30 kPa and `running` at 0.
-- `switches_off`, starting with the pump running and the hose already at p_min = 14 kPa, sensor
-  at 10 kPa, below p_off: the latch switches the pump off, so `running` ends at 0.
+- `running`: command 1 gives dp_h/dt = -(Q/V_h)(p_h - p_min), with Q/V_h = 9.8 /s.
+  From 101325 Pa, the excess at 3 s is (101325 - 14000) Pa × exp(-29.4), less than
+  0.01 Pa, so the final pressure is 14 kPa within tolerance.
+- `stopped`: command 0 gives zero pump flow and hence dp_h/dt = 0; the hose holds
+  its initial 30 kPa at 3 s.
 """
 @component function ElectricVacuumPump(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -68,9 +60,9 @@ p_min with the time constant V_h/Q = 0.05e-3/0.49e-3 = 0.102 s; by 3 s that is w
   __constants = Any[]
 
   ### Components
-  # Subcomponent sensor of type BlockComponents.Sources.Constant
-  sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
-  push!(__systems, @named sensor = BlockComponents.Sources.Constant(; k=Float64(30000.0), __overrides = sensor_overrides))
+  # Subcomponent drive of type BlockComponents.Sources.Constant
+  drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
+  push!(__systems, @named drive = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = drive_overrides))
   # Subcomponent pump of type VehicleComponents.Chassis.Brakes.ElectricVacuumPump
   pump_overrides = __pop_subcomponent_overrides!(__overrides, "pump")
   push!(__systems, @named pump = VehicleComponents.Chassis.Brakes.ElectricVacuumPump(; __overrides = pump_overrides))
@@ -86,7 +78,7 @@ p_min with the time constant V_h/Q = 0.05e-3/0.49e-3 = 0.102 s; by 3 s that is w
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(sensor.y, pump.p_sense))
+  push!(__eqs, connect(drive.y, pump.command))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
