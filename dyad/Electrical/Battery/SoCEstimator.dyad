@@ -1,0 +1,157 @@
+"""
+Battery management system's state-of-charge estimate: a coulomb counter on a biased current
+sensor, sampled every `dt`, that anchors itself to the open-circuit voltage after `t_rest` of
+sampled rest.
+
+The current sensor reads I + `I_offset`. Every `dt` the estimator samples that reading and the
+state of charge read from the pack voltage through the inverse of the cell's open-circuit voltage
+curve, and `Helpers.SoCCounter` updates the estimate from them: it counts charge at each
+interval's left endpoint and, once the measured current has stayed below `I_rest` for `t_rest`,
+replaces the count with the voltage reading at every quiet tick until the current resumes. The
+output holds each tick's estimate until the next and starts at `SoC0`.
+
+The voltage reading divides `V` by the `Ns` cells in series and interpolates `soc_axis` over
+`ocv_data` linearly, holding the end values outside them; `ocv_data` must increase strictly. It
+reads the open-circuit voltage only when the pack is at rest, so it is right only after the
+polarization has relaxed, which `t_rest` stands for. Excursions of the current between ticks go
+unseen.
+
+Ports: `I` the true discharge-positive pack current [A], before the sensor bias (feed a measured
+current with `I_offset = 0`); `V` the pack terminal voltage [V]; `SoC` the estimate, 1 full and 0
+empty.
+
+Defaults are the Nissan Leaf ZE1 40 kWh / 350 V pack (96s2p) and the per-cell curve of
+`Thevenin`, so `ocv_data` and `soc_axis` take the same values as a cell's. The 1 h rest is the
+USABC default equilibrium rest (verified); the 50 mA bias, the 0.1 A rest threshold above it and
+the 1 s sample period are assumed.
+"""
+component SoCEstimator
+  "True discharge-positive pack current [A]"
+  I = RealInput(units = "A") {
+    "Dyad": {
+      "placement": {
+        "diagram": {"x1": 0, "x2": 100, "y1": 350, "y2": 450},
+        "icon": {"x1": -50, "x2": 50, "y1": 250, "y2": 350}
+      }
+    }
+  }
+  "Pack terminal voltage [V]"
+  V = RealInput(units = "V") {
+    "Dyad": {
+      "placement": {
+        "diagram": {"x1": 0, "x2": 100, "y1": 600, "y2": 700},
+        "icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750}
+      }
+    }
+  }
+  "State-of-charge estimate"
+  SoC = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "diagram": {"x1": 1500, "x2": 1600, "y1": 550, "y2": 650},
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Current sensor bias"
+  parameter I_offset::Current = 0.05
+  "Rest before the open-circuit voltage anchors the estimate"
+  parameter t_rest::Time(min = 0.0) = 3600.0
+  "Measured current magnitude below which the pack counts as resting"
+  parameter I_rest::Current(min = 0.0) = 0.1
+  "Capacity"
+  parameter Q_nom::ElectricCharge(min = eps(Float64)) = 40.0e3 * 3600.0 / 350.0
+  "Cells in series"
+  parameter Ns::Real(min = eps(Float64)) = 96.0
+  "Estimate before the first tick"
+  parameter SoC0::Real = 0.9
+  "Sample period"
+  structural parameter dt::Time = 1.0
+  "State-of-charge breakpoints of the cell's open-circuit voltage"
+  structural parameter soc_axis::Real[:] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  "Cell open-circuit voltage at each breakpoint [V]"
+  structural parameter ocv_data::Real[:] = [2.500, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.200]
+  "State of charge over the cell's open-circuit voltage"
+  structural parameter inverse_data::DyadData.DyadTimeseries = DyadData.DyadTimeseries(hcat(ocv_data, soc_axis), dependent_vars = ["soc"], independent_var = "ocv")
+  offset = BlockComponents.Sources.Constant(k = I_offset) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 350, "y2": 450}}}
+  }
+  measured = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 300, "y2": 400}}}
+  }
+  current = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 300, "y2": 400}}}
+  }
+  clock = DiscreteComponents.PeriodicClock(dt = dt) {
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 300, "y2": 400}}}
+  }
+  per_cell = BlockComponents.Math.Gain(k = 1 / Ns) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 600, "y2": 700}}}
+  }
+  inverse = BlockComponents.Tables.Interpolation(dataset = inverse_data, interpolation_type = BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type = BlockComponents.Tables.ExtrapolationType.Constant()) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 600, "y2": 700}}}
+  }
+  voltage_soc = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 600, "y2": 700}}}
+  }
+  counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(t_rest = t_rest, I_rest = I_rest, Q_nom = Q_nom, SoC0 = SoC0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 550, "y2": 650}}}
+  }
+  hold = DiscreteComponents.ZeroOrderHold(initial_condition = SoC0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1350, "x2": 1450, "y1": 550, "y2": 650}}}
+  }
+relations
+  connect(I, measured.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 50, "y": 300}, {"x": 300, "y": 300}, {"x": 300, "y": 320}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(offset.y, measured.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 400}, {"x": 300, "y": 380}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(measured.y, current.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(current.y, clock.y) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(current.y, counter.I) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 750, "y": 350},
+            {"x": 750, "y": 500},
+            {"x": 1050, "y": 500},
+            {"x": 1050, "y": 580}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(V, per_cell.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(per_cell.y, inverse.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(inverse.y, voltage_soc.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(voltage_soc.y, counter.ocv_soc) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1050, "y": 650}, {"x": 1050, "y": 620}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(counter.SoC, hold.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(hold.y, SoC) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Electrical/Battery/SoCEstimator.svg"}
+  }
+}
+end

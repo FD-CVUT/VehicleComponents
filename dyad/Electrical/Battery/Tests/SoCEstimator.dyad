@@ -1,0 +1,59 @@
+"""
+An estimator on ticks every 0.25 s with a 10 C capacity, a 1 s rest and the default 0.05 A
+sensor bias, 0.1 A rest threshold, 96 cells and start of 0.9. The pack draws 2 A until 1.1 s and
+rests after, at 356.064 V: 3.709 V a cell, halfway between the 0.4 and 0.5 breakpoints, 3.667 V
+and 3.751 V, so the voltage reads 0.45.
+
+The sensor reads 2.05 A, and each interval at it takes 0.25 * 2.05 / 10 = 0.05125. The first
+tick, at 0 s, gives 0.9; the ticks at 0.25 s to 1.25 s each count a 2.05 A interval, down to
+0.9 - 5 * 0.05125 = 0.64375. At rest the sensor still reads its 0.05 A bias, below the
+threshold, and each tick counts it, 0.25 * 0.05 / 10 = 0.00125: down to 0.64 at 2.0 s, the
+estimate at 2.1 s. Rest counts from the first quiet tick, 1.25 s, and reaches 1 s at 2.25 s, so
+at 2.4 s the estimate is the voltage reading, 0.45.
+"""
+test component SoCEstimator
+  current = BlockComponents.Sources.Step(height = -2.0, offset = 2.0, start_time = 1.1) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  voltage = BlockComponents.Sources.Constant(k = 356.064) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  estimator = VehicleComponents.Electrical.Battery.SoCEstimator(dt = 0.25, t_rest = 1.0, Q_nom = 10.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 350, "y2": 450}}}
+  }
+relations
+  connect(current.y, estimator.I) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 380}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(voltage.y, estimator.V) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 420}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "counting": {
+        "stop": 2.1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"estimator.SoC": 1e-9},
+        "expect": {"initial": {"estimator.SoC": 0.9}, "final": {"estimator.SoC": 0.64}}
+      },
+      "anchored": {
+        "stop": 2.4,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"estimator.SoC": 1e-9},
+        "expect": {"final": {"estimator.SoC": 0.45}}
+      }
+    }
+  }
+}
+end

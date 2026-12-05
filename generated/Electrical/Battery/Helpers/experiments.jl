@@ -11,5 +11,6 @@ end
 
 include("CCCVPowerCurrent_experiment.jl")
 include("CCCVVoltageCurrent_experiment.jl")
+include("SoCCounter_experiment.jl")
 include("SoCPhase_experiment.jl")
 include("ThermalDerating_experiment.jl")
