@@ -203,6 +203,7 @@ component.
 end
 
 
+include("ClockedScripted_definition.jl")
 include("CoastDown_definition.jl")
 include("DriveCycle_definition.jl")
 include("HardStop_definition.jl")

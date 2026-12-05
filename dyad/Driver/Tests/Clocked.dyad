@@ -1,0 +1,101 @@
+"""
+A driver on `Driver.Clocked` with ticks every 0.03 s, fed the sampled time t_k as throttle, a
+2 t_k as brake and -t_k as steering. At t = 0 the first tick reads t_0 = 0, so all three start at
+0. The last tick before 0.107 s is at 0.09 s, so at 0.107 s throttle is 0.09, brake 0.18 and
+steering -0.09 rad: each output holds its own command from the tick at 0.09 s, and none takes
+another's value.
+"""
+test component Clocked
+  extends VehicleComponents.Driver.Clocked(period = 0.03)
+  time_source = BlockComponents.Sources.ContinuousClock() {^time_source}
+  brake_command = BlockComponents.Math.Gain(k = 2.0) {^brake_command}
+  steer_command = BlockComponents.Math.Gain(k = -1.0) {^steer_command}
+  throttle_sampler = DiscreteComponents.Sampler() {^throttle_sampler}
+  brake_sampler = DiscreteComponents.Sampler() {^brake_sampler}
+  steer_sampler = DiscreteComponents.Sampler() {^steer_sampler}
+relations
+  connect(time_source.y, throttle_sampler.u) {^id7}
+  connect(time_source.y, steer_command.u) {^id8}
+  connect(time_source.y, brake_command.u) {^id9}
+  connect(brake_command.y, brake_sampler.u) {^id10}
+  connect(steer_command.y, steer_sampler.u) {^id11}
+  connect(throttle_sampler.y, throttle_hold.u) {^id12}
+  connect(brake_sampler.y, brake_hold.u) {^id13}
+  connect(steer_sampler.y, steer_hold.u) {^id14}
+metadata {
+  "Dyad": {
+    "tests": {
+      "between_ticks": {
+        "stop": 0.107,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"throttle_signal": 1e-9, "brake_signal": 1e-9, "steer_signal": 1e-9},
+        "expect": {
+          "initial": {"throttle_signal": 0, "brake_signal": 0, "steer_signal": 0},
+          "final": {"throttle_signal": 0.09, "brake_signal": 0.18, "steer_signal": -0.09}
+        }
+      }
+    }
+  },
+  "_links": {
+    "time_source": {
+      "Dyad": {"placement": {"diagram": {"x1": -640, "x2": -540, "y1": 400, "y2": 500}}}
+    },
+    "brake_command": {
+      "Dyad": {"placement": {"diagram": {"x1": -400, "x2": -300, "y1": 550, "y2": 650}}}
+    },
+    "steer_command": {
+      "Dyad": {"placement": {"diagram": {"x1": -400, "x2": -300, "y1": 700, "y2": 800}}}
+    },
+    "throttle_sampler": {
+      "Dyad": {"placement": {"diagram": {"x1": -200, "x2": -100, "y1": 400, "y2": 500}}}
+    },
+    "brake_sampler": {
+      "Dyad": {"placement": {"diagram": {"x1": -200, "x2": -100, "y1": 550, "y2": 650}}}
+    },
+    "steer_sampler": {
+      "Dyad": {"placement": {"diagram": {"x1": -200, "x2": -100, "y1": 700, "y2": 800}}}
+    },
+    "id7": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}},
+    "id8": {
+      "Dyad": {
+        "edges": [
+          {
+            "S": 1,
+            "M": [{"x": -535, "y": 1190}, {"x": 10, "y": 1190}, {"x": 10, "y": 750}],
+            "E": 2
+          }
+        ],
+        "path": {}
+      }
+    },
+    "id9": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 50, "y": 450}, {"x": 50, "y": 600}], "E": 2}],
+        "path": {}
+      }
+    },
+    "id10": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}},
+    "id11": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}},
+    "id12": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": -249, "y": 675}, {"x": 251, "y": 675}], "E": 2}],
+        "path": {}
+      }
+    },
+    "id13": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 100, "y": 515.5}, {"x": 150, "y": 975.5}], "E": 2}],
+        "path": {}
+      }
+    },
+    "id14": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 101, "y": 740}, {"x": 151, "y": 1200}], "E": 2}],
+        "path": {}
+      }
+    }
+  }
+}
+end
