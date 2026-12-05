@@ -15,120 +15,32 @@ partial component Clocked
   "Command sampling period"
   structural parameter period::Time = 0.01
   clock = DiscreteComponents.PeriodicClock(dt = period) {
-    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 500, "y2": 600}}}
+    "Dyad": {"placement": {"diagram": {"x1": 480, "x2": 580, "y1": 50, "y2": 150}}}
   }
   "Puts the brake command on the throttle command's clock without coupling their values"
   brake_clock = DiscreteComponents.ClockPropagator() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 350, "x2": 450, "y1": 400, "y2": 500, "rot": 180}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 480, "x2": 580, "y1": 385, "y2": 485}}}
   }
   "Puts the steering command on the throttle command's clock without coupling their values"
   steer_clock = DiscreteComponents.ClockPropagator() {
-    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 650, "y2": 750}}}
+    "Dyad": {"placement": {"diagram": {"x1": 480, "x2": 580, "y1": 635, "y2": 735}}}
   }
   throttle_hold = DiscreteComponents.ZeroOrderHold() {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 150, "y2": 250}}}
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 200, "y2": 300}}}
   }
   brake_hold = DiscreteComponents.ZeroOrderHold() {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 100, "x2": 200, "y1": 650, "y2": 750, "rot": 90}}
-    }
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 450, "y2": 550}}}
   }
   steer_hold = DiscreteComponents.ZeroOrderHold() {
-    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 900, "y2": 1000}}}
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 700, "y2": 800}}}
   }
 relations
-  connect(clock.y, throttle_hold.u) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 550, "y": 550},
-            {"x": 550, "y": 300},
-            {"x": 200, "y": 300},
-            {"x": 200, "y": 200}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(clock.y, brake_clock.u) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 500, "y": 550}, {"x": 500, "y": 484.99999999999994}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(clock.y, steer_clock.u) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 300, "y": 550}, {"x": 300, "y": 665}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(brake_clock.y, brake_hold.u) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 500, "y": 415.00000000000006},
-            {"x": 500, "y": 350},
-            {"x": 150, "y": 350}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(steer_clock.y, steer_hold.u) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 300, "y": 735},
-            {"x": 300, "y": 850},
-            {"x": 100, "y": 850},
-            {"x": 100, "y": 950}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(throttle_hold.y, throttle_signal) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 950, "y": 200}, {"x": 950, "y": 250}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(brake_hold.y, brake_signal) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 150, "y": 800}, {"x": 900, "y": 800}, {"x": 900, "y": 500}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(steer_hold.y, steer_signal) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 950, "y": 950}, {"x": 950, "y": 750}], "E": 2}],
-      "path": {}
-    }
-  }
+  connect(clock.y, throttle_hold.u) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 430, "y": 100}, {"x": 430, "y": 250}], "E": 2}], "path": {}}}
+  connect(clock.y, brake_clock.u) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 430, "y": 100}, {"x": 430, "y": 400}], "E": 2}], "path": {}}}
+  connect(clock.y, steer_clock.u) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 430, "y": 100}, {"x": 430, "y": 650}], "E": 2}], "path": {}}}
+  connect(brake_clock.y, brake_hold.u) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 455, "y": 470}, {"x": 455, "y": 500}], "E": 2}], "path": {}}}
+  connect(steer_clock.y, steer_hold.u) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 455, "y": 720}, {"x": 455, "y": 750}], "E": 2}], "path": {}}}
+  connect(throttle_hold.y, throttle_signal) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(brake_hold.y, brake_signal) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(steer_hold.y, steer_signal) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 end

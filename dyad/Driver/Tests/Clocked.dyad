@@ -7,33 +7,21 @@ another's value.
 """
 test component Clocked
   extends VehicleComponents.Driver.Clocked(period = 0.03)
-  time_source = BlockComponents.Sources.ContinuousClock() {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 1100, "y2": 1200}}}
-  }
-  brake_command = BlockComponents.Math.Gain(k = 2.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 1250, "y2": 1350}}}
-  }
-  steer_command = BlockComponents.Math.Gain(k = -1.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 1400, "y2": 1500}}}
-  }
-  throttle_sampler = DiscreteComponents.Sampler() {
-    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1100, "y2": 1200}}}
-  }
-  brake_sampler = DiscreteComponents.Sampler() {
-    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1250, "y2": 1350}}}
-  }
-  steer_sampler = DiscreteComponents.Sampler() {
-    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1400, "y2": 1500}}}
-  }
+  time_source = BlockComponents.Sources.ContinuousClock() {^time_source}
+  brake_command = BlockComponents.Math.Gain(k = 2.0) {^brake_command}
+  steer_command = BlockComponents.Math.Gain(k = -1.0) {^steer_command}
+  throttle_sampler = DiscreteComponents.Sampler() {^throttle_sampler}
+  brake_sampler = DiscreteComponents.Sampler() {^brake_sampler}
+  steer_sampler = DiscreteComponents.Sampler() {^steer_sampler}
 relations
-  connect(time_source.y, throttle_sampler.u)
-  connect(time_source.y, steer_command.u)
-  connect(time_source.y, brake_command.u)
-  connect(brake_command.y, brake_sampler.u)
-  connect(steer_command.y, steer_sampler.u)
-  connect(throttle_sampler.y, throttle_hold.u)
-  connect(brake_sampler.y, brake_hold.u)
-  connect(steer_sampler.y, steer_hold.u)
+  connect(time_source.y, throttle_sampler.u) {^id7}
+  connect(time_source.y, steer_command.u) {^id8}
+  connect(time_source.y, brake_command.u) {^id9}
+  connect(brake_command.y, brake_sampler.u) {^id10}
+  connect(steer_command.y, steer_sampler.u) {^id11}
+  connect(throttle_sampler.y, throttle_hold.u) {^id12}
+  connect(brake_sampler.y, brake_hold.u) {^id13}
+  connect(steer_sampler.y, steer_hold.u) {^id14}
 metadata {
   "Dyad": {
     "tests": {
@@ -47,6 +35,65 @@ metadata {
           "initial": {"throttle_signal": 0, "brake_signal": 0, "steer_signal": 0},
           "final": {"throttle_signal": 0.09, "brake_signal": 0.18, "steer_signal": -0.09}
         }
+      }
+    }
+  },
+  "_links": {
+    "time_source": {
+      "Dyad": {"placement": {"diagram": {"x1": -640, "x2": -540, "y1": 400, "y2": 500}}}
+    },
+    "brake_command": {
+      "Dyad": {"placement": {"diagram": {"x1": -400, "x2": -300, "y1": 550, "y2": 650}}}
+    },
+    "steer_command": {
+      "Dyad": {"placement": {"diagram": {"x1": -400, "x2": -300, "y1": 700, "y2": 800}}}
+    },
+    "throttle_sampler": {
+      "Dyad": {"placement": {"diagram": {"x1": -200, "x2": -100, "y1": 400, "y2": 500}}}
+    },
+    "brake_sampler": {
+      "Dyad": {"placement": {"diagram": {"x1": -200, "x2": -100, "y1": 550, "y2": 650}}}
+    },
+    "steer_sampler": {
+      "Dyad": {"placement": {"diagram": {"x1": -200, "x2": -100, "y1": 700, "y2": 800}}}
+    },
+    "id7": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}},
+    "id8": {
+      "Dyad": {
+        "edges": [
+          {
+            "S": 1,
+            "M": [{"x": -535, "y": 1190}, {"x": 10, "y": 1190}, {"x": 10, "y": 750}],
+            "E": 2
+          }
+        ],
+        "path": {}
+      }
+    },
+    "id9": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 50, "y": 450}, {"x": 50, "y": 600}], "E": 2}],
+        "path": {}
+      }
+    },
+    "id10": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}},
+    "id11": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}},
+    "id12": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": -249, "y": 675}, {"x": 251, "y": 675}], "E": 2}],
+        "path": {}
+      }
+    },
+    "id13": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 100, "y": 515.5}, {"x": 150, "y": 975.5}], "E": 2}],
+        "path": {}
+      }
+    },
+    "id14": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 101, "y": 740}, {"x": 151, "y": 1200}], "E": 2}],
+        "path": {}
       }
     }
   }
