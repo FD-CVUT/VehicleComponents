@@ -19,4 +19,5 @@ end
 include("HardStop_test.jl")
 include("PlanarCoast_test.jl")
 end
+include("Energy/tests.jl")
 include("Platforms/tests.jl")

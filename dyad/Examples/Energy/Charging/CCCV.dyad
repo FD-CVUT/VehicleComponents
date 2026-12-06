@@ -1,0 +1,116 @@
+"""
+A CC-CV charge from 10 % state of charge: a `CCCVController` drives a `CurrentSource` into a
+`Thevenin` pack and reads the pack voltage from a `VoltageSensor`, with a 1 MW power limit that
+never binds. It has no ports. Each case runs one hour.
+
+- `leaf`: the defaults, the Nissan Leaf ZE1 pack on a 50 kW charger, 143 A up to 403.2 V.
+- `class_800v`: an 800 V-class 200 kW exercise, 192 cells in series with `R0` 0.2 Ohm and no
+  polarization, at 250 A up to 192 x 4.20 = 806.4 V. The Leaf's capacity is kept to isolate the
+  series count and the resistance; it is not a model of a particular 800 V pack.
+
+Q_nom = 40 kWh / 350 V = 411428.57 C in both. At the start the polarization is relaxed, so the
+pack sits at its open-circuit voltage plus R0 I_cc: 96 x 3.296 + 0.1 x 143 = 330.716 V for the
+Leaf, 192 x 3.296 + 0.2 x 250 = 682.832 V at 800 V. The current is I_cc, `i` = -I_cc (charging).
+
+In CC the state of charge rises at I_cc / Q_nom. CC ends when the terminal voltage reaches
+V_max - I_cc R_reg, with the polarization settled at R1 I_cc (tau1 = 25.7 s is short against the
+CC phase): an open-circuit voltage of (403.2 - 0.00143 - 143 x 0.18375) / 96 = 3.92625 V per cell
+for the Leaf, SoC 0.67970 after 1667.9 s, and (806.4 - 0.0025 - 50) / 192 = 3.93958 V at 800 V,
+SoC 0.69212 after 974.5 s. With R1 = 0 the Leaf would stay in CC to 4.051 V per cell; the
+polarization alone moves the switch down to 3.926 V.
+
+In CV the regulator holds v = V_max - R_reg I, so I = (V_max - ocv(soc) - v1) / (R0 + R_reg). On
+each 10 % segment of the curve the open-circuit voltage is linear, Ns k per unit of SoC, and the
+state of charge approaches the voltage ceiling exponentially with the time constant
+(R0 + R1 + R_reg) Q_nom / (Ns k), the polarization lag aside: on the last segment, k = 1.03 V,
+764.6 s for the Leaf and 416.1 s at 800 V. Integrating the two states, SoC and the polarization
+charge, through the segments with that lag gives, at one hour:
+
+- Leaf: SoC 0.966795, current 17.5928 A, still above `I_cut` = 2.286 A: phase 2 (CV).
+- 800 V: SoC 0.999302, current 0.68978 A, below `I_cut`: phase 3 (done).
+
+The cases pin abstol and reltol at 1e-7. The current is solved in a loop through the regulator,
+whose gain is 1 / R_reg = 1e5 A/V, and its slope jumps at the CC-CV switch and at each breakpoint
+of the curve. At 1e-9 the step size collapses at the switch, at 1e-6 at the 800 V pack's 70 %
+breakpoint.
+"""
+test component CCCV
+  "Voltage across the pack"
+  sensor = ElectricalComponents.Analog.Sensors.VoltageSensor() {^sensor}
+  "Power limit, above V_max I_cc in both cases"
+  power = BlockComponents.Sources.Constant(k = 1.0e6) {^power}
+  controller = VehicleComponents.Electrical.Battery.CCCVController() {^controller}
+  "The charger's output stage"
+  source = ElectricalComponents.Analog.Sources.CurrentSource() {^source}
+  battery = VehicleComponents.Electrical.Battery.Thevenin(soc = initial 0.1) {^battery}
+  ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
+relations
+  connect(sensor.v, controller.v) {^voltage}
+  connect(power.y, controller.P_max) {^power_limit}
+  connect(controller.I, source.I) {^command}
+  connect(source.n, sensor.p, battery.p) {^positive}
+  connect(source.p, sensor.n, battery.n, ground.g) {^negative}
+metadata {
+  "Dyad": {
+    "tests": {
+      "leaf": {
+        "stop": 3600,
+        "solver": "Auto",
+        "abstol": 1e-7,
+        "reltol": 1e-7,
+        "atol": {"battery.v": 1e-4, "battery.i": 1e-3, "battery.SoC": 1e-5, "controller.phase": 1e-9},
+        "expect": {
+          "initial": {"battery.v": 330.716, "battery.i": -143.0, "battery.SoC": 0.1, "controller.phase": 1.0},
+          "final": {"battery.i": -17.5928, "battery.SoC": 0.966795, "controller.phase": 2.0},
+          "signals": ["battery.i"]
+        }
+      },
+      "class_800v": {
+        "stop": 3600,
+        "solver": "Auto",
+        "abstol": 1e-7,
+        "reltol": 1e-7,
+        "params": {"battery.Ns": 192.0, "battery.R0": 0.2, "battery.R1": 0.0, "controller.I_cc": 250.0, "controller.V_max": 806.4},
+        "atol": {"battery.v": 1e-4, "battery.i": 1e-3, "battery.SoC": 1e-5, "controller.phase": 1e-9},
+        "expect": {
+          "initial": {"battery.v": 682.832, "battery.i": -250.0, "battery.SoC": 0.1, "controller.phase": 1.0},
+          "final": {"battery.i": -0.68978, "battery.SoC": 0.999302, "controller.phase": 3.0},
+          "signals": ["battery.i"]
+        }
+      }
+    }
+  },
+  "_links": {
+    "sensor": {"Dyad": {"placement": {"diagram": {"x1": 200, "x2": 100, "y1": 350, "y2": 450, "rot": 270}}}},
+    "power": {"Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 500, "y2": 600}}}},
+    "controller": {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 400, "y2": 500}}}},
+    "source": {"Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 400, "y2": 500, "rot": 270}}}},
+    "battery": {"Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 400, "y2": 500, "rot": 90}}}},
+    "ground": {"Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 700, "y2": 800}}}},
+    "voltage": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 400, "y": 400}, {"x": 400, "y": 430}], "E": 2}]}},
+    "power_limit": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 420, "y": 550}, {"x": 420, "y": 470}], "E": 2}]}},
+    "command": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "positive": {
+      "Dyad": {
+        "junctions": [{"x": 700, "y": 250}],
+        "edges": [
+          {"S": 1, "M": [], "E": -1},
+          {"S": 2, "M": [{"x": 150, "y": 250}], "E": -1},
+          {"S": 3, "M": [{"x": 900, "y": 250}], "E": -1}
+        ]
+      }
+    },
+    "negative": {
+      "Dyad": {
+        "junctions": [{"x": 700, "y": 650}],
+        "edges": [
+          {"S": 1, "M": [], "E": -1},
+          {"S": 2, "M": [{"x": 150, "y": 650}], "E": -1},
+          {"S": 3, "M": [{"x": 900, "y": 650}], "E": -1},
+          {"S": 4, "M": [], "E": -1}
+        ]
+      }
+    }
+  }
+}
+end
