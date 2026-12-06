@@ -10,3 +10,5 @@ end
 
 
 include("CCCV_experiment.jl")
+include("RapidgateTwoCharges_experiment.jl")
+include("ThermalCharge_experiment.jl")

@@ -204,3 +204,5 @@ end
 
 
 include("CCCV_definition.jl")
+include("RapidgateTwoCharges_definition.jl")
+include("ThermalCharge_definition.jl")

@@ -1,0 +1,88 @@
+"""
+Base of the electrothermal charge benches: the Nissan Leaf ZE1 pack as a `ThermalThevenin` from
+10 % state of charge, its heat into a `PackThermal` cooled by 25 C air, and a `CCCVController`
+driving a `CurrentSource` from the pack voltage. A `TemperatureSensor` on the pack feeds a
+`Helpers.ThermalDerating` power ceiling, and a `CurrentSensor` in the pack line reads the
+pack current, positive while it discharges.
+
+The derating's output is left open: a bench that extends this one wires it to the controller's
+`P_max`, directly or through a schedule of its own.
+
+Assumptions: the pack's resistances follow its temperature, its open-circuit voltage does not;
+reversible heat and the charger's own losses are not modeled. The pack has no coolant loop,
+only 10 W/K to parked air.
+"""
+partial component PartialThermalCharge
+  air = ThermalComponents.Sources.FixedTemperature(T = 298.15) {^air}
+  pack = VehicleComponents.Electrical.Battery.PackThermal() {^pack}
+  temperature = ThermalComponents.Sensors.TemperatureSensor() {^temperature}
+  derating = VehicleComponents.Electrical.Battery.Helpers.ThermalDerating() {^derating}
+  "Current out of the pack, positive while it discharges"
+  current_sensor = ElectricalComponents.Analog.Sensors.CurrentSensor() {^current_sensor}
+  battery = VehicleComponents.Electrical.Battery.ThermalThevenin(soc = initial 0.1) {^battery}
+  "Voltage across the pack"
+  sensor = ElectricalComponents.Analog.Sensors.VoltageSensor() {^sensor}
+  controller = VehicleComponents.Electrical.Battery.CCCVController() {^controller}
+  "The charger's output stage"
+  source = ElectricalComponents.Analog.Sources.CurrentSource() {^source}
+  ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
+relations
+  connect(air.port, pack.ambient) {^cooling}
+  connect(battery.heat_port, pack.heat_port, temperature.port) {^heat}
+  connect(temperature.T, derating.u) {^pack_temperature}
+  connect(current_sensor.n, battery.p) {^pack_line}
+  connect(sensor.v, controller.v) {^voltage}
+  connect(controller.I, source.I) {^command}
+  connect(source.n, sensor.p, current_sensor.p) {^positive}
+  connect(source.p, sensor.n, battery.n, ground.g) {^negative}
+metadata {
+  "_links": {
+    "battery": {"Dyad": {"placement": {"diagram": {"x1": 300, "x2": 360, "y1": 240, "y2": 300, "rot": 270}}}},
+    "current_sensor": {"Dyad": {"placement": {"diagram": {"x1": 300, "x2": 360, "y1": 330, "y2": 390, "rot": 270}}}},
+    "temperature": {"Dyad": {"placement": {"diagram": {"x1": 270, "x2": 330, "y1": 510, "y2": 570}}}},
+    "derating": {"Dyad": {"placement": {"diagram": {"x1": 390, "x2": 450, "y1": 510, "y2": 570}}}},
+    "pack": {"Dyad": {"placement": {"diagram": {"x1": 222, "x2": 282, "y1": 600, "y2": 660, "rot": 90}}}},
+    "air": {"Dyad": {"placement": {"diagram": {"x1": 234, "x2": 294, "y1": 720, "y2": 780, "rot": 270}}}},
+    "sensor": {"Dyad": {"placement": {"diagram": {"x1": 420, "x2": 480, "y1": 210, "y2": 270, "rot": 270}}}},
+    "ground": {"Dyad": {"placement": {"diagram": {"x1": 510, "x2": 570, "y1": 120, "y2": 180}}}},
+    "controller": {"Dyad": {"placement": {"diagram": {"x1": 630, "x2": 690, "y1": 240, "y2": 300}}}},
+    "source": {"Dyad": {"placement": {"diagram": {"x1": 750, "x2": 810, "y1": 300, "y2": 240, "rot": 90}}}},
+    "cooling": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "heat": {
+      "Dyad": {
+        "junctions": [{"x": 252, "y": 540}],
+        "edges": [
+          {"S": 1, "M": [{"x": 252, "y": 270}], "E": -1},
+          {"S": 2, "M": [], "E": -1},
+          {"S": 3, "M": [], "E": -1}
+        ]
+      }
+    },
+    "pack_temperature": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "pack_line": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "voltage": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 600, "y": 240}, {"x": 600, "y": 258}], "E": 2}]}},
+    "command": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "positive": {
+      "Dyad": {
+        "junctions": [{"x": 780, "y": 450}],
+        "edges": [
+          {"S": 1, "M": [], "E": -1},
+          {"S": 2, "M": [{"x": 450, "y": 450}], "E": -1},
+          {"S": 3, "M": [{"x": 330, "y": 450}], "E": -1}
+        ]
+      }
+    },
+    "negative": {
+      "Dyad": {
+        "junctions": [{"x": 540, "y": 90}],
+        "edges": [
+          {"S": 1, "M": [{"x": 780, "y": 90}], "E": -1},
+          {"S": 2, "M": [{"x": 450, "y": 90}], "E": -1},
+          {"S": 3, "M": [{"x": 330, "y": 90}], "E": -1},
+          {"S": 4, "M": [], "E": -1}
+        ]
+      }
+    }
+  }
+}
+end

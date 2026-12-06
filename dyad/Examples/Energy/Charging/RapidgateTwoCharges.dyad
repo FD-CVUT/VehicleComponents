@@ -1,0 +1,105 @@
+"""
+Two fast charges with a drive between them: from 10 % to 80 % at 50 kW, a 20 kW drive back to
+10 %, and a second charge to 80 %, then rest. `PartialThermalCharge` with a schedule between the
+derating and the controller and a `VariablePowerLoad` on the pack for the drive. It has no ports.
+
+The legs follow the charge throughput, the integral of the pack current's magnitude over the
+capacity, `throughput.y`: each leg moves 0.7 of the capacity, so the legs end at throughputs 0.7,
+1.4 and 2.1. Two piecewise-constant tables over the throughput switch the legs, with no event or
+latch: `charge_schedule` passes the derating's ceiling to the controller (1 below 0.7 and from 1.4
+to 2.1, 0 otherwise) and `drive_schedule` turns on the 20 kW draw (1 from 0.7 to 1.4). The
+charger ramps its ceiling with a 10 ms lag, `ramp`, as the load does its draw, so the pack
+current stays continuous where a leg ends. The polarization and the pack temperature carry over
+from leg to leg.
+
+The first charge starts as `ThermalCharge`'s DC case, 143 A at 330.716 V, and reaches 80 % at
+2874 s with the pack at 316.03 K. The drive returns it to 10 % at 7887 s, warming the pack to
+320.81 K, 47.7 C. The second charge starts hot, deep in the derating, and takes 6745 s against
+the first's 2874 s: the rapid-gate. It ends at 14632 s, and the pack cools to 319.7235 K by
+16000 s. Each leg's current keeps one sign, so the state of charge ends at
+0.1 + 0.7 - 0.7 + 0.7 = 0.8 with the throughput at 2.1, the 10 ms lags aside: the current that
+flows on after a leg ends, about 66 A x 10 ms = 0.66 C, moves both by about 2e-6.
+"""
+test component RapidgateTwoCharges
+  extends VehicleComponents.Examples.Energy.Charging.PartialThermalCharge
+  "Magnitude of the pack current"
+  magnitude = BlockComponents.Math.Abs() {^magnitude}
+  "Charge throughput in capacities"
+  throughput = BlockComponents.Continuous.Integrator(k = 1.0 / battery.Q_nom) {^throughput}
+  "Throughputs where the legs end"
+  structural parameter leg_ends::Real[:] = [0.0, 0.7, 1.4, 2.1]
+  "Charging on (1) or off (0) from each leg end on"
+  structural parameter charging::Real[:] = [1.0, 0.0, 1.0, 0.0]
+  "Driving on (1) or off (0) from each leg end on"
+  structural parameter driving::Real[:] = [0.0, 1.0, 0.0, 0.0]
+  charge_schedule = BlockComponents.Tables.Interpolation(dataset = DyadData.DyadTimeseries(hcat(leg_ends, charging), dependent_vars = ["charging"], independent_var = "throughput"), interpolation_type = BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type = BlockComponents.Tables.ExtrapolationType.Constant()) {^charge_schedule}
+  drive_schedule = BlockComponents.Tables.Interpolation(dataset = DyadData.DyadTimeseries(hcat(leg_ends, driving), dependent_vars = ["driving"], independent_var = "throughput"), interpolation_type = BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type = BlockComponents.Tables.ExtrapolationType.Constant()) {^drive_schedule}
+  "Power ceiling passed to the controller"
+  charge_power = BlockComponents.Math.Product() {^charge_power}
+  "The charger's power ramp, starting at the full 50 kW ceiling"
+  ramp = BlockComponents.Continuous.FirstOrder(T = 0.01, x = initial 50000.0) {^ramp}
+  "Drive power at the pack's terminals, 20 kW (assumed, steady highway)"
+  drive_power = BlockComponents.Math.Gain(k = 20000.0) {^drive_power}
+  "The drive's draw"
+  load = VehicleComponents.Electrical.PowerElectronics.VariablePowerLoad() {^load}
+relations
+  connect(current_sensor.i, magnitude.u) {^measured}
+  connect(magnitude.y, throughput.u) {^count}
+  connect(throughput.y, charge_schedule.u, drive_schedule.u) {^legs}
+  connect(derating.y, charge_power.u1) {^ceiling}
+  connect(charge_schedule.y, charge_power.u2) {^charge_gate}
+  connect(charge_power.y, ramp.u) {^charge_ramp}
+  connect(ramp.y, controller.P_max) {^power_limit}
+  connect(drive_schedule.y, drive_power.u) {^drive_gate}
+  connect(drive_power.y, load.P) {^drive_command}
+  connect(load.p, source.n) {^load_positive}
+  connect(load.n, source.p) {^load_negative}
+metadata {
+  "Dyad": {
+    "tests": {
+      "two_charges": {
+        "stop": 16000,
+        "solver": "Auto",
+        "abstol": 1e-7,
+        "reltol": 1e-7,
+        "atol": {"battery.i": 1e-3, "battery.SoC": 1e-5, "temperature.T": 1e-3, "throughput.y": 1e-5},
+        "expect": {
+          "initial": {"battery.i": -143.0, "battery.SoC": 0.1, "temperature.T": 298.15, "throughput.y": 0.0},
+          "final": {"battery.i": 0.0, "battery.SoC": 0.8, "temperature.T": 319.7235, "throughput.y": 2.1},
+          "signals": ["temperature.T", "battery.SoC"]
+        }
+      }
+    }
+  },
+  "_links": {
+    "magnitude": {"Dyad": {"placement": {"diagram": {"x1": 390, "x2": 450, "y1": 630, "y2": 690}}}},
+    "throughput": {"Dyad": {"placement": {"diagram": {"x1": 480, "x2": 540, "y1": 630, "y2": 690}}}},
+    "charge_schedule": {"Dyad": {"placement": {"diagram": {"x1": 600, "x2": 660, "y1": 630, "y2": 690}}}},
+    "drive_schedule": {"Dyad": {"placement": {"diagram": {"x1": 600, "x2": 660, "y1": 720, "y2": 780}}}},
+    "charge_power": {"Dyad": {"placement": {"diagram": {"x1": 720, "x2": 780, "y1": 630, "y2": 690}}}},
+    "drive_power": {"Dyad": {"placement": {"diagram": {"x1": 720, "x2": 780, "y1": 720, "y2": 780}}}},
+    "load": {"Dyad": {"placement": {"diagram": {"x1": 930, "x2": 990, "y1": 240, "y2": 300, "rot": 270}}}},
+    "ramp": {"Dyad": {"placement": {"diagram": {"x1": 810, "x2": 870, "y1": 630, "y2": 690}}}},
+    "measured": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 375, "y": 360}, {"x": 375, "y": 660}], "E": 2}]}},
+    "count": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "legs": {
+      "Dyad": {
+        "junctions": [{"x": 570, "y": 660}],
+        "edges": [
+          {"S": 1, "M": [], "E": -1},
+          {"S": 2, "M": [], "E": -1},
+          {"S": 3, "M": [{"x": 570, "y": 750}], "E": -1}
+        ]
+      }
+    },
+    "ceiling": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 702, "y": 540}, {"x": 702, "y": 642}], "E": 2}]}},
+    "charge_gate": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 690, "y": 660}, {"x": 690, "y": 678}], "E": 2}]}},
+    "charge_ramp": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "power_limit": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 885, "y": 660}, {"x": 885, "y": 510}, {"x": 612, "y": 510}, {"x": 612, "y": 282}], "E": 2}]}},
+    "drive_gate": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "drive_command": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 905, "y": 750}, {"x": 905, "y": 270}], "E": 2}]}},
+    "load_positive": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 960, "y": 312}, {"x": 780, "y": 312}], "E": 2}]}},
+    "load_negative": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 960, "y": 228}, {"x": 780, "y": 228}], "E": 2}]}}
+  }
+}
+end
