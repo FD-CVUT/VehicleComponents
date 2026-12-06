@@ -1,0 +1,355 @@
+"""
+Clocked state-of-charge estimate from a sampled current: a coulomb counter that anchors itself to
+an open-circuit-voltage reading after enough rest.
+
+At each tick k, with sample period `dt`:
+
+    quiet_k = |I_k| < I_rest
+    n_k     = n_(k-1) + 1   if quiet_k and quiet_(k-1),   else 0
+    SoC_k   = ocv_soc_k                               if quiet_k and n_k >= ceil(t_rest / dt)
+            = SoC_(k-1) - dt I_(k-1) / Q_nom          otherwise
+
+`n_k` counts whole ticks of rest since the first quiet tick, so the correction fires at the first
+quiet tick whose rest `n_k dt` reaches `t_rest`, and at every quiet tick after that until the
+current resumes. Counting ticks rather than summing `dt` keeps a period such as 0.1 s from
+firing a tick late; `t_rest / dt` is rounded up with a 1e-9 tolerance for the same reason. With
+`t_rest = 0` every quiet tick anchors, the first tick included.
+
+The count integrates each interval at its left endpoint, the current sampled at the interval's
+start, so unless it anchors, the first tick (with I_(-1) = 0 and SoC_(-1) = `SoC0`) gives
+`SoC0`.
+
+Ports: `I` the sampled discharge-positive current [A]; `ocv_soc` the sampled state of charge read
+from the open-circuit voltage; `SoC` the estimate, 1 full and 0 empty; all on one clock, the one
+the parent puts `I` on. `dt` defaults to that clock's period.
+"""
+component SoCCounter@[input clk extends Discrete]
+  "Sampled discharge-positive current [A]"
+  I = RealInput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "diagram": {"x1": 0, "x2": 100, "y1": 350, "y2": 450},
+        "icon": {"x1": -50, "x2": 50, "y1": 250, "y2": 350}
+      }
+    }
+  }
+  "Sampled state of charge read from the open-circuit voltage"
+  ocv_soc = RealInput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "diagram": {"x1": 0, "x2": 100, "y1": 1150, "y2": 1250},
+        "icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750}
+      }
+    }
+  }
+  "State-of-charge estimate"
+  SoC = RealOutput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "diagram": {"x1": 3500, "x2": 3600, "y1": 700, "y2": 800},
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  "Sample period"
+  structural parameter dt::Time = SampleTime()
+  "Rest before the open-circuit voltage anchors the estimate"
+  parameter t_rest::Time(min = 0.0) = 3600.0
+  "Current magnitude below which the battery counts as resting"
+  parameter I_rest::Current(min = 0.0) = 0.1
+  "Capacity"
+  parameter Q_nom::ElectricCharge(min = eps(Float64)) = 40.0e3 * 3600.0 / 350.0
+  "Estimate before the first tick"
+  parameter SoC0::Real = 0.9
+  absolute_current = BlockComponents.Math.Abs() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 350, "y2": 450}}}
+  }
+  rest_threshold = BlockComponents.Logical.LessThreshold(threshold = I_rest) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 350, "y2": 450}}}
+  }
+  quiet_value = BlockComponents.Math.BooleanToReal() {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 250, "y2": 350}}}
+  }
+  previous_quiet = DiscreteComponents.UnitDelay(initial_condition = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 250, "y2": 350}}}
+  }
+  was_quiet = BlockComponents.Logical.GreaterThreshold(threshold = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 1250, "x2": 1350, "y1": 250, "y2": 350}}}
+  }
+  consecutive_rest = BlockComponents.Logical.And() {
+    "Dyad": {"placement": {"diagram": {"x1": 1500, "x2": 1600, "y1": 400, "y2": 500}}}
+  }
+  previous_rest = DiscreteComponents.UnitDelay(initial_condition = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 2000, "x2": 2100, "y1": 350, "y2": 450}}}
+  }
+  one_tick = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1750, "x2": 1850, "y1": 100, "y2": 200}}}
+  }
+  rest_increment = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 2250, "x2": 2350, "y1": 350, "y2": 450}}}
+  }
+  zero = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1550, "x2": 1650, "y1": 700, "y2": 800}}}
+  }
+  rest_gate = BlockComponents.Logical.Switch() {
+    "Dyad": {"placement": {"diagram": {"x1": 1750, "x2": 1850, "y1": 400, "y2": 500}}}
+  }
+  enough_rest = BlockComponents.Logical.GreaterEqualThreshold(threshold = ceil(t_rest / dt - 1e-9)) {
+    "Dyad": {"placement": {"diagram": {"x1": 2000, "x2": 2100, "y1": 750, "y2": 850}}}
+  }
+  correction_gate = BlockComponents.Logical.And() {
+    "Dyad": {"placement": {"diagram": {"x1": 2250, "x2": 2350, "y1": 750, "y2": 850}}}
+  }
+  previous_current = DiscreteComponents.UnitDelay(initial_condition = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 950, "y2": 1050}}}
+  }
+  charge_step = BlockComponents.Math.Gain(k = dt) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 950, "y2": 1050}}}
+  }
+  capacity = BlockComponents.Sources.Constant(k = Q_nom) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 1400, "y2": 1500}}}
+  }
+  charge_fraction = BlockComponents.Math.Division() {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 1400, "y2": 1500}}}
+  }
+  previous_estimate = DiscreteComponents.UnitDelay(initial_condition = SoC0) {
+    "Dyad": {"placement": {"diagram": {"x1": 2750, "x2": 2850, "y1": 700, "y2": 800}}}
+  }
+  coulomb_step = BlockComponents.Math.Add(k2 = -1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 3000, "x2": 3100, "y1": 800, "y2": 900}}}
+  }
+  estimate_gate = BlockComponents.Logical.Switch() {
+    "Dyad": {"placement": {"diagram": {"x1": 2500, "x2": 2600, "y1": 700, "y2": 800}}}
+  }
+  "Uninterrupted rest up to this tick"
+  variable rest_time::Time
+relations
+  rest_time = dt * rest_gate.y
+  connect(I, absolute_current.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(I, previous_current.u) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 50, "y": 1000}], "E": 2}], "path": {}}}
+  connect(absolute_current.y, rest_threshold.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(rest_threshold.y, quiet_value.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 400}, {"x": 700, "y": 300}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(rest_threshold.y, consecutive_rest.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 650, "y": 400},
+            {"x": 650, "y": 150},
+            {"x": 1450, "y": 150},
+            {"x": 1450, "y": 420}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(rest_threshold.y, correction_gate.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 650, "y": 400},
+            {"x": 650, "y": 50},
+            {"x": 2500, "y": 50},
+            {"x": 2500, "y": 600},
+            {"x": 2200, "y": 600},
+            {"x": 2200, "y": 770}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(quiet_value.y, previous_quiet.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(previous_quiet.y, was_quiet.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(was_quiet.y, consecutive_rest.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1400, "y": 300},
+            {"x": 1400, "y": 450},
+            {"x": 1450, "y": 450},
+            {"x": 1450, "y": 476}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(previous_rest.y, rest_increment.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2200, "y": 400}, {"x": 2200, "y": 370}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(one_tick.y, rest_increment.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2450, "y": 150},
+            {"x": 2450, "y": 500},
+            {"x": 2200, "y": 500},
+            {"x": 2200, "y": 430}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(rest_increment.y, rest_gate.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2400, "y": 400},
+            {"x": 2400, "y": 300},
+            {"x": 1700, "y": 300},
+            {"x": 1700, "y": 418}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(consecutive_rest.y, rest_gate.u2) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(zero.y, rest_gate.u3) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1700, "y": 750}, {"x": 1700, "y": 482}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(rest_gate.y, previous_rest.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1950, "y": 450}, {"x": 1950, "y": 400}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(rest_gate.y, enough_rest.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1900, "y": 450}, {"x": 1900, "y": 800}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(enough_rest.y, correction_gate.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2200, "y": 800}, {"x": 2200, "y": 826}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(previous_current.y, charge_step.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(charge_step.y, charge_fraction.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 1000}, {"x": 700, "y": 1420}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(capacity.y, charge_fraction.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 1450}, {"x": 700, "y": 1480}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(charge_fraction.y, coulomb_step.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 2950, "y": 1450}, {"x": 2950, "y": 880.0000000000001}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(previous_estimate.y, coulomb_step.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 2950, "y": 750}, {"x": 2950, "y": 819.9999999999999}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(coulomb_step.y, estimate_gate.u3) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 3150, "y": 850},
+            {"x": 3150, "y": 950},
+            {"x": 2450, "y": 950},
+            {"x": 2450, "y": 782}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(ocv_soc, estimate_gate.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 50, "y": 1550},
+            {"x": 3200, "y": 1550},
+            {"x": 3200, "y": 650},
+            {"x": 2450, "y": 650},
+            {"x": 2450, "y": 718}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(correction_gate.y, estimate_gate.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2400, "y": 800}, {"x": 2400, "y": 750}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(estimate_gate.y, previous_estimate.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(estimate_gate.y, SoC) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 2650, "y": 750}, {"x": 2650, "y": 600}, {"x": 3550, "y": 600}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "icons": {
+      "default": "dyad://VehicleComponents/Electrical/Battery/Helpers/SoCCounter.svg"
+    }
+  }
+}
+end

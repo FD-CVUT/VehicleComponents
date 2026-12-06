@@ -1,0 +1,82 @@
+"""
+A counter on ticks every 0.1 s with a 10 C capacity, a 1 s rest, a 0.1 A rest threshold and a
+start of 0.9, fed an OCV reading of 0.5 and a current of 2 A until 0.55 s, 0 until 0.75 s, 0.4 A
+until 0.85 s and 0 after.
+
+Each 2 A interval takes 0.1 * 2 / 10 = 0.02. The first tick, at 0 s, counts the interval before
+it at I = 0 and gives 0.9; the ticks at 0.1 s to 0.6 s each count a 2 A interval, down to
+0.9 - 6 * 0.02 = 0.78. The quiet ticks at 0.6 s and 0.7 s build one tick of rest, and the 0.4 A
+tick at 0.8 s, above the threshold, resets it; the tick at 0.9 s counts that 0.4 A interval,
+0.1 * 0.4 / 10 = 0.004, down to 0.776, and starts the rest again. Rest reaches ten ticks, 1 s, at
+1.9 s, so at 1.85 s the estimate is still 0.776 and at 1.95 s it is the OCV reading, 0.5. Ten
+additions of 0.1 s sum to 0.9999999999999999 s, so a timer that summed the period would anchor
+only at 2.0 s.
+"""
+test component SoCCounter
+  "Current profile: time [s] and current [A]"
+  structural parameter current_data::DyadData.DyadTimeseries = DyadData.DyadTimeseries(hcat([0.0, 0.55, 0.75, 0.85], [2.0, 0.0, 0.4, 0.0]), dependent_vars = ["current"], independent_var = "time")
+  time_source = BlockComponents.Sources.ContinuousClock() {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  current_table = BlockComponents.Tables.Interpolation(dataset = current_data, interpolation_type = BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type = BlockComponents.Tables.ExtrapolationType.Constant()) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+  current_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
+  }
+  clock = DiscreteComponents.PeriodicClock(dt = 0.1) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300}}}
+  }
+  ocv_reading = BlockComponents.Sources.Constant(k = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+  ocv_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+  }
+  counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(t_rest = 1.0, I_rest = 0.1, Q_nom = 10.0, SoC0 = 0.9) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
+  }
+  hold = DiscreteComponents.ZeroOrderHold(initial_condition = 0.9) {
+    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(time_source.y, current_table.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(current_table.y, current_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(current_sampler.y, clock.y) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(current_sampler.y, counter.I) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 250}, {"x": 900, "y": 480}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(ocv_reading.y, ocv_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(ocv_sampler.y, counter.ocv_soc) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 500}, {"x": 900, "y": 520}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(counter.SoC, hold.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "before_rest": {
+        "stop": 1.85,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"hold.y": 1e-9},
+        "expect": {"initial": {"hold.y": 0.9}, "final": {"hold.y": 0.776}}
+      },
+      "after_rest": {
+        "stop": 1.95,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"hold.y": 1e-9},
+        "expect": {"final": {"hold.y": 0.5}}
+      }
+    }
+  }
+}
+end

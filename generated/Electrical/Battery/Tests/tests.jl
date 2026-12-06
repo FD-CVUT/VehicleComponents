@@ -23,6 +23,7 @@ include("CCCVController_test.jl")
 include("PackHeating_test.jl")
 include("PackThermal_test.jl")
 include("Rint_test.jl")
+include("SoCEstimator_test.jl")
 include("ThermalThevenin_test.jl")
 include("Thevenin_test.jl")
 end
