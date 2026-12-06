@@ -5,15 +5,19 @@ an open-circuit-voltage reading after enough rest.
 At each tick k, with sample period `dt`:
 
     quiet_k = |I_k| < I_rest
-    rest_k  = rest_(k-1) + dt   if quiet_k and quiet_(k-1),   else 0
-    SoC_k   = ocv_soc_k                               if quiet_k and rest_k >= t_rest
+    n_k     = n_(k-1) + 1   if quiet_k and quiet_(k-1),   else 0
+    SoC_k   = ocv_soc_k                               if quiet_k and n_k >= ceil(t_rest / dt)
             = SoC_(k-1) - dt I_(k-1) / Q_nom          otherwise
 
+`n_k` counts whole ticks of rest since the first quiet tick, so the correction fires at the first
+quiet tick whose rest `n_k dt` reaches `t_rest`, and at every quiet tick after that until the
+current resumes. Counting ticks rather than summing `dt` keeps a period such as 0.1 s from
+firing a tick late; `t_rest / dt` is rounded up with a 1e-9 tolerance for the same reason. With
+`t_rest = 0` every quiet tick anchors, the first tick included.
+
 The count integrates each interval at its left endpoint, the current sampled at the interval's
-start, so the first tick (with I_(-1) = 0 and SoC_(-1) = `SoC0`) gives `SoC0`. `rest_k` counts
-the rest since the first quiet tick, so the correction fires `t_rest / dt` ticks after it, and
-again at every quiet tick after that until the current resumes. With `t_rest = 0` the first quiet
-tick already anchors.
+start, so unless it anchors, the first tick (with I_(-1) = 0 and SoC_(-1) = `SoC0`) gives
+`SoC0`.
 
 Ports: `I` the sampled discharge-positive current [A]; `ocv_soc` the sampled state of charge read
 from the open-circuit voltage; `SoC` the estimate, 1 full and 0 empty; all on one clock, the one
@@ -78,7 +82,7 @@ component SoCCounter@[input clk extends Discrete]
   previous_rest = DiscreteComponents.UnitDelay(initial_condition = 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 2000, "x2": 2100, "y1": 350, "y2": 450}}}
   }
-  tick_duration = BlockComponents.Sources.Constant(k = dt) {
+  one_tick = BlockComponents.Sources.Constant(k = 1.0) {
     "Dyad": {"placement": {"diagram": {"x1": 1750, "x2": 1850, "y1": 100, "y2": 200}}}
   }
   rest_increment = BlockComponents.Math.Add() {
@@ -90,7 +94,7 @@ component SoCCounter@[input clk extends Discrete]
   rest_gate = BlockComponents.Logical.Switch() {
     "Dyad": {"placement": {"diagram": {"x1": 1750, "x2": 1850, "y1": 400, "y2": 500}}}
   }
-  enough_rest = BlockComponents.Logical.GreaterEqualThreshold(threshold = t_rest) {
+  enough_rest = BlockComponents.Logical.GreaterEqualThreshold(threshold = ceil(t_rest / dt - 1e-9)) {
     "Dyad": {"placement": {"diagram": {"x1": 2000, "x2": 2100, "y1": 750, "y2": 850}}}
   }
   correction_gate = BlockComponents.Logical.And() {
@@ -120,7 +124,7 @@ component SoCCounter@[input clk extends Discrete]
   "Uninterrupted rest up to this tick"
   variable rest_time::Time
 relations
-  rest_time = rest_gate.y
+  rest_time = dt * rest_gate.y
   connect(I, absolute_current.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(I, previous_current.u) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 50, "y": 1000}], "E": 2}], "path": {}}}
   connect(absolute_current.y, rest_threshold.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
@@ -191,7 +195,7 @@ relations
       "path": {}
     }
   }
-  connect(tick_duration.y, rest_increment.u2) {
+  connect(one_tick.y, rest_increment.u2) {
     "Dyad": {
       "edges": [
         {

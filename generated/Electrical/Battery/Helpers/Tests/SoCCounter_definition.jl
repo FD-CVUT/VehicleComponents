@@ -7,16 +7,18 @@
 @doc Markdown.doc"""
    SoCCounter(; name, current_data, __overrides)
 
-A counter on ticks every 0.25 s with a 10 C capacity, a 1 s rest, a 0.1 A rest threshold and a
-start of 0.9, fed an OCV reading of 0.5 and a current of 2 A until 1.1 s, 0 until 1.6 s, 0.4 A
-until 1.8 s and 0 after.
+A counter on ticks every 0.1 s with a 10 C capacity, a 1 s rest, a 0.1 A rest threshold and a
+start of 0.9, fed an OCV reading of 0.5 and a current of 2 A until 0.55 s, 0 until 0.75 s, 0.4 A
+until 0.85 s and 0 after.
 
-Each 2 A interval takes 0.25 * 2 / 10 = 0.05. The first tick, at 0 s, counts the interval
-before it at I = 0 and gives 0.9; the ticks at 0.25 s to 1.25 s each count a 2 A interval, down
-to 0.9 - 5 * 0.05 = 0.65. The quiet ticks at 1.25 s and 1.5 s build 0.25 s of rest, and the 0.4 A
-tick at 1.75 s, above the threshold, resets it; the tick at 2.0 s counts that 0.4 A interval,
-0.25 * 0.4 / 10 = 0.01, down to 0.64, and starts the rest again. Rest reaches 1 s at 3.0 s, so
-at 2.9 s the estimate is still 0.64 and at 3.1 s it is the OCV reading, 0.5.
+Each 2 A interval takes 0.1 * 2 / 10 = 0.02. The first tick, at 0 s, counts the interval before
+it at I = 0 and gives 0.9; the ticks at 0.1 s to 0.6 s each count a 2 A interval, down to
+0.9 - 6 * 0.02 = 0.78. The quiet ticks at 0.6 s and 0.7 s build one tick of rest, and the 0.4 A
+tick at 0.8 s, above the threshold, resets it; the tick at 0.9 s counts that 0.4 A interval,
+0.1 * 0.4 / 10 = 0.004, down to 0.776, and starts the rest again. Rest reaches ten ticks, 1 s, at
+1.9 s, so at 1.85 s the estimate is still 0.776 and at 1.95 s it is the OCV reading, 0.5. Ten
+additions of 0.1 s sum to 0.9999999999999999 s, so a timer that summed the period would anchor
+only at 2.0 s.
 
 ## Parameters:
 
@@ -24,7 +26,7 @@ at 2.9 s the estimate is still 0.64 and at 3.1 s it is the OCV reading, 0.5.
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `current_data`         | Current profile: time [s] and current [A]                         | --  |   DyadData.Dy...var="time") |
 """
-@component function SoCCounter(; name = nothing, var"current_data"=DyadData.DyadTimeseries(hcat([0.0, 1.1, 1.6, 1.8], [2.0, 0.0, 0.4, 0.0]); dependent_vars=["current"], independent_var="time"), __overrides = Dict{String, Any}())
+@component function SoCCounter(; name = nothing, var"current_data"=DyadData.DyadTimeseries(hcat([0.0, 0.55, 0.75, 0.85], [2.0, 0.0, 0.4, 0.0]); dependent_vars=["current"], independent_var="time"), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -82,7 +84,7 @@ at 2.9 s the estimate is still 0.64 and at 3.1 s it is the OCV reading, 0.5.
   push!(__systems, @named current_sampler = DiscreteComponents.Sampler(; __overrides = current_sampler_overrides))
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
   clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=0.25, __symbol_overrides(clock_overrides)...))
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=0.1, __symbol_overrides(clock_overrides)...))
   # Subcomponent ocv_reading of type BlockComponents.Sources.Constant
   ocv_reading_overrides = __pop_subcomponent_overrides!(__overrides, "ocv_reading")
   push!(__systems, @named ocv_reading = BlockComponents.Sources.Constant(; k=0.5, __overrides = ocv_reading_overrides))

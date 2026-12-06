@@ -13,15 +13,19 @@ an open-circuit-voltage reading after enough rest.
 At each tick k, with sample period `dt`:
 
     quiet_k = |I_k| < I_rest
-    rest_k  = rest_(k-1) + dt   if quiet_k and quiet_(k-1),   else 0
-    SoC_k   = ocv_soc_k                               if quiet_k and rest_k >= t_rest
+    n_k     = n_(k-1) + 1   if quiet_k and quiet_(k-1),   else 0
+    SoC_k   = ocv_soc_k                               if quiet_k and n_k >= ceil(t_rest / dt)
             = SoC_(k-1) - dt I_(k-1) / Q_nom          otherwise
 
+`n_k` counts whole ticks of rest since the first quiet tick, so the correction fires at the first
+quiet tick whose rest `n_k dt` reaches `t_rest`, and at every quiet tick after that until the
+current resumes. Counting ticks rather than summing `dt` keeps a period such as 0.1 s from
+firing a tick late; `t_rest / dt` is rounded up with a 1e-9 tolerance for the same reason. With
+`t_rest = 0` every quiet tick anchors, the first tick included.
+
 The count integrates each interval at its left endpoint, the current sampled at the interval's
-start, so the first tick (with I_(-1) = 0 and SoC_(-1) = `SoC0`) gives `SoC0`. `rest_k` counts
-the rest since the first quiet tick, so the correction fires `t_rest / dt` ticks after it, and
-again at every quiet tick after that until the current resumes. With `t_rest = 0` the first quiet
-tick already anchors.
+start, so unless it anchors, the first tick (with I_(-1) = 0 and SoC_(-1) = `SoC0`) gives
+`SoC0`.
 
 Ports: `I` the sampled discharge-positive current [A]; `ocv_soc` the sampled state of charge read
 from the open-circuit voltage; `SoC` the estimate, 1 full and 0 empty; all on one clock, the one
@@ -140,9 +144,9 @@ the parent puts `I` on. `dt` defaults to that clock's period.
   # Subcomponent previous_rest of type DiscreteComponents.UnitDelay
   previous_rest_overrides = __pop_subcomponent_overrides!(__overrides, "previous_rest")
   push!(__systems, @named previous_rest = DiscreteComponents.UnitDelay(; initial_condition=Float64(0.0), __overrides = previous_rest_overrides))
-  # Subcomponent tick_duration of type BlockComponents.Sources.Constant
-  tick_duration_overrides = __pop_subcomponent_overrides!(__overrides, "tick_duration")
-  push!(__systems, @named tick_duration = BlockComponents.Sources.Constant(; k=dt, __overrides = tick_duration_overrides))
+  # Subcomponent one_tick of type BlockComponents.Sources.Constant
+  one_tick_overrides = __pop_subcomponent_overrides!(__overrides, "one_tick")
+  push!(__systems, @named one_tick = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = one_tick_overrides))
   # Subcomponent rest_increment of type BlockComponents.Math.Add
   rest_increment_overrides = __pop_subcomponent_overrides!(__overrides, "rest_increment")
   push!(__systems, @named rest_increment = BlockComponents.Math.Add(; __overrides = rest_increment_overrides))
@@ -154,7 +158,7 @@ the parent puts `I` on. `dt` defaults to that clock's period.
   push!(__systems, @named rest_gate = BlockComponents.Logical.Switch(; __overrides = rest_gate_overrides))
   # Subcomponent enough_rest of type BlockComponents.Logical.GreaterEqualThreshold
   enough_rest_overrides = __pop_subcomponent_overrides!(__overrides, "enough_rest")
-  push!(__systems, @named enough_rest = BlockComponents.Logical.GreaterEqualThreshold(; threshold=t_rest, __overrides = enough_rest_overrides))
+  push!(__systems, @named enough_rest = BlockComponents.Logical.GreaterEqualThreshold(; threshold=ceil(t_rest / dt - 1e-9), __overrides = enough_rest_overrides))
   # Subcomponent correction_gate of type BlockComponents.Logical.And
   correction_gate_overrides = __pop_subcomponent_overrides!(__overrides, "correction_gate")
   push!(__systems, @named correction_gate = BlockComponents.Logical.And(; __overrides = correction_gate_overrides))
@@ -192,7 +196,7 @@ the parent puts `I` on. `dt` defaults to that clock's period.
   __assertions = []
 
   ### Equations
-  push!(__eqs, rest_time ~ rest_gate.y)
+  push!(__eqs, rest_time ~ dt * rest_gate.y)
   push!(__eqs, connect(I, absolute_current.u))
   push!(__eqs, connect(I, previous_current.u))
   push!(__eqs, connect(absolute_current.y, rest_threshold.u))
@@ -203,7 +207,7 @@ the parent puts `I` on. `dt` defaults to that clock's period.
   push!(__eqs, connect(previous_quiet.y, was_quiet.u))
   push!(__eqs, connect(was_quiet.y, consecutive_rest.u2))
   push!(__eqs, connect(previous_rest.y, rest_increment.u1))
-  push!(__eqs, connect(tick_duration.y, rest_increment.u2))
+  push!(__eqs, connect(one_tick.y, rest_increment.u2))
   push!(__eqs, connect(rest_increment.y, rest_gate.u1))
   push!(__eqs, connect(consecutive_rest.y, rest_gate.u2))
   push!(__eqs, connect(zero.y, rest_gate.u3))

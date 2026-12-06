@@ -38,3 +38,37 @@ __dyad_run_test_case!(
   expected_final=Tuple[(m -> m.estimator.SoC, "estimator.SoC", 0.45, 1e-9, 1e-8)],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Battery.Tests.SoCEstimator,
+  "below_curve for VehicleComponents.Electrical.Battery.Tests.SoCEstimator";
+  case_name="below_curve",
+  component_stem="SoCEstimator",
+  module_path=String["Electrical", "Battery", "Tests"],
+  start=0e+0,
+  stop=2.4e+0,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("voltage.k" => 200.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[(m -> m.estimator.SoC, "estimator.SoC", 0, 1e-9, 1e-8)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Electrical.Battery.Tests.SoCEstimator,
+  "above_curve for VehicleComponents.Electrical.Battery.Tests.SoCEstimator";
+  case_name="above_curve",
+  component_stem="SoCEstimator",
+  module_path=String["Electrical", "Battery", "Tests"],
+  start=0e+0,
+  stop=2.4e+0,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("voltage.k" => 420.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[(m -> m.estimator.SoC, "estimator.SoC", 1, 1e-9, 1e-8)],
+  signals=Tuple[],
+)

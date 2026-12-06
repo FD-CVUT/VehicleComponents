@@ -8,13 +8,14 @@ state of charge read from the pack voltage through the inverse of the cell's ope
 curve, and `Helpers.SoCCounter` updates the estimate from them: it counts charge at each
 interval's left endpoint and, once the measured current has stayed below `I_rest` for `t_rest`,
 replaces the count with the voltage reading at every quiet tick until the current resumes. The
-output holds each tick's estimate until the next and starts at `SoC0`.
+output holds each tick's estimate until the next. The first tick, at t = 0, gives `SoC0`, or the
+voltage reading if `t_rest` is 0 and the pack starts at rest.
 
 The voltage reading divides `V` by the `Ns` cells in series and interpolates `soc_axis` over
 `ocv_data` linearly, holding the end values outside them; `ocv_data` must increase strictly. It
-reads the open-circuit voltage only when the pack is at rest, so it is right only after the
-polarization has relaxed, which `t_rest` stands for. Excursions of the current between ticks go
-unseen.
+takes the terminal voltage for the open-circuit voltage, so the counter uses it only after
+`t_rest` of rest, assumed long enough for the polarization to relax. Excursions of the current
+between ticks go unseen.
 
 Ports: `I` the true discharge-positive pack current [A], before the sensor bias (feed a measured
 current with `I_offset = 0`); `V` the pack terminal voltage [V]; `SoC` the estimate, 1 full and 0
@@ -66,13 +67,13 @@ component SoCEstimator
   "Estimate before the first tick"
   parameter SoC0::Real = 0.9
   "Sample period"
-  structural parameter dt::Time = 1.0
+  structural parameter dt::Time(min = eps(Float64)) = 1.0
   "State-of-charge breakpoints of the cell's open-circuit voltage"
   structural parameter soc_axis::Real[:] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
   "Cell open-circuit voltage at each breakpoint [V]"
   structural parameter ocv_data::Real[:] = [2.500, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.200]
   "State of charge over the cell's open-circuit voltage"
-  structural parameter inverse_data::DyadData.DyadTimeseries = DyadData.DyadTimeseries(hcat(ocv_data, soc_axis), dependent_vars = ["soc"], independent_var = "ocv")
+  final structural parameter inverse_data::DyadData.DyadTimeseries = DyadData.DyadTimeseries(hcat(ocv_data, soc_axis), dependent_vars = ["soc"], independent_var = "ocv")
   offset = BlockComponents.Sources.Constant(k = I_offset) {
     "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 350, "y2": 450}}}
   }

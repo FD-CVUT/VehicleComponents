@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   SoCEstimator(; name, dt, soc_axis, ocv_data, inverse_data, I_offset, t_rest, I_rest, Q_nom, Ns, SoC0, __overrides)
+   SoCEstimator(; name, dt, soc_axis, ocv_data, I_offset, t_rest, I_rest, Q_nom, Ns, SoC0, __overrides)
 
 Battery management system's state-of-charge estimate: a coulomb counter on a biased current
 sensor, sampled every `dt`, that anchors itself to the open-circuit voltage after `t_rest` of
@@ -16,13 +16,14 @@ state of charge read from the pack voltage through the inverse of the cell's ope
 curve, and `Helpers.SoCCounter` updates the estimate from them: it counts charge at each
 interval's left endpoint and, once the measured current has stayed below `I_rest` for `t_rest`,
 replaces the count with the voltage reading at every quiet tick until the current resumes. The
-output holds each tick's estimate until the next and starts at `SoC0`.
+output holds each tick's estimate until the next. The first tick, at t = 0, gives `SoC0`, or the
+voltage reading if `t_rest` is 0 and the pack starts at rest.
 
 The voltage reading divides `V` by the `Ns` cells in series and interpolates `soc_axis` over
 `ocv_data` linearly, holding the end values outside them; `ocv_data` must increase strictly. It
-reads the open-circuit voltage only when the pack is at rest, so it is right only after the
-polarization has relaxed, which `t_rest` stands for. Excursions of the current between ticks go
-unseen.
+takes the terminal voltage for the open-circuit voltage, so the counter uses it only after
+`t_rest` of rest, assumed long enough for the polarization to relax. Excursions of the current
+between ticks go unseen.
 
 Ports: `I` the true discharge-positive pack current [A], before the sensor bias (feed a measured
 current with `I_offset = 0`); `V` the pack terminal voltage [V]; `SoC` the estimate, 1 full and 0
@@ -54,7 +55,7 @@ the 1 s sample period are assumed.
  * `V` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `SoC` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function SoCEstimator(; name = nothing, var"dt"=Float64(1.0), var"soc_axis"=[Float64(0.0), 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, Float64(1.0)], var"ocv_data"=[2.5, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.2], var"I_offset"=0.05, var"t_rest"=Float64(3600.0), var"I_rest"=0.1, var"Q_nom"=40000.0 * 3600.0 / 350.0, var"Ns"=Float64(96.0), var"SoC0"=0.9, var"inverse_data"=nothing, __overrides = Dict{String, Any}())
+@component function SoCEstimator(; name = nothing, var"dt"=Float64(1.0), var"soc_axis"=[Float64(0.0), 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, Float64(1.0)], var"ocv_data"=[2.5, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.2], var"I_offset"=0.05, var"t_rest"=Float64(3600.0), var"I_rest"=0.1, var"Q_nom"=40000.0 * 3600.0 / 350.0, var"Ns"=Float64(96.0), var"SoC0"=0.9, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -82,14 +83,11 @@ the 1 s sample period are assumed.
   haskey(__overrides, "Q_nom") && (Q_nom = pop!(__overrides, "Q_nom"))
   haskey(__overrides, "Ns") && (Ns = pop!(__overrides, "Ns"))
   haskey(__overrides, "SoC0") && (SoC0 = pop!(__overrides, "SoC0"))
-  haskey(__overrides, "inverse_data") && (inverse_data = pop!(__overrides, "inverse_data"))
-
-  ### Deferred keyword defaults (defaults referencing other keyword arguments)
-  isnothing(inverse_data) && (inverse_data = DyadData.DyadTimeseries(hcat(ocv_data, soc_axis); dependent_vars=["soc"], independent_var="ocv"))
 
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
+  inverse_data = DyadData.DyadTimeseries(hcat(ocv_data, soc_axis); dependent_vars=["soc"], independent_var="ocv")
 
   ### Path Parameters (functions)
 

@@ -17,7 +17,8 @@ tick, at 0 s, gives 0.9; the ticks at 0.25 s to 1.25 s each count a 2.05 A inter
 0.9 - 5 * 0.05125 = 0.64375. At rest the sensor still reads its 0.05 A bias, below the
 threshold, and each tick counts it, 0.25 * 0.05 / 10 = 0.00125: down to 0.64 at 2.0 s, the
 estimate at 2.1 s. Rest counts from the first quiet tick, 1.25 s, and reaches 1 s at 2.25 s, so
-at 2.4 s the estimate is the voltage reading, 0.45.
+at 2.4 s the estimate is the voltage reading, 0.45. At 200 V, 2.083 V a cell, below the curve's
+2.5 V, the reading holds at 0, and at 420 V, 4.375 V a cell, above its 4.2 V, at 1.
 """
 @component function SoCEstimator(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
