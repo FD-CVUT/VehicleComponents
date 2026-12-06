@@ -5,17 +5,9 @@
 
 
 @doc Markdown.doc"""
-   ConstantPowerLoad(; name, P, T, v_min, __overrides)
+   ConstantPowerLoad(; name, T, v_min, P, __overrides)
 
-A load that draws a constant power from a DC link through a lagged current control: a DC-DC
-converter and everything behind it, lumped into one draw `P`.
-
-    T di/dt = P / max(v, v_min) - i
-
-`i` is the current drawn, into `p` and out of `n`. The load's control holds its draw at `P` with
-the time constant `T`, so in steady state `v i = P` and the current rises as the link voltage
-sags. Below `v_min` the load asks for `P / v_min`, so a collapsed or reversed link draws a
-bounded current.
+A load that draws a constant power `P` from a DC link: `PartialPowerLoad` with `P_draw = P`.
 
 The 12 V auxiliaries of a car on a test cycle with the climate control off, the DC-DC converter
 and the control units, pumps, fans and lights behind it, are `ConstantPowerLoad()`: 300 W
@@ -23,18 +15,15 @@ with a 10 ms control (assumed).
 
 Ports: `p`, `n` the DC link's rails.
 
-Assumptions: the load's own loss is inside `P`. The current is a state starting at 0, not solved
-from `v i = P`: a constant power behind a source resistance has two operating points, the link
-near its open voltage with a small current and the link collapsed with a huge one, and
-initialization of the algebraic form can pick the collapsed one.
+Assumptions: those of `PartialPowerLoad`.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `P`         | Power drawn (assumed: the 12 V network through its DC-DC converter)                         | W  |   300.0 |
 | `T`         | Time constant of the load's power control (assumed)                         | s  |   0.01 |
-| `v_min`         | Link voltage below which the load asks for P / v_min (numerical)                         | V  |   1.0 |
+| `v_min`         | Link voltage below which the load asks for P_draw / v_min (numerical)                         | V  |   1.0 |
+| `P`         | Power drawn (assumed: the 12 V network through its DC-DC converter)                         | W  |   300.0 |
 
 ## Connectors
 
@@ -47,8 +36,9 @@ initialization of the algebraic form can pick the collapsed one.
 | ------------ | ----------------------------------- | ------ |
 | `v`         | Voltage across the component (between pin p and pin n).                         | V  |
 | `i`         | Current flowing through the component (from pin p to pin n).                         | A  |
+| `P_draw`         | Power drawn                         | W  |
 """
-@component function ConstantPowerLoad(; name = nothing, var"P"=Float64(300.0), var"T"=0.01, var"v_min"=Float64(1.0), __overrides = Dict{String, Any}())
+@component function ConstantPowerLoad(; name = nothing, var"T"=0.01, var"v_min"=Float64(1.0), var"P"=Float64(300.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -67,9 +57,9 @@ initialization of the algebraic form can pick the collapsed one.
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "P") && (P = pop!(__overrides, "P"))
   haskey(__overrides, "T") && (T = pop!(__overrides, "T"))
   haskey(__overrides, "v_min") && (v_min = pop!(__overrides, "v_min"))
+  haskey(__overrides, "P") && (P = pop!(__overrides, "P"))
 
   ### Structural Parameters (functions)
 
@@ -84,15 +74,15 @@ initialization of the algebraic form can pick the collapsed one.
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__P = P
-  append!(__params, @parameters (P::Real), [description = "Power drawn (assumed: the 12 V network through its DC-DC converter)"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, P, __local__P)
   __local__T = T
   append!(__params, @parameters (T::Real), [description = "Time constant of the load's power control (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T, __local__T)
   __local__v_min = v_min
-  append!(__params, @parameters (v_min::Real), [description = "Link voltage below which the load asks for P / v_min (numerical)"])
+  append!(__params, @parameters (v_min::Real), [description = "Link voltage below which the load asks for P_draw / v_min (numerical)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, v_min, __local__v_min)
+  __local__P = P
+  append!(__params, @parameters (P::Real), [description = "Power drawn (assumed: the 12 V network through its DC-DC converter)"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, P, __local__P)
 
   ### Final Parameters (assignments)
 
@@ -101,6 +91,7 @@ initialization of the algebraic form can pick the collapsed one.
   ### Variables (declarations)
   append!(__vars, @variables (v(t)::Real), [description = "Voltage across the component (between pin p and pin n)."])
   append!(__vars, @variables (i(t)::Real), [description = "Current flowing through the component (from pin p to pin n)."])
+  append!(__vars, @variables (P_draw(t)::Real), [description = "Power drawn"])
 
   ### Variables (assignments)
   __ovr_v = pop!(__overrides, "v", nothing); isnothing(__ovr_v) || push!(__eqs, v ~ __ovr_v)
@@ -110,6 +101,9 @@ initialization of the algebraic form can pick the collapsed one.
   __ovr_i__initial = pop!(__overrides, "i.initial", nothing); __ic_i = @something(__ovr_i__initial, 0.0)
   ismissing(__ic_i) || (__initial_conditions[i] = __ic_i)
   __ovr_i__guess = pop!(__overrides, "i.guess", nothing)
+  __ovr_P_draw = pop!(__overrides, "P_draw", nothing); isnothing(__ovr_P_draw) || push!(__eqs, P_draw ~ __ovr_P_draw)
+  __ovr_P_draw__initial = pop!(__overrides, "P_draw.initial", nothing); isnothing(__ovr_P_draw__initial) || (__initial_conditions[P_draw] = __ovr_P_draw__initial)
+  __ovr_P_draw__guess = pop!(__overrides, "P_draw.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -124,6 +118,7 @@ initialization of the algebraic form can pick the collapsed one.
   ### Guesses
   isnothing(__ovr_v__guess) || (__guesses[v] = __ovr_v__guess)
   isnothing(__ovr_i__guess) || (__guesses[i] = __ovr_i__guess)
+  isnothing(__ovr_P_draw__guess) || (__guesses[P_draw] = __ovr_P_draw__guess)
 
   ### Initialization Equations
 
@@ -134,7 +129,8 @@ initialization of the algebraic form can pick the collapsed one.
   push!(__eqs, v ~ p.v - n.v)
   push!(__eqs, i ~ p.i)
   push!(__eqs, p.i + n.i ~ 0)
-  push!(__eqs, T * ModelingToolkit.D_nounits(i) ~ P / max(v, v_min) - i)
+  push!(__eqs, T * ModelingToolkit.D_nounits(i) ~ P_draw / max(v, v_min) - i)
+  push!(__eqs, P_draw ~ P)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
