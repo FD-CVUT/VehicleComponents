@@ -18,5 +18,6 @@ end
 @testset "`VehicleComponents.Examples.Energy.Charging`" begin
 include("CCCV_test.jl")
 include("RapidgateTwoCharges_test.jl")
+include("SoCDriftDays_test.jl")
 include("ThermalCharge_test.jl")
 end
