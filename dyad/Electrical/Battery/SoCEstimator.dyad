@@ -121,22 +121,14 @@ relations
     }
   }
   connect(measured.y, current.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(current.y, clock.y) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(current.y, counter.I) {
+  connect(current.y, clock.y, counter.I) {
     "Dyad": {
+      "junctions": [{"x": 750, "y": 350}],
       "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 750, "y": 350},
-            {"x": 750, "y": 500},
-            {"x": 1050, "y": 500},
-            {"x": 1050, "y": 580}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
+        {"S": 1, "M": [], "E": -1},
+        {"S": 2, "M": [], "E": -1},
+        {"S": 3, "M": [{"x": 750, "y": 500}, {"x": 1050, "y": 500}, {"x": 1050, "y": 580}], "E": -1}
+      ]
     }
   }
   connect(V, per_cell.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}

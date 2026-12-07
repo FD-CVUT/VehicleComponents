@@ -30,8 +30,8 @@ tick 183600, 10800 ticks x 0.05 A x 1 s = 540 C, so the estimate reads 540 / 411
 
 - `drifted` stops at 183599.5 s, half a second before the third day's anchor: the pack at
   0.6375, the estimate at 0.6361875, the error -0.0013125.
-- `anchored` stops at three days, 259200 s, after the third day's rest: the error is back to 0,
-  but for the 0.05 A x 1 s of the tick where the fourth day's drive resumes, 1.2e-7.
+- `anchored` stops at 183600.5 s, half a second after the anchor: the estimate is back on the
+  pack's 0.6375 and the error is 0. An anchor one tick late would still read -0.0013126.
 """
 @component function SoCDriftDays(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -134,9 +134,9 @@ tick 183600, 10800 ticks x 0.05 A x 1 s = 540 C, so the estimate reads 540 / 411
   push!(__eqs, connect(drive.y, current_command.u1))
   push!(__eqs, connect(rest.y, current_command.u3))
   push!(__eqs, connect(current_command.y, load.I))
-  push!(__eqs, connect(load.n, current_sensor.p))
-  push!(__eqs, connect(current_sensor.n, terminal.n, battery.n))
-  push!(__eqs, connect(load.p, terminal.p, battery.p, ground.g))
+  push!(__eqs, connect(load.n, ground.g, terminal.n, current_sensor.p))
+  push!(__eqs, connect(current_sensor.n, battery.n))
+  push!(__eqs, connect(load.p, terminal.p, battery.p))
   push!(__eqs, connect(current_sensor.i, estimator.I))
   push!(__eqs, connect(terminal.v, estimator.V))
   push!(__eqs, connect(estimator.SoC, difference.u1))

@@ -17,8 +17,8 @@ capacity, `throughput.y`: each leg moves 0.7 of the capacity, so the legs end at
 latch: `charge_schedule` passes the derating's ceiling to the controller (1 below 0.7 and from 1.4
 to 2.1, 0 otherwise) and `drive_schedule` turns on the 20 kW draw (1 from 0.7 to 1.4). The
 charger ramps its ceiling with a 10 ms lag, `ramp`, as the load does its draw, so the pack
-current stays continuous where a leg ends. The polarization and the pack temperature carry over
-from leg to leg.
+current stays continuous where a leg ends; it starts settled on the ceiling it is fed. The
+polarization and the pack temperature carry over from leg to leg.
 
 The first charge starts as `ThermalCharge`'s DC case, 143 A at 330.716 V, and reaches 80 % at
 2874 s with the pack at 316.03 K. The drive returns it to 10 % at 7887 s, warming the pack to
@@ -135,10 +135,7 @@ flows on after a leg ends, about 66 A x 10 ms = 0.66 C, moves both by about 2e-6
   push!(__systems, @named charge_power = BlockComponents.Math.Product(; __overrides = charge_power_overrides))
   # Subcomponent ramp of type BlockComponents.Continuous.FirstOrder
   ramp_overrides = __pop_subcomponent_overrides!(__overrides, "ramp")
-  ramp_dict = Dict{String, Any}()
-  ramp_dict["x.initial"] = ModelingToolkit.default_to_parentscope(50000.0)
-  merge!(ramp_dict, ramp_overrides)
-  push!(__systems, @named ramp = BlockComponents.Continuous.FirstOrder(; T=0.01, __overrides = ramp_dict))
+  push!(__systems, @named ramp = BlockComponents.Continuous.FirstOrder(; T=0.01, __overrides = ramp_overrides))
   # Subcomponent drive_power of type BlockComponents.Math.Gain
   drive_power_overrides = __pop_subcomponent_overrides!(__overrides, "drive_power")
   push!(__systems, @named drive_power = BlockComponents.Math.Gain(; k=Float64(20000.0), __overrides = drive_power_overrides))
@@ -152,6 +149,7 @@ flows on after a leg ends, about 66 A x 10 ms = 0.66 C, moves both by about 2e-6
   ### Guesses
 
   ### Initialization Equations
+  push!(__initialization_eqs, ramp.x ~ charge_power.y)
 
   ### Assertions
   __assertions = []

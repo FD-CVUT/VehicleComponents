@@ -5,8 +5,8 @@ current control, a DC-DC converter and everything behind it lumped into one draw
     T di/dt = P_draw / max(v, v_min) - i
 
 `i` is the current drawn, into `p` and out of `n`. The load's control holds its draw at `P_draw`
-with the time constant `T`, so in steady state `v i = P_draw` and the current rises as the link
-voltage sags. Below `v_min` the load asks for `P_draw / v_min`, so a collapsed or reversed link
+with the time constant `T`, so in steady state, with the link above `v_min`, `v i = P_draw` and
+the current rises as the link voltage sags. Below `v_min` the load asks for `P_draw / v_min`, so a collapsed or reversed link
 draws a bounded current. A component that extends this one binds `P_draw`.
 
 Ports: `p`, `n` the DC link's rails.

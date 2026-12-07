@@ -22,8 +22,8 @@ tick 183600, 10800 ticks x 0.05 A x 1 s = 540 C, so the estimate reads 540 / 411
 
 - `drifted` stops at 183599.5 s, half a second before the third day's anchor: the pack at
   0.6375, the estimate at 0.6361875, the error -0.0013125.
-- `anchored` stops at three days, 259200 s, after the third day's rest: the error is back to 0,
-  but for the 0.05 A x 1 s of the tick where the fourth day's drive resumes, 1.2e-7.
+- `anchored` stops at 183600.5 s, half a second after the anchor: the estimate is back on the
+  pack's 0.6375 and the error is 0. An anchor one tick late would still read -0.0013126.
 """
 test component SoCDriftDays
   elapsed = BlockComponents.Sources.ContinuousClock() {^elapsed}
@@ -53,9 +53,9 @@ relations
   connect(drive.y, current_command.u1) {^drive_current}
   connect(rest.y, current_command.u3) {^rest_current}
   connect(current_command.y, load.I) {^command}
-  connect(load.n, current_sensor.p) {^load_return}
-  connect(current_sensor.n, terminal.n, battery.n) {^negative}
-  connect(load.p, terminal.p, battery.p, ground.g) {^positive}
+  connect(load.n, ground.g, terminal.n, current_sensor.p) {^negative}
+  connect(current_sensor.n, battery.n) {^pack_line}
+  connect(load.p, terminal.p, battery.p) {^positive}
   connect(current_sensor.i, estimator.I) {^measured_current}
   connect(terminal.v, estimator.V) {^measured_voltage}
   connect(estimator.SoC, difference.u1) {^estimate}
@@ -76,7 +76,7 @@ metadata {
         }
       },
       "anchored": {
-        "stop": 259200,
+        "stop": 183600.5,
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
@@ -96,45 +96,45 @@ metadata {
     "rest": {"Dyad": {"placement": {"diagram": {"x1": 200, "x2": 260, "y1": 500, "y2": 560}}}},
     "current_command": {"Dyad": {"placement": {"diagram": {"x1": 300, "x2": 360, "y1": 400, "y2": 460}}}},
     "load": {"Dyad": {"placement": {"diagram": {"x1": 400, "x2": 460, "y1": 400, "y2": 460, "rot": 270}}}},
-    "current_sensor": {"Dyad": {"placement": {"diagram": {"x1": 520, "x2": 580, "y1": 270, "y2": 330}}}},
-    "terminal": {"Dyad": {"placement": {"diagram": {"x1": 640, "x2": 700, "y1": 400, "y2": 460, "rot": 270}}}},
-    "battery": {"Dyad": {"placement": {"diagram": {"x1": 800, "x2": 860, "y1": 400, "y2": 460, "rot": 270}}}},
-    "ground": {"Dyad": {"placement": {"diagram": {"x1": 760, "x2": 820, "y1": 600, "y2": 660}}}},
-    "estimator": {"Dyad": {"placement": {"diagram": {"x1": 440, "x2": 560, "y1": 680, "y2": 800}}}},
-    "difference": {"Dyad": {"placement": {"diagram": {"x1": 600, "x2": 660, "y1": 710, "y2": 770}}}},
+    "ground": {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 510, "y1": 320, "y2": 380}}}},
+    "terminal": {"Dyad": {"placement": {"diagram": {"x1": 500, "x2": 560, "y1": 400, "y2": 460, "rot": 270}}}},
+    "current_sensor": {"Dyad": {"placement": {"diagram": {"x1": 600, "x2": 660, "y1": 270, "y2": 330}}}},
+    "battery": {"Dyad": {"placement": {"diagram": {"x1": 720, "x2": 780, "y1": 400, "y2": 460, "rot": 270}}}},
+    "estimator": {"Dyad": {"placement": {"diagram": {"x1": 790, "x2": 890, "y1": 650, "y2": 750}}}},
+    "difference": {"Dyad": {"placement": {"diagram": {"x1": 920, "x2": 980, "y1": 670, "y2": 730}}}},
     "time": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
     "time_of_day": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
     "driving": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
     "drive_current": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 280, "y": 330}, {"x": 280, "y": 410.8}], "E": 2}]}},
     "rest_current": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 280, "y": 530}, {"x": 280, "y": 449.2}], "E": 2}]}},
     "command": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
-    "load_return": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 430, "y": 300}], "E": 2}]}},
     "negative": {
       "Dyad": {
-        "junctions": [{"x": 670, "y": 300}],
+        "junctions": [{"x": 480, "y": 300}, {"x": 530, "y": 300}],
         "edges": [
-          {"S": 1, "M": [], "E": -1},
-          {"S": 2, "M": [], "E": -1},
-          {"S": 3, "M": [{"x": 830, "y": 300}], "E": -1}
-        ]
-      }
-    },
-    "positive": {
-      "Dyad": {
-        "junctions": [{"x": 670, "y": 560}, {"x": 790, "y": 560}],
-        "edges": [
-          {"S": 1, "M": [{"x": 430, "y": 560}], "E": -1},
+          {"S": 1, "M": [{"x": 430, "y": 300}], "E": -1},
           {"S": 2, "M": [], "E": -1},
           {"S": -1, "M": [], "E": -2},
-          {"S": 3, "M": [{"x": 830, "y": 560}], "E": -2},
+          {"S": 3, "M": [], "E": -2},
           {"S": 4, "M": [], "E": -2}
         ]
       }
     },
-    "measured_current": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 550, "y": 620}, {"x": 420, "y": 620}, {"x": 420, "y": 716}], "E": 2}]}},
-    "measured_voltage": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 720, "y": 430}, {"x": 720, "y": 900}, {"x": 410, "y": 900}, {"x": 410, "y": 764}], "E": 2}]}},
+    "pack_line": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 300}], "E": 2}]}},
+    "positive": {
+      "Dyad": {
+        "junctions": [{"x": 530, "y": 560}],
+        "edges": [
+          {"S": 1, "M": [{"x": 430, "y": 560}], "E": -1},
+          {"S": 2, "M": [], "E": -1},
+          {"S": 3, "M": [{"x": 750, "y": 560}], "E": -1}
+        ]
+      }
+    },
+    "measured_current": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 630, "y": 680}], "E": 2}]}},
+    "measured_voltage": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 580, "y": 430}, {"x": 580, "y": 720}], "E": 2}]}},
     "estimate": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
-    "truth": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 900, "y": 442}, {"x": 900, "y": 860}, {"x": 630, "y": 860}], "E": 2}]}}
+    "truth": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 990, "y": 442}, {"x": 990, "y": 780}, {"x": 950, "y": 780}], "E": 2}]}}
   }
 }
 end

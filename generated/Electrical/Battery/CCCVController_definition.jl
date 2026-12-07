@@ -135,8 +135,7 @@ charge limit (Panasonic NCR18650B, assumed for the Leaf); `I_cut` C/50 of the Le
 
   ### Equations
   push!(__eqs, phase ~ ifelse(v <= V_max - I_cc * R_reg, 1.0, ifelse(voltage_limit.y < I_cut, 3.0, 2.0)))
-  push!(__eqs, connect(v, voltage_limit.u))
-  push!(__eqs, connect(v, power_limit.u1))
+  push!(__eqs, connect(v, voltage_limit.u, power_limit.u1))
   push!(__eqs, connect(P_max, power_limit.u2))
   push!(__eqs, connect(voltage_limit.y, ceiling.u1))
   push!(__eqs, connect(power_limit.y, ceiling.u2))

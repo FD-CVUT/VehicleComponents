@@ -12,14 +12,16 @@ Q_nom = 40 kWh / 350 V = 411428.57 C in both. At the start the polarization is r
 pack sits at its open-circuit voltage plus R0 I_cc: 96 x 3.296 + 0.1 x 143 = 330.716 V for the
 Leaf, 192 x 3.296 + 0.2 x 250 = 682.832 V at 800 V. The current is I_cc, `i` = -I_cc (charging).
 
-In CC the state of charge rises at I_cc / Q_nom. CC ends when the terminal voltage reaches
-V_max - I_cc R_reg, with the polarization settled at R1 I_cc (tau1 = 25.7 s is short against the
-CC phase): an open-circuit voltage of (403.2 - 0.00143 - 143 x 0.18375) / 96 = 3.92625 V per cell
-for the Leaf, SoC 0.67970 after 1667.9 s, and (806.4 - 0.0025 - 50) / 192 = 3.93958 V at 800 V,
-SoC 0.69212 after 974.5 s. With R1 = 0 the Leaf would stay in CC to 4.051 V per cell; the
-polarization alone moves the switch down to 3.926 V.
+With the charging current I = -i, the pack's terminal voltage is v = ocv + R0 I - v1, and its
+polarization voltage v1 is negative while it charges, settling at -R1 I. In CC the state of
+charge rises at I_cc / Q_nom. CC ends when v reaches V_max - I_cc R_reg, with v1 settled at
+-R1 I_cc (tau1 = 25.7 s is short against the CC phase): an open-circuit voltage of
+(403.2 - 0.00143 - 143 x 0.18375) / 96 = 3.926274 V per cell for the Leaf, SoC 0.67970 after
+1667.9 s, and (806.4 - 0.0025 - 50) / 192 = 3.939570 V at 800 V, SoC 0.69212 after 974.5 s.
+With R1 = 0 the Leaf would stay in CC to 4.051 V per cell; the polarization alone moves the
+switch down to 3.926 V.
 
-In CV the regulator holds v = V_max - R_reg I, so I = (V_max - ocv(soc) - v1) / (R0 + R_reg). On
+In CV the regulator holds v = V_max - R_reg I, so I = (V_max - ocv(soc) + v1) / (R0 + R_reg). On
 each 10 % segment of the curve the open-circuit voltage is linear, Ns k per unit of SoC, and the
 state of charge approaches the voltage ceiling exponentially with the time constant
 (R0 + R1 + R_reg) Q_nom / (Ns k), the polarization lag aside: on the last segment, k = 1.03 V,

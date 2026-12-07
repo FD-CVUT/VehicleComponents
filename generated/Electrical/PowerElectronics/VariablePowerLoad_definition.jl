@@ -14,8 +14,8 @@ schedule, feeds `P`.
 Ports: `p`, `n` the DC link's rails; `P` the power to draw [W]. A negative `P` feeds power into
 the link.
 
-Assumptions: those of `PartialPowerLoad`. The current follows a step in `P` with the time
-constant `T`.
+Assumptions: those of `PartialPowerLoad`. At a fixed link voltage the current follows a step in
+`P` with the time constant `T`.
 
 ## Parameters:
 
