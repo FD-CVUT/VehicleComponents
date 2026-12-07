@@ -32,7 +32,8 @@ at `P_on` 12 kW and climbs from 247 to 361 g/kWh below `P_off` 8 kW. The course 
 `EnergyController(SoC_on = 0.52, SoC_off = 0.55, P_line_max = 30.0e3)`. `P_peak` is the line's top.
 For another vehicle, match the machine and pack ceilings and keep the threshold ordering in
 `Helpers.ModeRequests`. This controller assumes forward driving. The latches start from their
-requests at t = 0 (off inside the hold band); their memories switch in a hundredth of `latch_time`.
+requests at t = 0 (off inside the hold band); their memories switch at the next tick of their
+1 ms clocks.
 """
 component EnergyController
   "Driver torque demand at the transmission input"
@@ -117,13 +118,13 @@ component EnergyController
   parameter latch_time::Time(min = 1e-6) = 0.2
   requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(electric_drive = electric_drive, P_on = P_on, P_off = P_off, tau_coupled_on = tau_coupled_on, tau_coupled_off = tau_coupled_off, P_line_max = P_line_max, dP_boost = dP_boost, SoC_on = SoC_on, SoC_off = SoC_off, SoC_dis_on = SoC_dis_on, SoC_dis_off = SoC_dis_off, P_rated = P_rated, omega_power_floor = omega_power_floor, w_on = w_on, w_off = w_off, dtau = dtau) {"Dyad": {"placement": {"diagram": {"x1": 300, "x2": 800, "y1": 950, "y2": 1450}}}}
   "Engine latch"
-  engine = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time, switch_time = latch_time / 100) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 975, "y2": 1075}}}}
+  engine = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 975, "y2": 1075}}}}
   "Boost latch"
-  boost = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time, switch_time = latch_time / 100) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1090, "y2": 1190}}}}
+  boost = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1090, "y2": 1190}}}}
   "Charge latch"
-  charge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time, switch_time = latch_time / 100) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1202.5, "y2": 1302.5}}}}
+  charge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1202.5, "y2": 1302.5}}}}
   "Discharge latch"
-  discharge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time, switch_time = latch_time / 100) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1317.5, "y2": 1417.5}}}}
+  discharge = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 1317.5, "y2": 1417.5}}}}
   split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(electric_drive = electric_drive, P_line_max = P_line_max, P_peak = P_peak, P_chg = P_chg, P_dis = P_dis, SoC_on = SoC_on, SoC_full = SoC_full, dSoC_full = dSoC_full, dSoC_boost = dSoC_boost, P_rated = P_rated, omega_power_floor = omega_power_floor, P_regen = P_regen, v_fade = v_fade, w_idle = w_idle, w_on = w_on, w_off = w_off, tau_traction = tau_traction) {"Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1850, "y1": 100, "y2": 850}}}}
 relations
   connect(tau_dem, requests.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 250, "y": 175}, {"x": 250, "y": 1000}], "E": 2}], "path": {}}}

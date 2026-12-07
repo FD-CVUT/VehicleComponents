@@ -7,17 +7,23 @@
 @doc Markdown.doc"""
    HysteresisLatch(; name, __overrides)
 
-One default `Blocks.HysteresisLatch` (latch_time = 0.01 s, switch_time = 1e-4 s) as a hysteresis
-switch on a signal that rises from 0 to 1 over the first second, holds 1 until 2 s and falls back to
-0 by 3 s: set above 0.6, reset below 0.4.
+One default `Blocks.HysteresisLatch` (latch_time = 0.01 s, period = 1 ms) as a hysteresis switch on
+a signal that rises from 0 to 1 over the first second, holds 1 until 2 s and falls back to 0 by
+3 s: set above 0.6, reset below 0.4. The latch's output feeds back into the signal through a
+steep saturating gain, `signal.k3` clamp(1e4 y, 0, 1), off (`k3` = 0) unless a case sets it.
 
 - `rising`, stopped at 0.5 s, u = 0.5: the latch starts reset (u = 0 is not above 0.6) and the
   signal has not reached the set threshold, so y = 0.
-- `holds`, stopped at 2.5 s, u = 0.5: the memory set at 0.6 s, within 1e-4 s, and the falling signal
-  has not yet reached the reset threshold, so y = 1, 1.9 s after the set, e^-190 from it.
-- `resets`, stopped at 4 s, u = 0: the memory reset at 2.6 s, so y = 0, 1.4 s later.
+- `holds`, stopped at 2.5 s, u = 0.5: the memory set at the first tick past 0.6 s, and the falling
+  signal has not yet reached the reset threshold, so y = 1, 1.9 s after the set, e^-190 from it.
+- `resets`, stopped at 4 s, u = 0: the memory reset at the first tick past 2.6 s, so y = 0, 1.4 s
+  later.
 - `both`, with the set threshold moved to -1 and the reset one to 2, so both requests are true
   throughout the 0..1 signal: reset wins, so the latch starts and stays reset, y = 0.
+- `fast_feedback`, stopped at 0.5 s: the signal steps to 0.7 at 0.1005 s and the feedback
+  (`k3` = -0.2) takes it back below the set threshold once y passes 5e-5, within about 10 us, and
+  to 0.5 once y passes 1e-4. The tick at 0.101 s commits the set, and 0.5 sits between the
+  thresholds, so the latch holds: y = 1 - e^-39.9, 1 within 1e-9.
 """
 @component function HysteresisLatch(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -69,9 +75,9 @@ switch on a signal that rises from 0 to 1 over the first second, holds 1 until 2
   # Subcomponent fall of type BlockComponents.Sources.Ramp
   fall_overrides = __pop_subcomponent_overrides!(__overrides, "fall")
   push!(__systems, @named fall = BlockComponents.Sources.Ramp(; height=-1.0, duration=Float64(1.0), start_time=Float64(2.0), __overrides = fall_overrides))
-  # Subcomponent signal of type BlockComponents.Math.Add
+  # Subcomponent signal of type BlockComponents.Math.Add3
   signal_overrides = __pop_subcomponent_overrides!(__overrides, "signal")
-  push!(__systems, @named signal = BlockComponents.Math.Add(; __overrides = signal_overrides))
+  push!(__systems, @named signal = BlockComponents.Math.Add3(; k3=Float64(0.0), __overrides = signal_overrides))
   # Subcomponent above of type BlockComponents.Logical.GreaterThreshold
   above_overrides = __pop_subcomponent_overrides!(__overrides, "above")
   push!(__systems, @named above = BlockComponents.Logical.GreaterThreshold(; threshold=0.6, __overrides = above_overrides))
@@ -81,6 +87,12 @@ switch on a signal that rises from 0 to 1 over the first second, holds 1 until 2
   # Subcomponent latch of type VehicleComponents.Blocks.HysteresisLatch
   latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
   push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; __overrides = latch_overrides))
+  # Subcomponent amplify of type BlockComponents.Math.Gain
+  amplify_overrides = __pop_subcomponent_overrides!(__overrides, "amplify")
+  push!(__systems, @named amplify = BlockComponents.Math.Gain(; k=Float64(10000.0), __overrides = amplify_overrides))
+  # Subcomponent saturate of type BlockComponents.Nonlinear.Limiter
+  saturate_overrides = __pop_subcomponent_overrides!(__overrides, "saturate")
+  push!(__systems, @named saturate = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = saturate_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -98,6 +110,9 @@ switch on a signal that rises from 0 to 1 over the first second, holds 1 until 2
   push!(__eqs, connect(signal.y, above.u))
   push!(__eqs, connect(signal.y, below.u))
   push!(__eqs, connect(above.y, latch.set))
+  push!(__eqs, connect(latch.y, amplify.u))
+  push!(__eqs, connect(amplify.y, saturate.u))
+  push!(__eqs, connect(saturate.y, signal.u3))
   push!(__eqs, connect(below.y, latch.reset))
 
   # Return completely constructed System

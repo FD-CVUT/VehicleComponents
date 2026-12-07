@@ -16,11 +16,11 @@ has come down to that cell or off the top, or when balancing is withheld.
     reset = (d < delta_off) or  (V < V_active - delta_on) or (a <= 0)
     bleed = a latch(set, reset),  a = clamp(active, 0, 1)
 
-The measurements pass first-order filters with `measurement_time`, so the bleed current's own
-sag on the cell moves them over a threshold slower than the `Blocks.HysteresisLatch` commits. The
-filters start settled at their inputs, and the latch starts reset: the channel sets within its
-first `latch_time` if the cell starts above the set thresholds. Place one channel per cell, with a
-`BleedResistor` across the cell.
+The measurements pass first-order filters with `measurement_time`, as a BMS filters its cell
+readings, so the bleed current's own sag on the cell does not reset the `Blocks.HysteresisLatch` at
+the tick after it sets and toggle the bleed at the latch's clock rate. The filters start settled at
+their inputs, and the latch starts reset: the channel sets within its first `latch_time` if the cell
+starts above the set thresholds. Place one channel per cell, with a `BleedResistor` across the cell.
 
 Ports: `voltage` the cell's measured voltage [V]; `minimum_voltage` the lowest measured cell
 voltage of the string [V]; `active` the balancing permission, clamped to 0 to 1, from the pack's
@@ -158,8 +158,7 @@ battery management; `bleed` the duty command for the cell's `BleedResistor`, 0 t
   # Subcomponent latch of type VehicleComponents.Blocks.HysteresisLatch
   latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
   latch_dict = Dict{String, Any}()
-  latch_dict["m.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  latch_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  latch_dict["lag.x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
   merge!(latch_dict, latch_overrides)
   push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = latch_dict))
   # Subcomponent command of type BlockComponents.Math.Product

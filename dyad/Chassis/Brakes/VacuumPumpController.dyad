@@ -17,7 +17,7 @@ Ports: `p_vac` reads the booster's `p_vac` (absolute pressure [Pa]); `duty` is t
 
 Assumptions: the switch points are aftermarket settings of 18 and 25 inHg of vacuum. The assumed
 `latch_time` is the duty's transition time and stands in for the relay; the latch's memory
-switches in a hundredth of it.
+switches at the next tick of its 1 ms clock.
 """
 component VacuumPumpController
   "Booster vacuum-sensor pressure, absolute"
@@ -28,7 +28,7 @@ component VacuumPumpController
   parameter p_on::Pressure = 40e3
   "Switch-off pressure, 25 inHg of vacuum"
   parameter p_off::Pressure = 17e3
-  "Duty transition time; the latch's memory switches in a hundredth of it (assumed)"
+  "Duty transition time, above the latch's 1 ms clock period (assumed)"
   parameter latch_time::Time(min = 1e-6) = 0.01
   above = BlockComponents.Logical.GreaterThreshold(threshold = p_on) {
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 300, "y2": 400}}}
@@ -36,7 +36,7 @@ component VacuumPumpController
   below = BlockComponents.Logical.LessThreshold(threshold = p_off) {
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 550, "y2": 650}}}
   }
-  latch = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time, switch_time = latch_time / 100) {
+  latch = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
   }
 relations
