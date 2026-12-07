@@ -1,0 +1,99 @@
+"""
+One default `VariablePowerLoad` (T = 10 ms, v_min = 1 V) on a 350 V source behind 10 Ohm,
+starting at rest, its input fed from a constant set per case. Each run lasts 0.2 s, 20 time
+constants. The source behind the resistance is the one of the `ConstantPowerLoad` rig, so the
+input reaches the same law the parameter does.
+
+- `draw`, 300 W: in steady state v i = 300 W with v = 350 - 10 i, so 10 i^2 - 350 i + 300 = 0 and
+  i = (350 - sqrt(350^2 - 12000)) / 20 = 0.879230 A at v = 341.2077 V, as for a
+  `ConstantPowerLoad(P = 300.0)`.
+- `feed`, -300 W: the load returns power, 10 i^2 - 350 i - 300 = 0 gives
+  i = (350 - sqrt(350^2 + 12000)) / 20 = -0.837121 A, and the link rises to v = 358.3712 V.
+"""
+test component VariablePowerLoad
+  "Power command, set per case"
+  power = BlockComponents.Sources.Constant(k = 300.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400}}}
+  }
+  source = ElectricalComponents.Analog.Sources.VoltageSource() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 600, "y2": 700, "rot": 270}}
+    }
+  }
+  voltage = BlockComponents.Sources.Constant(k = 350.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 600, "y2": 700}}}
+  }
+  "Source resistance"
+  resistance = ElectricalComponents.Analog.Basic.Resistor(R = 10.0) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300, "rot": 180}}
+    }
+  }
+  load = VehicleComponents.Electrical.PowerElectronics.VariablePowerLoad() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 400, "y2": 300, "rot": 90}}
+    }
+  }
+  ground = ElectricalComponents.Analog.Basic.Ground() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 550, "y2": 650, "rot": 270}}
+    }
+  }
+relations
+  connect(voltage.y, source.V) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(source.p, resistance.p) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 500, "y": 750}, {"x": 1100, "y": 750}, {"x": 1100, "y": 250}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(resistance.n, load.p) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 250}], "E": 2}], "path": {}}}
+  connect(load.n, source.n) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 750, "y": 500}, {"x": 500, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(source.n, ground.g) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 500, "y": 550}, {"x": 650, "y": 550}, {"x": 650, "y": 600}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(power.y, load.P) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "draw": {
+        "stop": 0.2,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"load.i": 1e-6, "load.v": 1e-4},
+        "expect": {"initial": {"load.i": 0.0}, "final": {"load.i": 0.879230, "load.v": 341.2077}}
+      },
+      "feed": {
+        "stop": 0.2,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"power.k": -300.0},
+        "atol": {"load.i": 1e-6, "load.v": 1e-4},
+        "expect": {"initial": {"load.i": 0.0}, "final": {"load.i": -0.837121, "load.v": 358.3712}}
+      }
+    }
+  }
+}
+end

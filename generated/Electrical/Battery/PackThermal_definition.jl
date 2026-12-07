@@ -130,9 +130,7 @@ air, which reproduces INL's DC fast-charge cool-down of about seven hours (INL 2
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(heat_port, capacity.port))
-  push!(__eqs, connect(capacity.port, air.port_a))
-  push!(__eqs, connect(capacity.port, loop.port_a))
+  push!(__eqs, connect(heat_port, capacity.port, air.port_a, loop.port_a))
   push!(__eqs, connect(air.port_b, ambient))
   push!(__eqs, connect(loop.port_b, coolant))
 

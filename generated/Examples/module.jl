@@ -14,6 +14,7 @@ end
 include("types.jl")
 include("definitions.jl")
 include("experiments.jl")
+include("Energy/module.jl")
 include("Platforms/module.jl")
 include("precompilation.jl")
 

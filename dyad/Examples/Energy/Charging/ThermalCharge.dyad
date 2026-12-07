@@ -1,0 +1,64 @@
+"""
+A single electrothermal charge from 10 % state of charge and 25 C: `PartialThermalCharge` with
+the derating's power ceiling wired straight to the controller's `P_max`. It has no ports.
+
+- `dc`: the defaults, a 50 kW DC fast charge at up to 143 A, for one hour.
+- `ac`: a 3.3 kW AC charge, `derating.P_full` = 3300 W, for 34000 s. The rating is power at the
+  pack's terminals; no onboard-charger heat enters the pack.
+
+At the start the pack is at 298.15 K, the resistances at their reference values. DC: 143 A, so
+v = 96 x 3.296 + 0.1 x 143 = 330.716 V. AC: the power ceiling binds, I (316.416 + 0.1 I) = 3300 W,
+I = 10.395157 A at 317.455516 V.
+
+The rest follows by integrating the pack's three states, state of charge, polarization charge
+and temperature, with the controller's current solved at every instant as the smallest of its
+three ceilings:
+
+- DC: the pack heats at about 2 kW (0.1 x 143^2 plus the polarization) into 250 kJ/K and
+  reaches 80 % at 2874 s. At one hour it is at 317.0757 K, 43.9 C, past the 32 C start of the
+  derating, which has cut the ceiling to 50000 (328.15 - 317.0757) / 23 = 24074 W: the current
+  is 59.805 A at 402.551 V, below the CV voltage, and the state of charge 0.911049.
+- AC: the pack warms only 1.1 K and reaches 80 % at 31196 s. At 34000 s the state of charge is
+  0.857504, the pack at 299.2383 K, the current 8.4058 A.
+
+Compare the two at each pack's 80 % crossing, not at the same elapsed time.
+"""
+test component ThermalCharge
+  extends VehicleComponents.Examples.Energy.Charging.PartialThermalCharge
+relations
+  connect(derating.y, controller.P_max) {^power_limit}
+metadata {
+  "Dyad": {
+    "tests": {
+      "dc": {
+        "stop": 3600,
+        "solver": "Auto",
+        "abstol": 1e-7,
+        "reltol": 1e-7,
+        "atol": {"battery.v": 1e-3, "battery.i": 1e-3, "battery.SoC": 1e-5, "temperature.T": 1e-3},
+        "expect": {
+          "initial": {"battery.v": 330.716, "battery.i": -143.0, "battery.SoC": 0.1, "temperature.T": 298.15},
+          "final": {"battery.v": 402.551, "battery.i": -59.805, "battery.SoC": 0.911049, "temperature.T": 317.0757},
+          "signals": ["temperature.T", "battery.i"]
+        }
+      },
+      "ac": {
+        "stop": 34000,
+        "solver": "Auto",
+        "abstol": 1e-7,
+        "reltol": 1e-7,
+        "params": {"derating.P_full": 3300.0},
+        "atol": {"battery.v": 1e-3, "battery.i": 1e-3, "battery.SoC": 1e-5, "temperature.T": 1e-3},
+        "expect": {
+          "initial": {"battery.v": 317.455516, "battery.i": -10.395157, "battery.SoC": 0.1, "temperature.T": 298.15},
+          "final": {"battery.i": -8.4058, "battery.SoC": 0.857504, "temperature.T": 299.2383},
+          "signals": ["temperature.T", "battery.i"]
+        }
+      }
+    }
+  },
+  "_links": {
+    "power_limit": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 612, "y": 540}, {"x": 612, "y": 282}], "E": 2}]}}
+  }
+}
+end

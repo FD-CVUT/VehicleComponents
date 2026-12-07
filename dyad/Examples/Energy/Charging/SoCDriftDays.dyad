@@ -1,0 +1,140 @@
+"""
+A battery management system's state-of-charge estimate drifting on a biased current sensor and
+resetting on the open-circuit voltage, over three days. A default `Thevenin` Leaf pack is drained
+at 5 A for the first two hours of each day and rests the other 22; a `SoCEstimator` with its
+defaults (50 mA bias, 1 h rest, 1 s ticks) sees only a `CurrentSensor` in the pack line and a
+`VoltageSensor` across the pack, not the pack's true state of charge. The modest drain keeps the
+pack inside its curve without a charger. `difference.y` is the estimate's error, estimate minus
+truth. It has no ports.
+
+Q_nom = 411428.57 C. Each day drains 5 x 7200 = 36000 C, 0.0875 of the capacity, so the true
+state of charge steps from 0.9 to 0.8125, 0.725 and, by the third day's rest, 0.6375.
+
+The estimator counts the current it samples at each tick over the interval that follows, so it
+counts the 50 mA bias at every tick until a rest anchors it. A rest anchors once the measured
+current, 0.05 A, has stayed below the 0.1 A threshold for 3600 whole ticks; from then until the
+current resumes the estimate is the open-circuit voltage read back through the curve, exact
+because the polarization (tau1 = 25.7 s) has long relaxed. On the third day the estimate is
+anchored at tick 172799, the last of the second day's rest, and drifts from there: the bias is
+counted at tick 172799, at the 7200 drive ticks and at the 3599 rest ticks before the anchor at
+tick 183600, 10800 ticks x 0.05 A x 1 s = 540 C, so the estimate reads 540 / 411428.57 =
+0.0013125 low.
+
+- `drifted` stops at 183599.5 s, half a second before the third day's anchor: the pack at
+  0.6375, the estimate at 0.6361875, the error -0.0013125.
+- `anchored` stops at 183600.5 s, half a second after the anchor: the estimate is back on the
+  pack's 0.6375 and the error is 0. An anchor one tick late would still read -0.0013126.
+"""
+test component SoCDriftDays
+  elapsed = BlockComponents.Sources.ContinuousClock() {^elapsed}
+  "Time of day"
+  phase = VehicleComponents.Electrical.Battery.Helpers.SoCPhase() {^phase}
+  "Drive for the first two hours of each day (assumed)"
+  drive_gate = BlockComponents.Logical.LessThreshold(threshold = 7200.0) {^drive_gate}
+  "Drive current (assumed)"
+  drive = BlockComponents.Sources.Constant(k = 5.0) {^drive}
+  rest = BlockComponents.Sources.Constant(k = 0.0) {^rest}
+  current_command = BlockComponents.Logical.Switch() {^current_command}
+  "The drain"
+  load = ElectricalComponents.Analog.Sources.CurrentSource() {^load}
+  "Pack current, positive while it discharges"
+  current_sensor = ElectricalComponents.Analog.Sensors.CurrentSensor() {^current_sensor}
+  "Voltage across the pack"
+  terminal = ElectricalComponents.Analog.Sensors.VoltageSensor() {^terminal}
+  battery = VehicleComponents.Electrical.Battery.Thevenin() {^battery}
+  ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
+  estimator = VehicleComponents.Electrical.Battery.SoCEstimator() {^estimator}
+  "Estimate minus truth"
+  difference = BlockComponents.Math.Feedback() {^difference}
+relations
+  connect(elapsed.y, phase.u) {^time}
+  connect(phase.y, drive_gate.u) {^time_of_day}
+  connect(drive_gate.y, current_command.u2) {^driving}
+  connect(drive.y, current_command.u1) {^drive_current}
+  connect(rest.y, current_command.u3) {^rest_current}
+  connect(current_command.y, load.I) {^command}
+  connect(load.n, ground.g, terminal.n, current_sensor.p) {^negative}
+  connect(current_sensor.n, battery.n) {^pack_line}
+  connect(load.p, terminal.p, battery.p) {^positive}
+  connect(current_sensor.i, estimator.I) {^measured_current}
+  connect(terminal.v, estimator.V) {^measured_voltage}
+  connect(estimator.SoC, difference.u1) {^estimate}
+  connect(battery.SoC, difference.u2) {^truth}
+metadata {
+  "Dyad": {
+    "tests": {
+      "drifted": {
+        "stop": 183599.5,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"battery.SoC": 1e-6, "estimator.SoC": 1e-6, "difference.y": 1e-6},
+        "expect": {
+          "initial": {"battery.SoC": 0.9, "estimator.SoC": 0.9, "difference.y": 0.0},
+          "final": {"battery.SoC": 0.6375, "estimator.SoC": 0.6361875, "difference.y": -0.0013125},
+          "signals": ["difference.y"]
+        }
+      },
+      "anchored": {
+        "stop": 183600.5,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"battery.SoC": 1e-6, "estimator.SoC": 1e-6, "difference.y": 1e-6},
+        "expect": {
+          "initial": {"battery.SoC": 0.9, "estimator.SoC": 0.9, "difference.y": 0.0},
+          "final": {"battery.SoC": 0.6375, "estimator.SoC": 0.6375, "difference.y": 0.0}
+        }
+      }
+    }
+  },
+  "_links": {
+    "elapsed": {"Dyad": {"placement": {"diagram": {"x1": 0, "x2": 60, "y1": 400, "y2": 460}}}},
+    "phase": {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 160, "y1": 400, "y2": 460}}}},
+    "drive_gate": {"Dyad": {"placement": {"diagram": {"x1": 200, "x2": 260, "y1": 400, "y2": 460}}}},
+    "drive": {"Dyad": {"placement": {"diagram": {"x1": 200, "x2": 260, "y1": 300, "y2": 360}}}},
+    "rest": {"Dyad": {"placement": {"diagram": {"x1": 200, "x2": 260, "y1": 500, "y2": 560}}}},
+    "current_command": {"Dyad": {"placement": {"diagram": {"x1": 300, "x2": 360, "y1": 400, "y2": 460}}}},
+    "load": {"Dyad": {"placement": {"diagram": {"x1": 400, "x2": 460, "y1": 400, "y2": 460, "rot": 270}}}},
+    "ground": {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 510, "y1": 320, "y2": 380}}}},
+    "terminal": {"Dyad": {"placement": {"diagram": {"x1": 500, "x2": 560, "y1": 400, "y2": 460, "rot": 270}}}},
+    "current_sensor": {"Dyad": {"placement": {"diagram": {"x1": 600, "x2": 660, "y1": 270, "y2": 330}}}},
+    "battery": {"Dyad": {"placement": {"diagram": {"x1": 720, "x2": 780, "y1": 400, "y2": 460, "rot": 270}}}},
+    "estimator": {"Dyad": {"placement": {"diagram": {"x1": 790, "x2": 890, "y1": 650, "y2": 750}}}},
+    "difference": {"Dyad": {"placement": {"diagram": {"x1": 920, "x2": 980, "y1": 670, "y2": 730}}}},
+    "time": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "time_of_day": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "driving": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "drive_current": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 280, "y": 330}, {"x": 280, "y": 410.8}], "E": 2}]}},
+    "rest_current": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 280, "y": 530}, {"x": 280, "y": 449.2}], "E": 2}]}},
+    "command": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "negative": {
+      "Dyad": {
+        "junctions": [{"x": 480, "y": 300}, {"x": 530, "y": 300}],
+        "edges": [
+          {"S": 1, "M": [{"x": 430, "y": 300}], "E": -1},
+          {"S": 2, "M": [], "E": -1},
+          {"S": -1, "M": [], "E": -2},
+          {"S": 3, "M": [], "E": -2},
+          {"S": 4, "M": [], "E": -2}
+        ]
+      }
+    },
+    "pack_line": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 750, "y": 300}], "E": 2}]}},
+    "positive": {
+      "Dyad": {
+        "junctions": [{"x": 530, "y": 560}],
+        "edges": [
+          {"S": 1, "M": [{"x": 430, "y": 560}], "E": -1},
+          {"S": 2, "M": [], "E": -1},
+          {"S": 3, "M": [{"x": 750, "y": 560}], "E": -1}
+        ]
+      }
+    },
+    "measured_current": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 630, "y": 680}], "E": 2}]}},
+    "measured_voltage": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 580, "y": 430}, {"x": 580, "y": 720}], "E": 2}]}},
+    "estimate": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "truth": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 990, "y": 442}, {"x": 990, "y": 780}, {"x": 950, "y": 780}], "E": 2}]}}
+  }
+}
+end

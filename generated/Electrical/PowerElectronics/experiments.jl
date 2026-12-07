@@ -11,3 +11,4 @@ end
 
 include("ConstantPowerLoad_experiment.jl")
 include("Converter_experiment.jl")
+include("VariablePowerLoad_experiment.jl")

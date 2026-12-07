@@ -48,22 +48,15 @@ component PackThermal
     "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 650, "y2": 750}}}
   }
 relations
-  connect(heat_port, capacity.port) {
+  connect(heat_port, capacity.port, air.port_a, loop.port_a) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 550}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(capacity.port, air.port_a) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 350, "y": 550}, {"x": 350, "y": 300}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(capacity.port, loop.port_a) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 550}, {"x": 400, "y": 700}], "E": 2}],
-      "path": {}
+      "junctions": [{"x": 400, "y": 550}],
+      "edges": [
+        {"S": 1, "M": [{"x": 350, "y": 500}, {"x": 350, "y": 550}], "E": -1},
+        {"S": 2, "M": [], "E": -1},
+        {"S": 3, "M": [], "E": -1},
+        {"S": 4, "M": [{"x": 400, "y": 700}], "E": -1}
+      ]
     }
   }
   connect(air.port_b, ambient) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}

@@ -205,3 +205,4 @@ end
 
 include("ConstantPowerLoad_definition.jl")
 include("Converter_definition.jl")
+include("VariablePowerLoad_definition.jl")

@@ -1,0 +1,29 @@
+"""
+Base of the power loads: a load that draws the power `P_draw` from a DC link through a lagged
+current control, a DC-DC converter and everything behind it lumped into one draw.
+
+    T di/dt = P_draw / max(v, v_min) - i
+
+`i` is the current drawn, into `p` and out of `n`. The load's control holds its draw at `P_draw`
+with the time constant `T`, so in steady state, with the link above `v_min`, `v i = P_draw` and
+the current rises as the link voltage sags. Below `v_min` the load asks for `P_draw / v_min`, so a collapsed or reversed link
+draws a bounded current. A component that extends this one binds `P_draw`.
+
+Ports: `p`, `n` the DC link's rails.
+
+Assumptions: the load's own loss is inside `P_draw`. The current is a state starting at 0, not
+solved from `v i = P_draw`: a constant power behind a source resistance has two operating points,
+the link near its open voltage with a small current and the link collapsed with a huge one, and
+initialization of the algebraic form can pick the collapsed one.
+"""
+partial component PartialPowerLoad
+  extends ElectricalComponents.Analog.Interfaces.OnePort(i = initial 0.0)
+  "Time constant of the load's power control (assumed)"
+  parameter T::Time = 0.01
+  "Link voltage below which the load asks for P_draw / v_min (numerical)"
+  parameter v_min::Voltage = 1.0
+  "Power drawn"
+  variable P_draw::Power
+relations
+  T * der(i) = P_draw / max(v, v_min) - i
+end

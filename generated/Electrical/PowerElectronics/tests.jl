@@ -18,5 +18,6 @@ end
 @testset "`VehicleComponents.Electrical.PowerElectronics`" begin
 include("ConstantPowerLoad_test.jl")
 include("Converter_test.jl")
+include("VariablePowerLoad_test.jl")
 end
 include("Tests/tests.jl")
