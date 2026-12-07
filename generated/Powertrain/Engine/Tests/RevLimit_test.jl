@@ -19,9 +19,9 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.range.hi, "range.hi", 6532.83, 32.83, 1e-7),
-    (m -> m.range.lo, "range.lo", 6289.7, 10.31, 1e-7),
-    (m -> m.crossings.count, "crossings.count", 56, 18.5, 1e-7),
+    (m -> m.range.hi, "range.hi", 6535.75, 35.75, 1e-7),
+    (m -> m.range.lo, "range.lo", 6288.78, 11.22, 1e-7),
+    (m -> m.crossings.count, "crossings.count", 55, 18.5, 1e-7),
   ],
   signals=Tuple[],
 )

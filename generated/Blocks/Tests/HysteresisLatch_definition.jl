@@ -20,10 +20,13 @@ steep saturating gain, `signal.k3` clamp(1e4 y, 0, 1), off (`k3` = 0) unless a c
   later.
 - `both`, with the set threshold moved to -1 and the reset one to 2, so both requests are true
   throughout the 0..1 signal: reset wins, so the latch starts and stays reset, y = 0.
-- `fast_feedback`, stopped at 0.5 s: the signal steps to 0.7 at 0.1005 s and the feedback
-  (`k3` = -0.2) takes it back below the set threshold once y passes 5e-5, within about 10 us, and
-  to 0.5 once y passes 1e-4. The tick at 0.101 s commits the set, and 0.5 sits between the
+- `fast_feedback`, stopped at 0.5 s: the signal steps to 0.7 at 0.1005 s. The tick at 0.101 s
+  commits the set, and the feedback (`k3` = -0.2) takes the signal back below the set threshold
+  once y passes 5e-5, 0.5 us later, and to 0.5 once y passes 1e-4. 0.5 sits between the
   thresholds, so the latch holds: y = 1 - e^-39.9, 1 within 1e-9.
+- `fast_feedback_tick`, the same stopped at 0.1015 s, half a tick after the commit: y = 1 -
+  e^-0.05 = 0.04877058 and the signal 0.5. A commit a tick late would leave y = 0, and a memory the
+  feedback undid would leave y at 5e-5.
 """
 @component function HysteresisLatch(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

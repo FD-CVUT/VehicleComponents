@@ -12,10 +12,13 @@ steep saturating gain, `signal.k3` clamp(1e4 y, 0, 1), off (`k3` = 0) unless a c
   later.
 - `both`, with the set threshold moved to -1 and the reset one to 2, so both requests are true
   throughout the 0..1 signal: reset wins, so the latch starts and stays reset, y = 0.
-- `fast_feedback`, stopped at 0.5 s: the signal steps to 0.7 at 0.1005 s and the feedback
-  (`k3` = -0.2) takes it back below the set threshold once y passes 5e-5, within about 10 us, and
-  to 0.5 once y passes 1e-4. The tick at 0.101 s commits the set, and 0.5 sits between the
+- `fast_feedback`, stopped at 0.5 s: the signal steps to 0.7 at 0.1005 s. The tick at 0.101 s
+  commits the set, and the feedback (`k3` = -0.2) takes the signal back below the set threshold
+  once y passes 5e-5, 0.5 us later, and to 0.5 once y passes 1e-4. 0.5 sits between the
   thresholds, so the latch holds: y = 1 - e^-39.9, 1 within 1e-9.
+- `fast_feedback_tick`, the same stopped at 0.1015 s, half a tick after the commit: y = 1 -
+  e^-0.05 = 0.04877058 and the signal 0.5. A commit a tick late would leave y = 0, and a memory the
+  feedback undid would leave y at 5e-5.
 """
 test component HysteresisLatch
   rise = BlockComponents.Sources.Ramp(height = 1.0, duration = 1.0, start_time = 0.0) {
@@ -38,10 +41,10 @@ test component HysteresisLatch
     "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
   }
   amplify = BlockComponents.Math.Gain(k = 1e4) {
-    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 750, "y2": 850}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 750, "y2": 850}}}
   }
   saturate = BlockComponents.Nonlinear.Limiter(y_max = 1.0, y_min = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 750, "y2": 850}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1550, "y1": 750, "y2": 850}}}
   }
 relations
   connect(rise.y, signal.u1) {
@@ -52,7 +55,7 @@ relations
   }
   connect(fall.y, signal.u2) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 600}, {"x": 400, "y": 530}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 350, "y": 600}, {"x": 350, "y": 500}], "E": 2}],
       "path": {}
     }
   }
@@ -69,9 +72,30 @@ relations
       "path": {}
     }
   }
-  connect(latch.y, amplify.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(latch.y, amplify.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1150, "y": 500}, {"x": 1150, "y": 800}], "E": 2}],
+      "path": {}
+    }
+  }
   connect(amplify.y, saturate.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(saturate.y, signal.u3) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(saturate.y, signal.u3) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1600, "y": 800},
+            {"x": 1600, "y": 950},
+            {"x": 400, "y": 950},
+            {"x": 400, "y": 530}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
   connect(below.y, latch.reset) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 900, "y": 500}, {"x": 900, "y": 525}], "E": 2}],
@@ -127,6 +151,20 @@ metadata {
         },
         "atol": {"latch.y": 1e-9},
         "expect": {"final": {"latch.y": 1.0}}
+      },
+      "fast_feedback_tick": {
+        "stop": 0.1015,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "params": {
+          "rise.height": 0.7,
+          "rise.duration": 1e-6,
+          "rise.start_time": 0.1005,
+          "signal.k3": -0.2
+        },
+        "atol": {"latch.y": 1e-8, "signal.y": 1e-9},
+        "expect": {"final": {"latch.y": 0.04877058, "signal.y": 0.5}}
       }
     }
   }

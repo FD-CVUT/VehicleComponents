@@ -34,7 +34,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("sensor.k" => 18000.0, "controller.latch.previous.initial_condition" => 1.0),
   initial_conditions=Tuple[(m -> m.controller.latch.lag.x, 1.0)],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.controller.duty, "controller.duty", 1, 1e-8, 1e-9)],
   expected_final=Tuple[(m -> m.controller.duty, "controller.duty", 1, 1e-8, 1e-9)],
   signals=Tuple[],
 )
@@ -68,7 +68,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("sensor.k" => 16000.0, "controller.latch.previous.initial_condition" => 1.0),
   initial_conditions=Tuple[(m -> m.controller.latch.lag.x, 1.0)],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.controller.duty, "controller.duty", 1, 1e-8, 1e-9)],
   expected_final=Tuple[(m -> m.controller.duty, "controller.duty", 0, 1e-8, 1e-9)],
   signals=Tuple[],
 )

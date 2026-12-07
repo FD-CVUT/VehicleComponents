@@ -20,17 +20,17 @@ At each tick k, with ticks t_k = k period from t = 0:
 
 A switch made at a tick holds until the next tick whatever `y` does in between, so a loop that `y`
 feeds back into, however fast, cannot hold the memory balanced on a threshold: it switches, and the
-other threshold applies from then on. `y` moves over `latch_time` instead of jumping, so the solver
-steps across no discontinuity. With both requests true reset wins, so the memory settles at 0
-instead of chattering between the two. Fed from two thresholds on one signal, it is a hysteresis
-switch: set above the upper threshold, reset below the lower one.
+other threshold applies from then on. `y` moves over `latch_time` instead of jumping; its slope
+changes only at ticks, where the clock already stops the solver. With both requests true reset wins,
+so the memory settles at 0 instead of chattering between the two. Fed from two thresholds on one
+signal, it is a hysteresis switch: set above the upper threshold, reset below the lower one.
 
 Ports: `set` the set request; `reset` the reset request; `y` the latched value, 0 to 1.
 
 Assumptions: a request is seen only at a tick, so a switch waits up to one `period`, and a request
 shorter than `period` can be missed; keep `period` short against `latch_time` and the loops the
 latch closes. The output starts set when `set` alone is true at the start, else reset, and the
-first tick, at t = 0, sets the memory the same way. A loop whose `set` depends on `y` has no
+first tick, at t = 0, sets the memory the same way. A loop whose `set` depends on `y` may have no
 consistent start that way; start it reset at the declaration,
 `HysteresisLatch(lag(x = initial 0.0))`. To start it set while neither request holds, set both the
 memory before the first tick and the output:
@@ -158,7 +158,7 @@ memory before the first tick and the output:
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (period < latch_time => "HysteresisLatch: period must be below latch_time (at HysteresisLatch.dyad:112:3)"))
+  push!(__assertions, ((0.0 < period) & (period < latch_time) => "HysteresisLatch: period must be positive and below latch_time (at HysteresisLatch.dyad:112:3)"))
 
   ### Equations
   push!(__eqs, connect(set, set_value.u))

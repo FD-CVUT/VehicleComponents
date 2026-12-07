@@ -18,7 +18,8 @@ the pump within about 0.1 s, far faster than the booster, and can rebound past `
 slows, causing chatter.
 
 It starts running when `p_vac` starts above `p_on`, else stopped; to start running between the
-thresholds, use `VacuumPumpController(latch(m = initial 1.0, x = initial 1.0))`.
+thresholds, declare it as
+`VacuumPumpController(latch(previous(initial_condition = 1.0), lag(x = initial 1.0)))`.
 
 Ports: `p_vac` reads the booster's `p_vac` (absolute pressure [Pa]); `duty` is the motor duty,
 0 to 1.
@@ -119,7 +120,7 @@ switches at the next tick of its 1 ms clock.
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (p_off < p_on => "VacuumPumpController: p_off must be below p_on (at VacuumPumpController.dyad:43:3)"))
+  push!(__assertions, (p_off < p_on => "VacuumPumpController: p_off must be below p_on (at VacuumPumpController.dyad:44:3)"))
 
   ### Equations
   push!(__eqs, connect(p_vac, above.u))
