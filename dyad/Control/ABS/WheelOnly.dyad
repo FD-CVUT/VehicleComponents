@@ -1,0 +1,172 @@
+"""
+Wheel-speed-only sampled ABS (course `Vehicle.ABSControllerWheelOnly`, also `Vehicle.ABSController`).
+Inputs are `omega` [rad/s] and brake `demand` [N m]. Outputs are `tau_cmd` [N m], `phase_out`
+(-1 release, 0 hold, 1 increase, 2 off), estimated `lambda_hat_out`, `v_ref_out` [m/s], and
+`a_w_out` [m/s²]. All ports share `clk`; `dt` defaults to its period.
+
+At each tick the estimator limits the fall of reference speed and computes slip. The modulator
+uses that same tick's estimates with demand to update its lock memory, phase, and command.
+The wrapper defaults `omega0` and `v_ref0` to zero (stationary before the first tick).
+"""
+component WheelOnly@[input clk extends Discrete]
+  omega = RealInput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 283, "y2": 383},
+        "diagram": {"x1": -50, "x2": 50, "y1": 650, "y2": 750}
+      }
+    }
+  }
+  demand = RealInput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 617, "y2": 717},
+        "diagram": {"x1": -50, "x2": 50, "y1": 1150, "y2": 1250}
+      }
+    }
+  }
+  tau_cmd = RealOutput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 117, "y2": 217},
+        "diagram": {"x1": 1700, "x2": 1800, "y1": 200, "y2": 300}
+      }
+    }
+  }
+  phase_out = RealOutput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 283, "y2": 383},
+        "diagram": {"x1": 1700, "x2": 1800, "y1": 400, "y2": 500}
+      }
+    }
+  }
+  lambda_hat_out = RealOutput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 1700, "x2": 1800, "y1": 650, "y2": 750}
+      }
+    }
+  }
+  v_ref_out = RealOutput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 617, "y2": 717},
+        "diagram": {"x1": 1700, "x2": 1800, "y1": 900, "y2": 1000}
+      }
+    }
+  }
+  a_w_out = RealOutput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 783, "y2": 883},
+        "diagram": {"x1": 1700, "x2": 1800, "y1": 1100, "y2": 1200}
+      }
+    }
+  }
+  estimator = VehicleComponents.Control.ABS.WheelOnlyEstimator(dt = dt, radius = radius, a_ref = a_ref, v_ref0 = v_ref0, omega0 = omega0, v_eps = v_eps) {
+    "Dyad": {"placement": {"diagram": {"x1": 175, "x2": 425, "y1": 575, "y2": 825}}}
+  }
+  modulator = VehicleComponents.Control.ABS.Modulator(dt = dt, T_p = T_p, lambda_1 = lambda_1, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
+    "Dyad": {"placement": {"diagram": {"x1": 625, "x2": 875, "y1": 325, "y2": 575}}}
+  }
+  structural parameter dt::Time = SampleTime()
+  parameter radius::Length = 0.31
+  parameter a_ref::Acceleration = 10.0
+  parameter omega0::AngularVelocity = 0.0
+  parameter v_ref0::Velocity = 0.0
+  parameter v_eps::Velocity(min = eps(Float64)) = 0.5
+  parameter T_p::Time(min = 0.0) = 0.03
+  parameter lambda_1::Real = 0.04
+  parameter lambda_lock::Real = 0.20
+  parameter alpha_rel::Real = 0.6
+  parameter beta_reapply::Real = 0.85
+  parameter l_rec::Real = 0.03
+  parameter T_hold_max::Time(min = eps(Float64)) = 0.06
+  parameter k_dec::Real = 80000.0
+  parameter k_inc_fast::Real = 80000.0
+  parameter k_inc_slow::Real = 8000.0
+  parameter v_min::Velocity = 1.5
+relations
+  connect(omega, estimator.omega) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(estimator.lambda, modulator.lambda) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 500, "y": 637.5},
+            {"x": 500, "y": 400},
+            {"x": 600, "y": 400},
+            {"x": 600, "y": 387.5}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(estimator.v_ref_out, modulator.v_ref) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 550, "y": 700}, {"x": 550, "y": 450}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(demand, modulator.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 1200}, {"x": 600, "y": 512.5}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(modulator.tau_cmd, tau_cmd) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 950, "y": 375}, {"x": 950, "y": 350}, {"x": 1750, "y": 350}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(modulator.phase_out, phase_out) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 425}, {"x": 950, "y": 450}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(estimator.lambda, lambda_hat_out) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 500, "y": 637.5},
+            {"x": 500, "y": 200},
+            {"x": 1800, "y": 200},
+            {"x": 1800, "y": 700}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(estimator.v_ref_out, v_ref_out) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1700, "y": 700}, {"x": 1700, "y": 950}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(estimator.a_w_out, a_w_out) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 500, "y": 762.5}, {"x": 500, "y": 1150}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ABS/WheelOnly.svg"}}
+}
+end

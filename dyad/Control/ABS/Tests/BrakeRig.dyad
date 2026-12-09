@@ -1,0 +1,370 @@
+"""
+Hard stop from 25 m/s on a flat road, with one equivalent braked wheel on a 1400 kg body.
+The wheel starts at 25/0.31 rad/s, so initial slip is zero. Drag and rolling resistance are
+zero so the tire alone slows the body. The tire has peak mu = 1: the speed loss in 0.75 s is
+at most 9.80665 * 0.75 = 7.355 m/s. The final speed check uses 21.3225 +/- 3.60 m/s, an
+interval inside that bound which also requires some braking. The ABS cases require slip within
+0.5 of zero, i.e. wheel peripheral speed at least half the body speed rather than locked.
+
+With demand wired straight to the brake, from 0.10 s the actuator torque is at least
+6000 * (1 - exp(-0.10/0.03)) = 5786 N m. The tire can oppose that with at most
+0.31 * 13729.31 = 4256 N m. Even if the wheel still spun at its initial 25/0.31 rad/s,
+its 4 kg m² inertia would slow to the brake's 0.2 rad/s ramp in another 0.22 s or less.
+The sliding tire then holds a creep of (2 * 0.2/pi) asin(0.31 * 0.7 * 13729.31/6000)
+= 0.0662 rad/s, so slip is within 0.002 of -1 at the minimum possible body speed of 17.645 m/s.
+"""
+test component BrakeRig
+  structural parameter sampled::Boolean = true
+  structural parameter abs_on::Boolean = true
+  demand = BlockComponents.Sources.Constant(k = 6000.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 400, "y2": 500}}}
+  }
+  road = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1400, "y1": 1200, "y2": 1300}}}
+  }
+  flat = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 2200, "x2": 2300, "y1": 1600, "y2": 1700}}}
+  }
+  clock = DiscreteComponents.PeriodicClock(dt = 0.005) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 100, "y2": 200}}}
+  }
+  speed_sample = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 200, "y2": 300}}}
+  }
+  demand_sample = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 550, "y2": 650}}}
+  }
+  hold = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1550, "y1": 300, "y2": 400}}}
+  }
+  wheel_only = VehicleComponents.Control.ABS.WheelOnly(omega0 = 25.0 / 0.31, v_ref0 = 25.0, a_ref = 8.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 350, "y2": 450}}}
+  }
+  ideal = VehicleComponents.Control.ABS.Ideal() {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 1000, "y2": 1100}}}
+  }
+  select_abs = VehicleComponents.Blocks.ParameterSwitch(on = sampled) {
+    "Dyad": {"placement": {"diagram": {"x1": 1700, "x2": 1800, "y1": 550, "y2": 650}}}
+  }
+  select_brake = VehicleComponents.Blocks.ParameterSwitch(on = abs_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 2000, "x2": 2100, "y1": 800, "y2": 900}}}
+  }
+  wheel_speed = RotationalComponents.Sensors.VelocitySensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 1550, "x2": 1650, "y1": 950, "y2": 1050}}}
+  }
+  body_speed = TranslationalComponents.Sensors.VelocitySensor() {
+    "Dyad": {"placement": {"diagram": {"x1": 2700, "x2": 2800, "y1": 1750, "y2": 1850}}}
+  }
+  wheel = VehicleComponents.Chassis.Wheel.Braked(inertia(w = initial 25.0 / 0.31)) {
+    "Dyad": {"placement": {"diagram": {"x1": 2350, "x2": 2450, "y1": 1050, "y2": 1150}}}
+  }
+  body = VehicleComponents.Body.Longitudinal.Vehicle(CdA = 0.0, mass(v = initial 25.0)) {
+    "Dyad": {"placement": {"diagram": {"x1": 2800, "x2": 2900, "y1": 1050, "y2": 1150}}}
+  }
+  hub = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 2350, "x2": 2450, "y1": 1500, "y2": 1600}}}
+  }
+relations
+  connect(demand.y, demand_sample.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 450}, {"x": 600, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(demand.y, ideal.demand) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 550, "y": 450},
+            {"x": 550, "y": 1150},
+            {"x": 1050, "y": 1150},
+            {"x": 1050, "y": 1075}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(demand.y, select_brake.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 550, "y": 450},
+            {"x": 550, "y": 1150},
+            {"x": 1950, "y": 1150},
+            {"x": 1950, "y": 880.0000000000001}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(wheel_speed.spline, wheel.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1500, "y": 1000}, {"x": 1500, "y": 1100}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_speed.w, speed_sample.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1900, "y": 1000},
+            {"x": 1900, "y": 150},
+            {"x": 600, "y": 150},
+            {"x": 600, "y": 250}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(clock.y, speed_sample.y) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 150},
+            {"x": 350, "y": 350},
+            {"x": 800, "y": 350},
+            {"x": 800, "y": 250}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(speed_sample.y, wheel_only.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1000, "y": 250}, {"x": 1000, "y": 383.3}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(demand_sample.y, wheel_only.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1000, "y": 600}, {"x": 1000, "y": 416.7}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_only.tau_cmd, hold.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1200, "y": 366.7}, {"x": 1200, "y": 350}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(hold.y, select_abs.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1650, "y": 350}, {"x": 1650, "y": 570}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(body_speed.v, ideal.v) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2850, "y": 1800},
+            {"x": 2850, "y": 1900},
+            {"x": 950, "y": 1900},
+            {"x": 950, "y": 1100},
+            {"x": 1000, "y": 1100},
+            {"x": 1000, "y": 1050}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(wheel.kappa, ideal.kappa) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2430, "y": 1000},
+            {"x": 2400, "y": 1000},
+            {"x": 2400, "y": 500},
+            {"x": 1050, "y": 500},
+            {"x": 1050, "y": 1025}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(ideal.tau_cmd, select_abs.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1450, "y": 1050},
+            {"x": 1450, "y": 650},
+            {"x": 1650, "y": 650},
+            {"x": 1650, "y": 630}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(select_abs.y, select_brake.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1950, "y": 600}, {"x": 1950, "y": 819.9999999999999}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(select_brake.y, wheel.tau_cmd) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 2350, "y": 850}, {"x": 2350, "y": 1000}, {"x": 2380, "y": 1000}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(wheel.support, hub.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2380, "y": 1200}, {"x": 2400, "y": 1200}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel.flange, body.flange) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2700, "y": 1100},
+            {"x": 2700, "y": 1200},
+            {"x": 2950, "y": 1200},
+            {"x": 2950, "y": 1100}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(body_speed.flange, body.flange) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2650, "y": 1800},
+            {"x": 2650, "y": 1200},
+            {"x": 2950, "y": 1200},
+            {"x": 2950, "y": 1100}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(road.y, wheel.mu_scale) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 2450, "y": 1250}, {"x": 2450, "y": 1200}, {"x": 2420, "y": 1200}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(flat.y, body.grade) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2600, "y": 1650},
+            {"x": 2600, "y": 1150},
+            {"x": 2750, "y": 1150},
+            {"x": 2750, "y": 1100}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(flat.y, body.f_r) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2350, "y": 1650},
+            {"x": 2350, "y": 1950},
+            {"x": 3000, "y": 1950},
+            {"x": 3000, "y": 1000},
+            {"x": 2750, "y": 1000},
+            {"x": 2750, "y": 1075}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "wheel_only": {
+        "stop": 0.75,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "atol": {"body_speed.v": 3.60, "wheel.kappa": 0.5},
+        "expect": {"final": {"body_speed.v": 21.3225, "wheel.kappa": 0.0}}
+      },
+      "ideal": {
+        "stop": 0.75,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"sampled": false},
+        "atol": {"body_speed.v": 3.60, "wheel.kappa": 0.5},
+        "expect": {"final": {"body_speed.v": 21.3225, "wheel.kappa": 0.0}}
+      },
+      "locked": {
+        "stop": 0.75,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"abs_on": false},
+        "atol": {"body_speed.v": 3.60, "wheel.kappa": 0.002},
+        "expect": {"final": {"body_speed.v": 21.3225, "wheel.kappa": -1.0}}
+      }
+    }
+  }
+}
+end

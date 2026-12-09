@@ -1,0 +1,47 @@
+"""
+Wheel-speed-only estimate of braking slip on `clk` (course `Vehicle.ABSWheelOnlyEstimatorDiscrete`).
+Input `omega` is wheel angular speed [rad/s]; outputs are `lambda` (negative in braking),
+`v_ref_out` [m/s] and `a_w_out` [m/s²]. `dt` defaults to the clock period.
+
+Each tick sets wheel speed to `radius * omega` and wheel acceleration to its backward difference
+(using `omega0` before the first tick). The reference starts at `v_ref0`; it can rise immediately
+to the measured wheel speed but can fall only by `dt * min(max(a_ref, 1), 12)` per tick. The
+course's frozen estimate was initialized to `a_ref / 1.2` and multiplied by 1.2 before clamping;
+there is no adaptive acceleration memory here. Slip is (wheel speed minus reference speed)
+divided by max(reference speed, `v_eps`).
+"""
+component WheelOnlyEstimator@[input clk extends Discrete]
+  omega = RealInput@[clk]() {^omega}
+  lambda = RealOutput@[clk]() {^lambda}
+  v_ref_out = RealOutput@[clk]() {^v_ref_out}
+  a_w_out = RealOutput@[clk]() {^a_w_out}
+  structural parameter dt::Time = SampleTime()
+  parameter radius::Length = 0.31
+  parameter a_ref::Acceleration = 10.0
+  parameter v_ref0::Velocity = 25.0
+  parameter omega0::AngularVelocity = v_ref0 / radius
+  parameter v_eps::Velocity(min = eps(Float64)) = 0.5
+  variable v_ref::Velocity
+  variable v_w::Velocity
+  variable a_w::Acceleration
+  variable a_eff::Acceleration
+relations
+  initial omega@(clk-1) = omega0
+  initial v_ref@(clk-1) = v_ref0
+  a_eff@clk = min(max(a_ref, 1.0), 12.0)
+  v_w@clk = omega@clk * radius
+  a_w@clk = (omega@clk - omega@(clk-1)) * radius / dt
+  v_ref@clk = ifelse(v_w@clk > v_ref@(clk-1), v_w@clk, max(v_ref@(clk-1) - a_eff@clk * dt, v_w@clk))
+  lambda@clk = (v_w@clk - v_ref@clk) / max(v_ref@clk, v_eps)
+  v_ref_out = v_ref
+  a_w_out = a_w
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ABS/WheelOnlyEstimator.svg"}},
+  "_links": {
+    "omega": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}},
+    "lambda": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300}}}},
+    "v_ref_out": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}},
+    "a_w_out": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 700, "y2": 800}}}}
+  }
+}
+end

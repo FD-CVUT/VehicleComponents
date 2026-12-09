@@ -1,0 +1,327 @@
+"""
+Demand steps to 300 N m at 0.0025 s with +100 N m at FL and -200 N m at RR; speed is 20 m/s.
+With ABS on, 0.003 s is before the first nonzero 0.005 s sample so all commands are still zero.
+No-slip buildup at 200 N m/tick then reaches (400, 300, 100, 100) N m by 0.01 s: select-low
+copies the cut RR command to RL and neither front wheel is held below demand. When select-low
+is off only RL changes, to 300 N m.
+
+FL slip becomes -0.25 at 0.031 s. At 0.033 s the held commands and flag are unchanged; at the
+0.035 s tick FL releases 200 N m (40,000 N m/s * 0.005 s) and the flag sets. With ABS off,
+the demand step passes immediately, adding only positive corrections, so (400, 300, 300, 300)
+N m and a zero flag already appear at 0.003 s, and stay there regardless of slip.
+"""
+test component Unit
+  demand = BlockComponents.Sources.Step(height = 300.0, start_time = 0.0025) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 200, "y2": 300}}}
+  }
+  speed = BlockComponents.Sources.Constant(k = 20.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 500, "y2": 600}}}
+  }
+  positive = BlockComponents.Sources.Step(height = 100.0, start_time = 0.0025) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 800, "y2": 900}}}
+  }
+  correction = BlockComponents.Sources.Step(height = -200.0, start_time = 0.0025) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 1100, "y2": 1200}}}
+  }
+  slip = BlockComponents.Sources.Step(height = -0.25, start_time = 0.031) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 1400, "y2": 1500}}}
+  }
+  zero = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 1700, "y2": 1800}}}
+  }
+  dut = VehicleComponents.Control.ABS.Unit() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1450, "y1": 700, "y2": 1200}}}
+  }
+relations
+  connect(demand.y, dut.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 250}, {"x": 900, "y": 750}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, dut.vx) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 300, "y": 550},
+            {"x": 300, "y": 700},
+            {"x": 50, "y": 700},
+            {"x": 50, "y": 1000}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(positive.y, dut.dT_fl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 850}, {"x": 900, "y": 800}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(correction.y, dut.dT_rr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 1150}, {"x": 900, "y": 950}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(slip.y, dut.kappa_fl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 300, "y": 1450},
+            {"x": 300, "y": 1300},
+            {"x": 100, "y": 1300},
+            {"x": 100, "y": 1050}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero.y, dut.dT_fr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 300, "y": 1750},
+            {"x": 300, "y": 1600},
+            {"x": 50, "y": 1600},
+            {"x": 50, "y": 1050},
+            {"x": 100, "y": 1050},
+            {"x": 100, "y": 950},
+            {"x": 850, "y": 950},
+            {"x": 850, "y": 900},
+            {"x": 900, "y": 900},
+            {"x": 900, "y": 850}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero.y, dut.dT_rl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 300, "y": 1750},
+            {"x": 300, "y": 1600},
+            {"x": 50, "y": 1600},
+            {"x": 50, "y": 1050},
+            {"x": 100, "y": 1050},
+            {"x": 100, "y": 950},
+            {"x": 850, "y": 950},
+            {"x": 850, "y": 900}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero.y, dut.kappa_fr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 1750}, {"x": 850, "y": 1100}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(zero.y, dut.kappa_rl) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1050, "y": 1750}], "E": 2}], "path": {}}
+  }
+  connect(zero.y, dut.kappa_rr) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1150, "y": 1750}], "E": 2}], "path": {}}
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "before_sample": {
+        "stop": 0.003,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {
+          "dut.tau_fl": 1.0e-8,
+          "dut.tau_fr": 1.0e-8,
+          "dut.tau_rl": 1.0e-8,
+          "dut.tau_rr": 1.0e-8,
+          "dut.front_active": 1.0e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          },
+          "final": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          }
+        }
+      },
+      "held_before_release": {
+        "stop": 0.033,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {
+          "dut.tau_fl": 1.0e-8,
+          "dut.tau_fr": 1.0e-8,
+          "dut.tau_rl": 1.0e-8,
+          "dut.tau_rr": 1.0e-8,
+          "dut.front_active": 1.0e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          },
+          "final": {
+            "dut.tau_fl": 400.0,
+            "dut.tau_fr": 300.0,
+            "dut.tau_rl": 100.0,
+            "dut.tau_rr": 100.0,
+            "dut.front_active": 0.0
+          }
+        }
+      },
+      "independent_rears": {
+        "stop": 0.033,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dut.select_low": false},
+        "atol": {
+          "dut.tau_fl": 1.0e-8,
+          "dut.tau_fr": 1.0e-8,
+          "dut.tau_rl": 1.0e-8,
+          "dut.tau_rr": 1.0e-8,
+          "dut.front_active": 1.0e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          },
+          "final": {
+            "dut.tau_fl": 400.0,
+            "dut.tau_fr": 300.0,
+            "dut.tau_rl": 300.0,
+            "dut.tau_rr": 100.0,
+            "dut.front_active": 0.0
+          }
+        }
+      },
+      "sampled_release": {
+        "stop": 0.0375,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {
+          "dut.tau_fl": 1.0e-8,
+          "dut.tau_fr": 1.0e-8,
+          "dut.tau_rl": 1.0e-8,
+          "dut.tau_rr": 1.0e-8,
+          "dut.front_active": 1.0e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          },
+          "final": {
+            "dut.tau_fl": 200.0,
+            "dut.tau_fr": 300.0,
+            "dut.tau_rl": 100.0,
+            "dut.tau_rr": 100.0,
+            "dut.front_active": 1.0
+          }
+        }
+      },
+      "continuous_bypass": {
+        "stop": 0.003,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dut.abs_on": false},
+        "atol": {
+          "dut.tau_fl": 1.0e-8,
+          "dut.tau_fr": 1.0e-8,
+          "dut.tau_rl": 1.0e-8,
+          "dut.tau_rr": 1.0e-8,
+          "dut.front_active": 1.0e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          },
+          "final": {
+            "dut.tau_fl": 400.0,
+            "dut.tau_fr": 300.0,
+            "dut.tau_rl": 300.0,
+            "dut.tau_rr": 300.0,
+            "dut.front_active": 0.0
+          }
+        }
+      },
+      "bypass_during_slip": {
+        "stop": 0.0375,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dut.abs_on": false},
+        "atol": {
+          "dut.tau_fl": 1.0e-8,
+          "dut.tau_fr": 1.0e-8,
+          "dut.tau_rl": 1.0e-8,
+          "dut.tau_rr": 1.0e-8,
+          "dut.front_active": 1.0e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          },
+          "final": {
+            "dut.tau_fl": 400.0,
+            "dut.tau_fr": 300.0,
+            "dut.tau_rl": 300.0,
+            "dut.tau_rr": 300.0,
+            "dut.front_active": 0.0
+          }
+        }
+      }
+    }
+  }
+}
+end

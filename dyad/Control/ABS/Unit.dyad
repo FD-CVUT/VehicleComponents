@@ -1,0 +1,879 @@
+"""
+Four-channel ABS with continuous ports (course `Vehicle.Planar.ABSUnit`). Inputs are brake
+`demand` and stability corrections `dT_*` [N m], vehicle `vx` [m/s] and braking-negative slip
+`kappa_*`. Outputs are brake commands `tau_*` [N m] and numeric `front_active` (0 or 1).
+
+One periodic clock samples all inputs every `dt` (5 ms by default). The four brake commands and
+`front_active` hold their last sampled values; between ticks changes at the inputs do not reach
+these outputs. With `select_low`, the rear brakes take the smaller rear command. `front_active`
+is 1 whenever a front command is held below its same-tick demand plus positive correction; this
+can happen on initial buildup, release, hold, reapply, or negative correction. With `abs_on =
+false`, each wheel instead receives continuous demand plus its positive correction, rear
+select-low is bypassed, and `front_active` is zero.
+"""
+component Unit
+  demand = RealInput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 50, "y2": 150},
+        "diagram": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}
+      }
+    }
+  }
+  dT_fl = RealInput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250},
+        "diagram": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}
+      }
+    }
+  }
+  dT_fr = RealInput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 250, "y2": 350},
+        "diagram": {"x1": -50, "x2": 50, "y1": 1050, "y2": 1150}
+      }
+    }
+  }
+  dT_rl = RealInput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 350, "y2": 450},
+        "diagram": {"x1": -50, "x2": 50, "y1": 1350, "y2": 1450}
+      }
+    }
+  }
+  dT_rr = RealInput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 1650, "y2": 1750}
+      }
+    }
+  }
+  kappa_fl = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750},
+        "diagram": {"x1": -50, "x2": 50, "y1": 1950, "y2": 2050}
+      }
+    }
+  }
+  kappa_fr = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850},
+        "diagram": {"x1": -50, "x2": 50, "y1": 2250, "y2": 2350}
+      }
+    }
+  }
+  kappa_rl = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 150, "x2": 250, "y1": 950, "y2": 1050, "rot": 270},
+        "diagram": {"x1": 950, "x2": 1050, "y1": 4450, "y2": 4550, "rot": 270}
+      }
+    }
+  }
+  kappa_rr = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 350, "x2": 450, "y1": 950, "y2": 1050, "rot": 270},
+        "diagram": {"x1": 1550, "x2": 1650, "y1": 4450, "y2": 4550, "rot": 270}
+      }
+    }
+  }
+  vx = RealInput(units = "m/s") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 550, "y2": 650},
+        "diagram": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  tau_fl = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 150, "y2": 250},
+        "diagram": {"x1": 3200, "x2": 3300, "y1": 550, "y2": 650}
+      }
+    }
+  }
+  tau_fr = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 350, "y2": 450},
+        "diagram": {"x1": 3200, "x2": 3300, "y1": 1050, "y2": 1150}
+      }
+    }
+  }
+  tau_rl = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 550, "y2": 650},
+        "diagram": {"x1": 3200, "x2": 3300, "y1": 1550, "y2": 1650}
+      }
+    }
+  }
+  tau_rr = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 750, "y2": 850},
+        "diagram": {"x1": 3200, "x2": 3300, "y1": 2050, "y2": 2150}
+      }
+    }
+  }
+  front_active = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 450, "x2": 550, "y1": -50, "y2": 50, "rot": 90},
+        "diagram": {"x1": 3000, "x2": 3100, "y1": -50, "y2": 50, "rot": 90}
+      }
+    }
+  }
+  structural parameter dt::Time = 0.005
+  "Enable sampled anti-lock modulation instead of the continuous bypass"
+  structural parameter abs_on::Boolean = true
+  structural parameter select_low::Boolean = true
+  "Prediction includes hydraulic lag and sampled release/reapply delay (derived)"
+  parameter T_p::Time = 0.08
+  "Predicted release just beyond the front tire's 0.12 peak slip (derived)"
+  parameter lambda_1_f::Real = 0.14
+  "Predicted release just beyond the rear tire's 0.09 peak slip (derived)"
+  parameter lambda_1_r::Real = 0.11
+  parameter lambda_lock::Real = 0.20
+  "Retain 90 percent of incipient-limit pressure; calibrated with lag (assumed)"
+  parameter alpha_rel::Real = 0.9
+  parameter beta_reapply::Real = 0.85
+  "Reapply near peak adhesion rather than demanding near-zero slip (derived)"
+  parameter l_rec::Real = 0.12
+  "Two ECU ticks before another recovery decision (assumed)"
+  parameter T_hold_max::Time = 0.01
+  parameter k_dec::Real = 40000.0
+  "Initial build limited to 200 N.m per 5 ms tick for low-grip recovery (assumed)"
+  parameter k_inc_fast::Real = 40000.0
+  parameter k_inc_slow::Real = 16000.0
+  parameter v_min::Velocity = 1.5
+  clock = DiscreteComponents.PeriodicClock(dt = dt) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 3450, "y2": 3550}}}
+  }
+  demand_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 150, "y2": 250}}}
+  }
+  speed_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 450, "y2": 550}}}
+  }
+  dT_fl_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 750, "y2": 850}}}
+  }
+  dT_fr_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1050, "y2": 1150}}}
+  }
+  dT_rl_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1350, "y2": 1450}}}
+  }
+  dT_rr_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1650, "y2": 1750}}}
+  }
+  kappa_fl_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1950, "y2": 2050}}}
+  }
+  kappa_fr_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 2250, "y2": 2350}}}
+  }
+  kappa_rl_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 2550, "y2": 2650}}}
+  }
+  kappa_rr_sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 2850, "y2": 2950}}}
+  }
+  abs = VehicleComponents.Control.ABS.FourChannel(dt = dt, T_p = T_p, lambda_1_f = lambda_1_f, lambda_1_r = lambda_1_r, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min, select_low = select_low) {
+    "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1900, "y1": 1000, "y2": 1800}}}
+  }
+  hold_fl = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 2150, "x2": 2250, "y1": 550, "y2": 650}}}
+  }
+  hold_fr = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 2150, "x2": 2250, "y1": 1050, "y2": 1150}}}
+  }
+  hold_rl = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 2150, "x2": 2250, "y1": 1550, "y2": 1650}}}
+  }
+  hold_rr = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 2150, "x2": 2250, "y1": 2050, "y2": 2150}}}
+  }
+  hold_front = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 2150, "x2": 2250, "y1": 2550, "y2": 2650}}}
+  }
+  zero = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 3900, "y2": 4000}}}
+  }
+  positive_fl = BlockComponents.Math.Max() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 3000, "y2": 3100}}}
+  }
+  bypass_fl = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 2250, "x2": 2350, "y1": 3200, "y2": 3300}}}
+  }
+  select_fl = VehicleComponents.Blocks.ParameterSwitch(on = abs_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 2750, "x2": 2850, "y1": 550, "y2": 650}}}
+  }
+  positive_fr = BlockComponents.Math.Max() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 3200, "y2": 3300}}}
+  }
+  bypass_fr = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 2250, "x2": 2350, "y1": 3400, "y2": 3500}}}
+  }
+  select_fr = VehicleComponents.Blocks.ParameterSwitch(on = abs_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 2750, "x2": 2850, "y1": 1050, "y2": 1150}}}
+  }
+  positive_rl = BlockComponents.Math.Max() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 3400, "y2": 3500}}}
+  }
+  bypass_rl = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 2250, "x2": 2350, "y1": 3600, "y2": 3700}}}
+  }
+  select_rl = VehicleComponents.Blocks.ParameterSwitch(on = abs_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 2750, "x2": 2850, "y1": 1550, "y2": 1650}}}
+  }
+  positive_rr = BlockComponents.Math.Max() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 3600, "y2": 3700}}}
+  }
+  bypass_rr = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 2250, "x2": 2350, "y1": 3800, "y2": 3900}}}
+  }
+  select_rr = VehicleComponents.Blocks.ParameterSwitch(on = abs_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 2750, "x2": 2850, "y1": 2050, "y2": 2150}}}
+  }
+  select_front = VehicleComponents.Blocks.ParameterSwitch(on = abs_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 2750, "x2": 2850, "y1": 2550, "y2": 2650}}}
+  }
+relations
+  connect(demand, demand_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(vx, speed_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(dT_fl, dT_fl_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(dT_fr, dT_fr_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(dT_rl, dT_rl_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(dT_rr, dT_rr_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(kappa_fl, kappa_fl_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(kappa_fr, kappa_fr_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(kappa_rl, kappa_rl_sampler.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1000, "y": 4100}, {"x": 50, "y": 4100}, {"x": 50, "y": 2600}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(kappa_rr, kappa_rr_sampler.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1600, "y": 4050}, {"x": 100, "y": 4050}, {"x": 100, "y": 2900}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(demand_sampler.y, abs.demand) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1000, "y": 200},
+            {"x": 1000, "y": 1100},
+            {"x": 1050, "y": 1100},
+            {"x": 1050, "y": 1120}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(demand_sampler.y, clock.y) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 3450, "y": 200},
+            {"x": 3450, "y": 4000},
+            {"x": 300, "y": 4000},
+            {"x": 300, "y": 3500}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(speed_sampler.y, abs.v_ref) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 950, "y": 500}, {"x": 950, "y": 1850}, {"x": 1180, "y": 1850}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dT_fl_sampler.y, abs.dT_fl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1050, "y": 800}, {"x": 1050, "y": 1280}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(dT_fr_sampler.y, abs.dT_fr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1000, "y": 1100},
+            {"x": 1000, "y": 1350},
+            {"x": 1050, "y": 1350},
+            {"x": 1050, "y": 1400}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dT_rl_sampler.y, abs.dT_rl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1050, "y": 1400}, {"x": 1050, "y": 1520}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(dT_rr_sampler.y, abs.dT_rr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1050, "y": 1700}, {"x": 1050, "y": 1639.9999999999998}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(kappa_fl_sampler.y, abs.kappa_fl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1300, "y": 2000}, {"x": 1300, "y": 1850}, {"x": 1340, "y": 1850}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(kappa_fr_sampler.y, abs.kappa_fr) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1500, "y": 2300}], "E": 2}], "path": {}}
+  }
+  connect(kappa_rl_sampler.y, abs.kappa_rl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 2600},
+            {"x": 1650, "y": 1850},
+            {"x": 1660.0000000000002, "y": 1850}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(kappa_rr_sampler.y, abs.kappa_rr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1800, "y": 2900}, {"x": 1800, "y": 1850}, {"x": 1820, "y": 1850}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(abs.tau_fl, hold_fl.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1950, "y": 1160}, {"x": 1950, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(abs.tau_fr, hold_fr.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1950, "y": 1320},
+            {"x": 1950, "y": 1300},
+            {"x": 2100, "y": 1300},
+            {"x": 2100, "y": 1100}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(abs.tau_rl, hold_rl.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1950, "y": 1480}, {"x": 1950, "y": 1600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(abs.tau_rr, hold_rr.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1950, "y": 1639.9999999999998}, {"x": 1950, "y": 2100}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dT_fl, positive_fl.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 200, "y": 800},
+            {"x": 200, "y": 950},
+            {"x": 550, "y": 950},
+            {"x": 550, "y": 3020}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero.y, positive_fl.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 500, "y": 3950},
+            {"x": 500, "y": 3100},
+            {"x": 550, "y": 3100},
+            {"x": 550, "y": 3080}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(demand, bypass_fl.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 200, "y": 200},
+            {"x": 200, "y": 100},
+            {"x": 3500, "y": 100},
+            {"x": 3500, "y": 3150},
+            {"x": 2200, "y": 3150},
+            {"x": 2200, "y": 3220.0000000000005}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(positive_fl.y, bypass_fl.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2150, "y": 3050},
+            {"x": 2150, "y": 3250},
+            {"x": 2200, "y": 3250},
+            {"x": 2200, "y": 3279.9999999999995}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(hold_fl.y, select_fl.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2700, "y": 600}, {"x": 2700, "y": 570}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(bypass_fl.y, select_fl.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 3400, "y": 3250},
+            {"x": 3400, "y": 700},
+            {"x": 2700, "y": 700},
+            {"x": 2700, "y": 630}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(select_fl.y, tau_fl) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(dT_fr, positive_fr.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 200, "y": 1100},
+            {"x": 200, "y": 1250},
+            {"x": 500, "y": 1250},
+            {"x": 500, "y": 3050},
+            {"x": 450, "y": 3050},
+            {"x": 450, "y": 3200},
+            {"x": 550, "y": 3200},
+            {"x": 550, "y": 3220.0000000000005}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero.y, positive_fr.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 500, "y": 3950},
+            {"x": 500, "y": 3300},
+            {"x": 550, "y": 3300},
+            {"x": 550, "y": 3279.9999999999995}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(demand, bypass_fr.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 200, "y": 200},
+            {"x": 200, "y": 100},
+            {"x": 3500, "y": 100},
+            {"x": 3500, "y": 3350},
+            {"x": 2200, "y": 3350},
+            {"x": 2200, "y": 3420.0000000000005}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(positive_fr.y, bypass_fr.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2100, "y": 3250},
+            {"x": 2100, "y": 3450},
+            {"x": 2200, "y": 3450},
+            {"x": 2200, "y": 3479.9999999999995}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(hold_fr.y, select_fr.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2700, "y": 1100}, {"x": 2700, "y": 1070}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(bypass_fr.y, select_fr.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2400, "y": 3450},
+            {"x": 2400, "y": 2800},
+            {"x": 2000, "y": 2800},
+            {"x": 2000, "y": 1350},
+            {"x": 2700, "y": 1350},
+            {"x": 2700, "y": 1130}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(select_fr.y, tau_fr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(dT_rl, positive_rl.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 250, "y": 1400},
+            {"x": 250, "y": 3350},
+            {"x": 550, "y": 3350},
+            {"x": 550, "y": 3420.0000000000005}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero.y, positive_rl.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 500, "y": 3950},
+            {"x": 500, "y": 3500},
+            {"x": 550, "y": 3500},
+            {"x": 550, "y": 3479.9999999999995}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(demand, bypass_rl.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 200, "y": 200},
+            {"x": 200, "y": 100},
+            {"x": 3500, "y": 100},
+            {"x": 3500, "y": 3550},
+            {"x": 2200, "y": 3550},
+            {"x": 2200, "y": 3620.0000000000005}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(positive_rl.y, bypass_rl.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2050, "y": 3450},
+            {"x": 2050, "y": 3650},
+            {"x": 2200, "y": 3650},
+            {"x": 2200, "y": 3679.9999999999995}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(hold_rl.y, select_rl.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2700, "y": 1600}, {"x": 2700, "y": 1570}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(bypass_rl.y, select_rl.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2450, "y": 3650},
+            {"x": 2450, "y": 2750},
+            {"x": 2050, "y": 2750},
+            {"x": 2050, "y": 1750},
+            {"x": 2700, "y": 1750},
+            {"x": 2700, "y": 1630}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(select_rl.y, tau_rl) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(dT_rr, positive_rr.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 200, "y": 1700},
+            {"x": 200, "y": 3600},
+            {"x": 550, "y": 3600},
+            {"x": 550, "y": 3620.0000000000005}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero.y, positive_rr.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 550, "y": 3950}, {"x": 550, "y": 3679.9999999999995}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(demand, bypass_rr.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 200, "y": 200},
+            {"x": 200, "y": 100},
+            {"x": 3500, "y": 100},
+            {"x": 3500, "y": 3750},
+            {"x": 2200, "y": 3750},
+            {"x": 2200, "y": 3820.0000000000005}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(positive_rr.y, bypass_rr.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2000, "y": 3650},
+            {"x": 2000, "y": 3850},
+            {"x": 2200, "y": 3850},
+            {"x": 2200, "y": 3879.9999999999995}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(hold_rr.y, select_rr.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2700, "y": 2100}, {"x": 2700, "y": 2070}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(bypass_rr.y, select_rr.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 2950, "y": 3850},
+            {"x": 2950, "y": 2200},
+            {"x": 2700, "y": 2200},
+            {"x": 2700, "y": 2130}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(select_rr.y, tau_rr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(abs.front_active, hold_front.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1500, "y": 450},
+            {"x": 3300, "y": 450},
+            {"x": 3300, "y": 2450},
+            {"x": 2100, "y": 2450},
+            {"x": 2100, "y": 2600}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(hold_front.y, select_front.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2700, "y": 2600}, {"x": 2700, "y": 2570}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(zero.y, select_front.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 2700, "y": 3950}, {"x": 2700, "y": 2630}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(select_front.y, front_active) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 3350, "y": 2600}, {"x": 3350, "y": 50}, {"x": 3050, "y": 50}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ABS/Unit.svg"}}
+}
+end

@@ -1,0 +1,180 @@
+"""
+One sampled wheel-brake channel (course `Vehicle.Planar.BrakeChannel`). Inputs on `clk` are
+brake `demand` and stability-control correction `dT` [N m], braking-negative slip `kappa`, and
+reference speed `v_ref` [m/s]. Output `tau_cmd` is the nonnegative brake command [N m].
+
+Each tick sends demand + max(dT, 0) to the modulator, whose sample period defaults to `clk`'s.
+A negative correction cuts the result by adding min(dT, 0) and flooring it at zero. This ordering
+keeps the cut effective even when ABS already holds torque below driver demand.
+"""
+component Channel@[input clk extends Discrete]
+  demand = RealInput@[clk]() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}}}}
+  dT = RealInput@[clk]() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 350, "y2": 450}}}}
+  kappa = RealInput@[clk]() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 550, "y2": 650}}}}
+  v_ref = RealInput@[clk]() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}}}}
+  tau_cmd = RealOutput@[clk]() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  modulator = VehicleComponents.Control.ABS.Modulator(dt = dt, T_p = T_p, lambda_1 = lambda_1, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 700, "y2": 800}}}
+  }
+  structural parameter dt::Time = SampleTime()
+  "Prediction includes hydraulic lag and sampled release/reapply delay (derived)"
+  parameter T_p::Time(min = 0.0) = 0.08
+  parameter lambda_1::Real = 0.14
+  parameter lambda_lock::Real = 0.20
+  "Retain 90 percent of incipient-limit pressure; calibrated with lag (assumed)"
+  parameter alpha_rel::Real = 0.9
+  parameter beta_reapply::Real = 0.85
+  "Reapply near peak adhesion rather than demanding near-zero slip (derived)"
+  parameter l_rec::Real = 0.12
+  "Two ECU ticks before another recovery decision (assumed)"
+  parameter T_hold_max::Time(min = eps(Float64)) = 0.01
+  parameter k_dec::Real = 40000.0
+  "Initial build limited to 200 N.m per 5 ms tick for low-grip recovery (assumed)"
+  parameter k_inc_fast::Real = 40000.0
+  parameter k_inc_slow::Real = 16000.0
+  parameter v_min::Velocity = 1.5
+  zero = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 500, "y2": 600}}}
+  }
+  positive = BlockComponents.Math.Max() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
+  }
+  requested = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 400, "y2": 500}}}
+  }
+  negative = BlockComponents.Nonlinear.Limiter(y_min = -Inf, y_max = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 150, "y2": 250}}}
+  }
+  cut = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 1250, "x2": 1350, "y1": 550, "y2": 650}}}
+  }
+  floor = BlockComponents.Nonlinear.Limiter(y_min = 0.0, y_max = Inf) {
+    "Dyad": {"placement": {"diagram": {"x1": 1500, "x2": 1600, "y1": 550, "y2": 650}}}
+  }
+relations
+  connect(dT, positive.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 400}, {"x": 450, "y": 470}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(zero.y, positive.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 550}, {"x": 450, "y": 530}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(demand, requested.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 200},
+            {"x": 350, "y": 350},
+            {"x": 700, "y": 350},
+            {"x": 700, "y": 420}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(positive.y, requested.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 500}, {"x": 700, "y": 480}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(requested.y, modulator.demand) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 900, "y": 450},
+            {"x": 900, "y": 800},
+            {"x": 950, "y": 800},
+            {"x": 950, "y": 775}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(kappa, modulator.lambda) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 150, "y": 600},
+            {"x": 150, "y": 700},
+            {"x": 950, "y": 700},
+            {"x": 950, "y": 725}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(v_ref, modulator.v_ref) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 800}, {"x": 850, "y": 750}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(dT, negative.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 400}, {"x": 400, "y": 200}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(modulator.tau_cmd, cut.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1150, "y": 720},
+            {"x": 1150, "y": 600},
+            {"x": 1200, "y": 600},
+            {"x": 1200, "y": 570}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(negative.y, cut.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 200},
+            {"x": 950, "y": 650},
+            {"x": 1200, "y": 650},
+            {"x": 1200, "y": 630}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(cut.y, floor.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(floor.y, tau_cmd) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1650, "y": 600}, {"x": 1650, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ABS/Channel.svg"}}
+}
+end

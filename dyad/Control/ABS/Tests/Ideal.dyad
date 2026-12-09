@@ -1,0 +1,65 @@
+"""
+Constant-speed and slip bench with 1000 N m demand. At 10 m/s and zero slip the predicted slip
+is zero and the command rises from zero by 20000 * 0.02 = 400 N m. With signed slip -0.1,
+the prediction is at most -0.1, so a 900 N m start releases 40000 * 0.02 = 800 N m and ends
+at 100 N m. At 1.5 m/s the rate controller is disabled and the 10 ms lag gives
+1000 * (1 - exp(-1)) = 632.120559 N m, even at -0.1 slip.
+"""
+test component Ideal
+  slip = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  }
+  speed = BlockComponents.Sources.Constant(k = 10.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  demand = BlockComponents.Sources.Constant(k = 1000.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 700, "y2": 800}}}
+  }
+  dut = VehicleComponents.Control.ABS.Ideal() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(slip.y, dut.kappa) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 475}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, dut.v) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(demand.y, dut.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 525}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "increase": {
+        "stop": 0.02,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "expect": {"initial": {"dut.tau_cmd": 0.0}, "final": {"dut.tau_cmd": 400.0}}
+      },
+      "release": {
+        "stop": 0.02,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"slip.k": -0.1},
+        "initial": {"dut.modulation.p": 900.0},
+        "expect": {"initial": {"dut.tau_cmd": 900.0}, "final": {"dut.tau_cmd": 100.0}}
+      },
+      "track": {
+        "stop": 0.01,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"slip.k": -0.1, "speed.k": 1.5},
+        "expect": {"final": {"dut.tau_cmd": 632.120559}}
+      }
+    }
+  }
+}
+end

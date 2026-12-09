@@ -1,0 +1,117 @@
+"""
+Ideal continuous ABS using true braking-negative slip `kappa` and vehicle speed `v`. It reads
+nonnegative brake demand `demand` [N m] and returns the clipped brake command `tau_cmd` [N m].
+Above `v_min`, predicted slip below `-lambda_target` releases at `k_dec`; otherwise torque
+builds at `k_inc`. At and below `v_min` the command tracks demand with `T_track`. The predictor
+starts with zero filtered slip; sensor, actuator and sampling dynamics are outside this model.
+"""
+component Ideal
+  kappa = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}}
+  v = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  demand = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800},
+        "diagram": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}
+      }
+    }
+  }
+  tau_cmd = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 1250, "x2": 1350, "y1": 400, "y2": 500}
+      }
+    }
+  }
+  parameter lambda_target::Real = 0.04
+  parameter T_p::Time(min = eps(Float64)) = 0.03
+  parameter T_f::Time(min = eps(Float64)) = 0.003
+  parameter k_inc::Real = 20000.0
+  parameter k_dec::Real = 40000.0
+  parameter v_min::Velocity = 1.5
+  parameter T_track::Time(min = eps(Float64)) = 0.01
+  predictor = VehicleComponents.Control.Helpers.SlipPredictor(T_p = T_p, T_f = T_f) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}}
+  }
+  excessive_slip = BlockComponents.Logical.LessThreshold(threshold = -lambda_target) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 300, "y2": 400}}}
+  }
+  above_minimum_speed = BlockComponents.Logical.GreaterThreshold(threshold = v_min) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 650, "y2": 750}}}
+  }
+  decrease = BlockComponents.Sources.Constant(k = -k_dec) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 100, "y2": 200}}}
+  }
+  increase = BlockComponents.Sources.Constant(k = k_inc) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 500, "y2": 600}}}
+  }
+  rate = BlockComponents.Logical.Switch() {
+    "Dyad": {"placement": {"diagram": {"x1": 625, "x2": 775, "y1": 275, "y2": 425}}}
+  }
+  modulation = VehicleComponents.Control.Helpers.ClippedRateIntegrator(T_track = T_track) {
+    "Dyad": {"placement": {"diagram": {"x1": 875, "x2": 1125, "y1": 425, "y2": 675}}}
+  }
+relations
+  connect(kappa, predictor.kappa) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 250}, {"x": 150, "y": 350}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(predictor.kappa_pred, excessive_slip.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(v, above_minimum_speed.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 500}, {"x": 300, "y": 700}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(decrease.y, rate.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 150}, {"x": 600, "y": 302}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(excessive_slip.y, rate.u2) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(increase.y, rate.u3) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 550}, {"x": 600, "y": 398}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(rate.y, modulation.requested_rate) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 350}, {"x": 800, "y": 550}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(above_minimum_speed.y, modulation.active) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 700}, {"x": 850, "y": 612.5}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(demand, modulation.demand) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1350, "y": 800},
+            {"x": 1350, "y": 400},
+            {"x": 850, "y": 400},
+            {"x": 850, "y": 487.5}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(modulation.cmd, tau_cmd) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1300, "y": 550}], "E": 2}], "path": {}}
+  }
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ABS/Ideal.svg"}}
+}
+end

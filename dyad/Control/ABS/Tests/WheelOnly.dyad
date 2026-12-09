@@ -1,0 +1,268 @@
+"""
+At startup the default wheel and reference are stationary; demand is zero (off). At 0.005 s
+wheel speed and demand step to 80 rad/s and 1500 N m. At the 0.01 s tick, 80 * 0.25 = 20 m/s,
+so the reference jumps to 20 m/s, slip stays zero, and wheel acceleration is 20/0.01 = 2000
+m/s². With those estimates on the same tick, the modulator increases by 80,000 * 0.01 = 800 N m.
+At 0.02 s the next increment caps at 1500 N m and wheel acceleration is zero.
+"""
+test component WheelOnly
+  clock = DiscreteComponents.PeriodicClock(dt = 0.01) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 200, "y2": 300}}}
+  }
+  omega = BlockComponents.Sources.Step(height = 80.0, start_time = 0.005) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 500, "y2": 600}}}
+  }
+  sample_omega = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 800, "y2": 900}}}
+  }
+  demand = BlockComponents.Sources.Step(height = 1500.0, start_time = 0.005) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 1100, "y2": 1200}}}
+  }
+  sample_demand = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 200, "y2": 300}}}
+  }
+  dut = VehicleComponents.Control.ABS.WheelOnly(radius = 0.25) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 500, "y2": 600}}}
+  }
+  command = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 800, "y2": 900}}}
+  }
+  phase = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 1100, "y2": 1200}}}
+  }
+  slip = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 200, "y2": 300}}}
+  }
+  reference = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 500, "y2": 600}}}
+  }
+  acceleration = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 800, "y2": 900}}}
+  }
+relations
+  connect(omega.y, sample_omega.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 300, "y": 550},
+            {"x": 300, "y": 750},
+            {"x": 100, "y": 750},
+            {"x": 100, "y": 850}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(sample_omega.y, clock.y) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 850},
+            {"x": 350, "y": 350},
+            {"x": 100, "y": 350},
+            {"x": 100, "y": 250}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(sample_omega.y, dut.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 400, "y": 850},
+            {"x": 400, "y": 550},
+            {"x": 550, "y": 550},
+            {"x": 550, "y": 533.3000000000001}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(demand.y, sample_demand.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 300, "y": 1150},
+            {"x": 300, "y": 1000},
+            {"x": 50, "y": 1000},
+            {"x": 50, "y": 100},
+            {"x": 400, "y": 100},
+            {"x": 400, "y": 250}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(sample_demand.y, dut.demand) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 750, "y": 250},
+            {"x": 750, "y": 450},
+            {"x": 500, "y": 450},
+            {"x": 500, "y": 600},
+            {"x": 550, "y": 600},
+            {"x": 550, "y": 566.6999999999999}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dut.tau_cmd, command.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 950, "y": 516.6999999999999},
+            {"x": 950, "y": 100},
+            {"x": 450, "y": 100},
+            {"x": 450, "y": 850}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dut.phase_out, phase.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 900, "y": 533.3000000000001},
+            {"x": 900, "y": 750},
+            {"x": 1200, "y": 750},
+            {"x": 1200, "y": 1050},
+            {"x": 550, "y": 1050},
+            {"x": 550, "y": 1150}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dut.lambda_hat_out, slip.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 850, "y": 550},
+            {"x": 850, "y": 650},
+            {"x": 1200, "y": 650},
+            {"x": 1200, "y": 350},
+            {"x": 1000, "y": 350},
+            {"x": 1000, "y": 250}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dut.v_ref_out, reference.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 800, "y": 566.6999999999999},
+            {"x": 800, "y": 700},
+            {"x": 1000, "y": 700},
+            {"x": 1000, "y": 550}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dut.a_w_out, acceleration.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 750, "y": 583.3000000000001}, {"x": 750, "y": 850}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "first_build": {
+        "stop": 0.015,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {
+          "command.y": 1.0e-8,
+          "slip.y": 1.0e-8,
+          "reference.y": 1.0e-8,
+          "acceleration.y": 1.0e-8,
+          "phase.y": 1.0e-8
+        },
+        "expect": {
+          "initial": {"command.y": 0.0, "slip.y": 0.0, "reference.y": 0.0, "acceleration.y": 0.0},
+          "final": {
+            "command.y": 800.0,
+            "phase.y": 1.0,
+            "slip.y": 0.0,
+            "reference.y": 20.0,
+            "acceleration.y": 2000.0
+          }
+        }
+      },
+      "demand_limit": {
+        "stop": 0.025,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {
+          "command.y": 1.0e-8,
+          "phase.y": 1.0e-8,
+          "slip.y": 1.0e-8,
+          "reference.y": 1.0e-8,
+          "acceleration.y": 1.0e-8
+        },
+        "expect": {
+          "initial": {"command.y": 0.0},
+          "final": {
+            "command.y": 1500.0,
+            "phase.y": 1.0,
+            "slip.y": 0.0,
+            "reference.y": 20.0,
+            "acceleration.y": 0.0
+          }
+        }
+      }
+    }
+  }
+}
+end

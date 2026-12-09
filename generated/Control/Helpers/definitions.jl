@@ -204,3 +204,5 @@ end
 
 
 include("ClampingGate_definition.jl")
+include("ClippedRateIntegrator_definition.jl")
+include("SlipPredictor_definition.jl")

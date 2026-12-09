@@ -1,0 +1,67 @@
+"""
+Remember that anti-lock control intervened during the current brake application. No clock is needed.
+
+Ports: `active` is the Real-valued ABS intervention flag, `vx` is forward speed [m/s], `demand`
+is normalized brake demand, and `y` is the Real-valued latched flag. Set when `active > 0.5`;
+reset when `vx < 0.5` or `demand < 0.01`. Reset wins, even with an intervention present. `y`
+follows the latched memory with time constant `latch_time` and starts in agreement with the requests.
+"""
+component ControlHold
+  "ABS intervention flag"
+  active = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 100, "y2": 200}}}}
+  "Forward vehicle speed"
+  vx = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  "Normalized brake demand"
+  demand = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 800, "y2": 900}}}}
+  "Latched intervention flag"
+  y = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  "Time constant of the output transition"
+  parameter latch_time::Time = 0.001
+  intervention = BlockComponents.Logical.GreaterThreshold(threshold = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 100, "y2": 200}}}
+  }
+  slow = BlockComponents.Logical.LessThreshold(threshold = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 450, "y2": 550}}}
+  }
+  pedal_released = BlockComponents.Logical.LessThreshold(threshold = 0.01) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 800, "y2": 900}}}
+  }
+  reset_request = BlockComponents.Logical.Or() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 500, "y2": 600}}}
+  }
+  latch = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(active, intervention.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(vx, slow.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(demand, pedal_released.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(slow.y, reset_request.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 500}, {"x": 450, "y": 520}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(pedal_released.y, reset_request.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 850}, {"x": 450, "y": 576}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(intervention.y, latch.set) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 150}, {"x": 700, "y": 475}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(reset_request.y, latch.reset) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 550}, {"x": 700, "y": 525}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(latch.y, y) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ABS/ControlHold.svg"}}
+}
+end
