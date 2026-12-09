@@ -21,6 +21,12 @@ rises from 0 to 1 over the first second, holds 1 until 2 s and falls back to 0 b
   1.4 s later.
 - `both`, with the set threshold moved to -1 and the reset one to 2, so both requests are true
   throughout the 0..1 signal: reset wins, so the latch starts and stays reset, y = 0.
+- `overlap`, `overlap_sets` and `overlap_resets`, with the set threshold moved to 0.2 and the reset
+  one to 0.6, so both requests hold over 0.2..0.6. `overlap`, stopped at 0.5 s: `set` rose at 0.2
+  s while `reset` held, and reset wins, so y = 0. `overlap_sets`, stopped at 2 s: `reset` cleared
+  at 0.6 s with `set` still holding, which sets the memory, so y = 1, 1.4 s later. `overlap_resets`,
+  stopped at 2.7 s: `reset` rose again at 2.4 s while `set` held and the memory was set, and reset
+  wins, so y = e^-30, 0 within 1e-9.
 - `fast_feedback`, stopped at 0.5 s: the signal ramps to 0.7 over 1 us from 0.1005 s and passes
   the set threshold at t_c = 0.1005 + 6/7 us, which commits the set. The feedback (`k3` = -0.2)
   takes the signal back below the set threshold once y passes 5e-5, 0.5 us later, and to 0.5 once

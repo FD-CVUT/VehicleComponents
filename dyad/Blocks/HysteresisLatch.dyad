@@ -3,7 +3,7 @@ Set/reset latch with a continuous output: a memory that sets when `set` turns tr
 `reset` turns true, holding between them, and an output `y` that follows the memory smoothly.
 
     m      = 0   at the instant reset turns true
-           = 1   at the instant set turns true without reset
+           = 1   at the instant (set and not reset) turns true
     der(y) = (m - y) / latch_time
 
 The memory is a `Blocks.LatchMemory`, a discrete state changed by an event at the crossing itself,
@@ -17,10 +17,12 @@ threshold, reset below the lower one.
 Ports: `set` the set request; `reset` the reset request; `y` the latched value, 0 to 1.
 
 Assumptions: a request is found by root finding on the solver's steps, so one that turns on and off
-within a single step can be missed. The output starts set when `set` alone is true at the start,
-else reset, and the memory starts the same way. A loop whose `set` depends on `y` may have no
-consistent start that way; start it reset at the declaration, `HysteresisLatch(lag(x = initial
-0.0))`. To start it set while neither request holds, set both the memory and the output:
+within a single step can be missed. A request that jumps at another event, such as a clocked hold's
+update, has no crossing to find; a check at the end of every step catches it there, which for a
+clock is the tick itself. The output starts set when `set` alone is true at the start, else reset,
+and the memory starts the same way. A loop whose `set` depends on `y` may have no consistent start
+that way; start it reset at the declaration, `HysteresisLatch(lag(x = initial 0.0))`. To start it
+set while neither request holds, set both the memory and the output:
 `HysteresisLatch(memory(initial_condition = 1.0), lag(x = initial 1.0))`.
 """
 component HysteresisLatch

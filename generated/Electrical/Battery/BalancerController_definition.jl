@@ -18,9 +18,10 @@ has come down to that cell or off the top, or when balancing is withheld.
 
 The measurements pass first-order filters with `measurement_time`, as a BMS filters its cell
 readings, so the bleed current's own sag on the cell does not reset the `Blocks.HysteresisLatch`
-right after it sets and toggle the bleed. The filters start settled at their inputs, and the latch
-starts reset: the channel sets within its first `latch_time` if the cell starts above the set
-thresholds. Place one channel per cell, with a `BleedResistor` across the cell.
+right after it sets and toggle the bleed. The filters start settled at their inputs, and the command
+starts at 0: if the cell starts above the set thresholds, the latch's memory starts set and the
+command rises over `latch_time` from the start. Place one channel per cell, with a `BleedResistor`
+across the cell.
 
 Ports: `voltage` the cell's measured voltage [V]; `minimum_voltage` the lowest measured cell
 voltage of the string [V]; `active` the balancing permission, clamped to 0 to 1, from the pack's

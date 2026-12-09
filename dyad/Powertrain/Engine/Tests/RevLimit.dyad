@@ -19,25 +19,26 @@ Below 6300 rpm the residual drag is at most the closed-throttle torque there, -2
 6279.60..6300 rpm: hi = 6532.50 ± 32.51 and lo = 6289.80 ± 10.21, each with 0.01 rpm of slack.
 
 Bounds on the crossings. Wide open, the throttle passes 0.1923 kg/s at 94.556 kPa (`Tests.Mapped`,
-`wide_open`) while the cylinders draw at most 0.0429 · 6565.00 · 0.872014/(3000 · 1.039217) = 0.0788
-kg/s (eta_fl from `Air.Tests.AirPath`) up to 6565.00 rpm, so the manifold sits above 94.556 kPa. The
-throttle opens with its 0.05 s lag: at 0.1 s it is at 1 - e^-2 = 0.8647, 80.45 % of the wide-open
-area, and passes at least 0.1547 kg/s below 94.556 kPa, which fills the manifold (C_m = 1.1684e-8
-kg/Pa) from its idle 33.593 kPa to 94.556 kPa within 9.4 ms more. From 0.11 s on the fired torque is
-at least min(map(N, 94.556 kPa), full_load(N)), which over 700..6500 rpm is at least the full-load
-104.474 · 700/1039.2 = 70.373 N m at 700 rpm, at least 102.102 N m over 6279.60..6500 rpm, and at
-most 117.987 N m there (full load at 6279.60 rpm). Before 0.11 s, with the opening throttle only
-raising the manifold, it is at least the map's lowest above the idle pressure up to 6500 rpm, -6.485
-N m, so at 0.11 s the speed is at least 81.2607 - 6.485 · 0.11/0.15 = 76.50 rad/s, and it first
-crosses 6500 rpm (680.68 rad/s) by 0.11 + 0.15 (680.68 - 76.50)/70.373 = 1.398 s. The drag over
-6279.60..6565.00 rpm is 31.982 to 32.964 N m. A rise from the resume crossing to the cut crossing,
-200 rpm or 3.1416 N m s of momentum, against at most 0.01 s of the residual cut at no more than
-117.987 + 32.964 = 150.951 N m, takes at most (3.1416 + 1.5095)/102.102 = 0.0456 s; a fall, (3.1416
-+ 1.5095)/31.982 = 0.1454 s. In the 3.602 s left that makes at least 18 full cycles and one more
-fall, 38 crossings with the run-up's. At most, the run-up takes 0.15 (680.68 - 81.26)/150.234 =
-0.5985 s at the largest full-load torque, a rise at least 3.1416/117.987 = 0.0266 s and a fall
-3.1416/32.964 = 0.0953 s, so the 4.4015 s left hold at most 36 cycles: 73 crossings and part of one
-more, below 74. So count = 56 ± 18.5, which keeps half a crossing of slack at either end.
+`wide_open`) while the cylinders draw at most 0.0429 · 6565.00 · 0.872014/(3000 · 1.039217) =
+0.0788 kg/s (eta_fl from `Air.Tests.AirPath`) up to 6565.00 rpm, so the manifold sits above 94.556
+kPa. The throttle opens with its 0.05 s lag: at 0.1 s it is at 1 - e^-2 = 0.8647, 80.45 % of the
+wide-open area, and passes at least 0.1547 kg/s below 94.556 kPa, which fills the manifold (C_m =
+1.1684e-8 kg/Pa) from its idle 33.593 kPa to 94.556 kPa within 9.4 ms more. From 0.11 s on the
+fired torque is at least min(map(N, 94.556 kPa), full_load(N)), which over 700..6500 rpm is at
+least the full-load 104.474 · 700/1039.2 = 70.373 N m at 700 rpm, at least 102.102 N m over
+6279.60..6500 rpm, and at most 117.987 N m there (full load at 6279.60 rpm). Before 0.11 s, with
+the opening throttle only raising the manifold, it is at least the map's lowest above the idle
+pressure up to 6500 rpm, -6.485 N m, so at 0.11 s the speed is at least 81.2607 - 6.485 · 0.11/0.15
+= 76.50 rad/s, and it first crosses 6500 rpm (680.68 rad/s) by 0.11 + 0.15 (680.68 - 76.50)/70.373
+= 1.398 s. The drag over 6279.60..6565.00 rpm is 31.982 to 32.964 N m. A rise from the resume
+crossing to the cut crossing, 200 rpm or 3.1416 N m s of momentum, against at most 0.01 s of the
+residual cut at no more than 117.987 + 32.964 = 150.951 N m, takes at most (3.1416 +
+1.5095)/102.102 = 0.0456 s; a fall, (3.1416 + 1.5095)/31.982 = 0.1454 s. In the 3.602 s left that
+makes at least 18 full cycles and one more fall, 38 crossings with the run-up's. For the most
+crossings, the run-up takes at least 0.15 (680.68 - 81.26)/150.234 = 0.5985 s at the largest
+full-load torque, a rise at least 3.1416/117.987 = 0.0266 s and a fall 3.1416/32.964 = 0.0953 s, so
+the 4.4015 s left hold at most 36 cycles: 73 crossings and part of one more, below 74. So count =
+56 ± 18.5, which keeps half a crossing of slack at either end.
 """
 test component RevLimit
   "Full pedal"

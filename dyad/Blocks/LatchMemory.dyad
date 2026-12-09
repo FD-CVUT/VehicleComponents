@@ -1,12 +1,12 @@
 """
 Memory of a set/reset latch, 0 or 1, changed only by events at the instants a request crosses it:
-it sets when `set` turns true without `reset`, and resets when `reset` turns true.
+it sets when `set and not reset` turns true, and resets when `reset` turns true.
 
     m = 0      when reset turns true while m = 1
     m = 1      when set and not reset turns true while m = 0
     m(0) = 0                   if reset(0)
          = 1                   if set(0) and not reset(0)
-         = initial_condition   otherwise
+         = initial_condition   otherwise, rounded to 0 or 1
 
 Between events `m` is a held constant, so the solver stops only when a request actually changes
 the memory: a request that leaves the memory as it is costs no event. A switch, once made, holds
@@ -15,7 +15,9 @@ whatever the signals behind the requests do next, since only the opposite reques
 Ports: `set` the set request; `reset` the reset request; `y` the memory, 0 or 1.
 
 Assumptions: the requests are found by root finding on the solver's steps, so a request that turns
-on and off again within one step can be missed.
+on and off again within one step can be missed. A request that jumps at another event, such as a
+clocked hold's update, has no crossing to find; a check at the end of every step assigns the memory
+from the requests there, which for a clock is the tick itself.
 """
 external component LatchMemory
   "Set request"
