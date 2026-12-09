@@ -5,7 +5,9 @@ from 20 m/s by 0.12 m/s for a_ref = 20 (clamped to 12), or by 0.01 m/s for a_ref
 (clamped to 1). The corresponding normalized slips are -1.88/19.88 and -1.99/19.99.
 """
 test component WheelOnlyEstimator
-  clock = DiscreteComponents.PeriodicClock(dt = 0.01) {
+  # Bind the DUT and clock to one period so case rebuilds can reuse compiled callbacks.
+  structural parameter period::Time = 0.01
+  clock = DiscreteComponents.PeriodicClock(dt = period) {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
   }
   omega = BlockComponents.Sources.Step(offset = 80.0, height = -8.0, start_time = 0.015) {
@@ -14,7 +16,7 @@ test component WheelOnlyEstimator
   sample_omega = DiscreteComponents.Sampler() {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
   }
-  dut = VehicleComponents.Control.ABS.WheelOnlyEstimator(radius = 0.25, v_ref0 = 20.0) {
+  dut = VehicleComponents.Control.ABS.WheelOnlyEstimator(dt = period, radius = 0.25, v_ref0 = 20.0) {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
   }
   slip = DiscreteComponents.ZeroOrderHold() {

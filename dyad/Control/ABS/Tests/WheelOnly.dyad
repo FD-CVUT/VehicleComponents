@@ -12,7 +12,9 @@ is (18 - 19.9) / 19.9 = -0.09547738693. The estimate crosses the release thresho
 before prediction, so the first release subtracts 80,000 * 0.01 from 1500, giving 700 N m.
 """
 test component WheelOnly
-  clock = DiscreteComponents.PeriodicClock(dt = 0.01) {
+  # Bind the DUT and clock to one period so case rebuilds can reuse compiled callbacks.
+  structural parameter period::Time = 0.01
+  clock = DiscreteComponents.PeriodicClock(dt = period) {
     "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 200, "y2": 300}}}
   }
   omega = BlockComponents.Sources.Pulse(amplitude = 80.0, offset = 0.0, start_time = 0.005, period = 0.04, duty_cycle = 0.5) {
@@ -27,7 +29,7 @@ test component WheelOnly
   sample_demand = DiscreteComponents.Sampler() {
     "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 200, "y2": 300}}}
   }
-  dut = VehicleComponents.Control.ABS.WheelOnly(radius = 0.25) {
+  dut = VehicleComponents.Control.ABS.WheelOnly(dt = period, radius = 0.25) {
     "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 500, "y2": 600}}}
   }
   command = DiscreteComponents.ZeroOrderHold() {

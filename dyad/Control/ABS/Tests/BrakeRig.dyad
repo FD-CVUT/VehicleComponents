@@ -47,7 +47,9 @@ test component BrakeRig
   flat = BlockComponents.Sources.Constant(k = 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 2200, "x2": 2300, "y1": 1600, "y2": 1700}}}
   }
-  clock = DiscreteComponents.PeriodicClock(dt = 0.005) {
+  # Bind the DUT and clock to one period so case rebuilds can reuse compiled callbacks.
+  structural parameter period::Time = 0.005
+  clock = DiscreteComponents.PeriodicClock(dt = period) {
     "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 100, "y2": 200}}}
   }
   speed_sample = DiscreteComponents.Sampler() {
@@ -59,7 +61,7 @@ test component BrakeRig
   hold = DiscreteComponents.ZeroOrderHold() {
     "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1550, "y1": 300, "y2": 400}}}
   }
-  wheel_only = VehicleComponents.Control.ABS.WheelOnly(omega0 = 25.0 / 0.31, v_ref0 = 25.0, a_ref = 8.0) {
+  wheel_only = VehicleComponents.Control.ABS.WheelOnly(dt = period, omega0 = 25.0 / 0.31, v_ref0 = 25.0, a_ref = 8.0) {
     "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 350, "y2": 450}}}
   }
   ideal = VehicleComponents.Control.ABS.Ideal() {

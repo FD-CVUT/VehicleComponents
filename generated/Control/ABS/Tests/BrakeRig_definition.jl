@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   BrakeRig(; name, sampled, abs_on, __overrides)
+   BrakeRig(; name, sampled, abs_on, period, __overrides)
 
 Hard stop from 25 m/s on a flat road, with one equivalent braked wheel on a 1400 kg body.
 The initial body speed is set to 25 m/s in all cases. The wheel starts at 25/0.31 rad/s,
@@ -49,8 +49,9 @@ The final-slip band [-0.25, 0] catches a wheel locked at the end, not a transien
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `sampled`         |                          | --  |   true |
 | `abs_on`         |                          | --  |   true |
+| `period`         |                          | s  |   0.005 |
 """
-@component function BrakeRig(; name = nothing, var"sampled"=true, var"abs_on"=true, __overrides = Dict{String, Any}())
+@component function BrakeRig(; name = nothing, var"sampled"=true, var"abs_on"=true, var"period"=0.005, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -71,6 +72,7 @@ The final-slip band [-0.25, 0] catches a wheel locked at the end, not a transien
   ### Keyword argument overrides
   haskey(__overrides, "sampled") && (sampled = pop!(__overrides, "sampled"))
   haskey(__overrides, "abs_on") && (abs_on = pop!(__overrides, "abs_on"))
+  haskey(__overrides, "period") && (period = pop!(__overrides, "period"))
 
   ### Structural Parameters (functions)
 
@@ -109,7 +111,7 @@ The final-slip band [-0.25, 0] catches a wheel locked at the end, not a transien
   push!(__systems, @named flat = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = flat_overrides))
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
   clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=0.005, __symbol_overrides(clock_overrides)...))
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
   # Subcomponent speed_sample of type DiscreteComponents.Sampler
   speed_sample_overrides = __pop_subcomponent_overrides!(__overrides, "speed_sample")
   push!(__systems, @named speed_sample = DiscreteComponents.Sampler(; __overrides = speed_sample_overrides))
@@ -121,7 +123,7 @@ The final-slip band [-0.25, 0] catches a wheel locked at the end, not a transien
   push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; __overrides = hold_overrides))
   # Subcomponent wheel_only of type VehicleComponents.Control.ABS.WheelOnly
   wheel_only_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_only")
-  push!(__systems, @named wheel_only = VehicleComponents.Control.ABS.WheelOnly(; omega0=25.0 / 0.31, v_ref0=Float64(25.0), a_ref=Float64(8.0), __overrides = wheel_only_overrides))
+  push!(__systems, @named wheel_only = VehicleComponents.Control.ABS.WheelOnly(; dt=period, omega0=25.0 / 0.31, v_ref0=Float64(25.0), a_ref=Float64(8.0), __overrides = wheel_only_overrides))
   # Subcomponent ideal of type VehicleComponents.Control.ABS.Ideal
   ideal_overrides = __pop_subcomponent_overrides!(__overrides, "ideal")
   push!(__systems, @named ideal = VehicleComponents.Control.ABS.Ideal(; __overrides = ideal_overrides))

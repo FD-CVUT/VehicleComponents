@@ -5,14 +5,20 @@
 
 
 @doc Markdown.doc"""
-   WheelOnlyEstimator(; name, __overrides)
+   WheelOnlyEstimator(; name, period, __overrides)
 
 A 0.25 m wheel starts at 80 rad/s (20 m/s) without slip. After the input steps to 72 rad/s
 (18 m/s) at 0.015 s, the 0.02 s tick gives (18 - 20)/0.01 = -200 m/s². The reference falls
 from 20 m/s by 0.12 m/s for a_ref = 20 (clamped to 12), or by 0.01 m/s for a_ref = 0
 (clamped to 1). The corresponding normalized slips are -1.88/19.88 and -1.99/19.99.
+
+## Parameters:
+
+| Name         | Description                         | Units  |   Default value |
+| ------------ | ----------------------------------- | ------ | --------------- |
+| `period`         |                          | s  |   0.01 |
 """
-@component function WheelOnlyEstimator(; name = nothing, __overrides = Dict{String, Any}())
+@component function WheelOnlyEstimator(; name = nothing, var"period"=0.01, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -29,6 +35,9 @@ from 20 m/s by 0.12 m/s for a_ref = 20 (clamped to 12), or by 0.01 m/s for a_ref
   __initialization_eqs = Equation[]
   __eqs = Equation[]
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+
+  ### Keyword argument overrides
+  haskey(__overrides, "period") && (period = pop!(__overrides, "period"))
 
   ### Structural Parameters (functions)
 
@@ -58,7 +67,7 @@ from 20 m/s by 0.12 m/s for a_ref = 20 (clamped to 12), or by 0.01 m/s for a_ref
   ### Components
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
   clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=0.01, __symbol_overrides(clock_overrides)...))
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
   # Subcomponent omega of type BlockComponents.Sources.Step
   omega_overrides = __pop_subcomponent_overrides!(__overrides, "omega")
   push!(__systems, @named omega = BlockComponents.Sources.Step(; offset=Float64(80.0), height=-8.0, start_time=0.015, __overrides = omega_overrides))
@@ -67,7 +76,7 @@ from 20 m/s by 0.12 m/s for a_ref = 20 (clamped to 12), or by 0.01 m/s for a_ref
   push!(__systems, @named sample_omega = DiscreteComponents.Sampler(; __overrides = sample_omega_overrides))
   # Subcomponent dut of type VehicleComponents.Control.ABS.WheelOnlyEstimator
   dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.ABS.WheelOnlyEstimator(; radius=0.25, v_ref0=Float64(20.0), __overrides = dut_overrides))
+  push!(__systems, @named dut = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=period, radius=0.25, v_ref0=Float64(20.0), __overrides = dut_overrides))
   # Subcomponent slip of type DiscreteComponents.ZeroOrderHold
   slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
   push!(__systems, @named slip = DiscreteComponents.ZeroOrderHold(; __overrides = slip_overrides))
