@@ -95,7 +95,8 @@ component SoCEstimator
   voltage_soc = DiscreteComponents.Sampler() {
     "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 600, "y2": 700}}}
   }
-  counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(t_rest = t_rest, I_rest = I_rest, Q_nom = Q_nom, SoC0 = SoC0) {
+  # An explicit dt keeps SampleTime() out of the equations, so a rebuild reuses compiled clock code.
+  counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(dt = dt, t_rest = t_rest, I_rest = I_rest, Q_nom = Q_nom, SoC0 = SoC0) {
     "Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 550, "y2": 650}}}
   }
   hold = DiscreteComponents.ZeroOrderHold(initial_condition = SoC0) {

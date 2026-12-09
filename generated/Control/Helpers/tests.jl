@@ -17,5 +17,7 @@ end
 
 @testset "`VehicleComponents.Control.Helpers`" begin
 include("ClampingGate_test.jl")
+include("ClippedRateIntegrator_test.jl")
+include("SlipPredictor_test.jl")
 end
 include("Tests/tests.jl")

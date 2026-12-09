@@ -1,0 +1,33 @@
+"""
+Withdraw regenerative brake capability when ABS intervenes, then restore it gradually on release.
+
+Ports: `abs_active` is a Real-valued ABS flag, considered active above 0.5; `allow` is the
+fraction of regenerative capability permitted, initially 1. Use a `BlockComponents.Math.Product`
+for each limit: multiply the available generating torque and the available charge power by `allow`
+before wiring them to `Control.RegenBlendController.tau_available` and `.P_charge`, respectively.
+
+Assumptions: The time constants are positive. Capability decays toward zero with `T_withdraw`
+while ABS is active on a driven wheel and rises toward one with `T_return` otherwise. Scaling
+only torque leaves a power-limited ceiling untouched. Wire a constant 0 to `abs_active` to disable
+withdrawal. The blend controller allocates the remaining demand to friction brakes.
+"""
+component RegenWithdrawal
+  "Real-valued ABS intervention flag"
+  abs_active = RealInput() {
+    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}
+  }
+  "Allowed fraction of regenerative capability"
+  allow = RealOutput() {
+    "Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
+  }
+  "Withdrawal time constant, matching the friction brake build-up (assumed)"
+  parameter T_withdraw::Time = 0.03
+  "Restoration time constant after ABS intervention (assumed)"
+  parameter T_return::Time = 0.5
+relations
+  initial allow = 1.0
+  der(allow) = ifelse(abs_active > 0.5, -allow / T_withdraw, (1.0 - allow) / T_return)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/RegenWithdrawal.svg"}}
+}
+end

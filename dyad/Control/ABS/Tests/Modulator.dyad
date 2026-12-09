@@ -1,0 +1,215 @@
+"""
+10 ms ticks at 0, 0.01, ... s. Demand rises from 0 to 1800 N m at 0.005 s and slip falls from
+0 to -0.02 at 0.035 s. From the zero-torque off phase, 80,000 N m/s gives 800, 1600 and then
+1800 N m (capped by demand) at 0.01, 0.02 and 0.03 s. With zero vehicle speed, the off case
+instead passes 1800 N m directly on the first tick with positive demand.
+
+At 0.04 s raw slip -0.02 is above both release thresholds. Its backward difference is
+-0.02 / 0.01 = -2/s, making predicted slip -0.02 + 0.03 * (-2) = -0.08, below -0.04.
+Release latches 1800 N m and subtracts 800 N m, leaving 1000 N m. Since 1000 <= 0.6 * 1800 =
+1080, the 0.05 s tick enters hold and keeps 1000 N m; the slip derivative is then zero.
+
+For hard lock, step to -0.25 instead: with T_p = 0 the predicted slip is -0.25, above the
+case's -0.30 predictive threshold but below -lambda_lock = -0.20. The derivative is
+-0.25 / 0.01 = -25/s and the same first-release rate takes 1800 to 1000 N m.
+Both release cases start off (phase 2) with zero command, lock memory and slip rate.
+"""
+test component Modulator
+  # Bind the DUT and clock to one period so case rebuilds can reuse compiled callbacks.
+  structural parameter period::Time = 0.01
+  clock = DiscreteComponents.PeriodicClock(dt = period) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 400, "x2": 500, "y1": 1150, "y2": 1250, "rot": 90}}
+    }
+  }
+  demand = BlockComponents.Sources.Step(height = 1800.0, start_time = 0.005) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 850, "y2": 950}}}
+  }
+  sample_demand = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 850, "y2": 950}}}
+  }
+  speed = BlockComponents.Sources.Constant(k = 20.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 550, "y2": 650}}}
+  }
+  sample_speed = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 550, "y2": 650}}}
+  }
+  slip = BlockComponents.Sources.Step(height = -0.02, start_time = 0.035) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 250, "y2": 350}}}
+  }
+  sample_slip = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 250, "y2": 350}}}
+  }
+  dut = VehicleComponents.Control.ABS.Modulator(dt = period) {
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 600, "y2": 700}}}
+  }
+  command = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 1500, "y1": 250, "y2": 350}}}
+  }
+  phase = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 1500, "y1": 500, "y2": 600}}}
+  }
+  lock = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 1500, "y1": 750, "y2": 850}}}
+  }
+  slip_rate = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 1500, "y1": 1000, "y2": 1100}}}
+  }
+relations
+  connect(demand.y, sample_demand.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sample_demand.y, clock.y) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 550, "y": 900}, {"x": 550, "y": 1100}, {"x": 450, "y": 1100}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(sample_demand.y, dut.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 900}, {"x": 800, "y": 675}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, sample_speed.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sample_speed.y, dut.v_ref) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 750, "y": 600}, {"x": 750, "y": 650}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(slip.y, sample_slip.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sample_slip.y, dut.lambda) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 300}, {"x": 800, "y": 625}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(dut.tau_cmd, command.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1000, "y": 620}, {"x": 1000, "y": 300}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(dut.phase_out, phase.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1000, "y": 640},
+            {"x": 1000, "y": 650},
+            {"x": 1350, "y": 650},
+            {"x": 1350, "y": 550}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dut.tau_lock_out, lock.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1050, "y": 660}, {"x": 1050, "y": 800}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(dut.lambda_dot_out, slip_rate.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1000, "y": 680}, {"x": 1000, "y": 1050}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "off": {
+        "stop": 0.015,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"speed.k": 0.0},
+        "atol": {
+          "command.y": 1.0e-8,
+          "phase.y": 1.0e-8,
+          "lock.y": 1.0e-8,
+          "slip_rate.y": 1.0e-8
+        },
+        "expect": {
+          "initial": {"command.y": 0.0, "phase.y": 2.0, "lock.y": 0.0, "slip_rate.y": 0.0},
+          "final": {"command.y": 1800.0, "phase.y": 2.0}
+        }
+      },
+      "increase": {
+        "stop": 0.015,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {
+          "command.y": 1.0e-8,
+          "phase.y": 1.0e-8,
+          "lock.y": 1.0e-8,
+          "slip_rate.y": 1.0e-8
+        },
+        "expect": {
+          "initial": {"command.y": 0.0, "phase.y": 2.0, "lock.y": 0.0, "slip_rate.y": 0.0},
+          "final": {"command.y": 800.0, "phase.y": 1.0, "lock.y": 0.0}
+        }
+      },
+      "release": {
+        "stop": 0.045,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {
+          "command.y": 1.0e-8,
+          "phase.y": 1.0e-8,
+          "lock.y": 1.0e-8,
+          "slip_rate.y": 1.0e-8
+        },
+        "expect": {
+          "initial": {"command.y": 0.0, "phase.y": 2.0, "lock.y": 0.0, "slip_rate.y": 0.0},
+          "final": {"command.y": 1000.0, "phase.y": -1.0, "lock.y": 1800.0, "slip_rate.y": -2.0}
+        }
+      },
+      "hard_lock": {
+  "stop": 0.045,
+  "solver": "Auto",
+  "abstol": 1e-9,
+  "reltol": 1e-9,
+  "params": {"slip.height": -0.25, "dut.T_p": 0.0, "dut.lambda_1": 0.30},
+  "atol": {
+    "command.y": 1.0e-8,
+    "phase.y": 1.0e-8,
+    "lock.y": 1.0e-8,
+    "slip_rate.y": 1.0e-8
+  },
+  "expect": {
+    "initial": {"command.y": 0.0, "phase.y": 2.0, "lock.y": 0.0, "slip_rate.y": 0.0},
+    "final": {"command.y": 1000.0, "phase.y": -1.0, "lock.y": 1800.0, "slip_rate.y": -25.0}
+  }
+},
+"hold": {
+        "stop": 0.055,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {
+          "command.y": 1.0e-8,
+          "phase.y": 1.0e-8,
+          "lock.y": 1.0e-8,
+          "slip_rate.y": 1.0e-8
+        },
+        "expect": {
+          "initial": {"command.y": 0.0, "phase.y": 2.0, "lock.y": 0.0, "slip_rate.y": 0.0},
+          "final": {"command.y": 1000.0, "phase.y": 0.0, "lock.y": 1800.0, "slip_rate.y": 0.0}
+        }
+      }
+    }
+  }
+}
+end

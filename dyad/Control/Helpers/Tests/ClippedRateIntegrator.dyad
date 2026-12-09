@@ -1,0 +1,85 @@
+"""
+In every case the command starts at zero from the integrator's initial state. With demand
+10, active control integrates 20/s: 5 at 0.25 s and clipped at 10 by 0.75 s. Reversing
+at 0.25 s from 5 with -20/s reaches zero in another 0.25 s and cannot cross it.
+In the anti-windup case the lower guard blocks -20/s at zero until it reverses at 0.75 s.
+At 0.85 s the recovered command is 20 * (0.85 - 0.75) = 2; without the guard, an
+internal state wound down to -15 would still report zero.
+Inactive, from zero, tracking gives 10(1 - exp(-1)) = 6.32120559 at one 10 ms time constant.
+"""
+test component ClippedRateIntegrator
+  demand = BlockComponents.Sources.Constant(k = 10.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 200, "y2": 300}}}
+  }
+  rate = BlockComponents.Sources.Step(offset = 20.0, height = 0.0, start_time = 0.25) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+  enable = BlockComponents.Sources.Constant(k = 1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
+  }
+  enabled = BlockComponents.Logical.GreaterThreshold(threshold = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 700, "y2": 800}}}
+  }
+  dut = VehicleComponents.Control.Helpers.ClippedRateIntegrator() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(demand.y, dut.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 250}, {"x": 650, "y": 475}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(rate.y, dut.requested_rate) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(enable.y, enabled.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(enabled.y, dut.active) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 750}, {"x": 650, "y": 525}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "increase": {
+        "stop": 0.25,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "expect": {"initial": {"dut.cmd": 0.0}, "final": {"dut.cmd": 5.0}}
+      },
+      "upper_clip": {
+        "stop": 0.75,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "expect": {"initial": {"dut.cmd": 0.0}, "final": {"dut.cmd": 10.0}}
+      },
+      "release": {
+        "stop": 0.75,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"rate.height": -40.0},
+        "expect": {"initial": {"dut.cmd": 0.0}, "final": {"dut.cmd": 0.0}}
+      },
+      "reverse_at_lower_limit": {
+        "stop": 0.85,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"rate.offset": -20.0, "rate.height": 40.0, "rate.start_time": 0.75},
+        "expect": {"initial": {"dut.cmd": 0.0}, "final": {"dut.cmd": 2.0}}
+      },
+      "track": {
+        "stop": 0.01,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"enable.k": 0.0},
+        "expect": {"initial": {"dut.cmd": 0.0}, "final": {"dut.cmd": 6.32120559}}
+      }
+    }
+  }
+}
+end

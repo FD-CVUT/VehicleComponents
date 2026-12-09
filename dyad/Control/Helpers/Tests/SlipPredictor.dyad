@@ -1,0 +1,43 @@
+"""
+With T_p = 0.2 s, T_f = 0.1 s and a zero filter start, steady input -0.2 gives
+prediction -0.2 - 0.4 exp(-t/T_f): -0.6 at the start and -0.3471517765 after 0.1 s.
+For a ramp of slope 0.5/s starting at zero the prediction is
+0.5 t + 0.1 (1 - exp(-t/T_f)), so it starts at zero and reaches 0.1132120559 at 0.1 s.
+"""
+test component SlipPredictor
+  slip = BlockComponents.Sources.Ramp(offset = -0.2, height = 0.0, duration = 1.0, start_time = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  predictor = VehicleComponents.Control.Helpers.SlipPredictor(T_p = 0.2, T_f = 0.1) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+relations
+  connect(slip.y, predictor.kappa) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "nonzero_start": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "expect": {
+          "initial": {"predictor.kappa_pred": -0.6},
+          "final": {"predictor.kappa_pred": -0.3471517765}
+        }
+      },
+      "rising_slip": {
+        "stop": 0.1,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"slip.offset": 0.0, "slip.height": 0.5},
+        "expect": {
+          "initial": {"predictor.kappa_pred": 0.0},
+          "final": {"predictor.kappa_pred": 0.1132120559}
+        }
+      }
+    }
+  }
+}
+end

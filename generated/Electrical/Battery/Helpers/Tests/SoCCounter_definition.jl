@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   SoCCounter(; name, current_data, __overrides)
+   SoCCounter(; name, current_data, period, __overrides)
 
 A counter on ticks every 0.1 s with a 10 C capacity, a 1 s rest, a 0.1 A rest threshold and a
 start of 0.9, fed an OCV reading of 0.5 and a current of 2 A until 0.55 s, 0 until 0.75 s, 0.4 A
@@ -25,8 +25,9 @@ only at 2.0 s.
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `current_data`         | Current profile: time [s] and current [A]                         | --  |   DyadData.Dy...var="time") |
+| `period`         |                          | s  |   0.1 |
 """
-@component function SoCCounter(; name = nothing, var"current_data"=DyadData.DyadTimeseries(hcat([0.0, 0.55, 0.75, 0.85], [2.0, 0.0, 0.4, 0.0]); dependent_vars=["current"], independent_var="time"), __overrides = Dict{String, Any}())
+@component function SoCCounter(; name = nothing, var"current_data"=DyadData.DyadTimeseries(hcat([0.0, 0.55, 0.75, 0.85], [2.0, 0.0, 0.4, 0.0]); dependent_vars=["current"], independent_var="time"), var"period"=0.1, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -46,6 +47,7 @@ only at 2.0 s.
 
   ### Keyword argument overrides
   haskey(__overrides, "current_data") && (current_data = pop!(__overrides, "current_data"))
+  haskey(__overrides, "period") && (period = pop!(__overrides, "period"))
 
   ### Structural Parameters (functions)
 
@@ -84,7 +86,7 @@ only at 2.0 s.
   push!(__systems, @named current_sampler = DiscreteComponents.Sampler(; __overrides = current_sampler_overrides))
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
   clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=0.1, __symbol_overrides(clock_overrides)...))
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
   # Subcomponent ocv_reading of type BlockComponents.Sources.Constant
   ocv_reading_overrides = __pop_subcomponent_overrides!(__overrides, "ocv_reading")
   push!(__systems, @named ocv_reading = BlockComponents.Sources.Constant(; k=0.5, __overrides = ocv_reading_overrides))
@@ -93,7 +95,7 @@ only at 2.0 s.
   push!(__systems, @named ocv_sampler = DiscreteComponents.Sampler(; __overrides = ocv_sampler_overrides))
   # Subcomponent counter of type VehicleComponents.Electrical.Battery.Helpers.SoCCounter
   counter_overrides = __pop_subcomponent_overrides!(__overrides, "counter")
-  push!(__systems, @named counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(; t_rest=Float64(1.0), I_rest=0.1, Q_nom=Float64(10.0), SoC0=0.9, __overrides = counter_overrides))
+  push!(__systems, @named counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(; dt=period, t_rest=Float64(1.0), I_rest=0.1, Q_nom=Float64(10.0), SoC0=0.9, __overrides = counter_overrides))
   # Subcomponent hold of type DiscreteComponents.ZeroOrderHold
   hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
   push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; initial_condition=0.9, __overrides = hold_overrides))

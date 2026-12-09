@@ -24,7 +24,9 @@ test component SoCCounter
   current_sampler = DiscreteComponents.Sampler() {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
   }
-  clock = DiscreteComponents.PeriodicClock(dt = 0.1) {
+  # Bind the DUT and clock to one period so case rebuilds can reuse compiled callbacks.
+  structural parameter period::Time = 0.1
+  clock = DiscreteComponents.PeriodicClock(dt = period) {
     "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300}}}
   }
   ocv_reading = BlockComponents.Sources.Constant(k = 0.5) {
@@ -33,7 +35,7 @@ test component SoCCounter
   ocv_sampler = DiscreteComponents.Sampler() {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
   }
-  counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(t_rest = 1.0, I_rest = 0.1, Q_nom = 10.0, SoC0 = 0.9) {
+  counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(dt = period, t_rest = 1.0, I_rest = 0.1, Q_nom = 10.0, SoC0 = 0.9) {
     "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
   }
   hold = DiscreteComponents.ZeroOrderHold(initial_condition = 0.9) {

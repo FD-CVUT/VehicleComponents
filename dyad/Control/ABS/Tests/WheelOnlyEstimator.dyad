@@ -1,0 +1,83 @@
+"""
+A 0.25 m wheel starts at 80 rad/s (20 m/s) without slip. After the input steps to 72 rad/s
+(18 m/s) at 0.015 s, the 0.02 s tick gives (18 - 20)/0.01 = -200 m/s². The reference falls
+from 20 m/s by 0.12 m/s for a_ref = 20 (clamped to 12), or by 0.01 m/s for a_ref = 0
+(clamped to 1). The corresponding normalized slips are -1.88/19.88 and -1.99/19.99.
+"""
+test component WheelOnlyEstimator
+  # Bind the DUT and clock to one period so case rebuilds can reuse compiled callbacks.
+  structural parameter period::Time = 0.01
+  clock = DiscreteComponents.PeriodicClock(dt = period) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
+  }
+  omega = BlockComponents.Sources.Step(offset = 80.0, height = -8.0, start_time = 0.015) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  sample_omega = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+  }
+  dut = VehicleComponents.Control.ABS.WheelOnlyEstimator(dt = period, radius = 0.25, v_ref0 = 20.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+  }
+  slip = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300}}}
+  }
+  reference = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
+  }
+  acceleration = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 700, "y2": 800}}}
+  }
+relations
+  connect(omega.y, sample_omega.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sample_omega.y, clock.y) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sample_omega.y, dut.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 250}, {"x": 600, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(dut.lambda, slip.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 475}, {"x": 850, "y": 250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(dut.v_ref_out, reference.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(dut.a_w_out, acceleration.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 525}, {"x": 850, "y": 750}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "upper_clamp": {
+        "stop": 0.025,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dut.a_ref": 20.0},
+        "atol": {"slip.y": 1.0e-8, "reference.y": 1.0e-8, "acceleration.y": 1.0e-8},
+        "expect": {
+          "initial": {"slip.y": 0.0, "reference.y": 20.0, "acceleration.y": 0.0},
+          "final": {"slip.y": -0.09456740442655935, "reference.y": 19.88, "acceleration.y": -200.0}
+        }
+      },
+      "lower_clamp": {
+        "stop": 0.025,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dut.a_ref": 0.0},
+        "atol": {"slip.y": 1.0e-8, "reference.y": 1.0e-8, "acceleration.y": 1.0e-8},
+        "expect": {
+          "initial": {"slip.y": 0.0, "reference.y": 20.0, "acceleration.y": 0.0},
+          "final": {"slip.y": -0.09954977488744372, "reference.y": 19.99, "acceleration.y": -200.0}
+        }
+      }
+    }
+  }
+}
+end

@@ -1,0 +1,105 @@
+"""
+No clock: a triangular request crosses 0.5 at 5 ms, then falls below 0.5 at 15 ms. The latch
+holds after the pulse, so at 30 ms its output is 1 - exp(-25), effectively one from a zero start.
+The speed ramp crosses below 0.5 m/s at 45 ms. With the fall disabled and intervention still
+requested, reset wins and the output has decayed by exp(-35) at 80 ms, effectively zero.
+With speed held high, the alternate demand ramp crosses below 0.01 at 49.5 ms, leaving
+exp(-30.5) at 80 ms, effectively zero. An intervention present at initialization sets the latch
+immediately unless a reset condition is also present.
+"""
+test component ControlHold
+  rise = BlockComponents.Sources.Ramp(height = 1.0, duration = 0.01, start_time = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  fall = BlockComponents.Sources.Ramp(height = -1.0, duration = 0.01, start_time = 0.01) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  intervention = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400}}}
+  }
+  speed = BlockComponents.Sources.Ramp(offset = 1.0, height = -1.0, duration = 0.01, start_time = 0.04) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 550, "y2": 650}}}
+  }
+  pedal = BlockComponents.Sources.Ramp(offset = 0.2, height = 0.0, duration = 0.01, start_time = 0.04) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 800, "y2": 900}}}
+  }
+  controller = VehicleComponents.Control.ABS.ControlHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 550, "y2": 650}}}
+  }
+relations
+  connect(rise.y, intervention.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 320}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(fall.y, intervention.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 380}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(intervention.y, controller.active) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 350}, {"x": 650, "y": 565}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, controller.vx) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(pedal.y, controller.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 850}, {"x": 650, "y": 635}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "holds_after_pulse": {
+        "stop": 0.03,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "expect": {"initial": {"controller.y": 0.0}, "final": {"controller.y": 1.0}}
+      },
+      "speed_reset_wins": {
+        "stop": 0.08,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"fall.height": 0.0},
+        "expect": {"initial": {"controller.y": 0.0}, "final": {"controller.y": 0.0}}
+      },
+      "demand_reset": {
+        "stop": 0.08,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"speed.height": 0.0, "pedal.height": -0.2},
+        "expect": {"initial": {"controller.y": 0.0}, "final": {"controller.y": 0.0}}
+      },
+      "starts_set": {
+        "stop": 0.01,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"rise.offset": 1.0, "rise.height": 0.0, "fall.height": 0.0},
+        "expect": {"initial": {"controller.y": 1.0}, "final": {"controller.y": 1.0}}
+      },
+      "reset_at_start": {
+        "stop": 0.01,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {
+          "rise.offset": 1.0,
+          "rise.height": 0.0,
+          "fall.height": 0.0,
+          "pedal.offset": 0.0
+        },
+        "expect": {"initial": {"controller.y": 0.0}, "final": {"controller.y": 0.0}}
+      }
+    }
+  }
+}
+end

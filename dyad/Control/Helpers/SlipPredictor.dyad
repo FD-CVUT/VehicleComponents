@@ -1,0 +1,56 @@
+"""
+Predict near-term longitudinal slip by adding a filtered extrapolation to the current slip:
+`T_f der(kappa_f) = kappa - kappa_f` and `kappa_pred = kappa + T_p (kappa - kappa_f) / T_f`.
+Ports `kappa` and `kappa_pred` use the same signed slip convention. The filter starts at zero;
+a nonzero starting slip produces a transient. `T_f` must be positive.
+"""
+component SlipPredictor
+  kappa = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  kappa_pred = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  "Prediction horizon"
+  parameter T_p::Time(min = eps(Float64)) = 0.03
+  "Derivative filter time constant"
+  parameter T_f::Time(min = eps(Float64)) = 0.003
+  derivative = BlockComponents.Continuous.Derivative(k = T_p, T = T_f, x0 = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 450, "y2": 550}}}
+  }
+  sum_slip = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 400, "y2": 500}}}
+  }
+relations
+  connect(kappa, derivative.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(kappa, sum_slip.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 150, "y": 500},
+            {"x": 150, "y": 350},
+            {"x": 450, "y": 350},
+            {"x": 450, "y": 420}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(derivative.y, sum_slip.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 500}, {"x": 450, "y": 480}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(sum_slip.y, kappa_pred) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 450}, {"x": 950, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Control/Helpers/SlipPredictor.svg"}
+  }
+}
+end

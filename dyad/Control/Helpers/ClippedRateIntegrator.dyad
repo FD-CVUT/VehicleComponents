@@ -1,0 +1,25 @@
+"""
+Integrate a requested command rate while enabled, clipping the output to the nonnegative demand.
+Ports: `demand` is the command ceiling, `requested_rate` is command per second, `active` enables
+rate control, and `cmd` is the clipped command in the same units as demand. The state starts at
+zero; when inactive it tracks nonnegative demand with time constant `T_track`. While active,
+outward rates at either bound are blocked. If demand falls below the state, the state decays at
+least as fast as the tracking lag.
+"""
+component ClippedRateIntegrator
+  demand = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}}
+  requested_rate = RealInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}}
+  active = BooleanInput() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}}
+  cmd = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}}
+  "Tracking time constant when inactive or above demand"
+  parameter T_track::Time(min = eps(Float64)) = 0.01
+  variable p::Real = initial 0.0
+  variable target::Real
+  variable track_rate::Real
+relations
+  target = max(demand, 0.0)
+  track_rate = (target - p) / T_track
+  der(p) = ifelse(active, ifelse(p > target, min(track_rate, requested_rate), ifelse(p <= 0.0 and requested_rate < 0.0, 0.0, ifelse(p >= target and requested_rate > 0.0, 0.0, requested_rate))), track_rate)
+  cmd = min(max(p, 0.0), target)
+metadata {"Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Helpers/ClippedRateIntegrator.svg"}}}
+end

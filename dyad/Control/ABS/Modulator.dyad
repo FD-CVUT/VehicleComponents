@@ -1,0 +1,98 @@
+"""
+Sampled ABS torque modulator (course `Vehicle.ABSModulatorDiscrete`). Inputs on `clk` are
+negative-in-braking slip `lambda`, reference speed `v_ref` [m/s], and brake `demand` [N m].
+Outputs are `tau_cmd` [N m], `phase_out` (-1 release, 0 hold, 1 increase, 2 off),
+`tau_lock_out` [N m] and `lambda_dot_out` [1/s].
+`dt` must equal the period of the periodic clock driving this component; leave it at its default.
+
+Each tick predicts slip as the current sample plus `T_p` times its backward difference. Off
+(below `v_min` or nonpositive demand) tracks nonnegative demand directly. From increase or off,
+predicted slip below `-lambda_1` or actual slip below `-lambda_lock` triggers release and
+latches the preceding command as lock torque. Release continues until the preceding command is
+at most `alpha_rel` times lock torque. Hold builds no torque and exits to increase when predicted
+slip exceeds `-l_rec`, or back to release after `T_hold_max` of hold. The first release uses
+`k_dec`; later releases use 15 times the previous lock torque per second.
+
+The initial build uses `k_inc_fast`; recovery starts fast and stays fast until the previous
+command reaches `beta_reapply` times lock torque. After a release, a useful lock memory sets
+fast/slow rates to 15/1.5 times the previous lock torque per second; a memory below
+`tau_memory_min` uses the configured ramps instead. The command integrates the selected rate
+for one tick and is clipped to [0, nonnegative demand]. At startup all memory is zero except
+phase, which starts off; the off phase does not clear recorded lock or release history.
+"""
+component Modulator@[input clk extends Discrete]
+  lambda = RealInput@[clk]() {^lambda}
+  v_ref = RealInput@[clk]() {^v_ref}
+  demand = RealInput@[clk]() {^demand}
+  tau_cmd = RealOutput@[clk]() {^tau_cmd}
+  phase_out = RealOutput@[clk]() {^phase_out}
+  tau_lock_out = RealOutput@[clk]() {^tau_lock_out}
+  lambda_dot_out = RealOutput@[clk]() {^lambda_dot_out}
+  structural parameter dt::Time(min = eps(Float64)) = SampleTime()
+  parameter T_p::Time(min = 0.0) = 0.03
+  parameter lambda_1::Real = 0.04
+  parameter lambda_lock::Real = 0.20
+  parameter alpha_rel::Real = 0.6
+  parameter beta_reapply::Real = 0.85
+  parameter l_rec::Real = 0.03
+  parameter T_hold_max::Time(min = eps(Float64)) = 0.06
+  parameter k_dec::Real = 80000.0
+  parameter k_inc_fast::Real = 80000.0
+  parameter k_inc_slow::Real = 8000.0
+  "Minimum useful friction lock torque; below this resume defined rebuild ramps (assumed)"
+  parameter tau_memory_min::Torque(min = eps(Float64)) = 1.0
+  parameter v_min::Velocity = 1.5
+  variable p::Torque
+  variable phase::Real
+  variable tau_lock::Torque
+  variable hold_count::Real
+  variable released::Real
+  variable fast_reapply::Real
+  variable lambda_dot::Real
+  variable lambda_pred::Real
+  variable release_now::Real
+  variable rate::Real
+  variable dec_rate::Real
+  variable fast_rate::Real
+  variable slow_rate::Real
+relations
+  initial p@(clk-1) = 0.0
+  initial phase@(clk-1) = 2.0
+  initial tau_lock@(clk-1) = 0.0
+  initial hold_count@(clk-1) = 0.0
+  initial released@(clk-1) = 0.0
+  initial fast_reapply@(clk-1) = 0.0
+  initial lambda@(clk-1) = 0.0
+  lambda_dot@clk = (lambda@clk - lambda@(clk-1)) / dt
+  lambda_pred@clk = lambda@clk + T_p * lambda_dot@clk
+  release_now@clk = ifelse(lambda_pred@clk < -lambda_1 or lambda@clk < -lambda_lock, 1.0, 0.0)
+  phase@clk = ifelse(v_ref@clk < v_min or demand@clk <= 0.0, 2.0, ifelse(phase@(clk-1) < -0.5, ifelse(p@(clk-1) <= alpha_rel * tau_lock@(clk-1), 0.0, -1.0), ifelse(phase@(clk-1) < 0.5, ifelse(lambda_pred@clk > -l_rec, 1.0, ifelse(hold_count@(clk-1) * dt >= T_hold_max, -1.0, 0.0)), ifelse(release_now@clk > 0.5, -1.0, 1.0))))
+  tau_lock@clk = ifelse(phase@clk < -0.5 and phase@(clk-1) >= -0.5, p@(clk-1), tau_lock@(clk-1))
+  released@clk = ifelse(phase@clk < -0.5, 1.0, released@(clk-1))
+  hold_count@clk = ifelse(phase@clk > -0.5 and phase@clk < 0.5, hold_count@(clk-1) + 1.0, 0.0)
+  fast_reapply@clk = ifelse(phase@clk < 0.5, 0.0, ifelse(phase@(clk-1) < 0.5 and phase@clk > 0.5, 1.0, ifelse(fast_reapply@(clk-1) > 0.5 and p@(clk-1) < beta_reapply * tau_lock@(clk-1), 1.0, 0.0)))
+  dec_rate@clk = ifelse(released@(clk-1) > 0.5, 15.0 * tau_lock@(clk-1), k_dec)
+  # External axle torque can trigger release before friction pressure builds. A sub-N.m
+  # memory is not a usable lock estimate: search toward demand with the defined build ramps.
+  # Keep the actual lock memory for release/hold decisions, not an artificial pressure floor.
+  fast_rate@clk = ifelse(released@(clk-1) > 0.5 and tau_lock@(clk-1) >= tau_memory_min, 15.0 * tau_lock@(clk-1), k_inc_fast)
+  slow_rate@clk = ifelse(released@(clk-1) > 0.5 and tau_lock@(clk-1) >= tau_memory_min, 1.5 * tau_lock@(clk-1), k_inc_slow)
+  rate@clk = ifelse(phase@clk < -0.5, -dec_rate@clk, ifelse(phase@clk < 0.5, 0.0, ifelse(released@(clk-1) < 0.5 or fast_reapply@clk > 0.5, fast_rate@clk, slow_rate@clk)))
+  p@clk = ifelse(phase@clk > 1.5, max(demand@clk, 0.0), min(max(p@(clk-1) + rate@clk * dt, 0.0), max(demand@clk, 0.0)))
+  tau_cmd = p
+  phase_out = phase
+  tau_lock_out = tau_lock
+  lambda_dot_out = lambda_dot
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ABS/Modulator.svg"}},
+  "_links": {
+    "lambda": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}},
+    "v_ref": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}},
+    "demand": {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}},
+    "tau_cmd": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 150, "y2": 250}}}},
+    "phase_out": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 350, "y2": 450}}}},
+    "tau_lock_out": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 550, "y2": 650}}}},
+    "lambda_dot_out": {"Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 750, "y2": 850}}}}
+  }
+}
+end

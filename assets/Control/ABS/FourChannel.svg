@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" stroke="#84bfed" stroke-width="8" d="M4 4h992v992H4z"/>
+  <rect x="160" y="70" width="680" height="860" rx="25" fill="#fff"
+        stroke="#141414" stroke-width="8"/>
+  <g fill="#50545a" font-family="DejaVu Sans, sans-serif" font-size="38">
+  <path d="M0 150H160" stroke="#5757db" stroke-width="12"/>
+  <text x="175" y="165" text-anchor="start">req</text>
+  <path d="M230 930V1000" stroke="#5757db" stroke-width="12"/>
+  <text x="230" y="907" text-anchor="middle">v_ref</text>
+  <path d="M0 350H160" stroke="#5757db" stroke-width="12"/>
+  <text x="175" y="365" text-anchor="start">dT_fl</text>
+  <path d="M0 500H160" stroke="#5757db" stroke-width="12"/>
+  <text x="175" y="515" text-anchor="start">dT_fr</text>
+  <path d="M0 650H160" stroke="#5757db" stroke-width="12"/>
+  <text x="175" y="665" text-anchor="start">dT_rl</text>
+  <path d="M0 800H160" stroke="#5757db" stroke-width="12"/>
+  <text x="175" y="815" text-anchor="start">dT_rr</text>
+  <path d="M365 930V1000" stroke="#5757db" stroke-width="12"/>
+  <text x="365" y="907" text-anchor="middle">κ_fl</text>
+  <path d="M500 930V1000" stroke="#5757db" stroke-width="12"/>
+  <text x="500" y="907" text-anchor="middle">κ_fr</text>
+  <path d="M635 930V1000" stroke="#5757db" stroke-width="12"/>
+  <text x="635" y="907" text-anchor="middle">κ_rl</text>
+  <path d="M770 930V1000" stroke="#5757db" stroke-width="12"/>
+  <text x="770" y="907" text-anchor="middle">κ_rr</text>
+  <path d="M840 200H1000" stroke="#5757db" stroke-width="12"/>
+  <text x="825" y="215" text-anchor="end">τ_fl</text>
+  <path d="M840 400H1000" stroke="#5757db" stroke-width="12"/>
+  <text x="825" y="415" text-anchor="end">τ_fr</text>
+  <path d="M840 600H1000" stroke="#5757db" stroke-width="12"/>
+  <text x="825" y="615" text-anchor="end">τ_rl</text>
+  <path d="M840 800H1000" stroke="#5757db" stroke-width="12"/>
+  <text x="825" y="815" text-anchor="end">τ_rr</text>
+  <path d="M500 0V70" stroke="#5757db" stroke-width="12"/>
+  <text x="500" y="122" text-anchor="middle">front</text>
+  </g>
+  <g text-anchor="middle" font-family="DejaVu Sans, sans-serif">
+    <text x="500" y="520" fill="#bf0000" font-size="146">4 ×</text>
+    <text x="500" y="645" fill="#141414" font-size="55">ABS</text>
+  </g>
+</svg>

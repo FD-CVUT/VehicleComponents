@@ -10,3 +10,5 @@ end
 
 
 include("ClampingGate_experiment.jl")
+include("ClippedRateIntegrator_experiment.jl")
+include("SlipPredictor_experiment.jl")

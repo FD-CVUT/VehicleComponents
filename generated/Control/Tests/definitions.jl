@@ -205,3 +205,4 @@ end
 
 include("CruiseController_definition.jl")
 include("RegenBlendController_definition.jl")
+include("RegenWithdrawal_definition.jl")

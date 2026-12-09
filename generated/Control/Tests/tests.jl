@@ -18,4 +18,5 @@ end
 @testset "`VehicleComponents.Control.Tests`" begin
 include("CruiseController_test.jl")
 include("RegenBlendController_test.jl")
+include("RegenWithdrawal_test.jl")
 end

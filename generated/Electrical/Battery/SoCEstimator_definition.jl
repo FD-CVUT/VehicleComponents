@@ -155,7 +155,7 @@ the 1 s sample period are assumed.
   push!(__systems, @named voltage_soc = DiscreteComponents.Sampler(; __overrides = voltage_soc_overrides))
   # Subcomponent counter of type VehicleComponents.Electrical.Battery.Helpers.SoCCounter
   counter_overrides = __pop_subcomponent_overrides!(__overrides, "counter")
-  push!(__systems, @named counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(; t_rest=t_rest, I_rest=I_rest, Q_nom=Q_nom, SoC0=SoC0, __overrides = counter_overrides))
+  push!(__systems, @named counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(; dt=dt, t_rest=t_rest, I_rest=I_rest, Q_nom=Q_nom, SoC0=SoC0, __overrides = counter_overrides))
   # Subcomponent hold of type DiscreteComponents.ZeroOrderHold
   hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
   push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; initial_condition=SoC0, __overrides = hold_overrides))

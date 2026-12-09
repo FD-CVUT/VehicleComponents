@@ -1,0 +1,226 @@
+"""
+At 10 m/s the blend's low-speed fade is one. Demand is 150 N m and shaft speed is 100 rad/s.
+Each case starts with 100 N m of available regeneration (from torque or charge power), so
+machine torque starts at -100 N m and the friction demand at 50 N m.
+
+`withdraw_torque_limited`: ABS stays active for one withdrawal time constant (0.03 s). The
+allowance is exp(-1) = 0.3678794412. The torque ceiling gives 100 exp(-1) N m of regen and
+friction supplies the remaining 150 - 100 exp(-1) N m.
+
+`return_power_limited`: ABS releases at 0.03 s, then one return time constant (0.5 s) passes.
+The allowance is 1 - (1 - exp(-1)) exp(-1) = 0.7674558421. The charge ceiling is 10000 W
+before scaling, so at 100 rad/s it gives 76.74558421 N m of regen; friction supplies 73.25441579 N m.
+"""
+test component RegenWithdrawal
+  intervention = BlockComponents.Sources.Step(offset = 1.0, height = 0.0, start_time = 0.03) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 100, "y2": 200}}}
+  }
+  withdrawal = VehicleComponents.Control.RegenWithdrawal() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 100, "y2": 200}}}
+  }
+  generating_torque = BlockComponents.Sources.Constant(k = 100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 400, "y2": 500}}}
+  }
+  charge_power = BlockComponents.Sources.Constant(k = 20000.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 700, "y2": 800}}}
+  }
+  scaled_torque = BlockComponents.Math.Product() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 550, "y2": 650}}}
+  }
+  scaled_power = BlockComponents.Math.Product() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 850, "y2": 950}}}
+  }
+  demand = BlockComponents.Sources.Constant(k = -150.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 1000, "y2": 1100}}}
+  }
+  speed = BlockComponents.Sources.Constant(k = 10.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 1300, "y2": 1400}}}
+  }
+  shaft_speed = BlockComponents.Sources.Constant(k = 100.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 1600, "y2": 1700}}}
+  }
+  blend = VehicleComponents.Control.RegenBlendController() {
+    "Dyad": {"placement": {"diagram": {"x1": 1650, "x2": 1750, "y1": 900, "y2": 1000}}}
+  }
+relations
+  connect(intervention.y, withdrawal.abs_active) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(withdrawal.allow, scaled_torque.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 150}, {"x": 900, "y": 570}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(withdrawal.allow, scaled_power.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 800, "y": 150},
+            {"x": 800, "y": 700},
+            {"x": 900, "y": 700},
+            {"x": 900, "y": 869.9999999999999}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(generating_torque.y, scaled_torque.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 850, "y": 450},
+            {"x": 850, "y": 600},
+            {"x": 900, "y": 600},
+            {"x": 900, "y": 630}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(charge_power.y, scaled_power.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 850, "y": 750},
+            {"x": 850, "y": 900},
+            {"x": 900, "y": 900},
+            {"x": 900, "y": 930.0000000000001}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(scaled_torque.y, blend.tau_available) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1800, "y": 600},
+            {"x": 1800, "y": 1100},
+            {"x": 1550, "y": 1100},
+            {"x": 1550, "y": 967.5000000000001}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(scaled_power.y, blend.P_charge) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1350, "y": 900},
+            {"x": 1350, "y": 1150},
+            {"x": 1600, "y": 1150},
+            {"x": 1600, "y": 985}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(demand.y, blend.tau_dem) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1400, "y": 1050}, {"x": 1400, "y": 915}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, blend.v) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1450, "y": 1350}, {"x": 1450, "y": 932.4999999999999}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(shaft_speed.y, blend.omega) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1650, "y": 1650},
+            {"x": 1650, "y": 1050},
+            {"x": 1500, "y": 1050},
+            {"x": 1500, "y": 950}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "withdraw_torque_limited": {
+        "stop": 0.03,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"blend.tau_machine": 1e-5, "blend.tau_friction": 1e-5},
+        "expect": {
+          "initial": {
+            "withdrawal.allow": 1.0,
+            "blend.tau_machine": -100.0,
+            "blend.tau_friction": 50.0
+          },
+          "final": {
+            "withdrawal.allow": 0.3678794412,
+            "blend.tau_machine": -36.78794412,
+            "blend.tau_friction": 113.21205588
+          }
+        }
+      },
+      "return_power_limited": {
+        "stop": 0.53,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {
+          "intervention.height": -1.0,
+          "generating_torque.k": 200.0,
+          "charge_power.k": 10000.0
+        },
+        "atol": {
+          "withdrawal.allow": 1e-7,
+          "blend.tau_machine": 1e-5,
+          "blend.tau_friction": 1e-5
+        },
+        "expect": {
+          "initial": {
+            "withdrawal.allow": 1.0,
+            "blend.tau_machine": -100.0,
+            "blend.tau_friction": 50.0
+          },
+          "final": {
+            "withdrawal.allow": 0.7674558421,
+            "blend.tau_machine": -76.74558421,
+            "blend.tau_friction": 73.25441579
+          }
+        }
+      }
+    }
+  }
+}
+end
