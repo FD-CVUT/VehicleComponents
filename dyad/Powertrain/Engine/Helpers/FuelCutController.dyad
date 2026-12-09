@@ -11,7 +11,7 @@ Each condition is a stdlib threshold block on the pedal or the speed (the pedal 
 negation of released), the combination is stdlib arithmetic, and each cut is a
 `Blocks.HysteresisLatch`, so between its set and reset conditions it holds, and it starts set when
 its set condition holds at the start: a run begun on overrun starts cut. Each latch's memory
-switches at the next tick of its 1 ms clock, so `latch_time` must stay above 1 ms.
+switches at the threshold crossing.
 
 Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `omega` the engine speed; `enable`
 the fuel permission from a supervisor, 1 to fire and 0 to stop the engine (feed 1 where nothing
@@ -102,7 +102,7 @@ component FuelCutController
   parameter rev_cut_rpm::Real = 6500.0
   "Rev-limiter fuel-resume speed [rpm] (assumed)"
   parameter rev_resume_rpm::Real = 6300.0
-  "Latch transition time, above the latches' 1 ms clock period (assumed)"
+  "Latch transition time (assumed)"
   parameter latch_time::Time(min = 1e-6) = 0.01
 relations
   assert(fuel_resume_rpm < fuel_cut_rpm, "FuelCutController: fuel_resume_rpm must be below fuel_cut_rpm")

@@ -91,8 +91,8 @@ __dyad_run_test_case!(
 )
 __dyad_run_test_case!(
   VehicleComponents.Blocks.Tests.HysteresisLatch,
-  "fast_feedback_tick for VehicleComponents.Blocks.Tests.HysteresisLatch";
-  case_name="fast_feedback_tick",
+  "fast_feedback_commit for VehicleComponents.Blocks.Tests.HysteresisLatch";
+  case_name="fast_feedback_commit",
   component_stem="HysteresisLatch",
   module_path=String["Blocks", "Tests"],
   start=0e+0,
@@ -104,7 +104,7 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.latch.y, "latch.y", 0.04877058, 1e-8, 1e-9),
+    (m -> m.latch.y, "latch.y", 0.09508502, 1e-8, 1e-9),
     (m -> m.signal.y, "signal.y", 0.5, 1e-9, 1e-9),
   ],
   signals=Tuple[],

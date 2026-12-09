@@ -1,32 +1,27 @@
 """
-Set/reset latch with a continuous output: a memory updated on a periodic clock that sets when `set`
-is true and resets when `reset` is true, holding between them, and an output `y` that follows the
-memory smoothly.
+Set/reset latch with a continuous output: a memory that sets when `set` turns true and resets when
+`reset` turns true, holding between them, and an output `y` that follows the memory smoothly.
 
-At each tick k, with ticks t_k = k period from t = 0:
+    m      = 0   at the instant reset turns true
+           = 1   at the instant set turns true without reset
+    der(y) = (m - y) / latch_time
 
-    m_k    = 0         if reset(t_k)
-           = 1         if set(t_k) and not reset(t_k)
-           = m_(k-1)   otherwise,   m_(-1) = 0
-    der(y) = (m_k - y) / latch_time   on [t_k, t_(k+1))
-
-A switch made at a tick holds until the next tick whatever `y` does in between, so a loop that `y`
-feeds back into, however fast, cannot hold the memory balanced on a threshold: it switches, and the
-other threshold applies from then on. `y` moves over `latch_time` instead of jumping; its slope
-changes only at ticks, where the clock already stops the solver. With both requests true reset wins,
-so the memory settles at 0 instead of chattering between the two. Fed from two thresholds on one
-signal, it is a hysteresis switch: set above the upper threshold, reset below the lower one.
+The memory is a `Blocks.LatchMemory`, a discrete state changed by an event at the crossing itself,
+so a switch is committed at the instant a request arrives, and a loop that `y` feeds back into,
+however fast, cannot undo it: only the opposite request can. The solver stops only when the memory
+changes. `y` moves over `latch_time` instead of jumping; its slope changes only at those events.
+With both requests true reset wins, so the memory settles at 0 instead of chattering between the
+two. Fed from two thresholds on one signal, it is a hysteresis switch: set above the upper
+threshold, reset below the lower one.
 
 Ports: `set` the set request; `reset` the reset request; `y` the latched value, 0 to 1.
 
-Assumptions: a request is seen only at a tick, so a switch waits up to one `period`, and a request
-shorter than `period` can be missed; keep `period` short against `latch_time` and the loops the
-latch closes. The output starts set when `set` alone is true at the start, else reset, and the
-first tick, at t = 0, sets the memory the same way. A loop whose `set` depends on `y` may have no
-consistent start that way; start it reset at the declaration,
-`HysteresisLatch(lag(x = initial 0.0))`. To start it set while neither request holds, set both the
-memory before the first tick and the output:
-`HysteresisLatch(previous(initial_condition = 1.0), lag(x = initial 1.0))`.
+Assumptions: a request is found by root finding on the solver's steps, so one that turns on and off
+within a single step can be missed. The output starts set when `set` alone is true at the start,
+else reset, and the memory starts the same way. A loop whose `set` depends on `y` may have no
+consistent start that way; start it reset at the declaration, `HysteresisLatch(lag(x = initial
+0.0))`. To start it set while neither request holds, set both the memory and the output:
+`HysteresisLatch(memory(initial_condition = 1.0), lag(x = initial 1.0))`.
 """
 component HysteresisLatch
   "Set request"
@@ -58,127 +53,16 @@ component HysteresisLatch
   }
   "Time constant of the output's transition"
   parameter latch_time::Time(min = 1e-6) = 0.01
-  "Period of the memory's clock, short against latch_time"
-  structural parameter period::Time = 1e-3
-  set_value = BlockComponents.Math.BooleanToReal() {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
-  }
-  reset_value = BlockComponents.Math.BooleanToReal() {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 500, "y2": 600}}}
-  }
-  set_sampler = DiscreteComponents.Sampler() {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 200, "y2": 300}}}
-  }
-  reset_sampler = DiscreteComponents.Sampler() {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 500, "y2": 600}}}
-  }
-  clock = DiscreteComponents.PeriodicClock(dt = period) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 650, "x2": 750, "y1": 400, "y2": 500, "rot": 90}}
-    }
-  }
-  no_set = BlockComponents.Logical.LessThreshold(threshold = 0.5) {
-    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 200, "y2": 300}}}
-  }
-  no_reset = BlockComponents.Logical.LessThreshold(threshold = 0.5) {
-    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 500, "y2": 600}}}
-  }
-  one = BlockComponents.Sources.Constant(k = 1.0) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 850, "x2": 950, "y1": 400, "y2": 500, "rot": 270}}
-    }
-  }
-  zero = BlockComponents.Sources.Constant(k = 0.0) {
-    "Dyad": {
-      "placement": {"diagram": {"x1": 1100, "x2": 1200, "y1": 600, "y2": 700, "rot": 270}}
-    }
-  }
-  set_gate = BlockComponents.Logical.Switch() {
-    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 200, "y2": 300}}}
-  }
-  reset_gate = BlockComponents.Logical.Switch() {
-    "Dyad": {"placement": {"diagram": {"x1": 1250, "x2": 1350, "y1": 300, "y2": 400}}}
-  }
-  previous = DiscreteComponents.UnitDelay(initial_condition = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 1500, "x2": 1600, "y1": 100, "y2": 200}}}
-  }
-  hold = DiscreteComponents.ZeroOrderHold() {
-    "Dyad": {"placement": {"diagram": {"x1": 1500, "x2": 1600, "y1": 300, "y2": 400}}}
+  memory = VehicleComponents.Blocks.LatchMemory() {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 300, "y2": 400}}}
   }
   lag = BlockComponents.Continuous.FirstOrder(T = latch_time, x = initial ifelse(set and !reset, 1.0, 0.0)) {
     "Dyad": {"placement": {"diagram": {"x1": 1750, "x2": 1850, "y1": 300, "y2": 400}}}
   }
 relations
-  assert(0.0 < period and period < latch_time, "HysteresisLatch: period must be positive and below latch_time")
-  connect(set, set_value.u) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 50, "y": 250}], "E": 2}], "path": {}}}
-  connect(reset, reset_value.u) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 50, "y": 550}], "E": 2}], "path": {}}}
-  connect(set_value.y, set_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(reset_value.y, reset_sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(set_sampler.y, clock.y) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 700, "y": 250}], "E": 2}], "path": {}}}
-  connect(set_sampler.y, no_set.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(reset_sampler.y, no_reset.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(previous.y, set_gate.u1) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [
-            {"x": 1650, "y": 150},
-            {"x": 1650, "y": 50},
-            {"x": 950, "y": 50},
-            {"x": 950, "y": 218.00000000000003}
-          ],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(no_set.y, set_gate.u2) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(one.y, set_gate.u3) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 900, "y": 300}, {"x": 950, "y": 300}, {"x": 950, "y": 282}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(set_gate.y, reset_gate.u1) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1200, "y": 250}, {"x": 1200, "y": 318}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(no_reset.y, reset_gate.u2) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1100, "y": 550}, {"x": 1100, "y": 350}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(zero.y, reset_gate.u3) {
-    "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 1150, "y": 400}, {"x": 1200, "y": 400}, {"x": 1200, "y": 382}],
-          "E": 2
-        }
-      ],
-      "path": {}
-    }
-  }
-  connect(reset_gate.y, previous.u) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1400, "y": 350}, {"x": 1400, "y": 150}], "E": 2}],
-      "path": {}
-    }
-  }
-  connect(reset_gate.y, hold.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(hold.y, lag.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(set, memory.set) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(reset, memory.reset) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(memory.y, lag.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(lag.y, y) {
     "Dyad": {"edges": [{"S": 1, "M": [{"x": 2050, "y": 350}], "E": 2}], "path": {}}
   }

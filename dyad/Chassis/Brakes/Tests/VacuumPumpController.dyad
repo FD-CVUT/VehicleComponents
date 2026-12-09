@@ -34,7 +34,7 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-10,
-        "params": {"sensor.k": 18e3, "controller.latch.previous.initial_condition": 1.0},
+        "params": {"sensor.k": 18e3, "controller.latch.memory.initial_condition": 1.0},
         "initial": {"controller.latch.lag.x": 1.0},
         "atol": {"controller.duty": 1e-8},
         "expect": {"initial": {"controller.duty": 1.0}, "final": {"controller.duty": 1.0}}
@@ -53,7 +53,7 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-10,
-        "params": {"sensor.k": 16e3, "controller.latch.previous.initial_condition": 1.0},
+        "params": {"sensor.k": 16e3, "controller.latch.memory.initial_condition": 1.0},
         "initial": {"controller.latch.lag.x": 1.0},
         "atol": {"controller.duty": 1e-8},
         "expect": {"initial": {"controller.duty": 1.0}, "final": {"controller.duty": 0.0}}

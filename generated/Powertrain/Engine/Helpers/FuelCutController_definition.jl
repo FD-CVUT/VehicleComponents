@@ -19,7 +19,7 @@ Each condition is a stdlib threshold block on the pedal or the speed (the pedal 
 negation of released), the combination is stdlib arithmetic, and each cut is a
 `Blocks.HysteresisLatch`, so between its set and reset conditions it holds, and it starts set when
 its set condition holds at the start: a run begun on overrun starts cut. Each latch's memory
-switches at the next tick of its 1 ms clock, so `latch_time` must stay above 1 ms.
+switches at the threshold crossing.
 
 Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `omega` the engine speed; `enable`
 the fuel permission from a supervisor, 1 to fire and 0 to stop the engine (feed 1 where nothing
@@ -36,7 +36,7 @@ Assumptions: the thresholds are assumed for a 1.5 L petrol engine.
 | `fuel_resume_rpm`         | Deceleration fuel-resume speed [rpm] (assumed)                         | --  |   1000.0 |
 | `rev_cut_rpm`         | Rev-limiter fuel-cut speed [rpm] (assumed)                         | --  |   6500.0 |
 | `rev_resume_rpm`         | Rev-limiter fuel-resume speed [rpm] (assumed)                         | --  |   6300.0 |
-| `latch_time`         | Latch transition time, above the latches' 1 ms clock period (assumed)                         | s  |   0.01 |
+| `latch_time`         | Latch transition time (assumed)                         | s  |   0.01 |
 
 ## Connectors
 
@@ -100,7 +100,7 @@ Assumptions: the thresholds are assumed for a 1.5 L petrol engine.
   append!(__params, @parameters (rev_resume_rpm::Real), [description = "Rev-limiter fuel-resume speed [rpm] (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, rev_resume_rpm, __local__rev_resume_rpm)
   __local__latch_time = latch_time
-  append!(__params, @parameters (latch_time::Real), [description = "Latch transition time, above the latches' 1 ms clock period (assumed)", bounds = (0.000001, Inf)])
+  append!(__params, @parameters (latch_time::Real), [description = "Latch transition time (assumed)", bounds = (0.000001, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, latch_time, __local__latch_time)
 
   ### Final Parameters (assignments)

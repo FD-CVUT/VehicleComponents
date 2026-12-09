@@ -1,0 +1,39 @@
+"""
+Memory of a set/reset latch, 0 or 1, changed only by events at the instants a request crosses it:
+it sets when `set` turns true without `reset`, and resets when `reset` turns true.
+
+    m = 0      when reset turns true while m = 1
+    m = 1      when set and not reset turns true while m = 0
+    m(0) = 0                   if reset(0)
+         = 1                   if set(0) and not reset(0)
+         = initial_condition   otherwise
+
+Between events `m` is a held constant, so the solver stops only when a request actually changes
+the memory: a request that leaves the memory as it is costs no event. A switch, once made, holds
+whatever the signals behind the requests do next, since only the opposite request can undo it.
+
+Ports: `set` the set request; `reset` the reset request; `y` the memory, 0 or 1.
+
+Assumptions: the requests are found by root finding on the solver's steps, so a request that turns
+on and off again within one step can be missed.
+"""
+external component LatchMemory
+  "Set request"
+  set = BooleanInput() {
+    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 200, "y2": 300}}}
+  }
+  "Reset request"
+  reset = BooleanInput() {
+    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 700, "y2": 800}}}
+  }
+  "Memory, 0 or 1"
+  y = RealOutput() {
+    "Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
+  }
+  "Memory at the start when neither request holds"
+  parameter initial_condition::Real = 0.0
+relations
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Blocks/HysteresisLatch.svg"}, "doc": {"behavior": false}}
+}
+end

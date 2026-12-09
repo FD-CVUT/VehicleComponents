@@ -19,14 +19,14 @@ slows, causing chatter.
 
 It starts running when `p_vac` starts above `p_on`, else stopped; to start running between the
 thresholds, declare it as
-`VacuumPumpController(latch(previous(initial_condition = 1.0), lag(x = initial 1.0)))`.
+`VacuumPumpController(latch(memory(initial_condition = 1.0), lag(x = initial 1.0)))`.
 
 Ports: `p_vac` reads the booster's `p_vac` (absolute pressure [Pa]); `duty` is the motor duty,
 0 to 1.
 
 Assumptions: the switch points are aftermarket settings of 18 and 25 inHg of vacuum. The assumed
 `latch_time` is the duty's transition time and stands in for the relay; the latch's memory
-switches at the next tick of its 1 ms clock.
+switches at the threshold crossing.
 
 ## Parameters:
 
@@ -34,7 +34,7 @@ switches at the next tick of its 1 ms clock.
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `p_on`         | Switch-on pressure, 18 inHg of vacuum                         | Pa  |   40e3 |
 | `p_off`         | Switch-off pressure, 25 inHg of vacuum                         | Pa  |   17e3 |
-| `latch_time`         | Duty transition time, above the latch's 1 ms clock period (assumed)                         | s  |   0.01 |
+| `latch_time`         | Duty transition time (assumed)                         | s  |   0.01 |
 
 ## Connectors
 
@@ -84,7 +84,7 @@ switches at the next tick of its 1 ms clock.
   append!(__params, @parameters (p_off::Real), [description = "Switch-off pressure, 25 inHg of vacuum"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, p_off, __local__p_off)
   __local__latch_time = latch_time
-  append!(__params, @parameters (latch_time::Real), [description = "Duty transition time, above the latch's 1 ms clock period (assumed)", bounds = (0.000001, Inf)])
+  append!(__params, @parameters (latch_time::Real), [description = "Duty transition time (assumed)", bounds = (0.000001, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, latch_time, __local__latch_time)
 
   ### Final Parameters (assignments)

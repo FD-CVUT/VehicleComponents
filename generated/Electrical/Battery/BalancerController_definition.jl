@@ -17,9 +17,8 @@ has come down to that cell or off the top, or when balancing is withheld.
     bleed = a latch(set, reset),  a = clamp(active, 0, 1)
 
 The measurements pass first-order filters with `measurement_time`, as a BMS filters its cell
-readings, so the bleed current's own sag on the cell does not reset the `Blocks.HysteresisLatch` at
-the tick after it sets and toggle the bleed at the latch's clock rate. The latch ticks every 10 ms, a
-BMS balancing loop's rate. The filters start settled at their inputs, and the latch starts reset:
+readings, so the bleed current's own sag on the cell does not reset the `Blocks.HysteresisLatch` right
+after it sets and toggle the bleed. The filters start settled at their inputs, and the latch starts reset:
 the channel sets within its first `latch_time` if the cell starts above the set thresholds. Place one channel per cell, with a `BleedResistor` across the cell.
 
 Ports: `voltage` the cell's measured voltage [V]; `minimum_voltage` the lowest measured cell
@@ -160,7 +159,7 @@ battery management; `bleed` the duty command for the cell's `BleedResistor`, 0 t
   latch_dict = Dict{String, Any}()
   latch_dict["lag.x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
   merge!(latch_dict, latch_overrides)
-  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, period=0.01, __overrides = latch_dict))
+  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = latch_dict))
   # Subcomponent command of type BlockComponents.Math.Product
   command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
   push!(__systems, @named command = BlockComponents.Math.Product(; __overrides = command_overrides))

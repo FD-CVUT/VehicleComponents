@@ -10,6 +10,7 @@ end
 
 
 include("HysteresisLatch_experiment.jl")
+include("LatchMemory_experiment.jl")
 include("ParameterSwitch_experiment.jl")
 include("ToKmPerHour_experiment.jl")
 include("ToPercent_experiment.jl")

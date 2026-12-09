@@ -40,8 +40,8 @@ at `P_on` 12 kW and climbs from 247 to 361 g/kWh below `P_off` 8 kW. The course 
 `EnergyController(SoC_on = 0.52, SoC_off = 0.55, P_line_max = 30.0e3)`. `P_peak` is the line's top.
 For another vehicle, match the machine and pack ceilings and keep the threshold ordering in
 `Helpers.ModeRequests`. This controller assumes forward driving. The latches start from their
-requests at t = 0 (off inside the hold band); their memories switch at the next tick of their
-1 ms clocks.
+requests at t = 0 (off inside the hold band); their memories switch at the threshold
+crossings.
 
 ## Parameters:
 

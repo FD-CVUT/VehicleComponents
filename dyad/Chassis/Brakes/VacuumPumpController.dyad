@@ -11,14 +11,14 @@ slows, causing chatter.
 
 It starts running when `p_vac` starts above `p_on`, else stopped; to start running between the
 thresholds, declare it as
-`VacuumPumpController(latch(previous(initial_condition = 1.0), lag(x = initial 1.0)))`.
+`VacuumPumpController(latch(memory(initial_condition = 1.0), lag(x = initial 1.0)))`.
 
 Ports: `p_vac` reads the booster's `p_vac` (absolute pressure [Pa]); `duty` is the motor duty,
 0 to 1.
 
 Assumptions: the switch points are aftermarket settings of 18 and 25 inHg of vacuum. The assumed
 `latch_time` is the duty's transition time and stands in for the relay; the latch's memory
-switches at the next tick of its 1 ms clock.
+switches at the threshold crossing.
 """
 component VacuumPumpController
   "Booster vacuum-sensor pressure, absolute"
@@ -29,7 +29,7 @@ component VacuumPumpController
   parameter p_on::Pressure = 40e3
   "Switch-off pressure, 25 inHg of vacuum"
   parameter p_off::Pressure = 17e3
-  "Duty transition time, above the latch's 1 ms clock period (assumed)"
+  "Duty transition time (assumed)"
   parameter latch_time::Time(min = 1e-6) = 0.01
   above = BlockComponents.Logical.GreaterThreshold(threshold = p_on) {
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 300, "y2": 400}}}

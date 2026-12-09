@@ -7,26 +7,27 @@
 @doc Markdown.doc"""
    HysteresisLatch(; name, __overrides)
 
-One default `Blocks.HysteresisLatch` (latch_time = 0.01 s, period = 1 ms) as a hysteresis switch on
-a signal that rises from 0 to 1 over the first second, holds 1 until 2 s and falls back to 0 by
+One default `Blocks.HysteresisLatch` (latch_time = 0.01 s) as a hysteresis switch on a signal that rises from 0 to 1 over the first second, holds 1 until 2 s and falls back to 0 by
 3 s: set above 0.6, reset below 0.4. The latch's output feeds back into the signal through a
 steep saturating gain, `signal.k3` clamp(1e4 y, 0, 1), off (`k3` = 0) unless a case sets it.
 
 - `rising`, stopped at 0.5 s, u = 0.5: the latch starts reset (u = 0 is not above 0.6) and the
   signal has not reached the set threshold, so y = 0.
-- `holds`, stopped at 2.5 s, u = 0.5: the memory set at the first tick past 0.6 s, and the falling
-  signal has not yet reached the reset threshold, so y = 1, 1.9 s after the set, e^-190 from it.
-- `resets`, stopped at 4 s, u = 0: the memory reset at the first tick past 2.6 s, so y = 0, 1.4 s
-  later.
+- `holds`, stopped at 2.5 s, u = 0.5: the memory set as the signal passed 0.6 at 0.6 s, and the
+  falling signal has not yet reached the reset threshold, so y = 1, 1.9 s after the set, e^-190
+  from it.
+- `resets`, stopped at 4 s, u = 0: the memory reset as the signal passed 0.4 at 2.6 s, so y = 0,
+  1.4 s later.
 - `both`, with the set threshold moved to -1 and the reset one to 2, so both requests are true
   throughout the 0..1 signal: reset wins, so the latch starts and stays reset, y = 0.
-- `fast_feedback`, stopped at 0.5 s: the signal steps to 0.7 at 0.1005 s. The tick at 0.101 s
-  commits the set, and the feedback (`k3` = -0.2) takes the signal back below the set threshold
-  once y passes 5e-5, 0.5 us later, and to 0.5 once y passes 1e-4. 0.5 sits between the
-  thresholds, so the latch holds: y = 1 - e^-39.9, 1 within 1e-9.
-- `fast_feedback_tick`, the same stopped at 0.1015 s, half a tick after the commit: y = 1 -
-  e^-0.05 = 0.04877058 and the signal 0.5. A commit a tick late would leave y = 0, and a memory the
-  feedback undid would leave y at 5e-5.
+- `fast_feedback`, stopped at 0.5 s: the signal ramps to 0.7 over 1 us from 0.1005 s and passes
+  the set threshold at t_c = 0.1005 + 6/7 us, which commits the set. The feedback (`k3` = -0.2)
+  takes the signal back below the set threshold once y passes 5e-5, 0.5 us later, and to 0.5 once
+  y passes 1e-4. 0.5 sits between the thresholds, so the latch holds: y = 1 - e^-39.9, 1 within
+  1e-9.
+- `fast_feedback_commit`, the same stopped at 0.1015 s, 1 ms after the commit: y = 1 - e^-((0.1015
+  - t_c) / 0.01) = 0.09508502 and the signal 0.5. A memory the feedback undid would leave y at
+  5e-5.
 """
 @component function HysteresisLatch(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

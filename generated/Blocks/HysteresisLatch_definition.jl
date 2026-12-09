@@ -5,42 +5,36 @@
 
 
 @doc Markdown.doc"""
-   HysteresisLatch(; name, period, latch_time, __overrides)
+   HysteresisLatch(; name, latch_time, __overrides)
 
-Set/reset latch with a continuous output: a memory updated on a periodic clock that sets when `set`
-is true and resets when `reset` is true, holding between them, and an output `y` that follows the
-memory smoothly.
+Set/reset latch with a continuous output: a memory that sets when `set` turns true and resets when
+`reset` turns true, holding between them, and an output `y` that follows the memory smoothly.
 
-At each tick k, with ticks t_k = k period from t = 0:
+    m      = 0   at the instant reset turns true
+           = 1   at the instant set turns true without reset
+    der(y) = (m - y) / latch_time
 
-    m_k    = 0         if reset(t_k)
-           = 1         if set(t_k) and not reset(t_k)
-           = m_(k-1)   otherwise,   m_(-1) = 0
-    der(y) = (m_k - y) / latch_time   on [t_k, t_(k+1))
-
-A switch made at a tick holds until the next tick whatever `y` does in between, so a loop that `y`
-feeds back into, however fast, cannot hold the memory balanced on a threshold: it switches, and the
-other threshold applies from then on. `y` moves over `latch_time` instead of jumping; its slope
-changes only at ticks, where the clock already stops the solver. With both requests true reset wins,
-so the memory settles at 0 instead of chattering between the two. Fed from two thresholds on one
-signal, it is a hysteresis switch: set above the upper threshold, reset below the lower one.
+The memory is a `Blocks.LatchMemory`, a discrete state changed by an event at the crossing itself,
+so a switch is committed at the instant a request arrives, and a loop that `y` feeds back into,
+however fast, cannot undo it: only the opposite request can. The solver stops only when the memory
+changes. `y` moves over `latch_time` instead of jumping; its slope changes only at those events.
+With both requests true reset wins, so the memory settles at 0 instead of chattering between the
+two. Fed from two thresholds on one signal, it is a hysteresis switch: set above the upper
+threshold, reset below the lower one.
 
 Ports: `set` the set request; `reset` the reset request; `y` the latched value, 0 to 1.
 
-Assumptions: a request is seen only at a tick, so a switch waits up to one `period`, and a request
-shorter than `period` can be missed; keep `period` short against `latch_time` and the loops the
-latch closes. The output starts set when `set` alone is true at the start, else reset, and the
-first tick, at t = 0, sets the memory the same way. A loop whose `set` depends on `y` may have no
-consistent start that way; start it reset at the declaration,
-`HysteresisLatch(lag(x = initial 0.0))`. To start it set while neither request holds, set both the
-memory before the first tick and the output:
-`HysteresisLatch(previous(initial_condition = 1.0), lag(x = initial 1.0))`.
+Assumptions: a request is found by root finding on the solver's steps, so one that turns on and off
+within a single step can be missed. The output starts set when `set` alone is true at the start,
+else reset, and the memory starts the same way. A loop whose `set` depends on `y` may have no
+consistent start that way; start it reset at the declaration, `HysteresisLatch(lag(x = initial
+0.0))`. To start it set while neither request holds, set both the memory and the output:
+`HysteresisLatch(memory(initial_condition = 1.0), lag(x = initial 1.0))`.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `period`         | Period of the memory's clock, short against latch_time                         | s  |   1e-3 |
 | `latch_time`         | Time constant of the output's transition                         | s  |   0.01 |
 
 ## Connectors
@@ -49,7 +43,7 @@ memory before the first tick and the output:
  * `reset` - This connector represents a boolean signal as an input to a component ([`BooleanInput`](@ref))
  * `y` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function HysteresisLatch(; name = nothing, var"period"=0.001, var"latch_time"=0.01, __overrides = Dict{String, Any}())
+@component function HysteresisLatch(; name = nothing, var"latch_time"=0.01, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -68,7 +62,6 @@ memory before the first tick and the output:
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "period") && (period = pop!(__overrides, "period"))
   haskey(__overrides, "latch_time") && (latch_time = pop!(__overrides, "latch_time"))
 
   ### Structural Parameters (functions)
@@ -103,45 +96,9 @@ memory before the first tick and the output:
   __constants = Any[]
 
   ### Components
-  # Subcomponent set_value of type BlockComponents.Math.BooleanToReal
-  set_value_overrides = __pop_subcomponent_overrides!(__overrides, "set_value")
-  push!(__systems, @named set_value = BlockComponents.Math.BooleanToReal(; __overrides = set_value_overrides))
-  # Subcomponent reset_value of type BlockComponents.Math.BooleanToReal
-  reset_value_overrides = __pop_subcomponent_overrides!(__overrides, "reset_value")
-  push!(__systems, @named reset_value = BlockComponents.Math.BooleanToReal(; __overrides = reset_value_overrides))
-  # Subcomponent set_sampler of type DiscreteComponents.Sampler
-  set_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "set_sampler")
-  push!(__systems, @named set_sampler = DiscreteComponents.Sampler(; __overrides = set_sampler_overrides))
-  # Subcomponent reset_sampler of type DiscreteComponents.Sampler
-  reset_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "reset_sampler")
-  push!(__systems, @named reset_sampler = DiscreteComponents.Sampler(; __overrides = reset_sampler_overrides))
-  # Subcomponent clock of type DiscreteComponents.PeriodicClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
-  # Subcomponent no_set of type BlockComponents.Logical.LessThreshold
-  no_set_overrides = __pop_subcomponent_overrides!(__overrides, "no_set")
-  push!(__systems, @named no_set = BlockComponents.Logical.LessThreshold(; threshold=0.5, __overrides = no_set_overrides))
-  # Subcomponent no_reset of type BlockComponents.Logical.LessThreshold
-  no_reset_overrides = __pop_subcomponent_overrides!(__overrides, "no_reset")
-  push!(__systems, @named no_reset = BlockComponents.Logical.LessThreshold(; threshold=0.5, __overrides = no_reset_overrides))
-  # Subcomponent one of type BlockComponents.Sources.Constant
-  one_overrides = __pop_subcomponent_overrides!(__overrides, "one")
-  push!(__systems, @named one = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = one_overrides))
-  # Subcomponent zero of type BlockComponents.Sources.Constant
-  zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
-  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_overrides))
-  # Subcomponent set_gate of type BlockComponents.Logical.Switch
-  set_gate_overrides = __pop_subcomponent_overrides!(__overrides, "set_gate")
-  push!(__systems, @named set_gate = BlockComponents.Logical.Switch(; __overrides = set_gate_overrides))
-  # Subcomponent reset_gate of type BlockComponents.Logical.Switch
-  reset_gate_overrides = __pop_subcomponent_overrides!(__overrides, "reset_gate")
-  push!(__systems, @named reset_gate = BlockComponents.Logical.Switch(; __overrides = reset_gate_overrides))
-  # Subcomponent previous of type DiscreteComponents.UnitDelay
-  previous_overrides = __pop_subcomponent_overrides!(__overrides, "previous")
-  push!(__systems, @named previous = DiscreteComponents.UnitDelay(; initial_condition=Float64(0.0), __overrides = previous_overrides))
-  # Subcomponent hold of type DiscreteComponents.ZeroOrderHold
-  hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
-  push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; __overrides = hold_overrides))
+  # Subcomponent memory of type VehicleComponents.Blocks.LatchMemory
+  memory_overrides = __pop_subcomponent_overrides!(__overrides, "memory")
+  push!(__systems, @named memory = VehicleComponents.Blocks.LatchMemory(; __symbol_overrides(memory_overrides)...))
   # Subcomponent lag of type BlockComponents.Continuous.FirstOrder
   lag_overrides = __pop_subcomponent_overrides!(__overrides, "lag")
   lag_dict = Dict{String, Any}()
@@ -158,25 +115,11 @@ memory before the first tick and the output:
 
   ### Assertions
   __assertions = []
-  push!(__assertions, ((0.0 < period) & (period < latch_time) => "HysteresisLatch: period must be positive and below latch_time (at HysteresisLatch.dyad:112:3)"))
 
   ### Equations
-  push!(__eqs, connect(set, set_value.u))
-  push!(__eqs, connect(reset, reset_value.u))
-  push!(__eqs, connect(set_value.y, set_sampler.u))
-  push!(__eqs, connect(reset_value.y, reset_sampler.u))
-  push!(__eqs, connect(set_sampler.y, clock.y))
-  push!(__eqs, connect(set_sampler.y, no_set.u))
-  push!(__eqs, connect(reset_sampler.y, no_reset.u))
-  push!(__eqs, connect(previous.y, set_gate.u1))
-  push!(__eqs, connect(no_set.y, set_gate.u2))
-  push!(__eqs, connect(one.y, set_gate.u3))
-  push!(__eqs, connect(set_gate.y, reset_gate.u1))
-  push!(__eqs, connect(no_reset.y, reset_gate.u2))
-  push!(__eqs, connect(zero.y, reset_gate.u3))
-  push!(__eqs, connect(reset_gate.y, previous.u))
-  push!(__eqs, connect(reset_gate.y, hold.u))
-  push!(__eqs, connect(hold.y, lag.u))
+  push!(__eqs, connect(set, memory.set))
+  push!(__eqs, connect(reset, memory.reset))
+  push!(__eqs, connect(memory.y, lag.u))
   push!(__eqs, connect(lag.y, y))
 
   # Return completely constructed System
