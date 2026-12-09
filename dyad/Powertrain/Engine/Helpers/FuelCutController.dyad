@@ -11,8 +11,7 @@ Each condition is a stdlib threshold block on the pedal or the speed (the pedal 
 negation of released), the combination is stdlib arithmetic, and each cut is a
 `Blocks.HysteresisLatch`, so between its set and reset conditions it holds, and it starts set when
 its set condition holds at the start: a run begun on overrun starts cut. Each latch's memory
-switches in a hundredth of `latch_time`, so any positive `latch_time` keeps its switch time below
-it.
+switches at the threshold crossing.
 
 Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `omega` the engine speed; `enable`
 the fuel permission from a supervisor, 1 to fire and 0 to stop the engine (feed 1 where nothing
@@ -52,7 +51,7 @@ component FuelCutController
     "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 450, "y2": 550}}}
   }
   "Deceleration fuel cut"
-  decel = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time, switch_time = latch_time / 100) {
+  decel = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {
     "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 650, "y2": 750}}}
   }
   "Above the rev-limiter cut speed"
@@ -64,7 +63,7 @@ component FuelCutController
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1100, "y2": 1200}}}
   }
   "Rev limiter"
-  rev = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time, switch_time = latch_time / 100) {
+  rev = VehicleComponents.Blocks.HysteresisLatch(latch_time = latch_time) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 1000, "y2": 1100}}}
   }
   "Either latch"
@@ -103,7 +102,7 @@ component FuelCutController
   parameter rev_cut_rpm::Real = 6500.0
   "Rev-limiter fuel-resume speed [rpm] (assumed)"
   parameter rev_resume_rpm::Real = 6300.0
-  "Latch transition time; the latches' memory switches in a hundredth of it (assumed)"
+  "Latch transition time (assumed)"
   parameter latch_time::Time(min = 1e-6) = 0.01
 relations
   assert(fuel_resume_rpm < fuel_cut_rpm, "FuelCutController: fuel_resume_rpm must be below fuel_cut_rpm")

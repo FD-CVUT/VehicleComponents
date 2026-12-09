@@ -12,34 +12,33 @@ pulse-5 fit, 33.1 Ah), each with a `BleedResistor` across it, a voltage sensor p
 string minimum from a `Math.Min`, and one `BalancerController` per cell driving its bleed
 resistor. The string carries no current; the permission is 1.
 
-Cell `a` starts at SoC 0.85, where the curve gives 4.042 + 0.5 x 0.055 = 4.0695 V; cell `b` at
-0.80, 4.042 V. The channels' latches start reset, so both commands start at 0 and no bleed
-current flows. Cell `a` is then 27.5 mV above cell `b` and above 4.05 V: its channel sets within
-its 0.1 s latch time. Bleeding, cell `a` drives its current through the 14.2308 Ohm resistor and
-its own 1.6 mOhm, I = (OCV - v1) / 14.2324, 4.0695 / 14.2324 = 0.285933 A at first, which sags its
-terminal by 0.0016 x 0.2859 = 0.46 mV: a terminal margin of 27.04 mV, still above the 10 mV set
-threshold. Cell `b` is the minimum; its channel stays off, so it carries no current and keeps
-SoC 0.80.
+Cell `a` starts at SoC 0.85, where the curve gives 4.042 + 0.5 x 0.055 = 4.0695 V; cell `b` at 0.80,
+4.042 V. Both commands start at 0, so no bleed current flows at first. Cell `a` is 27.5 mV above
+cell `b` and above 4.05 V, so its channel's memory starts set and its command rises over the 0.1 s
+latch time. Bleeding, cell `a` drives its current through the 14.2308 Ohm resistor and its own 1.6
+mOhm, I = (OCV - v1) / 14.2324, 4.0695 / 14.2324 = 0.285933 A at first, which sags its terminal by
+0.0016 x 0.2859 = 0.46 mV: a terminal margin of 27.04 mV, still above the 10 mV set threshold. Cell
+`b` is the minimum; its channel stays off, so it carries no current and keeps SoC 0.80.
 
-At rest: over 100 s cell `a` draws 0.2859 x 100 / 119160 = 2.40e-4 of SoC, to 0.84976 (the first
-0.1 s without bleed changes this by 2e-7), lowering its open-circuit voltage by 0.55 x 2.40e-4 =
-0.13 mV, while the RC branch charges to 0.00134 x 0.2859 (1 - exp(-100 / 25.7)) = 0.375 mV; so at
-100 s I = (4.0695 - 0.00013 - 0.000375) / 14.2324 = 0.285897 A.
+At rest: over 30 s cell `a` draws 0.2859 x 30 / 119160 = 7.20e-5 of SoC, to 0.84993 (the command's
+rise misses the equivalent of 0.1 s of bleed, 2e-7), lowering its open-circuit voltage by 0.55 x
+7.20e-5 = 0.04 mV, while the RC branch charges to 0.00134 x 0.2859 (1 - exp(-30 / 25.7)) = 0.264 mV;
+so at 30 s I = (4.0695 - 0.00004 - 0.000264) / 14.2324 = 0.285911 A.
 
 Release, closed loop: with cell `a` shrunk to 140 C and no polarization (`R1` = 0), it drains in
 seconds. Its SoC falls at 0.2859 / 140 = 2.042e-3 per second and its voltage at 0.55 times that,
 1.123 mV/s; the 1 s measurement filter lags such a ramp by 1 s, 1.123 mV. The channel resets
 when the measured margin reaches 5 mV, so the terminal margin is then 5 - 1.123 = 3.877 mV and the
-open-circuit margin 3.877 + 0.457 = 4.334 mV: SoC 0.8 + 0.004334 / 0.55 = 0.807880. The command
-then decays over the 0.1 s latch time, drawing a further 0.2859 x 0.1 / 140 = 2.0e-4 of SoC, so
-cell `a` rests at 0.80768 with its bleed off.
+open-circuit margin 3.877 + 0.457 = 4.334 mV: SoC 0.8 + 0.004334 / 0.55 = 0.807880, about
+(27.5 - 4.334) / 1.123 = 21 s in. The command then decays over the 0.1 s latch time, drawing a
+further 0.2859 x 0.1 / 140 = 2.0e-4 of SoC, so cell `a` rests at 0.80768 with its bleed off.
 
 Set by a margin the bleed's own sag undoes: cell `a` at SoC 0.8 + 0.0102 / 0.55 = 0.8185455, an
 open-circuit margin of 10.2 mV, just above the 10 mV set threshold but below it once the bleed's
-0.46 mV sag is on. Started reset, the channel sets; the measured margin then falls to about
-9.74 mV, inside the 5 to 10 mV band, and the latch holds. At 20 s the bleed draws (4.0522 - v1) /
-14.2324 with v1 = 0.00134 x 0.2847 (1 - exp(-20 / 25.7)) = 0.21 mV and the open-circuit voltage
-down by 0.55 x 0.2847 x 20 / 119160 = 0.03 mV: I = 0.284699 A.
+0.46 mV sag is on. The channel's memory starts set and its command rises; the measured margin then
+falls to about 9.74 mV, inside the 5 to 10 mV band, and the latch holds. At 20 s the bleed draws
+(4.0522 - v1) / 14.2324 with v1 = 0.00134 x 0.2847 (1 - exp(-20 / 25.7)) = 0.21 mV and the
+open-circuit voltage down by 0.55 x 0.2847 x 20 / 119160 = 0.03 mV: I = 0.284699 A.
 """
 @component function Balancing(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

@@ -1,0 +1,89 @@
+"""
+One default `Blocks.HysteresisLatch` (latch_time = 0.01 s) whose set request comes from a clocked
+signal, so it jumps at a clock tick instead of crossing during a solver step. A ramp from 0 to 1
+over the first second is sampled every 0.1 s and held; the set threshold is 0.55 and the reset
+threshold -1, so `reset` never holds. The held value first exceeds 0.55 at the tick at 0.6 s, where
+it jumps from 0.5 to 0.6.
+
+- `held`, stopped at 1.5 s: the memory set and stays set, so y = 1, 0.9 s after the set.
+- `at_tick`, stopped at 0.62 s: the memory set at the tick itself, so y = 1 - e^-2 = 0.8646647. A
+  memory that missed the jump would leave y at 0.
+"""
+test component HysteresisLatchClocked
+  rise = BlockComponents.Sources.Ramp(height = 1.0, duration = 1.0, start_time = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}}
+  }
+  sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 300, "y2": 400}}}
+  }
+  clock = DiscreteComponents.PeriodicClock(dt = 0.1) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
+  }
+  hold = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+  }
+  above = BlockComponents.Logical.GreaterThreshold(threshold = 0.55) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550}}}
+  }
+  below = BlockComponents.Logical.LessThreshold(threshold = -1.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 700, "y2": 800}}}
+  }
+  latch = VehicleComponents.Blocks.HysteresisLatch() {
+    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 500, "y2": 600}}}
+  }
+relations
+  connect(rise.y, sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sampler.y, clock.y) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 350}, {"x": 650, "y": 250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(sampler.y, hold.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 350}, {"x": 600, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(hold.y, above.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(hold.y, below.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 850, "y": 500}, {"x": 850, "y": 750}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(above.y, latch.set) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1150, "y": 500}, {"x": 1150, "y": 525}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(below.y, latch.reset) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1150, "y": 750}, {"x": 1150, "y": 575}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "held": {
+        "stop": 1.5,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "atol": {"latch.y": 1e-9},
+        "expect": {"initial": {"latch.y": 0.0}, "final": {"latch.y": 1.0}}
+      },
+      "at_tick": {
+        "stop": 0.62,
+        "solver": "Auto",
+        "abstol": 1e-10,
+        "reltol": 1e-10,
+        "atol": {"latch.y": 1e-6},
+        "expect": {"final": {"latch.y": 0.8646647}}
+      }
+    }
+  }
+}
+end

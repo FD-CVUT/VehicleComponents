@@ -40,7 +40,8 @@ at `P_on` 12 kW and climbs from 247 to 361 g/kWh below `P_off` 8 kW. The course 
 `EnergyController(SoC_on = 0.52, SoC_off = 0.55, P_line_max = 30.0e3)`. `P_peak` is the line's top.
 For another vehicle, match the machine and pack ceilings and keep the threshold ordering in
 `Helpers.ModeRequests`. This controller assumes forward driving. The latches start from their
-requests at t = 0 (off inside the hold band); their memories switch in a hundredth of `latch_time`.
+requests at t = 0 (off inside the hold band); their memories switch at the threshold
+crossings.
 
 ## Parameters:
 
@@ -259,16 +260,16 @@ requests at t = 0 (off inside the hold band); their memories switch in a hundred
   push!(__systems, @named requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(; electric_drive=electric_drive, P_on=P_on, P_off=P_off, tau_coupled_on=tau_coupled_on, tau_coupled_off=tau_coupled_off, P_line_max=P_line_max, dP_boost=dP_boost, SoC_on=SoC_on, SoC_off=SoC_off, SoC_dis_on=SoC_dis_on, SoC_dis_off=SoC_dis_off, P_rated=P_rated, omega_power_floor=omega_power_floor, w_on=w_on, w_off=w_off, dtau=dtau, __overrides = requests_overrides))
   # Subcomponent engine of type VehicleComponents.Blocks.HysteresisLatch
   engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
-  push!(__systems, @named engine = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = engine_overrides))
+  push!(__systems, @named engine = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = engine_overrides))
   # Subcomponent boost of type VehicleComponents.Blocks.HysteresisLatch
   boost_overrides = __pop_subcomponent_overrides!(__overrides, "boost")
-  push!(__systems, @named boost = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = boost_overrides))
+  push!(__systems, @named boost = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = boost_overrides))
   # Subcomponent charge of type VehicleComponents.Blocks.HysteresisLatch
   charge_overrides = __pop_subcomponent_overrides!(__overrides, "charge")
-  push!(__systems, @named charge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = charge_overrides))
+  push!(__systems, @named charge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = charge_overrides))
   # Subcomponent discharge of type VehicleComponents.Blocks.HysteresisLatch
   discharge_overrides = __pop_subcomponent_overrides!(__overrides, "discharge")
-  push!(__systems, @named discharge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = discharge_overrides))
+  push!(__systems, @named discharge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = discharge_overrides))
   # Subcomponent split of type VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit
   split_overrides = __pop_subcomponent_overrides!(__overrides, "split")
   push!(__systems, @named split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(; electric_drive=electric_drive, P_line_max=P_line_max, P_peak=P_peak, P_chg=P_chg, P_dis=P_dis, SoC_on=SoC_on, SoC_full=SoC_full, dSoC_full=dSoC_full, dSoC_boost=dSoC_boost, P_rated=P_rated, omega_power_floor=omega_power_floor, P_regen=P_regen, v_fade=v_fade, w_idle=w_idle, w_on=w_on, w_off=w_off, tau_traction=tau_traction, __overrides = split_overrides))

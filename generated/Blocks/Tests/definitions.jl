@@ -203,6 +203,7 @@ component.
 end
 
 
+include("HysteresisLatchClocked_definition.jl")
 include("HysteresisLatch_definition.jl")
 include("ParameterSwitch_definition.jl")
 include("ToKmPerHour_definition.jl")

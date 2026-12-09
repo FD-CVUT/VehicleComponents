@@ -19,8 +19,7 @@ Each condition is a stdlib threshold block on the pedal or the speed (the pedal 
 negation of released), the combination is stdlib arithmetic, and each cut is a
 `Blocks.HysteresisLatch`, so between its set and reset conditions it holds, and it starts set when
 its set condition holds at the start: a run begun on overrun starts cut. Each latch's memory
-switches in a hundredth of `latch_time`, so any positive `latch_time` keeps its switch time below
-it.
+switches at the threshold crossing.
 
 Ports: `pedal` the driver's pedal, 0 released to 1 fully pressed; `omega` the engine speed; `enable`
 the fuel permission from a supervisor, 1 to fire and 0 to stop the engine (feed 1 where nothing
@@ -37,7 +36,7 @@ Assumptions: the thresholds are assumed for a 1.5 L petrol engine.
 | `fuel_resume_rpm`         | Deceleration fuel-resume speed [rpm] (assumed)                         | --  |   1000.0 |
 | `rev_cut_rpm`         | Rev-limiter fuel-cut speed [rpm] (assumed)                         | --  |   6500.0 |
 | `rev_resume_rpm`         | Rev-limiter fuel-resume speed [rpm] (assumed)                         | --  |   6300.0 |
-| `latch_time`         | Latch transition time; the latches' memory switches in a hundredth of it (assumed)                         | s  |   0.01 |
+| `latch_time`         | Latch transition time (assumed)                         | s  |   0.01 |
 
 ## Connectors
 
@@ -101,7 +100,7 @@ Assumptions: the thresholds are assumed for a 1.5 L petrol engine.
   append!(__params, @parameters (rev_resume_rpm::Real), [description = "Rev-limiter fuel-resume speed [rpm] (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, rev_resume_rpm, __local__rev_resume_rpm)
   __local__latch_time = latch_time
-  append!(__params, @parameters (latch_time::Real), [description = "Latch transition time; the latches' memory switches in a hundredth of it (assumed)", bounds = (0.000001, Inf)])
+  append!(__params, @parameters (latch_time::Real), [description = "Latch transition time (assumed)", bounds = (0.000001, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, latch_time, __local__latch_time)
 
   ### Final Parameters (assignments)
@@ -140,7 +139,7 @@ Assumptions: the thresholds are assumed for a 1.5 L petrol engine.
   push!(__systems, @named decel_reset = BlockComponents.Logical.Or(; __overrides = decel_reset_overrides))
   # Subcomponent decel of type VehicleComponents.Blocks.HysteresisLatch
   decel_overrides = __pop_subcomponent_overrides!(__overrides, "decel")
-  push!(__systems, @named decel = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = decel_overrides))
+  push!(__systems, @named decel = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = decel_overrides))
   # Subcomponent above_rev_cut of type BlockComponents.Logical.GreaterThreshold
   above_rev_cut_overrides = __pop_subcomponent_overrides!(__overrides, "above_rev_cut")
   push!(__systems, @named above_rev_cut = BlockComponents.Logical.GreaterThreshold(; threshold=rev_cut_rpm * pi / 30, __overrides = above_rev_cut_overrides))
@@ -149,7 +148,7 @@ Assumptions: the thresholds are assumed for a 1.5 L petrol engine.
   push!(__systems, @named below_rev_resume = BlockComponents.Logical.LessThreshold(; threshold=rev_resume_rpm * pi / 30, __overrides = below_rev_resume_overrides))
   # Subcomponent rev of type VehicleComponents.Blocks.HysteresisLatch
   rev_overrides = __pop_subcomponent_overrides!(__overrides, "rev")
-  push!(__systems, @named rev = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = rev_overrides))
+  push!(__systems, @named rev = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = rev_overrides))
   # Subcomponent latched_sum of type BlockComponents.Math.Add
   latched_sum_overrides = __pop_subcomponent_overrides!(__overrides, "latched_sum")
   push!(__systems, @named latched_sum = BlockComponents.Math.Add(; __overrides = latched_sum_overrides))
@@ -181,8 +180,8 @@ Assumptions: the thresholds are assumed for a 1.5 L petrol engine.
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (fuel_resume_rpm < fuel_cut_rpm => "FuelCutController: fuel_resume_rpm must be below fuel_cut_rpm (at FuelCutController.dyad:109:3)"))
-  push!(__assertions, (rev_resume_rpm < rev_cut_rpm => "FuelCutController: rev_resume_rpm must be below rev_cut_rpm (at FuelCutController.dyad:110:3)"))
+  push!(__assertions, (fuel_resume_rpm < fuel_cut_rpm => "FuelCutController: fuel_resume_rpm must be below fuel_cut_rpm (at FuelCutController.dyad:108:3)"))
+  push!(__assertions, (rev_resume_rpm < rev_cut_rpm => "FuelCutController: rev_resume_rpm must be below rev_cut_rpm (at FuelCutController.dyad:109:3)"))
 
   ### Equations
   push!(__eqs, connect(pedal, pedal_released.u))

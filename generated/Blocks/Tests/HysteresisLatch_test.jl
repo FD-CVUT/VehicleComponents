@@ -72,3 +72,91 @@ __dyad_run_test_case!(
   expected_final=Tuple[(m -> m.latch.y, "latch.y", 0, 1e-9, 1e-9)],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Blocks.Tests.HysteresisLatch,
+  "overlap for VehicleComponents.Blocks.Tests.HysteresisLatch";
+  case_name="overlap",
+  component_stem="HysteresisLatch",
+  module_path=String["Blocks", "Tests"],
+  start=0e+0,
+  stop=5e-1,
+  abstol=1e-10,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("above.threshold" => 0.2, "below.threshold" => 0.6),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[(m -> m.latch.y, "latch.y", 0, 1e-9, 1e-9)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Blocks.Tests.HysteresisLatch,
+  "overlap_sets for VehicleComponents.Blocks.Tests.HysteresisLatch";
+  case_name="overlap_sets",
+  component_stem="HysteresisLatch",
+  module_path=String["Blocks", "Tests"],
+  start=0e+0,
+  stop=2e+0,
+  abstol=1e-10,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("above.threshold" => 0.2, "below.threshold" => 0.6),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[(m -> m.latch.y, "latch.y", 1, 1e-9, 1e-9)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Blocks.Tests.HysteresisLatch,
+  "overlap_resets for VehicleComponents.Blocks.Tests.HysteresisLatch";
+  case_name="overlap_resets",
+  component_stem="HysteresisLatch",
+  module_path=String["Blocks", "Tests"],
+  start=0e+0,
+  stop=2.7e+0,
+  abstol=1e-10,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("above.threshold" => 0.2, "below.threshold" => 0.6),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[(m -> m.latch.y, "latch.y", 0, 1e-9, 1e-9)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Blocks.Tests.HysteresisLatch,
+  "fast_feedback for VehicleComponents.Blocks.Tests.HysteresisLatch";
+  case_name="fast_feedback",
+  component_stem="HysteresisLatch",
+  module_path=String["Blocks", "Tests"],
+  start=0e+0,
+  stop=5e-1,
+  abstol=1e-10,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("rise.height" => 0.7, "rise.duration" => 0.000001, "rise.start_time" => 0.1005, "signal.k3" => -0.2),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[(m -> m.latch.y, "latch.y", 1, 1e-9, 1e-9)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Blocks.Tests.HysteresisLatch,
+  "fast_feedback_commit for VehicleComponents.Blocks.Tests.HysteresisLatch";
+  case_name="fast_feedback_commit",
+  component_stem="HysteresisLatch",
+  module_path=String["Blocks", "Tests"],
+  start=0e+0,
+  stop=1.015e-1,
+  abstol=1e-10,
+  reltol=1e-10,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("rise.height" => 0.7, "rise.duration" => 0.000001, "rise.start_time" => 0.1005, "signal.k3" => -0.2),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.latch.y, "latch.y", 0.09508502, 1e-8, 1e-9),
+    (m -> m.signal.y, "signal.y", 0.5, 1e-9, 1e-9),
+  ],
+  signals=Tuple[],
+)

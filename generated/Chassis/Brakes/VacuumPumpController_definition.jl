@@ -18,14 +18,15 @@ the pump within about 0.1 s, far faster than the booster, and can rebound past `
 slows, causing chatter.
 
 It starts running when `p_vac` starts above `p_on`, else stopped; to start running between the
-thresholds, use `VacuumPumpController(latch(m = initial 1.0, x = initial 1.0))`.
+thresholds, declare it as
+`VacuumPumpController(latch(memory(initial_condition = 1.0), lag(x = initial 1.0)))`.
 
 Ports: `p_vac` reads the booster's `p_vac` (absolute pressure [Pa]); `duty` is the motor duty,
 0 to 1.
 
 Assumptions: the switch points are aftermarket settings of 18 and 25 inHg of vacuum. The assumed
 `latch_time` is the duty's transition time and stands in for the relay; the latch's memory
-switches in a hundredth of it.
+switches at the threshold crossing.
 
 ## Parameters:
 
@@ -33,7 +34,7 @@ switches in a hundredth of it.
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `p_on`         | Switch-on pressure, 18 inHg of vacuum                         | Pa  |   40e3 |
 | `p_off`         | Switch-off pressure, 25 inHg of vacuum                         | Pa  |   17e3 |
-| `latch_time`         | Duty transition time; the latch's memory switches in a hundredth of it (assumed)                         | s  |   0.01 |
+| `latch_time`         | Duty transition time (assumed)                         | s  |   0.01 |
 
 ## Connectors
 
@@ -83,7 +84,7 @@ switches in a hundredth of it.
   append!(__params, @parameters (p_off::Real), [description = "Switch-off pressure, 25 inHg of vacuum"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, p_off, __local__p_off)
   __local__latch_time = latch_time
-  append!(__params, @parameters (latch_time::Real), [description = "Duty transition time; the latch's memory switches in a hundredth of it (assumed)", bounds = (0.000001, Inf)])
+  append!(__params, @parameters (latch_time::Real), [description = "Duty transition time (assumed)", bounds = (0.000001, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, latch_time, __local__latch_time)
 
   ### Final Parameters (assignments)
@@ -108,7 +109,7 @@ switches in a hundredth of it.
   push!(__systems, @named below = BlockComponents.Logical.LessThreshold(; threshold=p_off, __overrides = below_overrides))
   # Subcomponent latch of type VehicleComponents.Blocks.HysteresisLatch
   latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
-  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, switch_time=latch_time / 100, __overrides = latch_overrides))
+  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = latch_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -119,7 +120,7 @@ switches in a hundredth of it.
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (p_off < p_on => "VacuumPumpController: p_off must be below p_on (at VacuumPumpController.dyad:43:3)"))
+  push!(__assertions, (p_off < p_on => "VacuumPumpController: p_off must be below p_on (at VacuumPumpController.dyad:44:3)"))
 
   ### Equations
   push!(__eqs, connect(p_vac, above.u))
