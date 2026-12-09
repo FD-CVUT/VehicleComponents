@@ -9,13 +9,34 @@ brakes: C(1) = 1119.94915 N m. This checks ESP sign, axle and gain from the publ
 With demand stepped to 300 N m, ABS bypass must give demand + max(dT, 0) on *every* wheel,
 with front_active = 0: at 0.0375 s, FR is 300 + C(0.0375) = 650.23601 and the others are 300.
 The same result with FR slip set to -0.25 checks that bypass ignores slip without dropping ESP.
-With ABS on, FR tracks its request before slip (it increases by less than the 200 N m/tick
-build allowance after the initial catch-up). FR slip steps after the 0.030 s tick, so on the
-0.035 s tick the FR command falls by 200 to 300 + C(0.030) - 200 = 390.28359 N m. In that case
-FL is floored at zero by its signed ESP cut, since C(0.035) > 300, and front_active is 1.
+With ABS on, the first nonzero FR requests 300 + C(t) at 5, 10 and 15 ms are 354.623,
+406.582 and 456.007 N m. The 200 N m/tick cap gives commands of 200, 400 and 456.007 N m.
+Subsequent increments decrease exponentially (already 49.425 N m from 10 to 15 ms),
+so FR tracks and reaches 300 + C(0.030) = 590.28359 N m before slip. FR slip steps after
+that tick, so at 0.035 s the FR command falls by 200 to 300 + C(0.030) - 200 =
+390.28359 N m. FL is floored at zero by its signed ESP cut, since C(0.035) > 300, and
+front_active is 1.
 With ESP off and identical slip, FR instead falls from 300 to 100, FL keeps 300, and the flag
 still asserts. These cases distinguish inactive/active ABS from disabled ESP and catch a lost
 or cross-wired FR slip, signed FL correction or front-active path.
+
+With ESP off and no slip, the first build tick at 5 ms limits both front commands to
+min(300, 40000 * 0.005) = 200 N m. Both are below 300, so front_active = 1 at 7.5 ms;
+this catches a release-only flag. At 17.5 ms with ESP on and before the slip step, FR
+has caught up to 300 + C(0.015) = 456.00707 N m, but FL is cut to
+300 - C(0.015) = 143.99293 N m. Only FL is below its sampled request, so front_active = 1;
+this catches a flag that ignores FL.
+
+At measured yaw 0.15 rad/s, -40000 * (0.15 - 0.20 + 0.03) = +800 N m requests
++/-800 * 0.31 / (1.55 / 2) = +/-320 N m at RL/RR. With no slip, the 5 ms build
+starts at 200 N m and both rear modulators catch up at 10 ms (the largest request is
+300 + 320 * (1 - exp(-0.010/0.1)) = 330.452 N m; subsequent positive increments
+are below 200). RR's negative correction is applied after modulation. At 17.5 ms the held rear commands are 300 +/- 320 * (1 - exp(-0.015/0.1)),
+or RL = 344.57345 and RR = 255.42655 N m. This catches swapped rear corrections or outputs.
+With ESP off and select_low = false, both rears reach 300 at the second build tick.
+RL alone steps to -0.25 slip after 30 ms, releasing at 35 ms to 300 - 40000 * 0.005 =
+100 N m; RR stays at 300 N m. At 37.5 ms this catches swapped rear slips or outputs,
+or coupling that releases the non-slipping wheel.
 """
 test component BrakeControlUnit
   structural parameter period::Time = 0.005
@@ -35,11 +56,14 @@ test component BrakeControlUnit
   speed = BlockComponents.Sources.Constant(k = 20.0) {
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 950, "y2": 1050}}}
   }
-  zero = BlockComponents.Sources.Constant(k = 0.0) {
+  zero_slip = BlockComponents.Sources.Constant(k = 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 1200, "y2": 1300}}}
   }
   slip_fr = BlockComponents.Sources.Step(height = -0.25, start_time = 0.031) {
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 1450, "y2": 1550}}}
+  }
+  slip_rl = BlockComponents.Sources.Step(height = 0.0, start_time = 0.031) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 1700, "y2": 1800}}}
   }
   dut = VehicleComponents.Control.BrakeControlUnit(dt = period) {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 1200, "y1": 750, "y2": 1250}}}
@@ -81,7 +105,7 @@ relations
       "path": {}
     }
   }
-  connect(zero.y, dut.kappa_fl) {
+  connect(zero_slip.y, dut.kappa_fl) {
     "Dyad": {
       "edges": [
         {
@@ -115,13 +139,13 @@ relations
       "path": {}
     }
   }
-  connect(zero.y, dut.kappa_rl) {
+  connect(slip_rl.y, dut.kappa_rl) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 650, "y": 1250}, {"x": 650, "y": 1145}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 675, "y": 1750}, {"x": 675, "y": 1145}], "E": 2}],
       "path": {}
     }
   }
-  connect(zero.y, dut.kappa_rr) {
+  connect(zero_slip.y, dut.kappa_rr) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 650, "y": 1250}, {"x": 650, "y": 1202.5}], "E": 2}],
       "path": {}
@@ -249,6 +273,64 @@ metadata {
             "dut.front_active": 1.0
           }
         }
+      },
+      "rear_esp_understeer": {
+        "solver": "Auto",
+        "stop": 0.0175,
+        "abstol": 1.0e-9,
+        "reltol": 1.0e-9,
+        "params": {"measured.k": 0.15},
+        "expect": {
+          "final": {
+            "dut.tau_rl": 344.57344754,
+            "dut.tau_rr": 255.42655246
+          }
+        },
+        "atol": {"dut.tau_rl": 1.0e-5, "dut.tau_rr": 1.0e-5}
+      },
+      "independent_rear_release": {
+        "solver": "Auto",
+        "stop": 0.0375,
+        "abstol": 1.0e-9,
+        "reltol": 1.0e-9,
+        "params": {"dut.esp_on": false, "dut.select_low": false, "slip_fr.height": 0.0, "slip_rl.height": -0.25},
+        "expect": {
+          "final": {
+            "dut.tau_rl": 100.0,
+            "dut.tau_rr": 300.0
+          }
+        },
+        "atol": {"dut.tau_rl": 1.0e-8, "dut.tau_rr": 1.0e-8}
+      },
+      "front_build_active": {
+        "solver": "Auto",
+        "stop": 0.0075,
+        "abstol": 1.0e-9,
+        "reltol": 1.0e-9,
+        "params": {"dut.esp_on": false, "slip_fr.height": 0.0},
+        "expect": {
+          "final": {
+            "dut.tau_fl": 200.0,
+            "dut.tau_fr": 200.0,
+            "dut.front_active": 1.0
+          }
+        },
+        "atol": {"dut.tau_fl": 1.0e-8, "dut.tau_fr": 1.0e-8, "dut.front_active": 1.0e-8}
+      },
+      "front_esp_cut_active": {
+        "solver": "Auto",
+        "stop": 0.0175,
+        "abstol": 1.0e-9,
+        "reltol": 1.0e-9,
+        "params": {},
+        "expect": {
+          "final": {
+            "dut.tau_fl": 143.9929336,
+            "dut.tau_fr": 456.0070664,
+            "dut.front_active": 1.0
+          }
+        },
+        "atol": {"dut.tau_fl": 1.0e-5, "dut.tau_fr": 1.0e-5, "dut.front_active": 1.0e-8}
       },
       "esp_off_with_slip": {
         "stop": 0.0375,

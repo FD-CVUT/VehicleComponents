@@ -2,10 +2,11 @@
 Wheel-speed-only sampled brake estimator (course `Vehicle.Planar.BrakeWheelEstimator`).
 Inputs `omega_*` are wheel angular speeds [rad/s]; outputs are braking-negative `kappa_*` and
 longitudinal estimate `vx` [m/s], held between ticks of one clock with period `dt`.
-Zero initial references adopt measured rolling speed on the first tick; vx is the
-held maximum of the four sampled references. Each tick a reference rises to its measured
-rolling speed `radius * omega` immediately, or falls by at most `10 * dt` m/s. Each slip
-is rolling speed minus its own reference, divided by that reference with a 0.5 m/s floor.
+For nonnegative (forward) rolling speeds, zero initial references adopt measured rolling
+speed on the first tick. `vx` is the held maximum of the four sampled references. Each tick
+a reference rises to its measured rolling speed `radius * omega` immediately, or falls by at
+most `10 * dt` m/s. Each slip is rolling speed minus its own reference, divided by that
+reference with a 0.5 m/s floor.
 """
 component WheelEstimator
   omega_fl = RealInput(units = "rad/s") {
@@ -75,7 +76,7 @@ component WheelEstimator
   vx = RealOutput(units = "m/s") {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 950, "x2": 1050, "y1": 45, "y2": 145},
+        "icon": {"x1": 950, "x2": 1050, "y1": 850, "y2": 950},
         "diagram": {"x1": 3420, "x2": 3580, "y1": 175, "y2": 325}
       }
     }
@@ -272,8 +273,8 @@ relations
           "M": [
             {"x": 1200, "y": 2075},
             {"x": 1200, "y": 2050},
-            {"x": 3450, "y": 2050},
-            {"x": 3450, "y": 1650}
+            {"x": 3350, "y": 2050},
+            {"x": 3350, "y": 1650}
           ],
           "E": 2
         }
@@ -300,12 +301,8 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 900, "y": 2900},
-            {"x": 900, "y": 3000},
-            {"x": 1250, "y": 3000},
-            {"x": 1250, "y": 2550},
-            {"x": 1000, "y": 2550},
-            {"x": 1000, "y": 2470}
+            {"x": 960, "y": 2900},
+            {"x": 960, "y": 2470}
           ],
           "E": 2
         }

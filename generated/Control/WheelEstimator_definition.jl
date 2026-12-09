@@ -10,10 +10,11 @@
 Wheel-speed-only sampled brake estimator (course `Vehicle.Planar.BrakeWheelEstimator`).
 Inputs `omega_*` are wheel angular speeds [rad/s]; outputs are braking-negative `kappa_*` and
 longitudinal estimate `vx` [m/s], held between ticks of one clock with period `dt`.
-Zero initial references adopt measured rolling speed on the first tick; vx is the
-held maximum of the four sampled references. Each tick a reference rises to its measured
-rolling speed `radius * omega` immediately, or falls by at most `10 * dt` m/s. Each slip
-is rolling speed minus its own reference, divided by that reference with a 0.5 m/s floor.
+For nonnegative (forward) rolling speeds, zero initial references adopt measured rolling
+speed on the first tick. `vx` is the held maximum of the four sampled references. Each tick
+a reference rises to its measured rolling speed `radius * omega` immediately, or falls by at
+most `10 * dt` m/s. Each slip is rolling speed minus its own reference, divided by that
+reference with a 0.5 m/s floor.
 
 ## Parameters:
 

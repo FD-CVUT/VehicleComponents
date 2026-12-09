@@ -122,6 +122,88 @@ __dyad_run_test_case!(
 )
 __dyad_run_test_case!(
   VehicleComponents.Control.Tests.BrakeControlUnit,
+  "rear_esp_understeer for VehicleComponents.Control.Tests.BrakeControlUnit";
+  case_name="rear_esp_understeer",
+  component_stem="BrakeControlUnit",
+  module_path=String["Control", "Tests"],
+  start=0e+0,
+  stop=1.75e-2,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("measured.k" => 0.15),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.dut.tau_rl, "dut.tau_rl", 344.57344754, 0.00001, 1e-8),
+    (m -> m.dut.tau_rr, "dut.tau_rr", 255.42655246, 0.00001, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.Tests.BrakeControlUnit,
+  "independent_rear_release for VehicleComponents.Control.Tests.BrakeControlUnit";
+  case_name="independent_rear_release",
+  component_stem="BrakeControlUnit",
+  module_path=String["Control", "Tests"],
+  start=0e+0,
+  stop=3.75e-2,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("dut.esp_on" => false, "dut.select_low" => false, "slip_fr.height" => 0.0, "slip_rl.height" => -0.25),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.dut.tau_rl, "dut.tau_rl", 100, 1e-8, 1e-8),
+    (m -> m.dut.tau_rr, "dut.tau_rr", 300, 1e-8, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.Tests.BrakeControlUnit,
+  "front_build_active for VehicleComponents.Control.Tests.BrakeControlUnit";
+  case_name="front_build_active",
+  component_stem="BrakeControlUnit",
+  module_path=String["Control", "Tests"],
+  start=0e+0,
+  stop=7.5e-3,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("dut.esp_on" => false, "slip_fr.height" => 0.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.dut.tau_fl, "dut.tau_fl", 200, 1e-8, 1e-8),
+    (m -> m.dut.tau_fr, "dut.tau_fr", 200, 1e-8, 1e-8),
+    (m -> m.dut.front_active, "dut.front_active", 1, 1e-8, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.Tests.BrakeControlUnit,
+  "front_esp_cut_active for VehicleComponents.Control.Tests.BrakeControlUnit";
+  case_name="front_esp_cut_active",
+  component_stem="BrakeControlUnit",
+  module_path=String["Control", "Tests"],
+  start=0e+0,
+  stop=1.75e-2,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}(),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.dut.tau_fl, "dut.tau_fl", 143.9929336, 0.00001, 1e-8),
+    (m -> m.dut.tau_fr, "dut.tau_fr", 456.0070664, 0.00001, 1e-8),
+    (m -> m.dut.front_active, "dut.front_active", 1, 1e-8, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.Tests.BrakeControlUnit,
   "esp_off_with_slip for VehicleComponents.Control.Tests.BrakeControlUnit";
   case_name="esp_off_with_slip",
   component_stem="BrakeControlUnit",

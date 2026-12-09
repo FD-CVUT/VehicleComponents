@@ -22,7 +22,7 @@ at `R_build`; negative rates follow the lag without that cap.
 | `radius`         | Wheel radius (repository default)                         | m  |   0.31 |
 | `T_max`         | Maximum wheel torque request (assumed)                         | N.m  |   2500.0 |
 | `T_build`         | Pressure build lag (assumed)                         | s  |   0.1 |
-| `R_build`         | Maximum rate of brake-torque increase in N.m/s; a pump-based unit builds front-lock torque in about 0.34 s                         | --  |   1.0e9 |
+| `R_build`         | Maximum positive rate of change of each wheel torque correction [N m/s] (assumed)                         | --  |   1.0e9 |
 
 ## Connectors
 
@@ -94,7 +94,7 @@ at `R_build`; negative rates follow the lag without that cap.
   append!(__params, @parameters (T_build::Real), [description = "Pressure build lag (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_build, __local__T_build)
   __local__R_build = R_build
-  append!(__params, @parameters (R_build::Real), [description = "Maximum rate of brake-torque increase in N.m/s; a pump-based unit builds front-lock torque in about 0.34 s"])
+  append!(__params, @parameters (R_build::Real), [description = "Maximum positive rate of change of each wheel torque correction [N m/s] (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, R_build, __local__R_build)
 
   ### Final Parameters (assignments)

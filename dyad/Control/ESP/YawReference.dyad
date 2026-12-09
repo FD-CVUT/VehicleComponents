@@ -1,7 +1,7 @@
 """
 Friction-limited bicycle-model yaw-rate reference. Inputs `delta_sw` and `vx` are the
 measured steering-wheel angle and longitudinal speed; output `r_ref` is the reference
- yaw rate. A fixed steering ratio and understeer gradient give the nominal rate. The
+yaw rate. A fixed steering ratio and understeer gradient give the nominal rate. The
 friction bound uses estimated grip and a speed floor, and limits either sign equally.
 """
 component YawReference

@@ -17,13 +17,34 @@ brakes: C(1) = 1119.94915 N m. This checks ESP sign, axle and gain from the publ
 With demand stepped to 300 N m, ABS bypass must give demand + max(dT, 0) on *every* wheel,
 with front_active = 0: at 0.0375 s, FR is 300 + C(0.0375) = 650.23601 and the others are 300.
 The same result with FR slip set to -0.25 checks that bypass ignores slip without dropping ESP.
-With ABS on, FR tracks its request before slip (it increases by less than the 200 N m/tick
-build allowance after the initial catch-up). FR slip steps after the 0.030 s tick, so on the
-0.035 s tick the FR command falls by 200 to 300 + C(0.030) - 200 = 390.28359 N m. In that case
-FL is floored at zero by its signed ESP cut, since C(0.035) > 300, and front_active is 1.
+With ABS on, the first nonzero FR requests 300 + C(t) at 5, 10 and 15 ms are 354.623,
+406.582 and 456.007 N m. The 200 N m/tick cap gives commands of 200, 400 and 456.007 N m.
+Subsequent increments decrease exponentially (already 49.425 N m from 10 to 15 ms),
+so FR tracks and reaches 300 + C(0.030) = 590.28359 N m before slip. FR slip steps after
+that tick, so at 0.035 s the FR command falls by 200 to 300 + C(0.030) - 200 =
+390.28359 N m. FL is floored at zero by its signed ESP cut, since C(0.035) > 300, and
+front_active is 1.
 With ESP off and identical slip, FR instead falls from 300 to 100, FL keeps 300, and the flag
 still asserts. These cases distinguish inactive/active ABS from disabled ESP and catch a lost
 or cross-wired FR slip, signed FL correction or front-active path.
+
+With ESP off and no slip, the first build tick at 5 ms limits both front commands to
+min(300, 40000 * 0.005) = 200 N m. Both are below 300, so front_active = 1 at 7.5 ms;
+this catches a release-only flag. At 17.5 ms with ESP on and before the slip step, FR
+has caught up to 300 + C(0.015) = 456.00707 N m, but FL is cut to
+300 - C(0.015) = 143.99293 N m. Only FL is below its sampled request, so front_active = 1;
+this catches a flag that ignores FL.
+
+At measured yaw 0.15 rad/s, -40000 * (0.15 - 0.20 + 0.03) = +800 N m requests
++/-800 * 0.31 / (1.55 / 2) = +/-320 N m at RL/RR. With no slip, the 5 ms build
+starts at 200 N m and both rear modulators catch up at 10 ms (the largest request is
+300 + 320 * (1 - exp(-0.010/0.1)) = 330.452 N m; subsequent positive increments
+are below 200). RR's negative correction is applied after modulation. At 17.5 ms the held rear commands are 300 +/- 320 * (1 - exp(-0.015/0.1)),
+or RL = 344.57345 and RR = 255.42655 N m. This catches swapped rear corrections or outputs.
+With ESP off and select_low = false, both rears reach 300 at the second build tick.
+RL alone steps to -0.25 slip after 30 ms, releasing at 35 ms to 300 - 40000 * 0.005 =
+100 N m; RR stays at 300 N m. At 37.5 ms this catches swapped rear slips or outputs,
+or coupling that releases the non-slipping wheel.
 
 ## Parameters:
 
@@ -90,12 +111,15 @@ or cross-wired FR slip, signed FL correction or front-active path.
   # Subcomponent speed of type BlockComponents.Sources.Constant
   speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
   push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = speed_overrides))
-  # Subcomponent zero of type BlockComponents.Sources.Constant
-  zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
-  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_overrides))
+  # Subcomponent zero_slip of type BlockComponents.Sources.Constant
+  zero_slip_overrides = __pop_subcomponent_overrides!(__overrides, "zero_slip")
+  push!(__systems, @named zero_slip = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_slip_overrides))
   # Subcomponent slip_fr of type BlockComponents.Sources.Step
   slip_fr_overrides = __pop_subcomponent_overrides!(__overrides, "slip_fr")
   push!(__systems, @named slip_fr = BlockComponents.Sources.Step(; height=-0.25, start_time=0.031, __overrides = slip_fr_overrides))
+  # Subcomponent slip_rl of type BlockComponents.Sources.Step
+  slip_rl_overrides = __pop_subcomponent_overrides!(__overrides, "slip_rl")
+  push!(__systems, @named slip_rl = BlockComponents.Sources.Step(; height=Float64(0.0), start_time=0.031, __overrides = slip_rl_overrides))
   # Subcomponent dut of type VehicleComponents.Control.BrakeControlUnit
   dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
   push!(__systems, @named dut = VehicleComponents.Control.BrakeControlUnit(; dt=period, __overrides = dut_overrides))
@@ -115,10 +139,10 @@ or cross-wired FR slip, signed FL correction or front-active path.
   push!(__eqs, connect(steer.y, dut.delta_sw))
   push!(__eqs, connect(measured.y, dut.r))
   push!(__eqs, connect(speed.y, dut.vx))
-  push!(__eqs, connect(zero.y, dut.kappa_fl))
+  push!(__eqs, connect(zero_slip.y, dut.kappa_fl))
   push!(__eqs, connect(slip_fr.y, dut.kappa_fr))
-  push!(__eqs, connect(zero.y, dut.kappa_rl))
-  push!(__eqs, connect(zero.y, dut.kappa_rr))
+  push!(__eqs, connect(slip_rl.y, dut.kappa_rl))
+  push!(__eqs, connect(zero_slip.y, dut.kappa_rr))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

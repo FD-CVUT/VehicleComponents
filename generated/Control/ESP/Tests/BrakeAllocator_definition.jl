@@ -14,7 +14,11 @@ swapped axles, reversed signs, or using the full track instead of half the track
 At -20000 N m the unclipped magnitude 8000 N m must saturate at 2500 N m.
 With no active rate cap the zero-start response is request * (1 - exp(-t / 0.1)),
 so at 1 s the magnitudes are 1119.94915 or 2499.88650 N m. At one time constant they
-are 707.97503 N m, catching a lost or incorrect T_build lag. With R_build = 1000 N m/s
+are 707.97503 N m, catching a lost or incorrect T_build lag. Reversing Mz at fixed
+axle selection reverses both selected torques: +2800 N m in oversteer gives front
+(+1119.94915, -1119.94915) at 1 s, and -2800 N m in understeer gives rear
+(-1119.94915, +1119.94915), using the same 1120 * (1 - exp(-10)) magnitude.
+These cases catch signs hard-coded by axle. With R_build = 1000 N m/s
 and t = 0.1 s the positive slope remains capped: even at 100 N m the unconstrained
 slope is 10200 N m/s. The negative slope stays uncapped, catching a symmetric cap.
 """

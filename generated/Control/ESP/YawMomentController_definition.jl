@@ -8,7 +8,7 @@
    YawMomentController(; name, Kp, Ki, deadband, v_on, Mz_max, __overrides)
 
 Continuous yaw-error controller. Inputs `r`, `r_ref`, and `vx` are measured and reference
- yaw rate and measured longitudinal speed. Output `Mz` is the corrective moment (zero at
+yaw rate and measured longitudinal speed. Output `Mz` is the corrective moment (zero at
 or below the enable speed); `oversteer` is true when the measured magnitude exceeds the
 reference magnitude, independently of the speed gate. Signed yaw error drives the
 proportional deadzone and, before the deadzone, the optional integral action (`Ki = 0`

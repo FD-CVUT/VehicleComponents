@@ -27,7 +27,7 @@ component BrakeAllocator
   parameter T_max::Torque = 2500.0
   "Pressure build lag (assumed)"
   parameter T_build::Time = 0.1
-  "Maximum rate of brake-torque increase in N.m/s; a pump-based unit builds front-lock torque in about 0.34 s"
+  "Maximum positive rate of change of each wheel torque correction [N m/s] (assumed)"
   parameter R_build::Real = 1.0e9
   variable T::Torque
   variable req_fl::Torque

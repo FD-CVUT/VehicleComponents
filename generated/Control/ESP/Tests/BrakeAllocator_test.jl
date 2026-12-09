@@ -50,6 +50,46 @@ __dyad_run_test_case!(
 )
 __dyad_run_test_case!(
   VehicleComponents.Control.ESP.Tests.BrakeAllocator,
+  "positive_oversteer for VehicleComponents.Control.ESP.Tests.BrakeAllocator";
+  case_name="positive_oversteer",
+  component_stem="BrakeAllocator",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("moment.k" => 2800.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 1119.94915, 0.001, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", -1119.94915, 0.001, 1e-7),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.BrakeAllocator,
+  "negative_understeer for VehicleComponents.Control.ESP.Tests.BrakeAllocator";
+  case_name="negative_understeer",
+  component_stem="BrakeAllocator",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("moment.k" => -2800.0, "mode.k" => false),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", -1119.94915, 0.001, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 1119.94915, 0.001, 1e-7),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.BrakeAllocator,
   "saturated for VehicleComponents.Control.ESP.Tests.BrakeAllocator";
   case_name="saturated",
   component_stem="BrakeAllocator",

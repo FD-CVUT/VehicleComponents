@@ -28,6 +28,50 @@ __dyad_run_test_case!(
 )
 __dyad_run_test_case!(
   VehicleComponents.Control.ESP.Tests.Controller,
+  "understeer for VehicleComponents.Control.ESP.Tests.Controller";
+  case_name="understeer",
+  component_stem="Controller",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("measured.k" => 0.15),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.esp.dT_fl, "esp.dT_fl", 0, 1e-8, 1e-7),
+    (m -> m.esp.dT_fr, "esp.dT_fr", 0, 1e-8, 1e-7),
+    (m -> m.esp.dT_rl, "esp.dT_rl", 319.98547, 0.001, 1e-7),
+    (m -> m.esp.dT_rr, "esp.dT_rr", -319.98547, 0.001, 1e-7),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.Controller,
+  "understeer_disabled for VehicleComponents.Control.ESP.Tests.Controller";
+  case_name="understeer_disabled",
+  component_stem="Controller",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("measured.k" => 0.15, "esp.esp_on" => false),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[
+    (m -> m.esp.dT_fl, "esp.dT_fl", 0, 1e-8, 1e-7),
+    (m -> m.esp.dT_fr, "esp.dT_fr", 0, 1e-8, 1e-7),
+    (m -> m.esp.dT_rl, "esp.dT_rl", 0, 1e-8, 1e-7),
+    (m -> m.esp.dT_rr, "esp.dT_rr", 0, 1e-8, 1e-7),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.Controller,
   "disabled for VehicleComponents.Control.ESP.Tests.Controller";
   case_name="disabled",
   component_stem="Controller",

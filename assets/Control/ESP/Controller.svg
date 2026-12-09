@@ -19,7 +19,7 @@
     <text x="825" y="813" text-anchor="end">dT_rr</text>
   </g>
   <g text-anchor="middle" font-family="DejaVu Sans, sans-serif">
-    <text x="500" y="507" fill="#bf0000" font-size="116">ESP</text>
-    <text x="500" y="595" fill="#141414" font-size="46">STABILITY CONTROL</text>
+    <text x="500" y="486" fill="#bf0000" font-size="75">ESP</text>
+    <text x="500" y="552" fill="#141414" font-size="38">STABILITY CONTROL</text>
   </g>
 </svg>
