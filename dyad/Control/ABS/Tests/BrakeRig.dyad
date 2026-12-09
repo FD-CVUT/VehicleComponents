@@ -1,6 +1,7 @@
 """
 Hard stop from 25 m/s on a flat road, with one equivalent braked wheel on a 1400 kg body.
-The wheel starts at 25/0.31 rad/s (zero slip). With no drag or rolling resistance the
+The initial body speed is set to 25 m/s in all cases. The wheel starts at 25/0.31 rad/s,
+so (0.31 * (25/0.31) - 25) / 25 = 0 initial slip. With no drag or rolling resistance the
 body deceleration is mu * g: the tire peaks at mu = 1 at |kappa| = 0.04 and slides at
 mu_s = 0.7 from |kappa| = 0.12. At 2 s the peak-grip speed floor is 25 - 2g = 5.3867 m/s.
 
@@ -27,9 +28,10 @@ from 0.025 to 0.089. The ideal and wheel-only controllers start releasing around
 0.04 peak, so require a whole-stop friction impulse of at least 0.8*g*(2 - 0.15), budgeting
 0.15 s of equivalent lost braking for torque buildup and release excursions. For scale,
 the slower ideal command ramps to 0.8*r*m*g in 0.17 s (half that time in equivalent lost
-impulse for a linear ramp), followed by the 0.03 s actuator lag. This is a cycle-average
-performance target, not a pointwise slip requirement. It puts the speed ceiling at
-10.49 m/s, at least 0.37 m/s below the locked floor. Final slip must be in [-0.25, 0]:
+impulse for a linear ramp), followed by the 0.03 s actuator lag. The 10.49 m/s speed
+ceiling is a performance target (mean mu of at least 0.8 after the 0.15 s allowance),
+not a bound proved by the controller. It is at least 0.37 m/s below the locked floor.
+The final-slip band [-0.25, 0] catches a wheel locked at the end, not a transient lock:
 0.04 is the predicted release target, 0.20 the wheel-only lock threshold, and the extra
 0.05 allows for estimated vs. true slip and for the sampled actuator response.
 """
@@ -363,9 +365,12 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "atol": {"body_speed.v": 2.55165, "wheel.kappa": 0.125},
-        "rtol": {"body_speed.v": 0.0, "wheel.kappa": 0.0},
-        "expect": {"final": {"body_speed.v": 7.93835, "wheel.kappa": -0.125}}
+        "atol": {"ideal.v": 1e-8, "ideal.kappa": 1e-8, "body_speed.v": 2.55165, "wheel.kappa": 0.125},
+        "rtol": {"ideal.v": 0.0, "ideal.kappa": 0.0, "body_speed.v": 0.0, "wheel.kappa": 0.0},
+        "expect": {
+          "initial": {"ideal.v": 25.0, "ideal.kappa": 0.0},
+          "final": {"body_speed.v": 7.93835, "wheel.kappa": -0.125}
+        }
       },
       "ideal": {
         "stop": 2.0,
@@ -373,9 +378,12 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "params": {"sampled": false},
-        "atol": {"body_speed.v": 2.55165, "wheel.kappa": 0.125},
-        "rtol": {"body_speed.v": 0.0, "wheel.kappa": 0.0},
-        "expect": {"final": {"body_speed.v": 7.93835, "wheel.kappa": -0.125}}
+        "atol": {"ideal.v": 1e-8, "ideal.kappa": 1e-8, "body_speed.v": 2.55165, "wheel.kappa": 0.125},
+        "rtol": {"ideal.v": 0.0, "ideal.kappa": 0.0, "body_speed.v": 0.0, "wheel.kappa": 0.0},
+        "expect": {
+          "initial": {"ideal.v": 25.0, "ideal.kappa": 0.0},
+          "final": {"body_speed.v": 7.93835, "wheel.kappa": -0.125}
+        }
       },
       "locked": {
         "stop": 2.0,
@@ -383,9 +391,12 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "params": {"abs_on": false},
-        "atol": {"body_speed.v": 0.285, "wheel.kappa": 0.002},
-        "rtol": {"body_speed.v": 0.0, "wheel.kappa": 0.0},
-        "expect": {"final": {"body_speed.v": 11.145, "wheel.kappa": -1.0}}
+        "atol": {"ideal.v": 1e-8, "ideal.kappa": 1e-8, "body_speed.v": 0.285, "wheel.kappa": 0.002},
+        "rtol": {"ideal.v": 0.0, "ideal.kappa": 0.0, "body_speed.v": 0.0, "wheel.kappa": 0.0},
+        "expect": {
+          "initial": {"ideal.v": 25.0, "ideal.kappa": 0.0},
+          "final": {"body_speed.v": 11.145, "wheel.kappa": -1.0}
+        }
       }
     }
   }

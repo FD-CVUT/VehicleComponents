@@ -11,7 +11,8 @@ One sampled wheel-brake channel (course `Vehicle.Planar.BrakeChannel`). Inputs o
 brake `demand` and stability-control correction `dT` [N m], braking-negative slip `kappa`, and
 reference speed `v_ref` [m/s]. Output `tau_cmd` is the nonnegative brake command [N m].
 
-Each tick sends demand + max(dT, 0) to the modulator, whose sample period defaults to `clk`'s.
+`dt` must equal the period of the periodic clock driving this component; leave it at its default.
+Each tick sends demand + max(dT, 0) to the modulator.
 A negative correction cuts the result by adding min(dT, 0) and flooring it at zero. This ordering
 keeps the cut effective even when ABS already holds torque below driver demand.
 

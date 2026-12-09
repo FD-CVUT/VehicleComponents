@@ -8,13 +8,19 @@
    Modulator(; name, __overrides)
 
 10 ms ticks at 0, 0.01, ... s. Demand rises from 0 to 1800 N m at 0.005 s and slip falls from
-0 to -0.1 at 0.035 s. From the zero-torque off phase, 80,000 N m/s gives 800, 1600 and then
+0 to -0.02 at 0.035 s. From the zero-torque off phase, 80,000 N m/s gives 800, 1600 and then
 1800 N m (capped by demand) at 0.01, 0.02 and 0.03 s. With zero vehicle speed, the off case
 instead passes 1800 N m directly on the first tick with positive demand.
 
-At 0.04 s the slip derivative is -0.1 / 0.01 = -10/s; the prediction is -0.4, below -0.04.
+At 0.04 s raw slip -0.02 is above both release thresholds. Its backward difference is
+-0.02 / 0.01 = -2/s, making predicted slip -0.02 + 0.03 * (-2) = -0.08, below -0.04.
 Release latches 1800 N m and subtracts 800 N m, leaving 1000 N m. Since 1000 <= 0.6 * 1800 =
 1080, the 0.05 s tick enters hold and keeps 1000 N m; the slip derivative is then zero.
+
+For hard lock, step to -0.25 instead: with T_p = 0 the predicted slip is -0.25, above the
+case's -0.30 predictive threshold but below -lambda_lock = -0.20. The derivative is
+-0.25 / 0.01 = -25/s and the same first-release rate takes 1800 to 1000 N m.
+Both release cases start off (phase 2) with zero command, lock memory and slip rate.
 """
 @component function Modulator(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -77,7 +83,7 @@ Release latches 1800 N m and subtracts 800 N m, leaving 1000 N m. Since 1000 <= 
   push!(__systems, @named sample_speed = DiscreteComponents.Sampler(; __overrides = sample_speed_overrides))
   # Subcomponent slip of type BlockComponents.Sources.Step
   slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
-  push!(__systems, @named slip = BlockComponents.Sources.Step(; height=-0.1, start_time=0.035, __overrides = slip_overrides))
+  push!(__systems, @named slip = BlockComponents.Sources.Step(; height=-0.02, start_time=0.035, __overrides = slip_overrides))
   # Subcomponent sample_slip of type DiscreteComponents.Sampler
   sample_slip_overrides = __pop_subcomponent_overrides!(__overrides, "sample_slip")
   push!(__systems, @named sample_slip = DiscreteComponents.Sampler(; __overrides = sample_slip_overrides))

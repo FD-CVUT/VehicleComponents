@@ -1,12 +1,18 @@
 """
 10 ms ticks at 0, 0.01, ... s. Demand rises from 0 to 1800 N m at 0.005 s and slip falls from
-0 to -0.1 at 0.035 s. From the zero-torque off phase, 80,000 N m/s gives 800, 1600 and then
+0 to -0.02 at 0.035 s. From the zero-torque off phase, 80,000 N m/s gives 800, 1600 and then
 1800 N m (capped by demand) at 0.01, 0.02 and 0.03 s. With zero vehicle speed, the off case
 instead passes 1800 N m directly on the first tick with positive demand.
 
-At 0.04 s the slip derivative is -0.1 / 0.01 = -10/s; the prediction is -0.4, below -0.04.
+At 0.04 s raw slip -0.02 is above both release thresholds. Its backward difference is
+-0.02 / 0.01 = -2/s, making predicted slip -0.02 + 0.03 * (-2) = -0.08, below -0.04.
 Release latches 1800 N m and subtracts 800 N m, leaving 1000 N m. Since 1000 <= 0.6 * 1800 =
 1080, the 0.05 s tick enters hold and keeps 1000 N m; the slip derivative is then zero.
+
+For hard lock, step to -0.25 instead: with T_p = 0 the predicted slip is -0.25, above the
+case's -0.30 predictive threshold but below -lambda_lock = -0.20. The derivative is
+-0.25 / 0.01 = -25/s and the same first-release rate takes 1800 to 1000 N m.
+Both release cases start off (phase 2) with zero command, lock memory and slip rate.
 """
 test component Modulator
   clock = DiscreteComponents.PeriodicClock(dt = 0.01) {
@@ -26,7 +32,7 @@ test component Modulator
   sample_speed = DiscreteComponents.Sampler() {
     "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 550, "y2": 650}}}
   }
-  slip = BlockComponents.Sources.Step(height = -0.1, start_time = 0.035) {
+  slip = BlockComponents.Sources.Step(height = -0.02, start_time = 0.035) {
     "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 250, "y2": 350}}}
   }
   sample_slip = DiscreteComponents.Sampler() {
@@ -165,10 +171,27 @@ metadata {
         },
         "expect": {
           "initial": {"command.y": 0.0, "phase.y": 2.0, "lock.y": 0.0, "slip_rate.y": 0.0},
-          "final": {"command.y": 1000.0, "phase.y": -1.0, "lock.y": 1800.0, "slip_rate.y": -10.0}
+          "final": {"command.y": 1000.0, "phase.y": -1.0, "lock.y": 1800.0, "slip_rate.y": -2.0}
         }
       },
-      "hold": {
+      "hard_lock": {
+  "stop": 0.045,
+  "solver": "Auto",
+  "abstol": 1e-9,
+  "reltol": 1e-9,
+  "params": {"slip.height": -0.25, "dut.T_p": 0.0, "dut.lambda_1": 0.30},
+  "atol": {
+    "command.y": 1.0e-8,
+    "phase.y": 1.0e-8,
+    "lock.y": 1.0e-8,
+    "slip_rate.y": 1.0e-8
+  },
+  "expect": {
+    "initial": {"command.y": 0.0, "phase.y": 2.0, "lock.y": 0.0, "slip_rate.y": 0.0},
+    "final": {"command.y": 1000.0, "phase.y": -1.0, "lock.y": 1800.0, "slip_rate.y": -25.0}
+  }
+},
+"hold": {
         "stop": 0.055,
         "solver": "Auto",
         "abstol": 1e-9,

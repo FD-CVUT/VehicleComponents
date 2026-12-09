@@ -9,7 +9,8 @@
 
 Wheel-speed-only estimate of braking slip on `clk` (course `Vehicle.ABSWheelOnlyEstimatorDiscrete`).
 Input `omega` is wheel angular speed [rad/s]; outputs are `lambda` (negative in braking),
-`v_ref_out` [m/s] and `a_w_out` [m/s²]. `dt` defaults to the clock period.
+`v_ref_out` [m/s] and `a_w_out` [m/s²].
+`dt` must equal the period of the periodic clock driving this component; leave it at its default.
 
 Each tick sets wheel speed to `radius * omega` and wheel acceleration to its backward difference
 (using `omega0` before the first tick). The reference starts at `v_ref0`; it can rise immediately

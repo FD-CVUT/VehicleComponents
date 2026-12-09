@@ -1,15 +1,21 @@
 """
-At startup the default wheel and reference are stationary; demand is zero (off). At 0.005 s
+In the build cases the wheel and reference are initially stationary; demand is zero (off). At 0.005 s
 wheel speed and demand step to 80 rad/s and 1500 N m. At the 0.01 s tick, 80 * 0.25 = 20 m/s,
 so the reference jumps to 20 m/s, slip stays zero, and wheel acceleration is 20/0.01 = 2000
 m/s². With those estimates on the same tick, the modulator increases by 80,000 * 0.01 = 800 N m.
 At 0.02 s the next increment caps at 1500 N m and wheel acceleration is zero.
+
+In the release case wheel speed starts at 72 rad/s with zero demand (and zero command);
+the 80 rad/s pulse ends at 0.025 s, dropping wheel speed to 72 rad/s.
+On the 0.03 s tick, reference is max(72 * 0.25, 20 - 10 * 0.01) = 19.9 m/s, and slip
+is (18 - 19.9) / 19.9 = -0.09547738693. The estimate crosses the release threshold even
+before prediction, so the first release subtracts 80,000 * 0.01 from 1500, giving 700 N m.
 """
 test component WheelOnly
   clock = DiscreteComponents.PeriodicClock(dt = 0.01) {
     "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 200, "y2": 300}}}
   }
-  omega = BlockComponents.Sources.Step(height = 80.0, start_time = 0.005) {
+  omega = BlockComponents.Sources.Pulse(amplitude = 80.0, offset = 0.0, start_time = 0.005, period = 0.04, duty_cycle = 0.5) {
     "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 500, "y2": 600}}}
   }
   sample_omega = DiscreteComponents.Sampler() {
@@ -260,6 +266,18 @@ metadata {
             "reference.y": 20.0,
             "acceleration.y": 0.0
           }
+        }
+      },
+      "slip_release": {
+        "stop": 0.035,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"omega.offset": 72.0},
+        "atol": {"command.y": 1e-8, "slip.y": 1e-8, "reference.y": 1e-8},
+        "expect": {
+          "initial": {"command.y": 0.0},
+          "final": {"command.y": 700.0, "slip.y": -0.09547738693, "reference.y": 19.9}
         }
       }
     }

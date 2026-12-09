@@ -78,7 +78,34 @@ __dyad_run_test_case!(
     (m -> m.command.y, "command.y", 1000, 1e-8, 1e-8),
     (m -> m.phase.y, "phase.y", -1, 1e-8, 1e-8),
     (m -> m.lock.y, "lock.y", 1800, 1e-8, 1e-8),
-    (m -> m.slip_rate.y, "slip_rate.y", -10, 1e-8, 1e-8),
+    (m -> m.slip_rate.y, "slip_rate.y", -2, 1e-8, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ABS.Tests.Modulator,
+  "hard_lock for VehicleComponents.Control.ABS.Tests.Modulator";
+  case_name="hard_lock",
+  component_stem="Modulator",
+  module_path=String["Control", "ABS", "Tests"],
+  start=0e+0,
+  stop=4.5e-2,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("slip.height" => -0.25, "dut.T_p" => 0.0, "dut.lambda_1" => 0.3),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.command.y, "command.y", 0, 1e-8, 1e-8),
+    (m -> m.phase.y, "phase.y", 2, 1e-8, 1e-8),
+    (m -> m.lock.y, "lock.y", 0, 1e-8, 1e-8),
+    (m -> m.slip_rate.y, "slip_rate.y", 0, 1e-8, 1e-8),
+  ],
+  expected_final=Tuple[
+    (m -> m.command.y, "command.y", 1000, 1e-8, 1e-8),
+    (m -> m.phase.y, "phase.y", -1, 1e-8, 1e-8),
+    (m -> m.lock.y, "lock.y", 1800, 1e-8, 1e-8),
+    (m -> m.slip_rate.y, "slip_rate.y", -25, 1e-8, 1e-8),
   ],
   signals=Tuple[],
 )

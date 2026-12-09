@@ -7,11 +7,17 @@
 @doc Markdown.doc"""
    WheelOnly(; name, __overrides)
 
-At startup the default wheel and reference are stationary; demand is zero (off). At 0.005 s
+In the build cases the wheel and reference are initially stationary; demand is zero (off). At 0.005 s
 wheel speed and demand step to 80 rad/s and 1500 N m. At the 0.01 s tick, 80 * 0.25 = 20 m/s,
 so the reference jumps to 20 m/s, slip stays zero, and wheel acceleration is 20/0.01 = 2000
 m/s². With those estimates on the same tick, the modulator increases by 80,000 * 0.01 = 800 N m.
 At 0.02 s the next increment caps at 1500 N m and wheel acceleration is zero.
+
+In the release case wheel speed starts at 72 rad/s with zero demand (and zero command);
+the 80 rad/s pulse ends at 0.025 s, dropping wheel speed to 72 rad/s.
+On the 0.03 s tick, reference is max(72 * 0.25, 20 - 10 * 0.01) = 19.9 m/s, and slip
+is (18 - 19.9) / 19.9 = -0.09547738693. The estimate crosses the release threshold even
+before prediction, so the first release subtracts 80,000 * 0.01 from 1500, giving 700 N m.
 """
 @component function WheelOnly(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -60,9 +66,9 @@ At 0.02 s the next increment caps at 1500 N m and wheel acceleration is zero.
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
   clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
   push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=0.01, __symbol_overrides(clock_overrides)...))
-  # Subcomponent omega of type BlockComponents.Sources.Step
+  # Subcomponent omega of type BlockComponents.Sources.Pulse
   omega_overrides = __pop_subcomponent_overrides!(__overrides, "omega")
-  push!(__systems, @named omega = BlockComponents.Sources.Step(; height=Float64(80.0), start_time=0.005, __overrides = omega_overrides))
+  push!(__systems, @named omega = BlockComponents.Sources.Pulse(; amplitude=Float64(80.0), offset=Float64(0.0), start_time=0.005, period=0.04, duty_cycle=0.5, __overrides = omega_overrides))
   # Subcomponent sample_omega of type DiscreteComponents.Sampler
   sample_omega_overrides = __pop_subcomponent_overrides!(__overrides, "sample_omega")
   push!(__systems, @named sample_omega = DiscreteComponents.Sampler(; __overrides = sample_omega_overrides))

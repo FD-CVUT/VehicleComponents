@@ -10,9 +10,12 @@
 Remember that anti-lock control intervened during the current brake application. No clock is needed.
 
 Ports: `active` is the Real-valued ABS intervention flag, `vx` is forward speed [m/s], `demand`
-is normalized brake demand, and `y` is the Real-valued latched flag. Set when `active > 0.5`;
-reset when `vx < 0.5` or `demand < 0.01`. Reset wins, even with an intervention present. `y`
-follows the latched memory with time constant `latch_time` and starts in agreement with the requests.
+is per-wheel friction brake demand [N m], and `y` is the Real-valued latched output. Set when
+`active > 0.5`; reset when `vx < 0.5 m/s` or `demand < 0.01 N m`. Reset wins.
+
+Unlike the course's thresholded 0/1 output, `y` is the latch's continuous lag with time constant
+`latch_time`. It starts at 1 if set is requested and reset is not (the course always started at
+0). A set request commits immediately; the course ignored pulses shorter than `latch_time ln 2`.
 
 ## Parameters:
 

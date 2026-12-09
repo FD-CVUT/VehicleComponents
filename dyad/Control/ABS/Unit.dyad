@@ -7,9 +7,13 @@ One periodic clock samples all inputs every `dt` (5 ms by default). The four bra
 `front_active` hold their last sampled values; between ticks changes at the inputs do not reach
 these outputs. With `select_low`, the rear brakes take the smaller rear command. `front_active`
 is 1 whenever a front command is held below its same-tick demand plus positive correction; this
-can happen on initial buildup, release, hold, reapply, or negative correction. With `abs_on =
-false`, each wheel instead receives continuous demand plus its positive correction, rear
-select-low is bypassed, and `front_active` is zero.
+can happen on initial build-up, release, hold, reapply, or a negative stability correction. From
+zero, an ordinary step request `R > 0` with no slip or correction sets the flag for
+`ceil(R / (k_inc_fast * dt)) - 1` ticks: build-up is 200 N m per tick at the defaults.
+`dt` must equal the period of the periodic clock driving the sampled components; the internal
+clock uses it directly. Leave it at its default. With `abs_on = false`, each wheel instead
+receives continuous demand plus its positive correction, rear select-low is bypassed, and
+`front_active` is zero.
 """
 component Unit
   demand = RealInput(units = "N.m") {
@@ -132,7 +136,7 @@ component Unit
       }
     }
   }
-  structural parameter dt::Time = 0.005
+  structural parameter dt::Time(min = eps(Float64)) = 0.005
   "Enable sampled anti-lock modulation instead of the continuous bypass"
   structural parameter abs_on::Boolean = true
   structural parameter select_low::Boolean = true

@@ -2,7 +2,8 @@
 Sampled ABS torque modulator (course `Vehicle.ABSModulatorDiscrete`). Inputs on `clk` are
 negative-in-braking slip `lambda`, reference speed `v_ref` [m/s], and brake `demand` [N m].
 Outputs are `tau_cmd` [N m], `phase_out` (-1 release, 0 hold, 1 increase, 2 off),
-`tau_lock_out` [N m] and `lambda_dot_out` [1/s]. The period `dt` defaults to the input clock's.
+`tau_lock_out` [N m] and `lambda_dot_out` [1/s].
+`dt` must equal the period of the periodic clock driving this component; leave it at its default.
 
 Each tick predicts slip as the current sample plus `T_p` times its backward difference. Off
 (below `v_min` or nonpositive demand) tracks nonnegative demand directly. From increase or off,
@@ -27,7 +28,7 @@ component Modulator@[input clk extends Discrete]
   phase_out = RealOutput@[clk]() {^phase_out}
   tau_lock_out = RealOutput@[clk]() {^tau_lock_out}
   lambda_dot_out = RealOutput@[clk]() {^lambda_dot_out}
-  structural parameter dt::Time = SampleTime()
+  structural parameter dt::Time(min = eps(Float64)) = SampleTime()
   parameter T_p::Time(min = 0.0) = 0.03
   parameter lambda_1::Real = 0.04
   parameter lambda_lock::Real = 0.20

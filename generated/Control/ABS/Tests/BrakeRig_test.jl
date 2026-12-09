@@ -17,7 +17,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.ideal.v, "ideal.v", 25, 1e-8, 0),
+    (m -> m.ideal.kappa, "ideal.kappa", 0, 1e-8, 0),
+  ],
   expected_final=Tuple[
     (m -> m.body_speed.v, "body_speed.v", 7.93835, 2.55165, 0),
     (m -> m.wheel.kappa, "wheel.kappa", -0.125, 0.125, 0),
@@ -37,7 +40,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("sampled" => false),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.ideal.v, "ideal.v", 25, 1e-8, 0),
+    (m -> m.ideal.kappa, "ideal.kappa", 0, 1e-8, 0),
+  ],
   expected_final=Tuple[
     (m -> m.body_speed.v, "body_speed.v", 7.93835, 2.55165, 0),
     (m -> m.wheel.kappa, "wheel.kappa", -0.125, 0.125, 0),
@@ -57,7 +63,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("abs_on" => false),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.ideal.v, "ideal.v", 25, 1e-8, 0),
+    (m -> m.ideal.kappa, "ideal.kappa", 0, 1e-8, 0),
+  ],
   expected_final=Tuple[
     (m -> m.body_speed.v, "body_speed.v", 11.145, 0.285, 0),
     (m -> m.wheel.kappa, "wheel.kappa", -1, 0.002, 0),

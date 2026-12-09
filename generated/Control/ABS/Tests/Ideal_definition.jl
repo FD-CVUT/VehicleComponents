@@ -7,10 +7,13 @@
 @doc Markdown.doc"""
    Ideal(; name, __overrides)
 
-Constant-speed and slip bench with 1000 N m demand. At 10 m/s and zero slip the predicted slip
-is zero and the command rises from zero by 20000 * 0.02 = 400 N m. With signed slip -0.1,
-the prediction is at most -0.1, so a 900 N m start releases 40000 * 0.02 = 800 N m and ends
-at 100 N m. At 1.5 m/s the rate controller is disabled and the 10 ms lag gives
+Constant-speed bench with 1000 N m demand. The command starts at zero in every case, from
+the integrator's initial state. At 10 m/s and zero slip the prediction is zero and the
+command rises by 20,000 * 0.02 = 400 N m. In the release case slip steps to -0.02 at 0.02 s,
+above the raw -0.04 threshold. At elapsed time s after the step, the prediction is
+-0.02 * (1 + (0.03 / 0.003) * exp(-s / 0.003)); it rises from -0.22 to about -0.123
+in 2 ms and stays below -0.04 throughout. The command falls to 400 - 40,000 * 0.002 = 320 N m.
+At 1.5 m/s the rate controller is disabled and the 10 ms lag gives
 1000 * (1 - exp(-1)) = 632.120559 N m, even at -0.1 slip.
 """
 @component function Ideal(; name = nothing, __overrides = Dict{String, Any}())
@@ -57,9 +60,9 @@ at 100 N m. At 1.5 m/s the rate controller is disabled and the 10 ms lag gives
   __constants = Any[]
 
   ### Components
-  # Subcomponent slip of type BlockComponents.Sources.Constant
+  # Subcomponent slip of type BlockComponents.Sources.Step
   slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
-  push!(__systems, @named slip = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = slip_overrides))
+  push!(__systems, @named slip = BlockComponents.Sources.Step(; height=Float64(0.0), start_time=0.02, __overrides = slip_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
   speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
   push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(10.0), __overrides = speed_overrides))

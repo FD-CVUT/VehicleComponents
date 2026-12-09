@@ -16,8 +16,10 @@ The four `BrakeChannel` instances update from the same clock with separate front
 release thresholds. With `select_low`, both rear brakes take the smaller rear command;
 otherwise they retain their individual commands. `front_active` is 1 if either front command
 is strictly below that wheel's same-tick demand + max(dT, 0). That includes a release, a hold,
-a rate-limited build or reapply, and a negative stability correction. `dt` defaults to the clock
-period.
+a rate-limited build or reapply, and a negative stability correction. From zero, an ordinary
+step request `R > 0` with no slip or correction sets the flag for `ceil(R / (k_inc_fast * dt)) - 1`
+ticks: build-up is `k_inc_fast * dt` per tick (200 N m at 5 ms).
+`dt` must equal the period of the periodic clock driving this component; leave it at its default.
 
 ## Parameters:
 

@@ -55,3 +55,24 @@ __dyad_run_test_case!(
   ],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Control.ABS.Tests.WheelOnly,
+  "slip_release for VehicleComponents.Control.ABS.Tests.WheelOnly";
+  case_name="slip_release",
+  component_stem="WheelOnly",
+  module_path=String["Control", "ABS", "Tests"],
+  start=0e+0,
+  stop=3.5e-2,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("omega.offset" => 72.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[(m -> m.command.y, "command.y", 0, 1e-8, 1e-8)],
+  expected_final=Tuple[
+    (m -> m.command.y, "command.y", 700, 1e-8, 1e-8),
+    (m -> m.slip.y, "slip.y", -0.09547738693, 1e-8, 1e-8),
+    (m -> m.reference.y, "reference.y", 19.9, 1e-8, 1e-8),
+  ],
+  signals=Tuple[],
+)

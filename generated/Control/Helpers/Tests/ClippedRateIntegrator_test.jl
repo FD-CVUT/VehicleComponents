@@ -34,7 +34,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.dut.cmd, "dut.cmd", 0, 1e-8, 1e-8)],
   expected_final=Tuple[(m -> m.dut.cmd, "dut.cmd", 10, 1e-8, 1e-8)],
   signals=Tuple[],
 )
@@ -45,14 +45,31 @@ __dyad_run_test_case!(
   component_stem="ClippedRateIntegrator",
   module_path=String["Control", "Helpers", "Tests"],
   start=0e+0,
-  stop=5e-1,
+  stop=7.5e-1,
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("rate.k" => -20.0),
-  initial_conditions=Tuple[(m -> m.dut.p, 5.0)],
-  expected_initial=Tuple[(m -> m.dut.cmd, "dut.cmd", 5, 1e-8, 1e-8)],
+  params=Dict{String, Any}("rate.height" => -40.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[(m -> m.dut.cmd, "dut.cmd", 0, 1e-8, 1e-8)],
   expected_final=Tuple[(m -> m.dut.cmd, "dut.cmd", 0, 1e-8, 1e-8)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.Helpers.Tests.ClippedRateIntegrator,
+  "reverse_at_lower_limit for VehicleComponents.Control.Helpers.Tests.ClippedRateIntegrator";
+  case_name="reverse_at_lower_limit",
+  component_stem="ClippedRateIntegrator",
+  module_path=String["Control", "Helpers", "Tests"],
+  start=0e+0,
+  stop=8.5e-1,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("rate.offset" => -20.0, "rate.height" => 40.0, "rate.start_time" => 0.75),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[(m -> m.dut.cmd, "dut.cmd", 0, 1e-8, 1e-8)],
+  expected_final=Tuple[(m -> m.dut.cmd, "dut.cmd", 2, 1e-8, 1e-8)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -68,7 +85,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("enable.k" => 0.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.dut.cmd, "dut.cmd", 0, 1e-8, 1e-8)],
   expected_final=Tuple[(m -> m.dut.cmd, "dut.cmd", 6.32120559, 1e-8, 1e-8)],
   signals=Tuple[],
 )

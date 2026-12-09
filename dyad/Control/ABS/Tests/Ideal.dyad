@@ -1,12 +1,15 @@
 """
-Constant-speed and slip bench with 1000 N m demand. At 10 m/s and zero slip the predicted slip
-is zero and the command rises from zero by 20000 * 0.02 = 400 N m. With signed slip -0.1,
-the prediction is at most -0.1, so a 900 N m start releases 40000 * 0.02 = 800 N m and ends
-at 100 N m. At 1.5 m/s the rate controller is disabled and the 10 ms lag gives
+Constant-speed bench with 1000 N m demand. The command starts at zero in every case, from
+the integrator's initial state. At 10 m/s and zero slip the prediction is zero and the
+command rises by 20,000 * 0.02 = 400 N m. In the release case slip steps to -0.02 at 0.02 s,
+above the raw -0.04 threshold. At elapsed time s after the step, the prediction is
+-0.02 * (1 + (0.03 / 0.003) * exp(-s / 0.003)); it rises from -0.22 to about -0.123
+in 2 ms and stays below -0.04 throughout. The command falls to 400 - 40,000 * 0.002 = 320 N m.
+At 1.5 m/s the rate controller is disabled and the 10 ms lag gives
 1000 * (1 - exp(-1)) = 632.120559 N m, even at -0.1 slip.
 """
 test component Ideal
-  slip = BlockComponents.Sources.Constant(k = 0.0) {
+  slip = BlockComponents.Sources.Step(height = 0.0, start_time = 0.02) {
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
   }
   speed = BlockComponents.Sources.Constant(k = 10.0) {
@@ -43,21 +46,22 @@ metadata {
         "expect": {"initial": {"dut.tau_cmd": 0.0}, "final": {"dut.tau_cmd": 400.0}}
       },
       "release": {
-        "stop": 0.02,
+        "stop": 0.022,
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "params": {"slip.k": -0.1},
-        "initial": {"dut.modulation.p": 900.0},
-        "expect": {"initial": {"dut.tau_cmd": 900.0}, "final": {"dut.tau_cmd": 100.0}}
+        "params": {"slip.height": -0.02},
+        "atol": {"dut.tau_cmd": 0.001},
+        "rtol": {"dut.tau_cmd": 0.0},
+        "expect": {"initial": {"dut.tau_cmd": 0.0}, "final": {"dut.tau_cmd": 320.0}}
       },
       "track": {
         "stop": 0.01,
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "params": {"slip.k": -0.1, "speed.k": 1.5},
-        "expect": {"final": {"dut.tau_cmd": 632.120559}}
+        "params": {"slip.offset": -0.1, "speed.k": 1.5},
+        "expect": {"initial": {"dut.tau_cmd": 0.0}, "final": {"dut.tau_cmd": 632.120559}}
       }
     }
   }

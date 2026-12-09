@@ -7,8 +7,12 @@
 @doc Markdown.doc"""
    ClippedRateIntegrator(; name, __overrides)
 
-With demand 10, active control starts at 0 and integrates 20/s: 5 at 0.25 s and clipped
-at 10 by 0.75 s. From 5, a -20/s release reaches zero in 0.25 s and cannot cross it.
+In every case the command starts at zero from the integrator's initial state. With demand
+10, active control integrates 20/s: 5 at 0.25 s and clipped at 10 by 0.75 s. Reversing
+at 0.25 s from 5 with -20/s reaches zero in another 0.25 s and cannot cross it.
+In the anti-windup case the lower guard blocks -20/s at zero until it reverses at 0.75 s.
+At 0.85 s the recovered command is 20 * (0.85 - 0.75) = 2; without the guard, an
+internal state wound down to -15 would still report zero.
 Inactive, from zero, tracking gives 10(1 - exp(-1)) = 6.32120559 at one 10 ms time constant.
 """
 @component function ClippedRateIntegrator(; name = nothing, __overrides = Dict{String, Any}())
@@ -58,9 +62,9 @@ Inactive, from zero, tracking gives 10(1 - exp(-1)) = 6.32120559 at one 10 ms ti
   # Subcomponent demand of type BlockComponents.Sources.Constant
   demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
   push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=Float64(10.0), __overrides = demand_overrides))
-  # Subcomponent rate of type BlockComponents.Sources.Constant
+  # Subcomponent rate of type BlockComponents.Sources.Step
   rate_overrides = __pop_subcomponent_overrides!(__overrides, "rate")
-  push!(__systems, @named rate = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = rate_overrides))
+  push!(__systems, @named rate = BlockComponents.Sources.Step(; offset=Float64(20.0), height=Float64(0.0), start_time=0.25, __overrides = rate_overrides))
   # Subcomponent enable of type BlockComponents.Sources.Constant
   enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
   push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = enable_overrides))

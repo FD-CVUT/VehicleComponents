@@ -10,7 +10,8 @@
 Wheel-speed-only sampled ABS (course `Vehicle.ABSControllerWheelOnly`, also `Vehicle.ABSController`).
 Inputs are `omega` [rad/s] and brake `demand` [N m]. Outputs are `tau_cmd` [N m], `phase_out`
 (-1 release, 0 hold, 1 increase, 2 off), estimated `lambda_hat_out`, `v_ref_out` [m/s], and
-`a_w_out` [m/s²]. All ports share `clk`; `dt` defaults to its period.
+`a_w_out` [m/s²]. All ports share `clk`.
+`dt` must equal the period of the periodic clock driving this component; leave it at its default.
 
 At each tick the estimator limits the fall of reference speed and computes slip. The modulator
 uses that same tick's estimates with demand to update its lock memory, phase, and command.

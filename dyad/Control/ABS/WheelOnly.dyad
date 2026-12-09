@@ -2,7 +2,8 @@
 Wheel-speed-only sampled ABS (course `Vehicle.ABSControllerWheelOnly`, also `Vehicle.ABSController`).
 Inputs are `omega` [rad/s] and brake `demand` [N m]. Outputs are `tau_cmd` [N m], `phase_out`
 (-1 release, 0 hold, 1 increase, 2 off), estimated `lambda_hat_out`, `v_ref_out` [m/s], and
-`a_w_out` [m/s²]. All ports share `clk`; `dt` defaults to its period.
+`a_w_out` [m/s²]. All ports share `clk`.
+`dt` must equal the period of the periodic clock driving this component; leave it at its default.
 
 At each tick the estimator limits the fall of reference speed and computes slip. The modulator
 uses that same tick's estimates with demand to update its lock memory, phase, and command.
@@ -71,7 +72,7 @@ component WheelOnly@[input clk extends Discrete]
   modulator = VehicleComponents.Control.ABS.Modulator(dt = dt, T_p = T_p, lambda_1 = lambda_1, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
     "Dyad": {"placement": {"diagram": {"x1": 625, "x2": 875, "y1": 325, "y2": 575}}}
   }
-  structural parameter dt::Time = SampleTime()
+  structural parameter dt::Time(min = eps(Float64)) = SampleTime()
   parameter radius::Length = 0.31
   parameter a_ref::Acceleration = 10.0
   parameter omega0::AngularVelocity = 0.0
