@@ -10,7 +10,9 @@ FL slip steps to -0.25 at 0.031 s. At 0.035 s the modulator first releases from 
 400 N m and subtracts 40,000 * 0.005 = 200 N m. FL is now at 200 N m and the flag sets again.
 """
 test component FourChannel
-  clock = DiscreteComponents.PeriodicClock(dt = 0.005) {
+  # Bind the DUT and clock to one period so case rebuilds can reuse compiled callbacks.
+  structural parameter period::Time = 0.005
+  clock = DiscreteComponents.PeriodicClock(dt = period) {
     "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 300, "y2": 400}}}
   }
   demand = BlockComponents.Sources.Step(height = 300.0, start_time = 0.0025) {
@@ -49,7 +51,7 @@ test component FourChannel
   sample_zero = DiscreteComponents.Sampler() {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 1500, "y2": 1600}}}
   }
-  dut = VehicleComponents.Control.ABS.FourChannel() {
+  dut = VehicleComponents.Control.ABS.FourChannel(dt = period) {
     "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 1250, "y1": 800, "y2": 1300}}}
   }
   front_left = DiscreteComponents.ZeroOrderHold() {

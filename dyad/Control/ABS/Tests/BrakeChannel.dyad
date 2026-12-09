@@ -6,7 +6,9 @@ to 1150 N m, reached after three build ticks. A -200 N m correction cuts the fir
 A -1300 N m cut floors the command at zero.
 """
 test component BrakeChannel
-  clock = DiscreteComponents.PeriodicClock(dt = 0.01) {
+  # Bind the DUT and clock to one period so case rebuilds can reuse compiled callbacks.
+  structural parameter period::Time = 0.01
+  clock = DiscreteComponents.PeriodicClock(dt = period) {
     "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 200, "y2": 300}}}
   }
   demand = BlockComponents.Sources.Step(height = 1000.0, start_time = 0.005) {
@@ -33,7 +35,7 @@ test component BrakeChannel
   sample_slip = DiscreteComponents.Sampler() {
     "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 1000, "y2": 1100}}}
   }
-  dut = VehicleComponents.Control.ABS.BrakeChannel() {
+  dut = VehicleComponents.Control.ABS.BrakeChannel(dt = period) {
     "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 550, "y2": 650}}}
   }
   command = DiscreteComponents.ZeroOrderHold() {

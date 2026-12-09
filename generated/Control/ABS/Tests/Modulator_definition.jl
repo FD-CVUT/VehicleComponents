@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   Modulator(; name, __overrides)
+   Modulator(; name, period, __overrides)
 
 10 ms ticks at 0, 0.01, ... s. Demand rises from 0 to 1800 N m at 0.005 s and slip falls from
 0 to -0.02 at 0.035 s. From the zero-torque off phase, 80,000 N m/s gives 800, 1600 and then
@@ -21,8 +21,14 @@ For hard lock, step to -0.25 instead: with T_p = 0 the predicted slip is -0.25, 
 case's -0.30 predictive threshold but below -lambda_lock = -0.20. The derivative is
 -0.25 / 0.01 = -25/s and the same first-release rate takes 1800 to 1000 N m.
 Both release cases start off (phase 2) with zero command, lock memory and slip rate.
+
+## Parameters:
+
+| Name         | Description                         | Units  |   Default value |
+| ------------ | ----------------------------------- | ------ | --------------- |
+| `period`         |                          | s  |   0.01 |
 """
-@component function Modulator(; name = nothing, __overrides = Dict{String, Any}())
+@component function Modulator(; name = nothing, var"period"=0.01, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -39,6 +45,9 @@ Both release cases start off (phase 2) with zero command, lock memory and slip r
   __initialization_eqs = Equation[]
   __eqs = Equation[]
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+
+  ### Keyword argument overrides
+  haskey(__overrides, "period") && (period = pop!(__overrides, "period"))
 
   ### Structural Parameters (functions)
 
@@ -68,7 +77,7 @@ Both release cases start off (phase 2) with zero command, lock memory and slip r
   ### Components
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
   clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=0.01, __symbol_overrides(clock_overrides)...))
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
   # Subcomponent demand of type BlockComponents.Sources.Step
   demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
   push!(__systems, @named demand = BlockComponents.Sources.Step(; height=Float64(1800.0), start_time=0.005, __overrides = demand_overrides))
@@ -89,7 +98,7 @@ Both release cases start off (phase 2) with zero command, lock memory and slip r
   push!(__systems, @named sample_slip = DiscreteComponents.Sampler(; __overrides = sample_slip_overrides))
   # Subcomponent dut of type VehicleComponents.Control.ABS.Modulator
   dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.ABS.Modulator(; __overrides = dut_overrides))
+  push!(__systems, @named dut = VehicleComponents.Control.ABS.Modulator(; dt=period, __overrides = dut_overrides))
   # Subcomponent command of type DiscreteComponents.ZeroOrderHold
   command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
   push!(__systems, @named command = DiscreteComponents.ZeroOrderHold(; __overrides = command_overrides))

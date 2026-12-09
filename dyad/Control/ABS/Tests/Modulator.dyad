@@ -15,7 +15,9 @@ case's -0.30 predictive threshold but below -lambda_lock = -0.20. The derivative
 Both release cases start off (phase 2) with zero command, lock memory and slip rate.
 """
 test component Modulator
-  clock = DiscreteComponents.PeriodicClock(dt = 0.01) {
+  # Bind the DUT and clock to one period so case rebuilds can reuse compiled callbacks.
+  structural parameter period::Time = 0.01
+  clock = DiscreteComponents.PeriodicClock(dt = period) {
     "Dyad": {
       "placement": {"diagram": {"x1": 400, "x2": 500, "y1": 1150, "y2": 1250, "rot": 90}}
     }
@@ -38,7 +40,7 @@ test component Modulator
   sample_slip = DiscreteComponents.Sampler() {
     "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 250, "y2": 350}}}
   }
-  dut = VehicleComponents.Control.ABS.Modulator() {
+  dut = VehicleComponents.Control.ABS.Modulator(dt = period) {
     "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 600, "y2": 700}}}
   }
   command = DiscreteComponents.ZeroOrderHold() {

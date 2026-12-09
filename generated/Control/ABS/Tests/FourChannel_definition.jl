@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   FourChannel(; name, __overrides)
+   FourChannel(; name, period, __overrides)
 
 5 ms ticks with demand 300 N m from 0.0025 s, +100 N m at FL, -200 N m at RR, and no slip
 at 20 m/s. At the 0.005 s tick the 200 N m build makes FL and FR active by the comparison to
@@ -16,8 +16,14 @@ against 300 N m requested, setting the flag even with no slip.
 
 FL slip steps to -0.25 at 0.031 s. At 0.035 s the modulator first releases from the prior
 400 N m and subtracts 40,000 * 0.005 = 200 N m. FL is now at 200 N m and the flag sets again.
+
+## Parameters:
+
+| Name         | Description                         | Units  |   Default value |
+| ------------ | ----------------------------------- | ------ | --------------- |
+| `period`         |                          | s  |   0.005 |
 """
-@component function FourChannel(; name = nothing, __overrides = Dict{String, Any}())
+@component function FourChannel(; name = nothing, var"period"=0.005, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -34,6 +40,9 @@ FL slip steps to -0.25 at 0.031 s. At 0.035 s the modulator first releases from 
   __initialization_eqs = Equation[]
   __eqs = Equation[]
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+
+  ### Keyword argument overrides
+  haskey(__overrides, "period") && (period = pop!(__overrides, "period"))
 
   ### Structural Parameters (functions)
 
@@ -63,7 +72,7 @@ FL slip steps to -0.25 at 0.031 s. At 0.035 s the modulator first releases from 
   ### Components
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
   clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=0.005, __symbol_overrides(clock_overrides)...))
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
   # Subcomponent demand of type BlockComponents.Sources.Step
   demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
   push!(__systems, @named demand = BlockComponents.Sources.Step(; height=Float64(300.0), start_time=0.0025, __overrides = demand_overrides))
@@ -102,7 +111,7 @@ FL slip steps to -0.25 at 0.031 s. At 0.035 s the modulator first releases from 
   push!(__systems, @named sample_zero = DiscreteComponents.Sampler(; __overrides = sample_zero_overrides))
   # Subcomponent dut of type VehicleComponents.Control.ABS.FourChannel
   dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.ABS.FourChannel(; __overrides = dut_overrides))
+  push!(__systems, @named dut = VehicleComponents.Control.ABS.FourChannel(; dt=period, __overrides = dut_overrides))
   # Subcomponent front_left of type DiscreteComponents.ZeroOrderHold
   front_left_overrides = __pop_subcomponent_overrides!(__overrides, "front_left")
   push!(__systems, @named front_left = DiscreteComponents.ZeroOrderHold(; __overrides = front_left_overrides))

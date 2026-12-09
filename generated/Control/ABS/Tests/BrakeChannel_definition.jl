@@ -5,15 +5,21 @@
 
 
 @doc Markdown.doc"""
-   BrakeChannel(; name, __overrides)
+   BrakeChannel(; name, period, __overrides)
 
 At 20 m/s with no slip, demand steps from 0 to 1000 N m at 0.005 s. With default buildup
 40,000 N m/s, a 0.01 s clock gives 400 N m per tick. The +150 N m correction raises the cap
 to 1150 N m, reached after three build ticks. A -200 N m correction cuts the first tick's
 400 N m to 200 N m (a pre-ABS cut would leave 400), and the settled 1000 N m to 800 N m.
 A -1300 N m cut floors the command at zero.
+
+## Parameters:
+
+| Name         | Description                         | Units  |   Default value |
+| ------------ | ----------------------------------- | ------ | --------------- |
+| `period`         |                          | s  |   0.01 |
 """
-@component function BrakeChannel(; name = nothing, __overrides = Dict{String, Any}())
+@component function BrakeChannel(; name = nothing, var"period"=0.01, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -30,6 +36,9 @@ A -1300 N m cut floors the command at zero.
   __initialization_eqs = Equation[]
   __eqs = Equation[]
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+
+  ### Keyword argument overrides
+  haskey(__overrides, "period") && (period = pop!(__overrides, "period"))
 
   ### Structural Parameters (functions)
 
@@ -59,7 +68,7 @@ A -1300 N m cut floors the command at zero.
   ### Components
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
   clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=0.01, __symbol_overrides(clock_overrides)...))
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
   # Subcomponent demand of type BlockComponents.Sources.Step
   demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
   push!(__systems, @named demand = BlockComponents.Sources.Step(; height=Float64(1000.0), start_time=0.005, __overrides = demand_overrides))
@@ -86,7 +95,7 @@ A -1300 N m cut floors the command at zero.
   push!(__systems, @named sample_slip = DiscreteComponents.Sampler(; __overrides = sample_slip_overrides))
   # Subcomponent dut of type VehicleComponents.Control.ABS.BrakeChannel
   dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.ABS.BrakeChannel(; __overrides = dut_overrides))
+  push!(__systems, @named dut = VehicleComponents.Control.ABS.BrakeChannel(; dt=period, __overrides = dut_overrides))
   # Subcomponent command of type DiscreteComponents.ZeroOrderHold
   command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
   push!(__systems, @named command = DiscreteComponents.ZeroOrderHold(; __overrides = command_overrides))
