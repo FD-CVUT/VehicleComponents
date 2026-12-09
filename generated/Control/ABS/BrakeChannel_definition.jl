@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   Channel(; name, dt, T_p, lambda_1, lambda_lock, alpha_rel, beta_reapply, l_rec, T_hold_max, k_dec, k_inc_fast, k_inc_slow, v_min, __overrides)
+   BrakeChannel(; name, dt, T_p, lambda_1, lambda_lock, alpha_rel, beta_reapply, l_rec, T_hold_max, k_dec, k_inc_fast, k_inc_slow, v_min, __overrides)
 
 One sampled wheel-brake channel (course `Vehicle.Planar.BrakeChannel`). Inputs on `clk` are
 brake `demand` and stability-control correction `dT` [N m], braking-negative slip `kappa`, and
@@ -40,12 +40,12 @@ keeps the cut effective even when ABS already holds torque below driver demand.
  * `v_ref` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `tau_cmd` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function Channel(; name = nothing, var"dt"=SampleTime(), var"T_p"=0.08, var"lambda_1"=0.14, var"lambda_lock"=0.2, var"alpha_rel"=0.9, var"beta_reapply"=0.85, var"l_rec"=0.12, var"T_hold_max"=0.01, var"k_dec"=Float64(40000.0), var"k_inc_fast"=Float64(40000.0), var"k_inc_slow"=Float64(16000.0), var"v_min"=1.5, __overrides = Dict{String, Any}())
+@component function BrakeChannel(; name = nothing, var"dt"=SampleTime(), var"T_p"=0.08, var"lambda_1"=0.14, var"lambda_lock"=0.2, var"alpha_rel"=0.9, var"beta_reapply"=0.85, var"l_rec"=0.12, var"T_hold_max"=0.01, var"k_dec"=Float64(40000.0), var"k_inc_fast"=Float64(40000.0), var"k_inc_slow"=Float64(16000.0), var"v_min"=1.5, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = Channel()
+    @named model = BrakeChannel()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -185,4 +185,4 @@ keeps the cut effective even when ABS already holds torque below driver demand.
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export Channel
+export BrakeChannel

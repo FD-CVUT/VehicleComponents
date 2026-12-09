@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   ChannelRig(; name, __overrides)
+   BrakeChannel(; name, __overrides)
 
 At 20 m/s with no slip, demand steps from 0 to 1000 N m at 0.005 s. With default buildup
 40,000 N m/s, a 0.01 s clock gives 400 N m per tick. The +150 N m correction raises the cap
@@ -13,12 +13,12 @@ to 1150 N m, reached after three build ticks. A -200 N m correction cuts the fir
 400 N m to 200 N m (a pre-ABS cut would leave 400), and the settled 1000 N m to 800 N m.
 A -1300 N m cut floors the command at zero.
 """
-@component function ChannelRig(; name = nothing, __overrides = Dict{String, Any}())
+@component function BrakeChannel(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = ChannelRig()
+    @named model = BrakeChannel()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -84,9 +84,9 @@ A -1300 N m cut floors the command at zero.
   # Subcomponent sample_slip of type DiscreteComponents.Sampler
   sample_slip_overrides = __pop_subcomponent_overrides!(__overrides, "sample_slip")
   push!(__systems, @named sample_slip = DiscreteComponents.Sampler(; __overrides = sample_slip_overrides))
-  # Subcomponent dut of type VehicleComponents.Control.ABS.Channel
+  # Subcomponent dut of type VehicleComponents.Control.ABS.BrakeChannel
   dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.ABS.Channel(; __overrides = dut_overrides))
+  push!(__systems, @named dut = VehicleComponents.Control.ABS.BrakeChannel(; __overrides = dut_overrides))
   # Subcomponent command of type DiscreteComponents.ZeroOrderHold
   command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
   push!(__systems, @named command = DiscreteComponents.ZeroOrderHold(; __overrides = command_overrides))
@@ -116,4 +116,4 @@ A -1300 N m cut floors the command at zero.
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export ChannelRig
+export BrakeChannel

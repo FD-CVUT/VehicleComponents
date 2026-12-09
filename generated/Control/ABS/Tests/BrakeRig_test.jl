@@ -11,7 +11,7 @@ __dyad_run_test_case!(
   component_stem="BrakeRig",
   module_path=String["Control", "ABS", "Tests"],
   start=0e+0,
-  stop=7.5e-1,
+  stop=2e+0,
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
@@ -19,8 +19,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.body_speed.v, "body_speed.v", 21.3225, 3.6, 1e-7),
-    (m -> m.wheel.kappa, "wheel.kappa", 0, 0.5, 1e-7),
+    (m -> m.body_speed.v, "body_speed.v", 7.93835, 2.55165, 0),
+    (m -> m.wheel.kappa, "wheel.kappa", -0.125, 0.125, 0),
   ],
   signals=Tuple[],
 )
@@ -31,7 +31,7 @@ __dyad_run_test_case!(
   component_stem="BrakeRig",
   module_path=String["Control", "ABS", "Tests"],
   start=0e+0,
-  stop=7.5e-1,
+  stop=2e+0,
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
@@ -39,8 +39,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.body_speed.v, "body_speed.v", 21.3225, 3.6, 1e-7),
-    (m -> m.wheel.kappa, "wheel.kappa", 0, 0.5, 1e-7),
+    (m -> m.body_speed.v, "body_speed.v", 7.93835, 2.55165, 0),
+    (m -> m.wheel.kappa, "wheel.kappa", -0.125, 0.125, 0),
   ],
   signals=Tuple[],
 )
@@ -51,7 +51,7 @@ __dyad_run_test_case!(
   component_stem="BrakeRig",
   module_path=String["Control", "ABS", "Tests"],
   start=0e+0,
-  stop=7.5e-1,
+  stop=2e+0,
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
@@ -59,8 +59,8 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
   expected_final=Tuple[
-    (m -> m.body_speed.v, "body_speed.v", 21.3225, 3.6, 1e-7),
-    (m -> m.wheel.kappa, "wheel.kappa", -1, 0.002, 1e-7),
+    (m -> m.body_speed.v, "body_speed.v", 11.145, 0.285, 0),
+    (m -> m.wheel.kappa, "wheel.kappa", -1, 0.002, 0),
   ],
   signals=Tuple[],
 )

@@ -16,7 +16,7 @@ end
 
 
 @testset "`VehicleComponents.Control.ABS`" begin
-include("Channel_test.jl")
+include("BrakeChannel_test.jl")
 include("ControlHold_test.jl")
 include("FourChannel_test.jl")
 include("Ideal_test.jl")

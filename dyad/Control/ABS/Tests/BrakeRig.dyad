@@ -1,17 +1,37 @@
 """
 Hard stop from 25 m/s on a flat road, with one equivalent braked wheel on a 1400 kg body.
-The wheel starts at 25/0.31 rad/s, so initial slip is zero. Drag and rolling resistance are
-zero so the tire alone slows the body. The tire has peak mu = 1: the speed loss in 0.75 s is
-at most 9.80665 * 0.75 = 7.355 m/s. The final speed check uses 21.3225 +/- 3.60 m/s, an
-interval inside that bound which also requires some braking. The ABS cases require slip within
-0.5 of zero, i.e. wheel peripheral speed at least half the body speed rather than locked.
+The wheel starts at 25/0.31 rad/s (zero slip). With no drag or rolling resistance the
+body deceleration is mu * g: the tire peaks at mu = 1 at |kappa| = 0.04 and slides at
+mu_s = 0.7 from |kappa| = 0.12. At 2 s the peak-grip speed floor is 25 - 2g = 5.3867 m/s.
 
-With demand wired straight to the brake, from 0.10 s the actuator torque is at least
-6000 * (1 - exp(-0.10/0.03)) = 5786 N m. The tire can oppose that with at most
-0.31 * 13729.31 = 4256 N m. Even if the wheel still spun at its initial 25/0.31 rad/s,
-its 4 kg m² inertia would slow to the brake's 0.2 rad/s ramp in another 0.22 s or less.
-The sliding tire then holds a creep of (2 * 0.2/pi) asin(0.31 * 0.7 * 13729.31/6000)
-= 0.0662 rad/s, so slip is within 0.002 of -1 at the minimum possible body speed of 17.645 m/s.
+Locked baseline: write B(t) = 6000 * (1 - exp(-t/0.03)) for the bypass brake torque
+and I(t) = 6000 * (t - 0.03 * (1 - exp(-t/0.03))) for its impulse. Until sliding entry,
+wheel speed cannot exceed 25/r + (r*m*g*t - I(t))/J, using r = 0.31 m and J = 4 kg m².
+At 0.135 s this is 66.29 rad/s, below the sliding threshold 0.88*(25 - g*t)/r >=
+67.20 rad/s, so entry occurs by then. At the sliding boundary, the brake torque exceeds
+r*m*g*0.7 + J*0.88*0.7*g/r after 0.0214 s; entry cannot occur earlier, since I(0.0214)
+is less than J*0.12*25/r even without tire reaction or body deceleration. Thus the tire
+stays on the sliding plateau. The same wheel-speed bound reaches the 0.2 rad/s brake
+ramp by 0.30 s. There the sliding reaction is 0.7*r*m*g; at 0.069 rad/s the brake's
+sine-ramp torque already exceeds that reaction by over 100 N m, so the wheel slows below
+0.069 rad/s by 0.31 s and stays there.
+
+Adding body momentum and wheel angular momentum divided by r cancels tire force.
+At sliding entry t_e, r*omega = 0.88*v, so v_e = (25 + J*25/(m*r^2) - I(t_e)/(m*r)) /
+(1 + 0.88*J/(m*r^2)). Thereafter v(2) = v_e - 0.7*g*(2 - t_e): over the entry-time
+bracket this decreases from less than 11.423 to more than 10.865 m/s. Use [10.86, 11.43].
+At that speed floor the locked slip is within r*0.069/10.86 < 0.002 of -1.
+
+ABS performance criterion: the tire curve gives mu >= 0.8 for braking slip magnitudes
+from 0.025 to 0.089. The ideal and wheel-only controllers start releasing around the
+0.04 peak, so require a whole-stop friction impulse of at least 0.8*g*(2 - 0.15), budgeting
+0.15 s of equivalent lost braking for torque buildup and release excursions. For scale,
+the slower ideal command ramps to 0.8*r*m*g in 0.17 s (half that time in equivalent lost
+impulse for a linear ramp), followed by the 0.03 s actuator lag. This is a cycle-average
+performance target, not a pointwise slip requirement. It puts the speed ceiling at
+10.49 m/s, at least 0.37 m/s below the locked floor. Final slip must be in [-0.25, 0]:
+0.04 is the predicted release target, 0.20 the wheel-only lock threshold, and the extra
+0.05 allows for estimated vs. true slip and for the sampled actuator response.
 """
 test component BrakeRig
   structural parameter sampled::Boolean = true
@@ -339,30 +359,33 @@ metadata {
   "Dyad": {
     "tests": {
       "wheel_only": {
-        "stop": 0.75,
+        "stop": 2.0,
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "atol": {"body_speed.v": 3.60, "wheel.kappa": 0.5},
-        "expect": {"final": {"body_speed.v": 21.3225, "wheel.kappa": 0.0}}
+        "atol": {"body_speed.v": 2.55165, "wheel.kappa": 0.125},
+        "rtol": {"body_speed.v": 0.0, "wheel.kappa": 0.0},
+        "expect": {"final": {"body_speed.v": 7.93835, "wheel.kappa": -0.125}}
       },
       "ideal": {
-        "stop": 0.75,
+        "stop": 2.0,
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
         "params": {"sampled": false},
-        "atol": {"body_speed.v": 3.60, "wheel.kappa": 0.5},
-        "expect": {"final": {"body_speed.v": 21.3225, "wheel.kappa": 0.0}}
+        "atol": {"body_speed.v": 2.55165, "wheel.kappa": 0.125},
+        "rtol": {"body_speed.v": 0.0, "wheel.kappa": 0.0},
+        "expect": {"final": {"body_speed.v": 7.93835, "wheel.kappa": -0.125}}
       },
       "locked": {
-        "stop": 0.75,
+        "stop": 2.0,
         "solver": "Auto",
         "abstol": 1e-8,
         "reltol": 1e-8,
         "params": {"abs_on": false},
-        "atol": {"body_speed.v": 3.60, "wheel.kappa": 0.002},
-        "expect": {"final": {"body_speed.v": 21.3225, "wheel.kappa": -1.0}}
+        "atol": {"body_speed.v": 0.285, "wheel.kappa": 0.002},
+        "rtol": {"body_speed.v": 0.0, "wheel.kappa": 0.0},
+        "expect": {"final": {"body_speed.v": 11.145, "wheel.kappa": -1.0}}
       }
     }
   }

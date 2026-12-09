@@ -12,8 +12,8 @@ Inputs on `clk` are common brake `demand` [N m] and `v_ref` [m/s], plus each whe
 correction `dT_*` [N m] and braking-negative `kappa_*`. Wheel suffixes are `fl`, `fr`, `rl`, `rr`.
 Outputs are individual brake commands `tau_*` [N m] and a numeric `front_active` flag (0 or 1).
 
-On every tick the four channels update from the same clock; front and rear release thresholds
-are separately calibrated. With `select_low`, both rear brakes take the smaller rear command;
+The four `BrakeChannel` instances update from the same clock with separate front and rear
+release thresholds. With `select_low`, both rear brakes take the smaller rear command;
 otherwise they retain their individual commands. `front_active` is 1 if either front command
 is strictly below that wheel's same-tick demand + max(dT, 0). That includes a release, a hold,
 a rate-limited build or reapply, and a negative stability correction. `dt` defaults to the clock
@@ -167,18 +167,18 @@ period.
   __constants = Any[]
 
   ### Components
-  # Subcomponent fl of type VehicleComponents.Control.ABS.Channel
+  # Subcomponent fl of type VehicleComponents.Control.ABS.BrakeChannel
   fl_overrides = __pop_subcomponent_overrides!(__overrides, "fl")
-  push!(__systems, @named fl = VehicleComponents.Control.ABS.Channel(; dt=dt, T_p=T_p, lambda_1=lambda_1_f, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = fl_overrides))
-  # Subcomponent fr of type VehicleComponents.Control.ABS.Channel
+  push!(__systems, @named fl = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_f, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = fl_overrides))
+  # Subcomponent fr of type VehicleComponents.Control.ABS.BrakeChannel
   fr_overrides = __pop_subcomponent_overrides!(__overrides, "fr")
-  push!(__systems, @named fr = VehicleComponents.Control.ABS.Channel(; dt=dt, T_p=T_p, lambda_1=lambda_1_f, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = fr_overrides))
-  # Subcomponent rl of type VehicleComponents.Control.ABS.Channel
+  push!(__systems, @named fr = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_f, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = fr_overrides))
+  # Subcomponent rl of type VehicleComponents.Control.ABS.BrakeChannel
   rl_overrides = __pop_subcomponent_overrides!(__overrides, "rl")
-  push!(__systems, @named rl = VehicleComponents.Control.ABS.Channel(; dt=dt, T_p=T_p, lambda_1=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = rl_overrides))
-  # Subcomponent rr of type VehicleComponents.Control.ABS.Channel
+  push!(__systems, @named rl = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = rl_overrides))
+  # Subcomponent rr of type VehicleComponents.Control.ABS.BrakeChannel
   rr_overrides = __pop_subcomponent_overrides!(__overrides, "rr")
-  push!(__systems, @named rr = VehicleComponents.Control.ABS.Channel(; dt=dt, T_p=T_p, lambda_1=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = rr_overrides))
+  push!(__systems, @named rr = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = rr_overrides))
   # Subcomponent rear_low of type BlockComponents.Math.Min
   rear_low_overrides = __pop_subcomponent_overrides!(__overrides, "rear_low")
   push!(__systems, @named rear_low = BlockComponents.Math.Min(; __overrides = rear_low_overrides))

@@ -7,7 +7,7 @@ Each tick sends demand + max(dT, 0) to the modulator, whose sample period defaul
 A negative correction cuts the result by adding min(dT, 0) and flooring it at zero. This ordering
 keeps the cut effective even when ABS already holds torque below driver demand.
 """
-component Channel@[input clk extends Discrete]
+component BrakeChannel@[input clk extends Discrete]
   demand = RealInput@[clk]() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}}}}
   dT = RealInput@[clk]() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 350, "y2": 450}}}}
   kappa = RealInput@[clk]() {"Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 550, "y2": 650}}}}
@@ -175,6 +175,6 @@ relations
     }
   }
 metadata {
-  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ABS/Channel.svg"}}
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ABS/BrakeChannel.svg"}}
 }
 end

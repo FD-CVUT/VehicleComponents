@@ -9,7 +9,7 @@ if isfile(joinpath((@__DIR__) |> Base.dirname |> Base.dirname |> Base.dirname, "
 end
 
 
-include("Channel_experiment.jl")
+include("BrakeChannel_experiment.jl")
 include("ControlHold_experiment.jl")
 include("FourChannel_experiment.jl")
 include("Ideal_experiment.jl")

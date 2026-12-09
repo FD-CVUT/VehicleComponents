@@ -4,8 +4,8 @@ Inputs on `clk` are common brake `demand` [N m] and `v_ref` [m/s], plus each whe
 correction `dT_*` [N m] and braking-negative `kappa_*`. Wheel suffixes are `fl`, `fr`, `rl`, `rr`.
 Outputs are individual brake commands `tau_*` [N m] and a numeric `front_active` flag (0 or 1).
 
-On every tick the four channels update from the same clock; front and rear release thresholds
-are separately calibrated. With `select_low`, both rear brakes take the smaller rear command;
+The four `BrakeChannel` instances update from the same clock with separate front and rear
+release thresholds. With `select_low`, both rear brakes take the smaller rear command;
 otherwise they retain their individual commands. `front_active` is 1 if either front command
 is strictly below that wheel's same-tick demand + max(dT, 0). That includes a release, a hold,
 a rate-limited build or reapply, and a negative stability correction. `dt` defaults to the clock
@@ -16,7 +16,7 @@ component FourChannel@[input clk extends Discrete]
   v_ref = RealInput@[clk]() {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 50, "x2": 150, "y1": 950, "y2": 1050, "rot": 270},
+        "icon": {"x1": 180, "x2": 280, "y1": 950, "y2": 1050, "rot": 270},
         "diagram": {"x1": -50, "x2": 50, "y1": 350, "y2": 450, "rot": 270}
       }
     }
@@ -56,7 +56,7 @@ component FourChannel@[input clk extends Discrete]
   kappa_fl = RealInput@[clk]() {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 250, "x2": 350, "y1": 950, "y2": 1050, "rot": 270},
+        "icon": {"x1": 315, "x2": 415, "y1": 950, "y2": 1050, "rot": 270},
         "diagram": {"x1": -50, "x2": 50, "y1": 850, "y2": 950, "rot": 270}
       }
     }
@@ -72,7 +72,7 @@ component FourChannel@[input clk extends Discrete]
   kappa_rl = RealInput@[clk]() {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 650, "x2": 750, "y1": 950, "y2": 1050, "rot": 270},
+        "icon": {"x1": 585, "x2": 685, "y1": 950, "y2": 1050, "rot": 270},
         "diagram": {"x1": -50, "x2": 50, "y1": 1850, "y2": 1950, "rot": 270}
       }
     }
@@ -80,7 +80,7 @@ component FourChannel@[input clk extends Discrete]
   kappa_rr = RealInput@[clk]() {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 850, "x2": 950, "y1": 950, "y2": 1050, "rot": 270},
+        "icon": {"x1": 720, "x2": 820, "y1": 950, "y2": 1050, "rot": 270},
         "diagram": {"x1": -50, "x2": 50, "y1": 2350, "y2": 2450, "rot": 270}
       }
     }
@@ -125,16 +125,16 @@ component FourChannel@[input clk extends Discrete]
       }
     }
   }
-  fl = VehicleComponents.Control.ABS.Channel(dt = dt, T_p = T_p, lambda_1 = lambda_1_f, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
+  fl = VehicleComponents.Control.ABS.BrakeChannel(dt = dt, T_p = T_p, lambda_1 = lambda_1_f, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
     "Dyad": {"placement": {"diagram": {"x1": 525, "x2": 775, "y1": 475, "y2": 725}}}
   }
-  fr = VehicleComponents.Control.ABS.Channel(dt = dt, T_p = T_p, lambda_1 = lambda_1_f, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
+  fr = VehicleComponents.Control.ABS.BrakeChannel(dt = dt, T_p = T_p, lambda_1 = lambda_1_f, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
     "Dyad": {"placement": {"diagram": {"x1": 525, "x2": 775, "y1": 975, "y2": 1225}}}
   }
-  rl = VehicleComponents.Control.ABS.Channel(dt = dt, T_p = T_p, lambda_1 = lambda_1_r, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
+  rl = VehicleComponents.Control.ABS.BrakeChannel(dt = dt, T_p = T_p, lambda_1 = lambda_1_r, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
     "Dyad": {"placement": {"diagram": {"x1": 525, "x2": 775, "y1": 1475, "y2": 1725}}}
   }
-  rr = VehicleComponents.Control.ABS.Channel(dt = dt, T_p = T_p, lambda_1 = lambda_1_r, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
+  rr = VehicleComponents.Control.ABS.BrakeChannel(dt = dt, T_p = T_p, lambda_1 = lambda_1_r, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
     "Dyad": {"placement": {"diagram": {"x1": 525, "x2": 775, "y1": 1975, "y2": 2225}}}
   }
   structural parameter dt::Time = SampleTime()

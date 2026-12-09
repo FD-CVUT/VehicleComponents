@@ -5,10 +5,10 @@
 
 
 __dyad_run_test_case!(
-  VehicleComponents.Control.ABS.Tests.ChannelRig,
-  "positive for VehicleComponents.Control.ABS.Tests.ChannelRig";
+  VehicleComponents.Control.ABS.Tests.BrakeChannel,
+  "positive for VehicleComponents.Control.ABS.Tests.BrakeChannel";
   case_name="positive",
-  component_stem="ChannelRig",
+  component_stem="BrakeChannel",
   module_path=String["Control", "ABS", "Tests"],
   start=0e+0,
   stop=3.5e-2,
@@ -22,10 +22,10 @@ __dyad_run_test_case!(
   signals=Tuple[],
 )
 __dyad_run_test_case!(
-  VehicleComponents.Control.ABS.Tests.ChannelRig,
-  "cut_during_build for VehicleComponents.Control.ABS.Tests.ChannelRig";
+  VehicleComponents.Control.ABS.Tests.BrakeChannel,
+  "cut_during_build for VehicleComponents.Control.ABS.Tests.BrakeChannel";
   case_name="cut_during_build",
-  component_stem="ChannelRig",
+  component_stem="BrakeChannel",
   module_path=String["Control", "ABS", "Tests"],
   start=0e+0,
   stop=1.5e-2,
@@ -39,10 +39,10 @@ __dyad_run_test_case!(
   signals=Tuple[],
 )
 __dyad_run_test_case!(
-  VehicleComponents.Control.ABS.Tests.ChannelRig,
-  "cut_settled for VehicleComponents.Control.ABS.Tests.ChannelRig";
+  VehicleComponents.Control.ABS.Tests.BrakeChannel,
+  "cut_settled for VehicleComponents.Control.ABS.Tests.BrakeChannel";
   case_name="cut_settled",
-  component_stem="ChannelRig",
+  component_stem="BrakeChannel",
   module_path=String["Control", "ABS", "Tests"],
   start=0e+0,
   stop=3.5e-2,
@@ -56,10 +56,10 @@ __dyad_run_test_case!(
   signals=Tuple[],
 )
 __dyad_run_test_case!(
-  VehicleComponents.Control.ABS.Tests.ChannelRig,
-  "floor for VehicleComponents.Control.ABS.Tests.ChannelRig";
+  VehicleComponents.Control.ABS.Tests.BrakeChannel,
+  "floor for VehicleComponents.Control.ABS.Tests.BrakeChannel";
   case_name="floor",
-  component_stem="ChannelRig",
+  component_stem="BrakeChannel",
   module_path=String["Control", "ABS", "Tests"],
   start=0e+0,
   stop=3.5e-2,

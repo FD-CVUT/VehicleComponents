@@ -203,7 +203,7 @@ component.
 end
 
 
-include("Channel_definition.jl")
+include("BrakeChannel_definition.jl")
 include("ControlHold_definition.jl")
 include("FourChannel_definition.jl")
 include("Ideal_definition.jl")

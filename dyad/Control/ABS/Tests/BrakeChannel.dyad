@@ -5,7 +5,7 @@ to 1150 N m, reached after three build ticks. A -200 N m correction cuts the fir
 400 N m to 200 N m (a pre-ABS cut would leave 400), and the settled 1000 N m to 800 N m.
 A -1300 N m cut floors the command at zero.
 """
-test component ChannelRig
+test component BrakeChannel
   clock = DiscreteComponents.PeriodicClock(dt = 0.01) {
     "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 200, "y2": 300}}}
   }
@@ -33,7 +33,7 @@ test component ChannelRig
   sample_slip = DiscreteComponents.Sampler() {
     "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 1000, "y2": 1100}}}
   }
-  dut = VehicleComponents.Control.ABS.Channel() {
+  dut = VehicleComponents.Control.ABS.BrakeChannel() {
     "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 550, "y2": 650}}}
   }
   command = DiscreteComponents.ZeroOrderHold() {
