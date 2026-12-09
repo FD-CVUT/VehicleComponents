@@ -1,0 +1,286 @@
+"""
+The course oversteer input gives r_ref = 20*(0.5624768/16)/(2.7 + 0.0020387*20^2) = 0.20 rad/s,
+within the friction limit. With measured r = 0.30 rad/s, yaw moment is
+-40000*(0.30 - 0.20 - 0.03) = -2800 N m. The allocator requests +/-1120 N m on the front
+axle (2800*0.31/(1.55/2)), positive on FR. Its torque magnitude at time t is
+C(t) = 1120*(1 - exp(-t/0.1)), starting at zero. With zero driver demand and ABS off, only FR
+brakes: C(1) = 1119.94915 N m. This checks ESP sign, axle and gain from the public outputs.
+
+With demand stepped to 300 N m, ABS bypass must give demand + max(dT, 0) on *every* wheel,
+with front_active = 0: at 0.0375 s, FR is 300 + C(0.0375) = 650.23601 and the others are 300.
+The same result with FR slip set to -0.25 checks that bypass ignores slip without dropping ESP.
+With ABS on, FR tracks its request before slip (it increases by less than the 200 N m/tick
+build allowance after the initial catch-up). FR slip steps after the 0.030 s tick, so on the
+0.035 s tick the FR command falls by 200 to 300 + C(0.030) - 200 = 390.28359 N m. In that case
+FL is floored at zero by its signed ESP cut, since C(0.035) > 300, and front_active is 1.
+With ESP off and identical slip, FR instead falls from 300 to 100, FL keeps 300, and the flag
+still asserts. These cases distinguish inactive/active ABS from disabled ESP and catch a lost
+or cross-wired FR slip, signed FL correction or front-active path.
+"""
+test component BrakeControlUnit
+  structural parameter period::Time = 0.005
+  demand = BlockComponents.Sources.Step(height = 300.0, start_time = 0.0025) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 200, "y2": 300}}}
+  }
+  steer = BlockComponents.Sources.Constant(k = 0.5624768) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550, "rot": 90}}
+    }
+  }
+  measured = BlockComponents.Sources.Constant(k = 0.30) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 300, "x2": 400, "y1": 700, "y2": 800, "rot": 90}}
+    }
+  }
+  speed = BlockComponents.Sources.Constant(k = 20.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 950, "y2": 1050}}}
+  }
+  zero = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 1200, "y2": 1300}}}
+  }
+  slip_fr = BlockComponents.Sources.Step(height = -0.25, start_time = 0.031) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 1450, "y2": 1550}}}
+  }
+  dut = VehicleComponents.Control.BrakeControlUnit(dt = period) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 1200, "y1": 750, "y2": 1250}}}
+  }
+relations
+  connect(demand.y, dut.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 250}, {"x": 650, "y": 800}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(steer.y, dut.delta_sw) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 550, "y": 850}, {"x": 650, "y": 850}, {"x": 650, "y": 857.4999999999999}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(measured.y, dut.r) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 350, "y": 900}, {"x": 650, "y": 900}, {"x": 650, "y": 915}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(speed.y, dut.vx) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 1000}, {"x": 650, "y": 972.5}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(zero.y, dut.kappa_fl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 600, "y": 1250},
+            {"x": 600, "y": 1050},
+            {"x": 650, "y": 1050},
+            {"x": 650, "y": 1030}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(slip_fr.y, dut.kappa_fr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 1500},
+            {"x": 350, "y": 1100},
+            {"x": 650, "y": 1100},
+            {"x": 650, "y": 1087.5}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero.y, dut.kappa_rl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 1250}, {"x": 650, "y": 1145}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(zero.y, dut.kappa_rr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 1250}, {"x": 650, "y": 1202.5}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "course_oversteer": {
+        "stop": 1.0,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dut.abs_on": false, "demand.height": 0.0, "slip_fr.height": 0.0},
+        "atol": {
+          "dut.tau_fl": 1e-6,
+          "dut.tau_fr": 1e-5,
+          "dut.tau_rl": 1e-6,
+          "dut.tau_rr": 1e-6,
+          "dut.front_active": 1e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          },
+          "final": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 1119.94915208,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          }
+        }
+      },
+      "driver_and_esp_no_slip": {
+        "stop": 0.0375,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dut.abs_on": false, "slip_fr.height": 0.0},
+        "atol": {
+          "dut.tau_fl": 1e-6,
+          "dut.tau_fr": 1e-5,
+          "dut.tau_rl": 1e-6,
+          "dut.tau_rr": 1e-6,
+          "dut.front_active": 1e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          },
+          "final": {
+            "dut.tau_fl": 300.0,
+            "dut.tau_fr": 650.23600775,
+            "dut.tau_rl": 300.0,
+            "dut.tau_rr": 300.0,
+            "dut.front_active": 0.0
+          }
+        }
+      },
+      "abs_off_with_slip": {
+        "stop": 0.0375,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dut.abs_on": false},
+        "atol": {
+          "dut.tau_fl": 1e-6,
+          "dut.tau_fr": 1e-5,
+          "dut.tau_rl": 1e-6,
+          "dut.tau_rr": 1e-6,
+          "dut.front_active": 1e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          },
+          "final": {
+            "dut.tau_fl": 300.0,
+            "dut.tau_fr": 650.23600775,
+            "dut.tau_rl": 300.0,
+            "dut.tau_rr": 300.0,
+            "dut.front_active": 0.0
+          }
+        }
+      },
+      "abs_and_esp": {
+        "stop": 0.0375,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {},
+        "atol": {
+          "dut.tau_fl": 1e-6,
+          "dut.tau_fr": 1e-5,
+          "dut.tau_rl": 1e-6,
+          "dut.tau_rr": 1e-6,
+          "dut.front_active": 1e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          },
+          "final": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 390.28359284,
+            "dut.tau_rl": 300.0,
+            "dut.tau_rr": 300.0,
+            "dut.front_active": 1.0
+          }
+        }
+      },
+      "esp_off_with_slip": {
+        "stop": 0.0375,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dut.esp_on": false},
+        "atol": {
+          "dut.tau_fl": 1e-6,
+          "dut.tau_fr": 1e-5,
+          "dut.tau_rl": 1e-6,
+          "dut.tau_rr": 1e-6,
+          "dut.front_active": 1e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.tau_fl": 0.0,
+            "dut.tau_fr": 0.0,
+            "dut.tau_rl": 0.0,
+            "dut.tau_rr": 0.0,
+            "dut.front_active": 0.0
+          },
+          "final": {
+            "dut.tau_fl": 300.0,
+            "dut.tau_fr": 100.0,
+            "dut.tau_rl": 300.0,
+            "dut.tau_rr": 300.0,
+            "dut.front_active": 1.0
+          }
+        }
+      }
+    }
+  }
+}
+end

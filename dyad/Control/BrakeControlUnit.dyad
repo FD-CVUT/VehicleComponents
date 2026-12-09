@@ -1,0 +1,376 @@
+"""
+Electronic brake control unit (course `Vehicle.Planar.BrakeControlUnit`). The continuous ESP
+uses steering-wheel angle `delta_sw` [rad], yaw rate `r` [rad/s] and speed `vx` [m/s] to request
+signed wheel torque corrections. The ABS unit combines them with per-wheel driver `demand` [N m]
+and braking-negative `kappa_*` to produce the four `tau_*` [N m].
+
+`esp_on` enables the yaw correction. With `abs_on`, torques are sampled every `dt` and held;
+`front_active` is 1 when a front command is below its sampled request, including build-up or
+a negative ESP correction. With ABS bypassed, each torque is demand plus the positive part of
+its ESP correction and `front_active` is zero. Rear channels act independently unless `select_low`
+is enabled for ABS-only use.
+"""
+component BrakeControlUnit
+  demand = RealInput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 50, "y2": 150},
+        "diagram": {"x1": -50, "x2": 50, "y1": 100, "y2": 200}
+      }
+    }
+  }
+  delta_sw = RealInput(units = "rad") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 165, "y2": 265},
+        "diagram": {"x1": -50, "x2": 50, "y1": 150, "y2": 250}
+      }
+    }
+  }
+  r = RealInput(units = "rad/s") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 280, "y2": 380},
+        "diagram": {"x1": -50, "x2": 50, "y1": 300, "y2": 400}
+      }
+    }
+  }
+  vx = RealInput(units = "m/s") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 395, "y2": 495},
+        "diagram": {"x1": -50, "x2": 50, "y1": 400, "y2": 500}
+      }
+    }
+  }
+  kappa_fl = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 510, "y2": 610},
+        "diagram": {"x1": -50, "x2": 50, "y1": 500, "y2": 600}
+      }
+    }
+  }
+  kappa_fr = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 625, "y2": 725},
+        "diagram": {"x1": -50, "x2": 50, "y1": 650, "y2": 750}
+      }
+    }
+  }
+  kappa_rl = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 740, "y2": 840},
+        "diagram": {"x1": -50, "x2": 50, "y1": 750, "y2": 850}
+      }
+    }
+  }
+  kappa_rr = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 855, "y2": 955},
+        "diagram": {"x1": -50, "x2": 50, "y1": 850, "y2": 950}
+      }
+    }
+  }
+  tau_fl = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 50, "y2": 150},
+        "diagram": {"x1": 1700, "x2": 1800, "y1": 250, "y2": 350}
+      }
+    }
+  }
+  tau_fr = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350},
+        "diagram": {"x1": 1700, "x2": 1800, "y1": 400, "y2": 500}
+      }
+    }
+  }
+  tau_rl = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 1700, "x2": 1800, "y1": 550, "y2": 650}
+      }
+    }
+  }
+  tau_rr = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750},
+        "diagram": {"x1": 1700, "x2": 1800, "y1": 650, "y2": 750}
+      }
+    }
+  }
+  "Front command limited below its sampled request (1 when active, otherwise 0)"
+  front_active = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 850, "y2": 950},
+        "diagram": {"x1": 1700, "x2": 1800, "y1": 800, "y2": 900}
+      }
+    }
+  }
+  structural parameter esp_on::Boolean = true
+  structural parameter abs_on::Boolean = true
+  "Wheelbase (probe)"
+  parameter L::Length = 2.7
+  "Understeer gradient (derived)"
+  parameter K_us::Real = 2.0387e-3
+  "Steering ratio (assumed)"
+  parameter i_s::Real = 16.0
+  "Estimated road friction (assumed)"
+  parameter mu_est::Real = 1.0
+  "Gravity used by the probe"
+  parameter g::Acceleration = 9.81
+  "Fraction of estimated grip used for the yaw limit (derived)"
+  parameter k_lim::Real = 0.85
+  "Low-speed denominator floor (assumed)"
+  parameter v_floor::Velocity = 1.0
+  "Proportional yaw gain (probe)"
+  parameter Kp::Real = 40000.0
+  "Integral yaw gain (probe)"
+  parameter Ki::Real = 0.0
+  "Yaw-error deadband (probe)"
+  parameter deadband::AngularVelocity = 0.03
+  "ESP enable speed (assumed)"
+  parameter v_on::Velocity = 5.0
+  "Maximum yaw moment request (assumed)"
+  parameter Mz_max::Torque = 10000.0
+  "Track width (probe)"
+  parameter tw::Length = 1.55
+  "Wheel radius (repository default)"
+  parameter radius::Length = 0.31
+  "Maximum wheel torque request (assumed)"
+  parameter T_max::Torque = 2500.0
+  "Pressure build lag (assumed)"
+  parameter T_build::Time = 0.1
+  parameter R_build::Real = 1.0e9
+  structural parameter dt::Time(min = eps(Float64)) = 0.005
+  "Independent rear channels preserve ESP yaw allocation; select-low is for ABS-only use"
+  structural parameter select_low::Boolean = false
+  "Prediction includes hydraulic lag and sampled release/reapply delay (derived)"
+  parameter T_p::Time = 0.08
+  "Predicted release just beyond the front tire's 0.12 peak slip (derived)"
+  parameter lambda_1_f::Real = 0.14
+  "Predicted release just beyond the rear tire's 0.09 peak slip (derived)"
+  parameter lambda_1_r::Real = 0.11
+  parameter lambda_lock::Real = 0.20
+  "Retain 90 percent of incipient-limit pressure; calibrated with lag (assumed)"
+  parameter alpha_rel::Real = 0.9
+  parameter beta_reapply::Real = 0.85
+  "Reapply near peak adhesion rather than demanding near-zero slip (derived)"
+  parameter l_rec::Real = 0.12
+  "Two ECU ticks before another recovery decision (assumed)"
+  parameter T_hold_max::Time = 0.01
+  parameter k_dec::Real = 40000.0
+  "Initial build limited to 200 N.m per 5 ms tick for low-grip recovery (assumed)"
+  parameter k_inc_fast::Real = 40000.0
+  parameter k_inc_slow::Real = 16000.0
+  parameter v_min::Velocity = 1.5
+  esp = VehicleComponents.Control.ESP.Controller(esp_on = esp_on, L = L, K_us = K_us, i_s = i_s, mu_est = mu_est, g = g, k_lim = k_lim, v_floor = v_floor, Kp = Kp, Ki = Ki, deadband = deadband, v_on = v_on, Mz_max = Mz_max, tw = tw, radius = radius, T_max = T_max, T_build = T_build, R_build = R_build) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 400, "y1": 250, "y2": 450}}}
+  }
+  abs_unit = VehicleComponents.Control.ABS.Unit(abs_on = abs_on, dt = dt, select_low = select_low, T_p = T_p, lambda_1_f = lambda_1_f, lambda_1_r = lambda_1_r, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 950, "y1": 250, "y2": 550}}}
+  }
+relations
+  connect(demand, abs_unit.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 150}, {"x": 600, "y": 280}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(delta_sw, esp.delta_sw) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 200}, {"x": 150, "y": 300}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(r, esp.r) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(vx, abs_unit.vx) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 100, "y": 450},
+            {"x": 100, "y": 500},
+            {"x": 500, "y": 500},
+            {"x": 500, "y": 430}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(vx, esp.vx) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 450}, {"x": 150, "y": 400}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(kappa_fl, abs_unit.kappa_fl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 550, "y": 550}, {"x": 550, "y": 459.99999999999994}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(kappa_fr, abs_unit.kappa_fr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 600, "y": 700}, {"x": 600, "y": 490.00000000000006}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(kappa_rl, abs_unit.kappa_rl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 700, "y": 800}, {"x": 700, "y": 600}, {"x": 710, "y": 600}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(kappa_rr, abs_unit.kappa_rr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 750, "y": 900}, {"x": 750, "y": 600}, {"x": 770, "y": 600}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(esp.dT_fl, abs_unit.dT_fl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 450, "y": 290},
+            {"x": 450, "y": 300},
+            {"x": 600, "y": 300},
+            {"x": 600, "y": 310}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(esp.dT_fr, abs_unit.dT_fr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 450, "y": 330},
+            {"x": 450, "y": 350},
+            {"x": 600, "y": 350},
+            {"x": 600, "y": 340}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(esp.dT_rl, abs_unit.dT_rl) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(esp.dT_rr, abs_unit.dT_rr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 450, "y": 409.99999999999994}, {"x": 450, "y": 400}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(abs_unit.tau_fl, tau_fl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1000, "y": 310}, {"x": 1000, "y": 300}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(abs_unit.tau_fr, tau_fr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1000, "y": 370}, {"x": 1000, "y": 400}, {"x": 1750, "y": 400}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(abs_unit.tau_rl, tau_rl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1000, "y": 430},
+            {"x": 1000, "y": 450},
+            {"x": 1700, "y": 450},
+            {"x": 1700, "y": 600}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(abs_unit.tau_rr, tau_rr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1000, "y": 490.00000000000006}, {"x": 1000, "y": 700}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(abs_unit.front_active, front_active) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 800, "y": 200}, {"x": 1650, "y": 200}, {"x": 1650, "y": 850}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/BrakeControlUnit.svg"}}
+}
+end

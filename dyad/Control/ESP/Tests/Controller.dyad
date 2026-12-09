@@ -1,0 +1,71 @@
+"""
+At 20 m/s the course steering angle 0.5624768 rad gives a reference of
+20 * (0.5624768 / 16) / (2.7 + 0.0020387 * 20^2) = 0.20 rad/s, below the
+0.416925 rad/s friction bound. Measured yaw of 0.30 rad/s gives oversteer and
+-40000 * (0.30 - 0.20 - 0.03) = -2800 N m. The allocator requests front
+(-1120, +1120) N m using the factor 0.31 / (1.55 / 2), and zero at the rear.
+Starting at zero, the front magnitudes at 1 s are 1120 * (1 - exp(-10)) =
+1119.94915 N m. This catches a miswired reference, axle selection, or crossed outputs.
+Under the same active inputs with esp_on = false every public output must be zero,
+catching a switch that leaks a live correction or selects the wrong input.
+"""
+test component Controller
+  steer = BlockComponents.Sources.Constant(k = 0.5624768) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  }
+  measured = BlockComponents.Sources.Constant(k = 0.30) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  speed = BlockComponents.Sources.Constant(k = 20.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 700, "y2": 800}}}
+  }
+  esp = VehicleComponents.Control.ESP.Controller() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(steer.y, esp.delta_sw) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 475}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(measured.y, esp.r) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(speed.y, esp.vx) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 525}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "oversteer": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "expect": {
+          "final": {
+            "esp.dT_fl": -1119.94915,
+            "esp.dT_fr": 1119.94915,
+            "esp.dT_rl": 0.0,
+            "esp.dT_rr": 0.0
+          }
+        },
+        "atol": {"esp.dT_fl": 1e-3, "esp.dT_fr": 1e-3, "esp.dT_rl": 1e-8, "esp.dT_rr": 1e-8}
+      },
+      "disabled": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"esp.esp_on": false},
+        "expect": {
+          "final": {"esp.dT_fl": 0.0, "esp.dT_fr": 0.0, "esp.dT_rl": 0.0, "esp.dT_rr": 0.0}
+        },
+        "atol": {"esp.dT_fl": 1e-8, "esp.dT_fr": 1e-8, "esp.dT_rl": 1e-8, "esp.dT_rr": 1e-8}
+      }
+    }
+  }
+}
+end

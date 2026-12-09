@@ -1,0 +1,55 @@
+"""
+At 22.222 m/s the bicycle denominator is 2.7 + 0.0020387 * 22.222^2. With 0.32 rad
+steering, 22.222 * (0.32 / 16) divided by that denominator gives 0.11990033 rad/s;
+this catches a missing steering ratio or understeer term. At 1.6 rad it is five times
+larger, so the limit 0.85 * 9.81 / 22.222 = 0.37523625 rad/s applies. Reversing the
+steering to -1.6 rad must give -0.37523625, catching a missing or mis-signed lower clamp.
+"""
+test component YawReference
+  steer = BlockComponents.Sources.Constant(k = 0.32) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300, "rot": 90}}
+    }
+  }
+  speed = BlockComponents.Sources.Constant(k = 22.222) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  reference = VehicleComponents.Control.ESP.YawReference() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 350}}}
+  }
+relations
+  connect(steer.y, reference.delta_sw) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 250, "y": 400}], "E": 2}], "path": {}}}
+  connect(speed.y, reference.vx) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 500}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "nominal": {
+        "solver": "Auto",
+        "stop": 0.1,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "expect": {"final": {"reference.r_ref": 0.11990033}},
+        "atol": {"reference.r_ref": 1e-7}
+      },
+      "limited": {
+        "solver": "Auto",
+        "stop": 0.1,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"steer.k": 1.6},
+        "expect": {"final": {"reference.r_ref": 0.37523625}},
+        "atol": {"reference.r_ref": 1e-7}
+      },
+      "negative_limit": {
+        "solver": "Auto",
+        "stop": 0.1,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"steer.k": -1.6},
+        "expect": {"final": {"reference.r_ref": -0.37523625}},
+        "atol": {"reference.r_ref": 1e-7}
+      }
+    }
+  }
+}
+end

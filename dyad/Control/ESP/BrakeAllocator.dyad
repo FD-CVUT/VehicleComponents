@@ -1,0 +1,62 @@
+"""
+Signed wheel-torque changes for a corrective yaw moment. Input `Mz` sets magnitude and
+sign; Boolean input `oversteer` selects the front axle when true and the rear when false.
+Outputs `dT_fl`, `dT_fr`, `dT_rl`, and `dT_rr` request equal and opposite torque changes
+on the selected axle. The requests use fixed track width and wheel radius, saturate at
+`T_max`, and start from zero with a pressure-build lag. Only positive rates are capped
+at `R_build`; negative rates follow the lag without that cap.
+"""
+component BrakeAllocator
+  "Requested corrective yaw moment"
+  Mz = RealInput(units = "N.m") {^Mz}
+  "True selects the front axle; false selects the rear"
+  oversteer = BooleanInput() {^oversteer}
+  "Signed left-front torque change"
+  dT_fl = RealOutput(units = "N.m") {^dT_fl}
+  "Signed right-front torque change"
+  dT_fr = RealOutput(units = "N.m") {^dT_fr}
+  "Signed left-rear torque change"
+  dT_rl = RealOutput(units = "N.m") {^dT_rl}
+  "Signed right-rear torque change"
+  dT_rr = RealOutput(units = "N.m") {^dT_rr}
+  "Track width (probe)"
+  parameter tw::Length = 1.55
+  "Wheel radius (repository default)"
+  parameter radius::Length = 0.31
+  "Maximum wheel torque request (assumed)"
+  parameter T_max::Torque = 2500.0
+  "Pressure build lag (assumed)"
+  parameter T_build::Time = 0.1
+  "Maximum rate of brake-torque increase in N.m/s; a pump-based unit builds front-lock torque in about 0.34 s"
+  parameter R_build::Real = 1.0e9
+  variable T::Torque
+  variable req_fl::Torque
+  variable req_fr::Torque
+  variable req_rl::Torque
+  variable req_rr::Torque
+relations
+  T = min(abs(Mz) * radius / (tw / 2), T_max)
+  req_fl = ifelse(oversteer, ifelse(Mz > 0, T, -T), 0.0)
+  req_fr = ifelse(oversteer, ifelse(Mz > 0, -T, T), 0.0)
+  req_rl = ifelse(oversteer, 0.0, ifelse(Mz > 0, T, -T))
+  req_rr = ifelse(oversteer, 0.0, ifelse(Mz > 0, -T, T))
+  initial dT_fl = 0.0
+  initial dT_fr = 0.0
+  initial dT_rl = 0.0
+  initial dT_rr = 0.0
+  der(dT_fl) = min((req_fl - dT_fl) / T_build, R_build)
+  der(dT_fr) = min((req_fr - dT_fr) / T_build, R_build)
+  der(dT_rl) = min((req_rl - dT_rl) / T_build, R_build)
+  der(dT_rr) = min((req_rr - dT_rr) / T_build, R_build)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ESP/BrakeAllocator.svg"}},
+  "_links": {
+    "Mz": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 120, "x2": 50, "y2": 220}}}},
+    "oversteer": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}}}},
+    "dT_fl": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 110, "x2": 1050, "y2": 210}}}},
+    "dT_fr": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 330, "x2": 1050, "y2": 430}}}},
+    "dT_rl": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 570, "x2": 1050, "y2": 670}}}},
+    "dT_rr": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 790, "x2": 1050, "y2": 890}}}}
+  }
+}
+end

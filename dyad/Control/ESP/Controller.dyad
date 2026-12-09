@@ -1,0 +1,340 @@
+"""
+Continuous electronic stability control from steering-wheel angle `delta_sw`, yaw rate
+`r`, and longitudinal speed `vx`. A friction-limited reference and yaw-error controller
+feed the brake allocator. The signed wheel-torque changes `dT_fl`, `dT_fr`, `dT_rl`, and
+`dT_rr` are corrections, not total brake torques. Structural `esp_on` selects either all
+four corrections or four zeros; this is a build-time choice, not a runtime enable.
+"""
+component Controller
+  delta_sw = RealInput(units = "rad") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "y1": 200, "x2": 50, "y2": 300},
+        "diagram": {"x1": -50, "x2": 50, "y1": 250, "y2": 350, "rot": 0}
+      }
+    }
+  }
+  r = RealInput(units = "rad/s") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+        "diagram": {"x1": -50, "x2": 50, "y1": 500, "y2": 600}
+      }
+    }
+  }
+  vx = RealInput(units = "m/s") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "y1": 700, "x2": 50, "y2": 800},
+        "diagram": {"x1": -50, "x2": 50, "y1": 50, "y2": 150, "rot": 0}
+      }
+    }
+  }
+  dT_fl = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "y1": 150, "x2": 1050, "y2": 250},
+        "diagram": {"x1": 1750, "x2": 1850, "y1": 300, "y2": 400}
+      }
+    }
+  }
+  dT_fr = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "y1": 350, "x2": 1050, "y2": 450},
+        "diagram": {"x1": 1750, "x2": 1850, "y1": 450, "y2": 550}
+      }
+    }
+  }
+  dT_rl = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "y1": 550, "x2": 1050, "y2": 650},
+        "diagram": {"x1": 1750, "x2": 1850, "y1": 550, "y2": 650}
+      }
+    }
+  }
+  dT_rr = RealOutput(units = "N.m") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "y1": 750, "x2": 1050, "y2": 850},
+        "diagram": {"x1": 1750, "x2": 1850, "y1": 700, "y2": 800}
+      }
+    }
+  }
+  "Wheelbase (probe)"
+  parameter L::Length = 2.7
+  "Understeer gradient (derived)"
+  parameter K_us::Real = 2.0387e-3
+  "Steering ratio (assumed)"
+  parameter i_s::Real = 16.0
+  "Estimated road friction (assumed)"
+  parameter mu_est::Real = 1.0
+  "Gravity used by the probe"
+  parameter g::Acceleration = 9.81
+  "Fraction of estimated grip used for the yaw limit (derived)"
+  parameter k_lim::Real = 0.85
+  "Low-speed denominator floor (assumed)"
+  parameter v_floor::Velocity = 1.0
+  "Proportional yaw gain (probe)"
+  parameter Kp::Real = 40000.0
+  "Integral yaw gain (probe)"
+  parameter Ki::Real = 0.0
+  "Yaw-error deadband (probe)"
+  parameter deadband::AngularVelocity = 0.03
+  "ESP enable speed (assumed)"
+  parameter v_on::Velocity = 5.0
+  "Maximum yaw moment request (assumed)"
+  parameter Mz_max::Torque = 10000.0
+  "Track width (probe)"
+  parameter tw::Length = 1.55
+  "Wheel radius (repository default)"
+  parameter radius::Length = 0.31
+  "Maximum wheel torque request (assumed)"
+  parameter T_max::Torque = 2500.0
+  "Pressure build lag (assumed)"
+  parameter T_build::Time = 0.1
+  parameter R_build::Real = 1.0e9
+  "Pass allocator outputs rather than zeros"
+  structural parameter esp_on::Boolean = true
+  reference = VehicleComponents.Control.ESP.YawReference(L = L, K_us = K_us, i_s = i_s, mu_est = mu_est, g = g, k_lim = k_lim, v_floor = v_floor) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 250, "y1": 150, "y2": 300}}}
+  }
+  yaw = VehicleComponents.Control.ESP.YawMomentController(Kp = Kp, Ki = Ki, deadband = deadband, v_on = v_on, Mz_max = Mz_max) {
+    "Dyad": {"placement": {"diagram": {"x1": 405, "x2": 595, "y1": 405, "y2": 595}}}
+  }
+  allocator = VehicleComponents.Control.ESP.BrakeAllocator(tw = tw, radius = radius, T_max = T_max, T_build = T_build, R_build = R_build) {
+    "Dyad": {"placement": {"diagram": {"x1": 855, "x2": 1095, "y1": 405, "y2": 645}}}
+  }
+  enable_fl = VehicleComponents.Blocks.ParameterSwitch(on = esp_on) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 150, "y2": 250, "rot": 270}}
+    }
+  }
+  enable_fr = VehicleComponents.Blocks.ParameterSwitch(on = esp_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1400, "y1": 400, "y2": 500}}}
+  }
+  enable_rl = VehicleComponents.Blocks.ParameterSwitch(on = esp_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 1350, "x2": 1450, "y1": 650, "y2": 750}}}
+  }
+  enable_rr = VehicleComponents.Blocks.ParameterSwitch(on = esp_on) {
+    "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1550, "y1": 900, "y2": 1000}}}
+  }
+  zero_torque = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 1150, "x2": 1250, "y1": 900, "y2": 1000}}}
+  }
+relations
+  connect(delta_sw, reference.delta_sw) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 50, "y": 300}, {"x": 50, "y": 225}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(vx, reference.vx) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 175, "y": 100}], "E": 2}], "path": {}}}
+  connect(r, yaw.r) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 350, "y": 550}, {"x": 350, "y": 546}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(reference.r_ref, yaw.r_ref) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 300, "y": 225},
+            {"x": 300, "y": 450},
+            {"x": 350, "y": 450},
+            {"x": 350, "y": 454}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(vx, yaw.vx) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 100}], "E": 2}], "path": {}}}
+  connect(yaw.Mz, allocator.Mz) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 500}, {"x": 800, "y": 442.5}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(yaw.oversteer, allocator.oversteer) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 650, "y": 566},
+            {"x": 650, "y": 550},
+            {"x": 800, "y": 550},
+            {"x": 800, "y": 525}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(allocator.dT_fl, enable_fl.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1150, "y": 440.00000000000006},
+            {"x": 1150, "y": 300},
+            {"x": 1220, "y": 300}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(allocator.dT_fr, enable_fr.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1150, "y": 495},
+            {"x": 1150, "y": 450},
+            {"x": 1250, "y": 450},
+            {"x": 1250, "y": 420}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(allocator.dT_rl, enable_rl.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1150, "y": 555},
+            {"x": 1150, "y": 600},
+            {"x": 1300, "y": 600},
+            {"x": 1300, "y": 670}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(allocator.dT_rr, enable_rr.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1150, "y": 610},
+            {"x": 1150, "y": 800},
+            {"x": 1100, "y": 800},
+            {"x": 1100, "y": 1050},
+            {"x": 1350, "y": 1050},
+            {"x": 1350, "y": 900},
+            {"x": 1400, "y": 900},
+            {"x": 1400, "y": 919.9999999999999}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(enable_fl.y, dT_fl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1250, "y": 100}, {"x": 1750, "y": 100}, {"x": 1750, "y": 350}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(enable_fr.y, dT_fr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1750, "y": 450}, {"x": 1750, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(enable_rl.y, dT_rl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1750, "y": 700}, {"x": 1750, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(enable_rr.y, dT_rr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1750, "y": 950}, {"x": 1750, "y": 750}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(zero_torque.y, enable_fl.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1300, "y": 950},
+            {"x": 1300, "y": 850},
+            {"x": 1200, "y": 850},
+            {"x": 1200, "y": 350},
+            {"x": 1250, "y": 350},
+            {"x": 1250, "y": 300},
+            {"x": 1280, "y": 300}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_torque.y, enable_fr.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1300, "y": 950},
+            {"x": 1300, "y": 850},
+            {"x": 1250, "y": 850},
+            {"x": 1250, "y": 480}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_torque.y, enable_rl.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1300, "y": 950}, {"x": 1300, "y": 730}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(zero_torque.y, enable_rr.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1400, "y": 950}, {"x": 1400, "y": 980.0000000000001}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ESP/Controller.svg"}}
+}
+end
