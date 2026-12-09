@@ -7,9 +7,10 @@
 @doc Markdown.doc"""
    HysteresisLatch(; name, __overrides)
 
-One default `Blocks.HysteresisLatch` (latch_time = 0.01 s) as a hysteresis switch on a signal that rises from 0 to 1 over the first second, holds 1 until 2 s and falls back to 0 by
-3 s: set above 0.6, reset below 0.4. The latch's output feeds back into the signal through a
-steep saturating gain, `signal.k3` clamp(1e4 y, 0, 1), off (`k3` = 0) unless a case sets it.
+One default `Blocks.HysteresisLatch` (latch_time = 0.01 s) as a hysteresis switch on a signal that
+rises from 0 to 1 over the first second, holds 1 until 2 s and falls back to 0 by 3 s: set above
+0.6, reset below 0.4. The latch's output feeds back into the signal through a steep saturating gain,
+`signal.k3` clamp(1e4 y, 0, 1), off (`k3` = 0) unless a case sets it.
 
 - `rising`, stopped at 0.5 s, u = 0.5: the latch starts reset (u = 0 is not above 0.6) and the
   signal has not reached the set threshold, so y = 0.

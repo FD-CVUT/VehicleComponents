@@ -47,25 +47,23 @@ component HysteresisLatch
     "Dyad": {
       "placement": {
         "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
-        "diagram": {"x1": 2000, "x2": 2100, "y1": 250, "y2": 350}
+        "diagram": {"x1": 750, "x2": 850, "y1": 300, "y2": 400}
       }
     }
   }
   "Time constant of the output's transition"
   parameter latch_time::Time(min = 1e-6) = 0.01
   memory = VehicleComponents.Blocks.LatchMemory() {
-    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 300, "y2": 400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 300, "y2": 400}}}
   }
   lag = BlockComponents.Continuous.FirstOrder(T = latch_time, x = initial ifelse(set and !reset, 1.0, 0.0)) {
-    "Dyad": {"placement": {"diagram": {"x1": 1750, "x2": 1850, "y1": 300, "y2": 400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 300, "y2": 400}}}
   }
 relations
-  connect(set, memory.set) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(reset, memory.reset) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(set, memory.set) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 175, "y": 200}, {"x": 175, "y": 325}], "E": 2}], "path": {}}}
+  connect(reset, memory.reset) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 175, "y": 500}, {"x": 175, "y": 375}], "E": 2}], "path": {}}}
   connect(memory.y, lag.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
-  connect(lag.y, y) {
-    "Dyad": {"edges": [{"S": 1, "M": [{"x": 2050, "y": 350}], "E": 2}], "path": {}}
-  }
+  connect(lag.y, y) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Blocks/HysteresisLatch.svg"}}
 }
