@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<path fill="#fff" stroke="#84bfed" stroke-width="8" d="M4 4h992v992H4z"/>
+<rect x="160" y="70" width="680" height="860" rx="25" fill="#fff"
+      stroke="#141414" stroke-width="8"/>
+<g fill="#50545a" font-family="DejaVu Sans, sans-serif" font-size="38">
+    <path d="M0 730 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="743" text-anchor="start">r</text>
+    <path d="M0 270 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="283" text-anchor="start">r_ref</text>
+    <path d="M500 0 V70" stroke="#5757db" stroke-width="12"/>
+    <text x="500" y="117" text-anchor="middle">vx</text>
+    <path d="M840 500 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="513" text-anchor="end">Mz</text>
+    <path d="M840 830 H1000" stroke="#a84e22" stroke-width="12"/>
+    <text x="825" y="843" text-anchor="end">oversteer</text>
+  </g>
+  <g text-anchor="middle" font-family="DejaVu Sans, sans-serif">
+    <text x="500" y="507" fill="#bf0000" font-size="116">Mᶻ</text>
+    <text x="500" y="595" fill="#141414" font-size="46">YAW CONTROL</text>
+  </g>
+</svg>

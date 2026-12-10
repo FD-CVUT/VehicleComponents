@@ -1,0 +1,379 @@
+"""
+Wheel-speed-only sampled brake estimator (course `Vehicle.Planar.BrakeWheelEstimator`).
+Inputs `omega_*` are wheel angular speeds [rad/s]; outputs are braking-negative `kappa_*` and
+longitudinal estimate `vx` [m/s], held between ticks of one clock with period `dt`.
+For nonnegative (forward) rolling speeds, zero initial references adopt measured rolling
+speed on the first tick. `vx` is the held maximum of the four sampled references. Each tick
+a reference rises to its measured rolling speed `radius * omega` immediately, or falls by at
+most `10 * dt` m/s. Each slip is rolling speed minus its own reference, divided by that
+reference with a 0.5 m/s floor.
+"""
+component WheelEstimator
+  omega_fl = RealInput(units = "rad/s") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250},
+        "diagram": {"x1": -75, "x2": 75, "y1": 625, "y2": 775}
+      }
+    }
+  }
+  omega_fr = RealInput(units = "rad/s") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 350, "y2": 450},
+        "diagram": {"x1": -75, "x2": 75, "y1": 1125, "y2": 1275}
+      }
+    }
+  }
+  omega_rl = RealInput(units = "rad/s") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 550, "y2": 650},
+        "diagram": {"x1": -75, "x2": 75, "y1": 1575, "y2": 1725}
+      }
+    }
+  }
+  omega_rr = RealInput(units = "rad/s") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850},
+        "diagram": {"x1": -75, "x2": 75, "y1": 2125, "y2": 2275}
+      }
+    }
+  }
+  kappa_fl = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 150, "y2": 250},
+        "diagram": {"x1": 3425, "x2": 3575, "y1": 525, "y2": 675}
+      }
+    }
+  }
+  kappa_fr = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 350, "y2": 450},
+        "diagram": {"x1": 3425, "x2": 3575, "y1": 1075, "y2": 1225}
+      }
+    }
+  }
+  kappa_rl = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 550, "y2": 650},
+        "diagram": {"x1": 3425, "x2": 3575, "y1": 1575, "y2": 1725}
+      }
+    }
+  }
+  kappa_rr = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 750, "y2": 850},
+        "diagram": {"x1": 3425, "x2": 3575, "y1": 2025, "y2": 2175}
+      }
+    }
+  }
+  vx = RealOutput(units = "m/s") {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 850, "y2": 950},
+        "diagram": {"x1": 3425, "x2": 3575, "y1": 175, "y2": 325}
+      }
+    }
+  }
+  structural parameter dt::Time(min = eps(Float64)) = 0.005
+  parameter radius::Length = 0.31
+  clock = DiscreteComponents.PeriodicClock(dt = dt) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 750, "y1": 2400, "y2": 2550}}}
+  }
+  sample_fl = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 400, "y1": 700, "y2": 850}}}
+  }
+  estimator_fl = VehicleComponents.Control.ABS.WheelOnlyEstimator(dt = dt, radius = radius, v_ref0 = 0.0, omega0 = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 850, "y1": 650, "y2": 950}}}
+  }
+  hold_kappa_fl = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1150, "y1": 650, "y2": 800}}}
+  }
+  sample_fr = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 400, "y1": 1150, "y2": 1300}}}
+  }
+  estimator_fr = VehicleComponents.Control.ABS.WheelOnlyEstimator(dt = dt, radius = radius, v_ref0 = 0.0, omega0 = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 850, "y1": 1100, "y2": 1400}}}
+  }
+  hold_kappa_fr = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1450, "y1": 1400, "y2": 1550}}}
+  }
+  sample_rl = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 400, "y1": 1950, "y2": 2100}}}
+  }
+  estimator_rl = VehicleComponents.Control.ABS.WheelOnlyEstimator(dt = dt, radius = radius, v_ref0 = 0.0, omega0 = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 850, "y1": 1950, "y2": 2250}}}
+  }
+  hold_kappa_rl = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1150, "y1": 2000, "y2": 2150}}}
+  }
+  sample_rr = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 400, "y1": 2550, "y2": 2700}}}
+  }
+  estimator_rr = VehicleComponents.Control.ABS.WheelOnlyEstimator(dt = dt, radius = radius, v_ref0 = 0.0, omega0 = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 850, "y1": 2750, "y2": 3050}}}
+  }
+  hold_kappa_rr = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1150, "y1": 2750, "y2": 2900}}}
+  }
+  max_front = BlockComponents.Math.Max() {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1150, "y1": 1200, "y2": 1350}}}
+  }
+  max_rear = BlockComponents.Math.Max() {
+    "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1200, "y1": 2350, "y2": 2500}}}
+  }
+  max_reference = BlockComponents.Math.Max() {
+    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1450, "y1": 1700, "y2": 1850}}}
+  }
+  hold_vx = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1600, "x2": 1750, "y1": 1500, "y2": 1650}}}
+  }
+relations
+  connect(sample_rr.y, clock.y) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 450, "y": 2625},
+            {"x": 450, "y": 2500},
+            {"x": 550, "y": 2500},
+            {"x": 550, "y": 2475}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  # The connected sampled max tree shares this clock across all four channels.
+  connect(omega_fl, sample_fl.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 200, "y": 700}, {"x": 200, "y": 775}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(sample_fl.y, estimator_fl.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 775}, {"x": 450, "y": 800}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(estimator_fl.lambda, hold_kappa_fl.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(estimator_fl.v_ref_out, max_front.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 800}, {"x": 950, "y": 1230}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(hold_kappa_fl.y, kappa_fl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1200, "y": 725}, {"x": 1200, "y": 600}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(omega_fr, sample_fr.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 200, "y": 1200}, {"x": 200, "y": 1225}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(sample_fr.y, estimator_fr.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 1225}, {"x": 450, "y": 1250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(estimator_fr.lambda, hold_kappa_fr.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 900, "y": 1175},
+            {"x": 900, "y": 1100},
+            {"x": 1250, "y": 1100},
+            {"x": 1250, "y": 1475}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(estimator_fr.v_ref_out, max_front.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 1250}, {"x": 950, "y": 1320}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(hold_kappa_fr.y, kappa_fr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1500, "y": 1475}, {"x": 1500, "y": 1150}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(omega_rl, sample_rl.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 200, "y": 1650}, {"x": 200, "y": 2025}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(sample_rl.y, estimator_rl.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 2025}, {"x": 450, "y": 2100}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(estimator_rl.lambda, hold_kappa_rl.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 900, "y": 2025},
+            {"x": 900, "y": 2050},
+            {"x": 950, "y": 2050},
+            {"x": 950, "y": 2075}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(estimator_rl.v_ref_out, max_rear.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 900, "y": 2100},
+            {"x": 900, "y": 2350},
+            {"x": 1000, "y": 2350},
+            {"x": 1000, "y": 2380}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(hold_kappa_rl.y, kappa_rl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1200, "y": 2075},
+            {"x": 1200, "y": 2050},
+            {"x": 3350, "y": 2050},
+            {"x": 3350, "y": 1650}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(omega_rr, sample_rr.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 200, "y": 2200}, {"x": 200, "y": 2625}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(sample_rr.y, estimator_rr.omega) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 2625}, {"x": 450, "y": 2900}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(estimator_rr.lambda, hold_kappa_rr.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(estimator_rr.v_ref_out, max_rear.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 960, "y": 2900},
+            {"x": 960, "y": 2470}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(hold_kappa_rr.y, kappa_rr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1200, "y": 2825},
+            {"x": 1200, "y": 2800},
+            {"x": 3450, "y": 2800},
+            {"x": 3450, "y": 2100}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(max_front.y, max_reference.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1200, "y": 1275},
+            {"x": 1200, "y": 1700},
+            {"x": 1250, "y": 1700},
+            {"x": 1250, "y": 1730}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(max_rear.y, max_reference.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1250, "y": 2425}, {"x": 1250, "y": 1820}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(max_reference.y, hold_vx.u) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1500, "y": 1775},
+            {"x": 1500, "y": 1750},
+            {"x": 1550, "y": 1750},
+            {"x": 1550, "y": 1575}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(hold_vx.y, vx) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1800, "y": 1575}, {"x": 1800, "y": 250}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/WheelEstimator.svg"}}
+}
+end

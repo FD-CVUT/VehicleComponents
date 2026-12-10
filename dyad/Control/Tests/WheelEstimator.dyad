@@ -1,0 +1,187 @@
+"""
+At radius 0.25 m, wheel speeds (80, 64, 96, 48) rad/s give (20, 16, 24, 12) m/s. All four
+references must adopt their own speeds on the first tick: all slips are zero and vx is 24 m/s
+from RL, not FL or the mean. The first hold and the steady result catch delayed or nonzero
+reference initialization, missing radius scaling or use of a common reference for wheel slip.
+
+At 0.011 s, the wheel speeds drop to (68, 48, 60, 40) rad/s. The output must still hold the old
+estimates before the 0.015 s tick. On that tick the references each drop by 10*0.005 = 0.05 m/s,
+so vx is 23.95 m/s (not the fastest raw speed, 17 m/s). Each slip divides its rolling-speed
+shortfall by its own reference: -2.95/19.95, -3.95/15.95, -8.95/23.95 and -1.95/11.95.
+Distinct slips also catch swapping the wheel channels or exporting magnitude instead of signed slip.
+
+With the alternate RR input, its initial rolling speed and reference are 1 * 0.25 = 0.25
+m/s; the other references are unchanged, so vx starts at 24 m/s and all four slips start
+at zero. At 15 ms FR adopts (64 + 40) * 0.25 = 26 m/s with zero slip and wins vx,
+catching an output wired to RL. RR rolls at zero and its reference decreases by 0.05 to
+0.20 m/s; its slip is (0 - 0.20) / 0.5 = -0.4, catching a missing denominator floor.
+FL and RL remain at their previous-case values, -2.95/19.95 and -8.95/23.95.
+"""
+test component WheelEstimator
+  wheel_fl = BlockComponents.Sources.Step(offset = 80.0, height = -12.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  }
+  wheel_fr = BlockComponents.Sources.Step(offset = 64.0, height = -16.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  wheel_rl = BlockComponents.Sources.Step(offset = 96.0, height = -36.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
+  }
+  wheel_rr = BlockComponents.Sources.Step(offset = 48.0, height = -8.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 950, "y2": 1050}}}
+  }
+  dut = VehicleComponents.Control.WheelEstimator(radius = 0.25) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 700, "y2": 800}}}
+  }
+relations
+  connect(wheel_fl.y, dut.omega_fl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 720}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_fr.y, dut.omega_fr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 350, "y": 500}, {"x": 350, "y": 740}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_rl.y, dut.omega_rl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 760}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_rr.y, dut.omega_rr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 1000}, {"x": 400, "y": 780}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "first_tick_adopts_wheel_speed": {
+        "stop": 0.0025,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {},
+        "atol": {
+          "dut.vx": 1e-8,
+          "dut.kappa_fl": 1e-8,
+          "dut.kappa_fr": 1e-8,
+          "dut.kappa_rl": 1e-8,
+          "dut.kappa_rr": 1e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.vx": 24.0,
+            "dut.kappa_fl": 0.0,
+            "dut.kappa_fr": 0.0,
+            "dut.kappa_rl": 0.0,
+            "dut.kappa_rr": 0.0
+          },
+          "final": {
+            "dut.vx": 24.0,
+            "dut.kappa_fl": 0.0,
+            "dut.kappa_fr": 0.0,
+            "dut.kappa_rl": 0.0,
+            "dut.kappa_rr": 0.0
+          }
+        }
+      },
+      "steady_unequal_speeds_then_hold": {
+        "stop": 0.0125,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {},
+        "atol": {
+          "dut.vx": 1e-8,
+          "dut.kappa_fl": 1e-8,
+          "dut.kappa_fr": 1e-8,
+          "dut.kappa_rl": 1e-8,
+          "dut.kappa_rr": 1e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.vx": 24.0,
+            "dut.kappa_fl": 0.0,
+            "dut.kappa_fr": 0.0,
+            "dut.kappa_rl": 0.0,
+            "dut.kappa_rr": 0.0
+          },
+          "final": {
+            "dut.vx": 24.0,
+            "dut.kappa_fl": 0.0,
+            "dut.kappa_fr": 0.0,
+            "dut.kappa_rl": 0.0,
+            "dut.kappa_rr": 0.0
+          }
+        }
+      },
+      "independent_slips_after_drop": {
+        "stop": 0.0175,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {},
+        "atol": {
+          "dut.vx": 1e-8,
+          "dut.kappa_fl": 1e-8,
+          "dut.kappa_fr": 1e-8,
+          "dut.kappa_rl": 1e-8,
+          "dut.kappa_rr": 1e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.vx": 24.0,
+            "dut.kappa_fl": 0.0,
+            "dut.kappa_fr": 0.0,
+            "dut.kappa_rl": 0.0,
+            "dut.kappa_rr": 0.0
+          },
+          "final": {
+            "dut.vx": 23.95,
+            "dut.kappa_fl": -0.1478696742,
+            "dut.kappa_fr": -0.2476489028,
+            "dut.kappa_rl": -0.3736951983,
+            "dut.kappa_rr": -0.1631799163
+          }
+        }
+      },
+      "front_right_wins_and_rear_right_uses_floor": {
+        "stop": 0.0175,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"wheel_fr.height": 40.0, "wheel_rr.offset": 1.0, "wheel_rr.height": -1.0},
+        "atol": {
+          "dut.vx": 1e-8,
+          "dut.kappa_fl": 1e-8,
+          "dut.kappa_fr": 1e-8,
+          "dut.kappa_rl": 1e-8,
+          "dut.kappa_rr": 1e-8
+        },
+        "expect": {
+          "initial": {
+            "dut.vx": 24.0,
+            "dut.kappa_fl": 0.0,
+            "dut.kappa_fr": 0.0,
+            "dut.kappa_rl": 0.0,
+            "dut.kappa_rr": 0.0
+          },
+          "final": {
+            "dut.vx": 26.0,
+            "dut.kappa_fl": -0.1478696742,
+            "dut.kappa_fr": 0.0,
+            "dut.kappa_rl": -0.3736951983,
+            "dut.kappa_rr": -0.4
+          }
+        }
+      }
+    }
+  }
+}
+end

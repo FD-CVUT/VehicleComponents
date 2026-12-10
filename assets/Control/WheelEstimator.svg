@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<path fill="#fff" stroke="#84bfed" stroke-width="8" d="M4 4h992v992H4z"/>
+<rect x="160" y="70" width="680" height="860" rx="25" fill="#fff"
+      stroke="#141414" stroke-width="8"/>
+<g fill="#50545a" font-family="DejaVu Sans, sans-serif" font-size="38">
+    <path d="M0 200 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="213" text-anchor="start">omega_fl</text>
+    <path d="M0 400 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="413" text-anchor="start">omega_fr</text>
+    <path d="M0 600 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="613" text-anchor="start">omega_rl</text>
+    <path d="M0 800 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="813" text-anchor="start">omega_rr</text>
+    <path d="M840 200 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="213" text-anchor="end">kappa_fl</text>
+    <path d="M840 400 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="413" text-anchor="end">kappa_fr</text>
+    <path d="M840 600 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="613" text-anchor="end">kappa_rl</text>
+    <path d="M840 800 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="813" text-anchor="end">kappa_rr</text>
+    <path d="M840 900 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="913" text-anchor="end">vx</text>
+  </g>
+  <g text-anchor="middle" font-family="DejaVu Sans, sans-serif">
+    <text x="500" y="486" fill="#bf0000" font-size="75">ω → v</text>
+    <text x="500" y="552" fill="#141414" font-size="38">WHEEL ESTIMATOR</text>
+  </g>
+</svg>

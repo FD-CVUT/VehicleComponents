@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<path fill="#fff" stroke="#84bfed" stroke-width="8" d="M4 4h992v992H4z"/>
+<rect x="160" y="70" width="680" height="860" rx="25" fill="#fff"
+      stroke="#141414" stroke-width="8"/>
+<g fill="#50545a" font-family="DejaVu Sans, sans-serif" font-size="38">
+    <path d="M0 100 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="113" text-anchor="start">demand</text>
+    <path d="M0 215 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="228" text-anchor="start">delta_sw</text>
+    <path d="M0 330 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="343" text-anchor="start">r</text>
+    <path d="M0 445 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="458" text-anchor="start">vx</text>
+    <path d="M0 560 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="573" text-anchor="start">kappa_fl</text>
+    <path d="M0 675 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="688" text-anchor="start">kappa_fr</text>
+    <path d="M0 790 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="803" text-anchor="start">kappa_rl</text>
+    <path d="M0 905 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="918" text-anchor="start">kappa_rr</text>
+    <path d="M840 100 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="113" text-anchor="end">tau_fl</text>
+    <path d="M840 300 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="313" text-anchor="end">tau_fr</text>
+    <path d="M840 500 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="513" text-anchor="end">tau_rl</text>
+    <path d="M840 700 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="713" text-anchor="end">tau_rr</text>
+    <path d="M840 900 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="913" text-anchor="end">front_active</text>
+  </g>
+  <g text-anchor="middle" font-family="DejaVu Sans, sans-serif">
+    <text x="500" y="486" fill="#bf0000" font-size="75">ECU</text>
+    <text x="500" y="552" fill="#141414" font-size="38">BRAKE CONTROL</text>
+  </g>
+</svg>

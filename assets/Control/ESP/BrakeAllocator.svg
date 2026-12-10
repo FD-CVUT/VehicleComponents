@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<path fill="#fff" stroke="#84bfed" stroke-width="8" d="M4 4h992v992H4z"/>
+<rect x="160" y="70" width="680" height="860" rx="25" fill="#fff"
+      stroke="#141414" stroke-width="8"/>
+<g fill="#50545a" font-family="DejaVu Sans, sans-serif" font-size="38">
+    <path d="M0 170 H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="183" text-anchor="start">Mz</text>
+    <path d="M0 500 H160" stroke="#a84e22" stroke-width="12"/>
+    <text x="175" y="513" text-anchor="start">oversteer</text>
+    <path d="M840 160 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="173" text-anchor="end">dT_fl</text>
+    <path d="M840 380 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="393" text-anchor="end">dT_fr</text>
+    <path d="M840 620 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="633" text-anchor="end">dT_rl</text>
+    <path d="M840 840 H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="853" text-anchor="end">dT_rr</text>
+  </g>
+  <g text-anchor="middle" font-family="DejaVu Sans, sans-serif">
+    <text x="500" y="507" fill="#bf0000" font-size="116">±T</text>
+    <text x="500" y="595" fill="#141414" font-size="46">BRAKE ALLOCATION</text>
+  </g>
+</svg>

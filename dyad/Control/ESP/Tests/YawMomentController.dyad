@@ -1,0 +1,147 @@
+"""
+For measured/reference rates of 0.30/0.20 rad/s, the deadzone leaves 0.07 rad/s, so
+-40000 * 0.07 = -2800 N m and the magnitude comparator is true. At 0.10/0.20 the
+error reverses, yielding +2800 N m and a false flag; this catches reversed subtraction
+or an inverted comparator. At 0.21/0.20 the proportional term is zero even though the
+flag is true, catching a missing deadband or a comparator wired after the deadzone.
+At 4 m/s the gate must zero the active moment without changing the flag. At -0.50/-0.20
+rad/s the raw +10800 N m clips to +10000 and the flag is true, catching a missing limit
+or a signed rather than absolute-value comparison. With Ki = 2000, the 0.01 rad/s
+error inside the deadband integrates to 0.01 rad in 1 s, giving -20 N m; this catches
+an omitted integral path or an integrator fed by the deadzone instead of raw error.
+
+With constant inputs and Ki = 0 the algebraic moment and oversteer flag take
+these same values at startup. In the integral case the state starts at zero
+and the error is inside the deadband, so the initial moment is zero. These
+checks catch incorrect startup outputs and an integrator not reset to zero.
+At exactly 5 m/s the strict speed gate gives zero moment despite the default
+nonzero yaw error; the flag remains true since 0.30 > 0.20. This catches >=.
+With 0.30/-0.40 rad/s the error is 0.70, leaving 0.67 after the deadband;
+-40000 * 0.67 = -26800 clips to -10000, and 0.30 < 0.40 gives a false flag.
+This catches a missing lower limit. At equal yaw magnitudes (0.20/0.20), the
+error and moment are zero and the flag is false, catching a non-strict comparison.
+"""
+test component YawMomentController
+  measured = BlockComponents.Sources.Constant(k = 0.30) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 200, "y2": 300}}}
+  }
+  reference = BlockComponents.Sources.Constant(k = 0.20) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  speed = BlockComponents.Sources.Constant(k = 20.0) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800, "rot": 270}}
+    }
+  }
+  control = VehicleComponents.Control.ESP.YawMomentController() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 650, "y2": 550, "rot": 90}}
+    }
+  }
+relations
+  connect(measured.y, control.r) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 500, "y": 250}, {"x": 500, "y": 500}, {"x": 523, "y": 500}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(reference.y, control.r_ref) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 476.99999999999994, "y": 500}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(speed.y, control.vx) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 250, "y": 600}], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "oversteer": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "expect": {"initial": {"control.Mz": -2800.0, "control.oversteer": 1.0}, "final": {"control.Mz": -2800.0, "control.oversteer": 1.0}},
+        "atol": {"control.Mz": 1e-6}
+      },
+      "understeer": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"measured.k": 0.10},
+        "expect": {"initial": {"control.Mz": 2800.0, "control.oversteer": 0.0}, "final": {"control.Mz": 2800.0, "control.oversteer": 0.0}},
+        "atol": {"control.Mz": 1e-6}
+      },
+      "deadband": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"measured.k": 0.21},
+        "expect": {"initial": {"control.Mz": 0.0, "control.oversteer": 1.0}, "final": {"control.Mz": 0.0, "control.oversteer": 1.0}},
+        "atol": {"control.Mz": 1e-9}
+      },
+      "low_speed": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"speed.k": 4.0},
+        "expect": {"initial": {"control.Mz": 0.0, "control.oversteer": 1.0}, "final": {"control.Mz": 0.0, "control.oversteer": 1.0}},
+        "atol": {"control.Mz": 1e-9}
+      },
+      "saturated_reverse_turn": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"measured.k": -0.50, "reference.k": -0.20},
+        "expect": {"initial": {"control.Mz": 10000.0, "control.oversteer": 1.0}, "final": {"control.Mz": 10000.0, "control.oversteer": 1.0}},
+        "atol": {"control.Mz": 1e-6}
+      },
+      "integral_inside_deadband": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"measured.k": 0.21, "control.Ki": 2000.0},
+        "expect": {"initial": {"control.Mz": 0.0}, "final": {"control.Mz": -20.0}},
+        "atol": {"control.Mz": 1e-6}
+      },
+      "at_speed_gate": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"speed.k": 5.0},
+        "expect": {"initial": {"control.Mz": 0.0, "control.oversteer": 1.0}, "final": {"control.Mz": 0.0, "control.oversteer": 1.0}},
+        "atol": {"control.Mz": 1e-9}
+      },
+      "negative_limit": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"reference.k": -0.40},
+        "expect": {"initial": {"control.Mz": -10000.0, "control.oversteer": 0.0}, "final": {"control.Mz": -10000.0, "control.oversteer": 0.0}},
+        "atol": {"control.Mz": 1e-6}
+      },
+      "equal_yaw_magnitudes": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"measured.k": 0.20},
+        "expect": {"initial": {"control.Mz": 0.0, "control.oversteer": 0.0}, "final": {"control.Mz": 0.0, "control.oversteer": 0.0}},
+        "atol": {"control.Mz": 1e-9}
+      }
+    }
+  }
+}
+end

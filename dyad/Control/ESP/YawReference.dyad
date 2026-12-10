@@ -1,0 +1,42 @@
+"""
+Friction-limited bicycle-model yaw-rate reference. Inputs `delta_sw` and `vx` are the
+measured steering-wheel angle and longitudinal speed; output `r_ref` is the reference
+yaw rate. A fixed steering ratio and understeer gradient give the nominal rate. The
+friction bound uses estimated grip and a speed floor, and limits either sign equally.
+"""
+component YawReference
+  "Measured steering-wheel angle"
+  delta_sw = RealInput(units = "rad") {^delta_sw}
+  "Measured longitudinal speed"
+  vx = RealInput(units = "m/s") {^vx}
+  "Reference yaw rate"
+  r_ref = RealOutput(units = "rad/s") {^r_ref}
+  "Wheelbase (probe)"
+  parameter L::Length = 2.7
+  "Understeer gradient (derived)"
+  parameter K_us::Real = 2.0387e-3
+  "Steering ratio (assumed)"
+  parameter i_s::Real = 16.0
+  "Estimated road friction (assumed)"
+  parameter mu_est::Real = 1.0
+  "Gravity used by the probe"
+  parameter g::Acceleration = 9.81
+  "Fraction of estimated friction used by the reference limit (derived)"
+  parameter k_lim::Real = 0.85
+  "Low-speed denominator floor (assumed)"
+  parameter v_floor::Velocity = 1.0
+  variable r_nom::AngularVelocity
+  variable r_limit::AngularVelocity
+relations
+  r_nom = vx * (delta_sw / i_s) / (L + K_us * vx ^ 2)
+  r_limit = k_lim * mu_est * g / max(abs(vx), v_floor)
+  r_ref = min(max(r_nom, -r_limit), r_limit)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/ESP/YawReference.svg"}},
+  "_links": {
+    "delta_sw": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}}}},
+    "vx": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": -50, "x2": 550, "y2": 50, "rot": 90}}}},
+    "r_ref": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550}}}}
+  }
+}
+end
