@@ -11,12 +11,11 @@ The course oversteer input gives r_ref = 20*(0.5624768/16)/(2.7 + 0.0020387*20^2
 within the friction limit. With measured r = 0.30 rad/s, yaw moment is
 -40000*(0.30 - 0.20 - 0.03) = -2800 N m. The allocator requests +/-1120 N m on the front
 axle (2800*0.31/(1.55/2)), positive on FR. Its torque magnitude at time t is
-C(t) = 1120*(1 - exp(-t/0.1)), starting at zero. With zero driver demand and ABS off, only FR
-brakes: C(1) = 1119.94915 N m. This checks ESP sign, axle and gain from the public outputs.
+C(t) = 1120*(1 - exp(-t/0.1)), starting at zero. The front bypass and modulation cases below check ESP sign, axle and gain.
 
 With demand stepped to 300 N m, ABS bypass must give demand + max(dT, 0) on *every* wheel,
 with front_active = 0: at 0.0375 s, FR is 300 + C(0.0375) = 650.23601 and the others are 300.
-The same result with FR slip set to -0.25 checks that bypass ignores slip without dropping ESP.
+FR slip is set to -0.25 in that case to check that bypass ignores slip without dropping ESP.
 With ABS on, the first nonzero FR requests 300 + C(t) at 5, 10 and 15 ms are 354.623,
 406.582 and 456.007 N m. The 200 N m/tick cap gives commands of 200, 400 and 456.007 N m.
 Subsequent increments decrease exponentially (already 49.425 N m from 10 to 15 ms),
@@ -24,13 +23,11 @@ so FR tracks and reaches 300 + C(0.030) = 590.28359 N m before slip. FR slip ste
 that tick, so at 0.035 s the FR command falls by 200 to 300 + C(0.030) - 200 =
 390.28359 N m. FL is floored at zero by its signed ESP cut, since C(0.035) > 300, and
 front_active is 1.
-With ESP off and identical slip, FR instead falls from 300 to 100, FL keeps 300, and the flag
+With ESP off and identical front slip, FR instead falls from 300 to 100, FL keeps 300, and the flag
 still asserts. These cases distinguish inactive/active ABS from disabled ESP and catch a lost
 or cross-wired FR slip, signed FL correction or front-active path.
 
-With ESP off and no slip, the first build tick at 5 ms limits both front commands to
-min(300, 40000 * 0.005) = 200 N m. Both are below 300, so front_active = 1 at 7.5 ms;
-this catches a release-only flag. At 17.5 ms with ESP on and before the slip step, FR
+At 17.5 ms with ESP on and before the slip step, FR
 has caught up to 300 + C(0.015) = 456.00707 N m, but FL is cut to
 300 - C(0.015) = 143.99293 N m. Only FL is below its sampled request, so front_active = 1;
 this catches a flag that ignores FL.
@@ -42,9 +39,26 @@ starts at 200 N m and both rear modulators catch up at 10 ms (the largest reques
 are below 200). RR's negative correction is applied after modulation. At 17.5 ms the held rear commands are 300 +/- 320 * (1 - exp(-0.015/0.1)),
 or RL = 344.57345 and RR = 255.42655 N m. This catches swapped rear corrections or outputs.
 With ESP off and select_low = false, both rears reach 300 at the second build tick.
-RL alone steps to -0.25 slip after 30 ms, releasing at 35 ms to 300 - 40000 * 0.005 =
-100 N m; RR stays at 300 N m. At 37.5 ms this catches swapped rear slips or outputs,
+Only RL slips on the rear axle, at -0.25 after 30 ms, releasing at 35 ms to
+300 - 40000 * 0.005 = 100 N m; RR stays at 300 N m. At 37.5 ms this catches swapped rear slips or outputs,
 or coupling that releases the non-slipping wheel.
+
+At 7.5 ms with ESP on and no slip, the 5 ms build caps both requests at 200 N m.
+The post-ABS FL cut gives 200 - C(0.005) = 145.37695544 N m, while FR stays 200.
+Applying the cut before the build cap would leave FL at 200, since 300 - C(0.005) > 200.
+The front flag is 1 even without slip because the build falls short of both requests;
+this catches a release-only flag.
+In rear_esp_understeer the front requests have no ESP correction or slip and catch up to
+300 N m at 10 ms (two 200 N m build steps); front_active = 0 catches a demand-only flag.
+With select_low = true and ESP off, both rear commands are min(100, 300) = 100 N m,
+catching a select-low setting not forwarded to ABS.
+With ABS bypassed and understeer, the fronts get 300 N m each (zero ESP targets), RL gets
+300 + 320 * (1 - exp(-0.0375/0.1)) = 400.06743079 N m, and RR stays at 300 because
+its negative correction does not pass bypass. front_active is zero because ABS is off.
+This catches dropping the positive rear correction or passing the rear cut in bypass.
+All asserted starts are zero: the demand step has not occurred, ESP corrections start at
+zero and the ABS channels have not built torque, so the activity flag is also clear.
+These checks catch nonzero initial commands or a spurious initial activity flag.
 
 ## Parameters:
 

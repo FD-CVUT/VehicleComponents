@@ -17,7 +17,12 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 0, 1e-8, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.allocator.dT_fl, "allocator.dT_fl", -1119.94915, 0.001, 1e-7),
     (m -> m.allocator.dT_fr, "allocator.dT_fr", 1119.94915, 0.001, 1e-7),
@@ -39,7 +44,12 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("moment.k" => 2800.0, "mode.k" => false),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 0, 0.001, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 1e-8, 1e-7),
     (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 1e-8, 1e-7),
@@ -61,10 +71,17 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("moment.k" => 2800.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 0, 1e-8, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.allocator.dT_fl, "allocator.dT_fl", 1119.94915, 0.001, 1e-7),
     (m -> m.allocator.dT_fr, "allocator.dT_fr", -1119.94915, 0.001, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 0, 1e-8, 1e-7),
   ],
   signals=Tuple[],
 )
@@ -81,10 +98,17 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("moment.k" => -2800.0, "mode.k" => false),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 1e-8, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.allocator.dT_rl, "allocator.dT_rl", -1119.94915, 0.001, 1e-7),
     (m -> m.allocator.dT_rr, "allocator.dT_rr", 1119.94915, 0.001, 1e-7),
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 1e-8, 1e-7),
   ],
   signals=Tuple[],
 )
@@ -101,7 +125,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("moment.k" => -20000.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 0.001, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.allocator.dT_fl, "allocator.dT_fl", -2499.8865, 0.001, 1e-7),
     (m -> m.allocator.dT_fr, "allocator.dT_fr", 2499.8865, 0.001, 1e-7),
@@ -135,8 +162,8 @@ __dyad_run_test_case!(
 )
 __dyad_run_test_case!(
   VehicleComponents.Control.ESP.Tests.BrakeAllocator,
-  "positive_rate_cap for VehicleComponents.Control.ESP.Tests.BrakeAllocator";
-  case_name="positive_rate_cap",
+  "positive_rate_cap_fr for VehicleComponents.Control.ESP.Tests.BrakeAllocator";
+  case_name="positive_rate_cap_fr",
   component_stem="BrakeAllocator",
   module_path=String["Control", "ESP", "Tests"],
   start=0e+0,
@@ -146,10 +173,98 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("allocator.R_build" => 1000.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 0, 1e-8, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.allocator.dT_fl, "allocator.dT_fl", -707.97503, 0.001, 1e-7),
     (m -> m.allocator.dT_fr, "allocator.dT_fr", 100, 0.001, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 0, 1e-8, 1e-7),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.BrakeAllocator,
+  "positive_rate_cap_fl for VehicleComponents.Control.ESP.Tests.BrakeAllocator";
+  case_name="positive_rate_cap_fl",
+  component_stem="BrakeAllocator",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e-1,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("allocator.R_build" => 1000.0, "moment.k" => 2800.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 0, 1e-8, 1e-7),
+  ],
+  expected_final=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 100, 0.001, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", -707.97503, 0.001, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 0, 1e-8, 1e-7),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.BrakeAllocator,
+  "positive_rate_cap_rl for VehicleComponents.Control.ESP.Tests.BrakeAllocator";
+  case_name="positive_rate_cap_rl",
+  component_stem="BrakeAllocator",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e-1,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("allocator.R_build" => 1000.0, "moment.k" => 2800.0, "mode.k" => false),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 0, 0.001, 1e-7),
+  ],
+  expected_final=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 100, 0.001, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", -707.97503, 0.001, 1e-7),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.BrakeAllocator,
+  "positive_rate_cap_rr for VehicleComponents.Control.ESP.Tests.BrakeAllocator";
+  case_name="positive_rate_cap_rr",
+  component_stem="BrakeAllocator",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e-1,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("allocator.R_build" => 1000.0, "mode.k" => false),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", 0, 0.001, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 0, 0.001, 1e-7),
+  ],
+  expected_final=Tuple[
+    (m -> m.allocator.dT_fl, "allocator.dT_fl", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_fr, "allocator.dT_fr", 0, 1e-8, 1e-7),
+    (m -> m.allocator.dT_rl, "allocator.dT_rl", -707.97503, 0.001, 1e-7),
+    (m -> m.allocator.dT_rr, "allocator.dT_rr", 100, 0.001, 1e-7),
   ],
   signals=Tuple[],
 )

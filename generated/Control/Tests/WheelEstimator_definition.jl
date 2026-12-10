@@ -17,6 +17,13 @@ estimates before the 0.015 s tick. On that tick the references each drop by 10*0
 so vx is 23.95 m/s (not the fastest raw speed, 17 m/s). Each slip divides its rolling-speed
 shortfall by its own reference: -2.95/19.95, -3.95/15.95, -8.95/23.95 and -1.95/11.95.
 Distinct slips also catch swapping the wheel channels or exporting magnitude instead of signed slip.
+
+With the alternate RR input, its initial rolling speed and reference are 1 * 0.25 = 0.25
+m/s; the other references are unchanged, so vx starts at 24 m/s and all four slips start
+at zero. At 15 ms FR adopts (64 + 40) * 0.25 = 26 m/s with zero slip and wins vx,
+catching an output wired to RL. RR rolls at zero and its reference decreases by 0.05 to
+0.20 m/s; its slip is (0 - 0.20) / 0.5 = -0.4, catching a missing denominator floor.
+FL and RL remain at their previous-case values, -2.95/19.95 and -8.95/23.95.
 """
 @component function WheelEstimator(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

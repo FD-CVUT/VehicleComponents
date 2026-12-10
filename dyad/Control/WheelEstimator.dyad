@@ -13,7 +13,7 @@ component WheelEstimator
     "Dyad": {
       "placement": {
         "icon": {"x1": -50, "x2": 50, "y1": 150, "y2": 250},
-        "diagram": {"x1": -80, "x2": 80, "y1": 625, "y2": 775}
+        "diagram": {"x1": -75, "x2": 75, "y1": 625, "y2": 775}
       }
     }
   }
@@ -21,7 +21,7 @@ component WheelEstimator
     "Dyad": {
       "placement": {
         "icon": {"x1": -50, "x2": 50, "y1": 350, "y2": 450},
-        "diagram": {"x1": -80, "x2": 80, "y1": 1125, "y2": 1275}
+        "diagram": {"x1": -75, "x2": 75, "y1": 1125, "y2": 1275}
       }
     }
   }
@@ -29,7 +29,7 @@ component WheelEstimator
     "Dyad": {
       "placement": {
         "icon": {"x1": -50, "x2": 50, "y1": 550, "y2": 650},
-        "diagram": {"x1": -80, "x2": 80, "y1": 1575, "y2": 1725}
+        "diagram": {"x1": -75, "x2": 75, "y1": 1575, "y2": 1725}
       }
     }
   }
@@ -37,7 +37,7 @@ component WheelEstimator
     "Dyad": {
       "placement": {
         "icon": {"x1": -50, "x2": 50, "y1": 750, "y2": 850},
-        "diagram": {"x1": -80, "x2": 80, "y1": 2125, "y2": 2275}
+        "diagram": {"x1": -75, "x2": 75, "y1": 2125, "y2": 2275}
       }
     }
   }
@@ -45,7 +45,7 @@ component WheelEstimator
     "Dyad": {
       "placement": {
         "icon": {"x1": 950, "x2": 1050, "y1": 150, "y2": 250},
-        "diagram": {"x1": 3420, "x2": 3580, "y1": 525, "y2": 675}
+        "diagram": {"x1": 3425, "x2": 3575, "y1": 525, "y2": 675}
       }
     }
   }
@@ -53,7 +53,7 @@ component WheelEstimator
     "Dyad": {
       "placement": {
         "icon": {"x1": 950, "x2": 1050, "y1": 350, "y2": 450},
-        "diagram": {"x1": 3420, "x2": 3580, "y1": 1075, "y2": 1225}
+        "diagram": {"x1": 3425, "x2": 3575, "y1": 1075, "y2": 1225}
       }
     }
   }
@@ -61,7 +61,7 @@ component WheelEstimator
     "Dyad": {
       "placement": {
         "icon": {"x1": 950, "x2": 1050, "y1": 550, "y2": 650},
-        "diagram": {"x1": 3420, "x2": 3580, "y1": 1575, "y2": 1725}
+        "diagram": {"x1": 3425, "x2": 3575, "y1": 1575, "y2": 1725}
       }
     }
   }
@@ -69,7 +69,7 @@ component WheelEstimator
     "Dyad": {
       "placement": {
         "icon": {"x1": 950, "x2": 1050, "y1": 750, "y2": 850},
-        "diagram": {"x1": 3420, "x2": 3580, "y1": 2025, "y2": 2175}
+        "diagram": {"x1": 3425, "x2": 3575, "y1": 2025, "y2": 2175}
       }
     }
   }
@@ -77,62 +77,62 @@ component WheelEstimator
     "Dyad": {
       "placement": {
         "icon": {"x1": 950, "x2": 1050, "y1": 850, "y2": 950},
-        "diagram": {"x1": 3420, "x2": 3580, "y1": 175, "y2": 325}
+        "diagram": {"x1": 3425, "x2": 3575, "y1": 175, "y2": 325}
       }
     }
   }
   structural parameter dt::Time(min = eps(Float64)) = 0.005
   parameter radius::Length = 0.31
   clock = DiscreteComponents.PeriodicClock(dt = dt) {
-    "Dyad": {"placement": {"diagram": {"x1": 595, "x2": 755, "y1": 2400, "y2": 2550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 750, "y1": 2400, "y2": 2550}}}
   }
   sample_fl = DiscreteComponents.Sampler() {
-    "Dyad": {"placement": {"diagram": {"x1": 245, "x2": 405, "y1": 700, "y2": 850}}}
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 400, "y1": 700, "y2": 850}}}
   }
   estimator_fl = VehicleComponents.Control.ABS.WheelOnlyEstimator(dt = dt, radius = radius, v_ref0 = 0.0, omega0 = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 540, "x2": 860, "y1": 650, "y2": 950}}}
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 850, "y1": 650, "y2": 950}}}
   }
   hold_kappa_fl = DiscreteComponents.ZeroOrderHold() {
-    "Dyad": {"placement": {"diagram": {"x1": 995, "x2": 1155, "y1": 650, "y2": 800}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1150, "y1": 650, "y2": 800}}}
   }
   sample_fr = DiscreteComponents.Sampler() {
-    "Dyad": {"placement": {"diagram": {"x1": 245, "x2": 405, "y1": 1150, "y2": 1300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 400, "y1": 1150, "y2": 1300}}}
   }
   estimator_fr = VehicleComponents.Control.ABS.WheelOnlyEstimator(dt = dt, radius = radius, v_ref0 = 0.0, omega0 = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 540, "x2": 860, "y1": 1100, "y2": 1400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 850, "y1": 1100, "y2": 1400}}}
   }
   hold_kappa_fr = DiscreteComponents.ZeroOrderHold() {
-    "Dyad": {"placement": {"diagram": {"x1": 1295, "x2": 1455, "y1": 1400, "y2": 1550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1450, "y1": 1400, "y2": 1550}}}
   }
   sample_rl = DiscreteComponents.Sampler() {
-    "Dyad": {"placement": {"diagram": {"x1": 245, "x2": 405, "y1": 1950, "y2": 2100}}}
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 400, "y1": 1950, "y2": 2100}}}
   }
   estimator_rl = VehicleComponents.Control.ABS.WheelOnlyEstimator(dt = dt, radius = radius, v_ref0 = 0.0, omega0 = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 540, "x2": 860, "y1": 1950, "y2": 2250}}}
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 850, "y1": 1950, "y2": 2250}}}
   }
   hold_kappa_rl = DiscreteComponents.ZeroOrderHold() {
-    "Dyad": {"placement": {"diagram": {"x1": 995, "x2": 1155, "y1": 2000, "y2": 2150}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1150, "y1": 2000, "y2": 2150}}}
   }
   sample_rr = DiscreteComponents.Sampler() {
-    "Dyad": {"placement": {"diagram": {"x1": 245, "x2": 405, "y1": 2550, "y2": 2700}}}
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 400, "y1": 2550, "y2": 2700}}}
   }
   estimator_rr = VehicleComponents.Control.ABS.WheelOnlyEstimator(dt = dt, radius = radius, v_ref0 = 0.0, omega0 = 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 540, "x2": 860, "y1": 2750, "y2": 3050}}}
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 850, "y1": 2750, "y2": 3050}}}
   }
   hold_kappa_rr = DiscreteComponents.ZeroOrderHold() {
-    "Dyad": {"placement": {"diagram": {"x1": 995, "x2": 1155, "y1": 2750, "y2": 2900}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1150, "y1": 2750, "y2": 2900}}}
   }
   max_front = BlockComponents.Math.Max() {
-    "Dyad": {"placement": {"diagram": {"x1": 995, "x2": 1155, "y1": 1200, "y2": 1350}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1150, "y1": 1200, "y2": 1350}}}
   }
   max_rear = BlockComponents.Math.Max() {
-    "Dyad": {"placement": {"diagram": {"x1": 1045, "x2": 1205, "y1": 2350, "y2": 2500}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1200, "y1": 2350, "y2": 2500}}}
   }
   max_reference = BlockComponents.Math.Max() {
-    "Dyad": {"placement": {"diagram": {"x1": 1295, "x2": 1455, "y1": 1700, "y2": 1850}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1450, "y1": 1700, "y2": 1850}}}
   }
   hold_vx = DiscreteComponents.ZeroOrderHold() {
-    "Dyad": {"placement": {"diagram": {"x1": 1595, "x2": 1755, "y1": 1500, "y2": 1650}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1600, "x2": 1750, "y1": 1500, "y2": 1650}}}
   }
 relations
   connect(sample_rr.y, clock.y) {

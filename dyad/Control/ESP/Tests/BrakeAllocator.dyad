@@ -13,6 +13,15 @@ axle selection reverses both selected torques: +2800 N m in oversteer gives fron
 These cases catch signs hard-coded by axle. With R_build = 1000 N m/s
 and t = 0.1 s the positive slope remains capped: even at 100 N m the unconstrained
 slope is 10200 N m/s. The negative slope stays uncapped, catching a symmetric cap.
+
+The positive wheel reaches 1000 * 0.1 = 100 N m; the negative wheel reaches
+-1120 * (1 - exp(-1)) = -707.97503 N m. For positive/negative moments these apply
+respectively to FL/FR and FR/FL in oversteer, or RL/RR and RR/RL in understeer.
+Each cap case catches a missing or misrouted cap on its positive wheel. In both
+signs, including the uncapped cases, the other axle stays at zero: zero targets
+and zero initial states catch unintended allocation to that axle.
+Every checked initial torque is zero by the allocator's state initialization,
+which catches nonzero torque before any build or release.
 """
 test component BrakeAllocator
   moment = BlockComponents.Sources.Constant(k = -2800.0) {
@@ -41,6 +50,7 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "expect": {
+          "initial": {"allocator.dT_fl": 0.0, "allocator.dT_fr": 0.0, "allocator.dT_rl": 0.0, "allocator.dT_rr": 0.0},
           "final": {
             "allocator.dT_fl": -1119.94915,
             "allocator.dT_fr": 1119.94915,
@@ -62,6 +72,7 @@ metadata {
         "reltol": 1e-8,
         "params": {"moment.k": 2800.0, "mode.k": false},
         "expect": {
+          "initial": {"allocator.dT_fl": 0.0, "allocator.dT_fr": 0.0, "allocator.dT_rl": 0.0, "allocator.dT_rr": 0.0},
           "final": {
             "allocator.dT_fl": 0.0,
             "allocator.dT_fr": 0.0,
@@ -83,12 +94,15 @@ metadata {
         "reltol": 1.0e-8,
         "params": {"moment.k": 2800.0},
         "expect": {
+          "initial": {"allocator.dT_fl": 0.0, "allocator.dT_fr": 0.0, "allocator.dT_rl": 0.0, "allocator.dT_rr": 0.0},
           "final": {
             "allocator.dT_fl": 1119.94915,
-            "allocator.dT_fr": -1119.94915
+            "allocator.dT_fr": -1119.94915,
+            "allocator.dT_rl": 0.0,
+            "allocator.dT_rr": 0.0
           }
         },
-        "atol": {"allocator.dT_fl": 0.001, "allocator.dT_fr": 0.001}
+        "atol": {"allocator.dT_rl": 1e-8, "allocator.dT_rr": 1e-8, "allocator.dT_fl": 0.001, "allocator.dT_fr": 0.001}
       },
       "negative_understeer": {
         "solver": "Auto",
@@ -97,12 +111,15 @@ metadata {
         "reltol": 1.0e-8,
         "params": {"moment.k": -2800.0, "mode.k": false},
         "expect": {
+          "initial": {"allocator.dT_rl": 0.0, "allocator.dT_rr": 0.0, "allocator.dT_fl": 0.0, "allocator.dT_fr": 0.0},
           "final": {
             "allocator.dT_rl": -1119.94915,
-            "allocator.dT_rr": 1119.94915
+            "allocator.dT_rr": 1119.94915,
+            "allocator.dT_fl": 0.0,
+            "allocator.dT_fr": 0.0
           }
         },
-        "atol": {"allocator.dT_rl": 0.001, "allocator.dT_rr": 0.001}
+        "atol": {"allocator.dT_fl": 1e-8, "allocator.dT_fr": 1e-8, "allocator.dT_rl": 0.001, "allocator.dT_rr": 0.001}
       },
       "saturated": {
         "solver": "Auto",
@@ -110,7 +127,7 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "params": {"moment.k": -20000.0},
-        "expect": {"final": {"allocator.dT_fl": -2499.88650, "allocator.dT_fr": 2499.88650}},
+        "expect": {"initial": {"allocator.dT_fl": 0.0, "allocator.dT_fr": 0.0}, "final": {"allocator.dT_fl": -2499.88650, "allocator.dT_fr": 2499.88650}},
         "atol": {"allocator.dT_fl": 1e-3, "allocator.dT_fr": 1e-3}
       },
       "one_time_constant": {
@@ -129,15 +146,54 @@ metadata {
         },
         "atol": {"allocator.dT_fl": 1e-3, "allocator.dT_fr": 1e-3}
       },
-      "positive_rate_cap": {
-        "solver": "Auto",
-        "stop": 0.1,
-        "abstol": 1e-8,
-        "reltol": 1e-8,
-        "params": {"allocator.R_build": 1000.0},
-        "expect": {"final": {"allocator.dT_fl": -707.97503, "allocator.dT_fr": 100.0}},
-        "atol": {"allocator.dT_fl": 1e-3, "allocator.dT_fr": 1e-3}
-      }
+      "positive_rate_cap_fr": {
+  "solver": "Auto",
+  "stop": 0.1,
+  "abstol": 1e-8,
+  "reltol": 1e-8,
+  "params": {"allocator.R_build": 1000.0},
+  "expect": {
+    "initial": {"allocator.dT_fl": 0.0, "allocator.dT_fr": 0.0, "allocator.dT_rl": 0.0, "allocator.dT_rr": 0.0},
+    "final": {"allocator.dT_fl": -707.97503, "allocator.dT_fr": 100.0, "allocator.dT_rl": 0.0, "allocator.dT_rr": 0.0}
+  },
+  "atol": {"allocator.dT_fl": 0.001, "allocator.dT_fr": 0.001, "allocator.dT_rl": 1.0e-8, "allocator.dT_rr": 1.0e-8}
+},
+      "positive_rate_cap_fl": {
+  "solver": "Auto",
+  "stop": 0.1,
+  "abstol": 1e-8,
+  "reltol": 1e-8,
+  "params": {"allocator.R_build": 1000.0, "moment.k": 2800.0},
+  "expect": {
+    "initial": {"allocator.dT_fl": 0.0, "allocator.dT_fr": 0.0, "allocator.dT_rl": 0.0, "allocator.dT_rr": 0.0},
+    "final": {"allocator.dT_fl": 100.0, "allocator.dT_fr": -707.97503, "allocator.dT_rl": 0.0, "allocator.dT_rr": 0.0}
+  },
+  "atol": {"allocator.dT_fl": 0.001, "allocator.dT_fr": 0.001, "allocator.dT_rl": 1.0e-8, "allocator.dT_rr": 1.0e-8}
+},
+      "positive_rate_cap_rl": {
+  "solver": "Auto",
+  "stop": 0.1,
+  "abstol": 1e-8,
+  "reltol": 1e-8,
+  "params": {"allocator.R_build": 1000.0, "moment.k": 2800.0, "mode.k": false},
+  "expect": {
+    "initial": {"allocator.dT_fl": 0.0, "allocator.dT_fr": 0.0, "allocator.dT_rl": 0.0, "allocator.dT_rr": 0.0},
+    "final": {"allocator.dT_fl": 0.0, "allocator.dT_fr": 0.0, "allocator.dT_rl": 100.0, "allocator.dT_rr": -707.97503}
+  },
+  "atol": {"allocator.dT_fl": 1.0e-8, "allocator.dT_fr": 1.0e-8, "allocator.dT_rl": 0.001, "allocator.dT_rr": 0.001}
+},
+      "positive_rate_cap_rr": {
+  "solver": "Auto",
+  "stop": 0.1,
+  "abstol": 1e-8,
+  "reltol": 1e-8,
+  "params": {"allocator.R_build": 1000.0, "mode.k": false},
+  "expect": {
+    "initial": {"allocator.dT_fl": 0.0, "allocator.dT_fr": 0.0, "allocator.dT_rl": 0.0, "allocator.dT_rr": 0.0},
+    "final": {"allocator.dT_fl": 0.0, "allocator.dT_fr": 0.0, "allocator.dT_rl": -707.97503, "allocator.dT_rr": 100.0}
+  },
+  "atol": {"allocator.dT_fl": 1.0e-8, "allocator.dT_fr": 1.0e-8, "allocator.dT_rl": 0.001, "allocator.dT_rr": 0.001}
+}
     }
   }
 }

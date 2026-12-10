@@ -91,3 +91,32 @@ __dyad_run_test_case!(
   ],
   signals=Tuple[],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Control.Tests.WheelEstimator,
+  "front_right_wins_and_rear_right_uses_floor for VehicleComponents.Control.Tests.WheelEstimator";
+  case_name="front_right_wins_and_rear_right_uses_floor",
+  component_stem="WheelEstimator",
+  module_path=String["Control", "Tests"],
+  start=0e+0,
+  stop=1.75e-2,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("wheel_fr.height" => 40.0, "wheel_rr.offset" => 1.0, "wheel_rr.height" => -1.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.dut.vx, "dut.vx", 24, 1e-8, 1e-8),
+    (m -> m.dut.kappa_fl, "dut.kappa_fl", 0, 1e-8, 1e-8),
+    (m -> m.dut.kappa_fr, "dut.kappa_fr", 0, 1e-8, 1e-8),
+    (m -> m.dut.kappa_rl, "dut.kappa_rl", 0, 1e-8, 1e-8),
+    (m -> m.dut.kappa_rr, "dut.kappa_rr", 0, 1e-8, 1e-8),
+  ],
+  expected_final=Tuple[
+    (m -> m.dut.vx, "dut.vx", 26, 1e-8, 1e-8),
+    (m -> m.dut.kappa_fl, "dut.kappa_fl", -0.1478696742, 1e-8, 1e-8),
+    (m -> m.dut.kappa_fr, "dut.kappa_fr", 0, 1e-8, 1e-8),
+    (m -> m.dut.kappa_rl, "dut.kappa_rl", -0.3736951983, 1e-8, 1e-8),
+    (m -> m.dut.kappa_rr, "dut.kappa_rr", -0.4, 1e-8, 1e-8),
+  ],
+  signals=Tuple[],
+)

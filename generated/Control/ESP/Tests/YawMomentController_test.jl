@@ -17,7 +17,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.control.Mz, "control.Mz", -2800, 0.000001, 1e-7),
+    (m -> m.control.oversteer, "control.oversteer", 1, 1e-7, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.control.Mz, "control.Mz", -2800, 0.000001, 1e-7),
     (m -> m.control.oversteer, "control.oversteer", 1, 1e-7, 1e-7),
@@ -37,7 +40,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("measured.k" => 0.1),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.control.Mz, "control.Mz", 2800, 0.000001, 1e-7),
+    (m -> m.control.oversteer, "control.oversteer", 0, 1e-7, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.control.Mz, "control.Mz", 2800, 0.000001, 1e-7),
     (m -> m.control.oversteer, "control.oversteer", 0, 1e-7, 1e-7),
@@ -57,7 +63,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("measured.k" => 0.21),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.control.Mz, "control.Mz", 0, 1e-9, 1e-7),
+    (m -> m.control.oversteer, "control.oversteer", 1, 1e-7, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.control.Mz, "control.Mz", 0, 1e-9, 1e-7),
     (m -> m.control.oversteer, "control.oversteer", 1, 1e-7, 1e-7),
@@ -77,7 +86,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("speed.k" => 4.0),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.control.Mz, "control.Mz", 0, 1e-9, 1e-7),
+    (m -> m.control.oversteer, "control.oversteer", 1, 1e-7, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.control.Mz, "control.Mz", 0, 1e-9, 1e-7),
     (m -> m.control.oversteer, "control.oversteer", 1, 1e-7, 1e-7),
@@ -97,7 +109,10 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("measured.k" => -0.5, "reference.k" => -0.2),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.control.Mz, "control.Mz", 10000, 0.000001, 1e-7),
+    (m -> m.control.oversteer, "control.oversteer", 1, 1e-7, 1e-7),
+  ],
   expected_final=Tuple[
     (m -> m.control.Mz, "control.Mz", 10000, 0.000001, 1e-7),
     (m -> m.control.oversteer, "control.oversteer", 1, 1e-7, 1e-7),
@@ -119,5 +134,74 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[(m -> m.control.Mz, "control.Mz", 0, 0.000001, 1e-7)],
   expected_final=Tuple[(m -> m.control.Mz, "control.Mz", -20, 0.000001, 1e-7)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.YawMomentController,
+  "at_speed_gate for VehicleComponents.Control.ESP.Tests.YawMomentController";
+  case_name="at_speed_gate",
+  component_stem="YawMomentController",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("speed.k" => 5.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.control.Mz, "control.Mz", 0, 1e-9, 1e-7),
+    (m -> m.control.oversteer, "control.oversteer", 1, 1e-7, 1e-7),
+  ],
+  expected_final=Tuple[
+    (m -> m.control.Mz, "control.Mz", 0, 1e-9, 1e-7),
+    (m -> m.control.oversteer, "control.oversteer", 1, 1e-7, 1e-7),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.YawMomentController,
+  "negative_limit for VehicleComponents.Control.ESP.Tests.YawMomentController";
+  case_name="negative_limit",
+  component_stem="YawMomentController",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("reference.k" => -0.4),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.control.Mz, "control.Mz", -10000, 0.000001, 1e-7),
+    (m -> m.control.oversteer, "control.oversteer", 0, 1e-7, 1e-7),
+  ],
+  expected_final=Tuple[
+    (m -> m.control.Mz, "control.Mz", -10000, 0.000001, 1e-7),
+    (m -> m.control.oversteer, "control.oversteer", 0, 1e-7, 1e-7),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.YawMomentController,
+  "equal_yaw_magnitudes for VehicleComponents.Control.ESP.Tests.YawMomentController";
+  case_name="equal_yaw_magnitudes",
+  component_stem="YawMomentController",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e+0,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("measured.k" => 0.2),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.control.Mz, "control.Mz", 0, 1e-9, 1e-7),
+    (m -> m.control.oversteer, "control.oversteer", 0, 1e-7, 1e-7),
+  ],
+  expected_final=Tuple[
+    (m -> m.control.Mz, "control.Mz", 0, 1e-9, 1e-7),
+    (m -> m.control.oversteer, "control.oversteer", 0, 1e-7, 1e-7),
+  ],
   signals=Tuple[],
 )

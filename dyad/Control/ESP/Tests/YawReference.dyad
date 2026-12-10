@@ -4,6 +4,15 @@ steering, 22.222 * (0.32 / 16) divided by that denominator gives 0.11990033 rad/
 this catches a missing steering ratio or understeer term. At 1.6 rad it is five times
 larger, so the limit 0.85 * 9.81 / 22.222 = 0.37523625 rad/s applies. Reversing the
 steering to -1.6 rad must give -0.37523625, catching a missing or mis-signed lower clamp.
+
+At -22.222 m/s with 1.6 rad steering the numerator changes sign but the
+bicycle denominator does not, so the nominal value is about -0.59950 rad/s.
+The bound uses |vx| and gives -0.37523625 rad/s after clipping, catching a
+signed-speed denominator. At 0.5 m/s and 80 rad steering, the nominal value is
+0.5 * (80 / 16) / (2.7 + 0.0020387 * 0.5^2) = 0.92575 rad/s. With a 20 m/s floor
+it clips to 0.85 * 9.81 / 20 = 0.416925 rad/s, catching an ignored floor.
+Each constant-input reference is algebraic, so its derived final value also
+holds at startup; this catches a delayed or incorrect initial reference.
 """
 test component YawReference
   steer = BlockComponents.Sources.Constant(k = 0.32) {
@@ -28,7 +37,7 @@ metadata {
         "stop": 0.1,
         "abstol": 1e-8,
         "reltol": 1e-8,
-        "expect": {"final": {"reference.r_ref": 0.11990033}},
+        "expect": {"initial": {"reference.r_ref": 0.11990033}, "final": {"reference.r_ref": 0.11990033}},
         "atol": {"reference.r_ref": 1e-7}
       },
       "limited": {
@@ -37,7 +46,7 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "params": {"steer.k": 1.6},
-        "expect": {"final": {"reference.r_ref": 0.37523625}},
+        "expect": {"initial": {"reference.r_ref": 0.37523625}, "final": {"reference.r_ref": 0.37523625}},
         "atol": {"reference.r_ref": 1e-7}
       },
       "negative_limit": {
@@ -46,7 +55,25 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "params": {"steer.k": -1.6},
-        "expect": {"final": {"reference.r_ref": -0.37523625}},
+        "expect": {"initial": {"reference.r_ref": -0.37523625}, "final": {"reference.r_ref": -0.37523625}},
+        "atol": {"reference.r_ref": 1e-7}
+      },
+      "reverse_speed": {
+        "solver": "Auto",
+        "stop": 0.1,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"speed.k": -22.222, "steer.k": 1.6},
+        "expect": {"initial": {"reference.r_ref": -0.37523625}, "final": {"reference.r_ref": -0.37523625}},
+        "atol": {"reference.r_ref": 1e-7}
+      },
+      "limited_by_speed_floor": {
+        "solver": "Auto",
+        "stop": 0.1,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"speed.k": 0.5, "steer.k": 80.0, "reference.v_floor": 20.0},
+        "expect": {"initial": {"reference.r_ref": 0.416925}, "final": {"reference.r_ref": 0.416925}},
         "atol": {"reference.r_ref": 1e-7}
       }
     }

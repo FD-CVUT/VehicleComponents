@@ -9,10 +9,10 @@
 
 Signed wheel-torque changes for a corrective yaw moment. Input `Mz` sets magnitude and
 sign; Boolean input `oversteer` selects the front axle when true and the rear when false.
-Outputs `dT_fl`, `dT_fr`, `dT_rl`, and `dT_rr` request equal and opposite torque changes
-on the selected axle. The requests use fixed track width and wheel radius, saturate at
-`T_max`, and start from zero with a pressure-build lag. Only positive rates are capped
-at `R_build`; negative rates follow the lag without that cap.
+The selected axle receives equal and opposite torque targets, computed using fixed track
+width and wheel radius and limited by `T_max`. The other axle's targets are zero.
+Outputs `dT_fl`, `dT_fr`, `dT_rl`, and `dT_rr` start at zero and follow their targets
+independently with a pressure-build lag. Only positive rates are capped at `R_build`.
 
 ## Parameters:
 

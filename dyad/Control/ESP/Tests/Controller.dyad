@@ -13,6 +13,13 @@ The front corrections stay zero. The rear requests are +/-800 * 0.31 / (1.55 / 2
 +/-320 N m, so RL and RR reach +319.98547 and -319.98547 at 1 s (320 * (1 - exp(-10))).
 Disabling ESP selects zero at all four outputs even with this live rear request, catching
 an ungated or miswired rear switch.
+
+All four corrections start at zero, from the allocator's zero initial states
+or the disabled switches' zero inputs; this catches nonzero startup torque.
+At 4 m/s, 4 * (0.5624768 / 16) / (2.7 + 0.0020387 * 4^2) = 0.05146 rad/s,
+so the 0.30 rad/s measured yaw would request a nonzero moment without the gate.
+With ESP on but 4 < 5 m/s, the gate makes Mz zero, so all four corrections stay
+at zero; this catches a bypassed gate or speed not forwarded to the yaw controller.
 """
 test component Controller
   steer = BlockComponents.Sources.Constant(k = 0.5624768) {
@@ -50,6 +57,7 @@ metadata {
         "abstol": 1e-8,
         "reltol": 1e-8,
         "expect": {
+          "initial": {"esp.dT_fl": 0.0, "esp.dT_fr": 0.0, "esp.dT_rl": 0.0, "esp.dT_rr": 0.0},
           "final": {
             "esp.dT_fl": -1119.94915,
             "esp.dT_fr": 1119.94915,
@@ -66,6 +74,7 @@ metadata {
         "reltol": 1.0e-8,
         "params": {"measured.k": 0.15},
         "expect": {
+          "initial": {"esp.dT_fl": 0.0, "esp.dT_fr": 0.0, "esp.dT_rl": 0.0, "esp.dT_rr": 0.0},
           "final": {
             "esp.dT_fl": 0.0,
             "esp.dT_fr": 0.0,
@@ -82,6 +91,7 @@ metadata {
         "reltol": 1.0e-8,
         "params": {"measured.k": 0.15, "esp.esp_on": false},
         "expect": {
+          "initial": {"esp.dT_fl": 0.0, "esp.dT_fr": 0.0, "esp.dT_rl": 0.0, "esp.dT_rr": 0.0},
           "final": {
             "esp.dT_fl": 0.0,
             "esp.dT_fr": 0.0,
@@ -98,6 +108,19 @@ metadata {
         "reltol": 1e-8,
         "params": {"esp.esp_on": false},
         "expect": {
+          "initial": {"esp.dT_fl": 0.0, "esp.dT_fr": 0.0, "esp.dT_rl": 0.0, "esp.dT_rr": 0.0},
+          "final": {"esp.dT_fl": 0.0, "esp.dT_fr": 0.0, "esp.dT_rl": 0.0, "esp.dT_rr": 0.0}
+        },
+        "atol": {"esp.dT_fl": 1e-8, "esp.dT_fr": 1e-8, "esp.dT_rl": 1e-8, "esp.dT_rr": 1e-8}
+      },
+      "enabled_below_speed_gate": {
+        "solver": "Auto",
+        "stop": 1.0,
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"speed.k": 4.0},
+        "expect": {
+          "initial": {"esp.dT_fl": 0.0, "esp.dT_fr": 0.0, "esp.dT_rl": 0.0, "esp.dT_rr": 0.0},
           "final": {"esp.dT_fl": 0.0, "esp.dT_fr": 0.0, "esp.dT_rl": 0.0, "esp.dT_rr": 0.0}
         },
         "atol": {"esp.dT_fl": 1e-8, "esp.dT_fr": 1e-8, "esp.dT_rl": 1e-8, "esp.dT_rr": 1e-8}

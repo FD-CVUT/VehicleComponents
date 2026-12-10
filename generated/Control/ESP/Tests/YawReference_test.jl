@@ -17,7 +17,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.reference.r_ref, "reference.r_ref", 0.11990033, 1e-7, 1e-7)],
   expected_final=Tuple[(m -> m.reference.r_ref, "reference.r_ref", 0.11990033, 1e-7, 1e-7)],
   signals=Tuple[],
 )
@@ -34,7 +34,7 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("steer.k" => 1.6),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.reference.r_ref, "reference.r_ref", 0.37523625, 1e-7, 1e-7)],
   expected_final=Tuple[(m -> m.reference.r_ref, "reference.r_ref", 0.37523625, 1e-7, 1e-7)],
   signals=Tuple[],
 )
@@ -51,7 +51,41 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("steer.k" => -1.6),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[(m -> m.reference.r_ref, "reference.r_ref", -0.37523625, 1e-7, 1e-7)],
   expected_final=Tuple[(m -> m.reference.r_ref, "reference.r_ref", -0.37523625, 1e-7, 1e-7)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.YawReference,
+  "reverse_speed for VehicleComponents.Control.ESP.Tests.YawReference";
+  case_name="reverse_speed",
+  component_stem="YawReference",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e-1,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("speed.k" => -22.222, "steer.k" => 1.6),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[(m -> m.reference.r_ref, "reference.r_ref", -0.37523625, 1e-7, 1e-7)],
+  expected_final=Tuple[(m -> m.reference.r_ref, "reference.r_ref", -0.37523625, 1e-7, 1e-7)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.ESP.Tests.YawReference,
+  "limited_by_speed_floor for VehicleComponents.Control.ESP.Tests.YawReference";
+  case_name="limited_by_speed_floor",
+  component_stem="YawReference",
+  module_path=String["Control", "ESP", "Tests"],
+  start=0e+0,
+  stop=1e-1,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("speed.k" => 0.5, "steer.k" => 80.0, "reference.v_floor" => 20.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[(m -> m.reference.r_ref, "reference.r_ref", 0.416925, 1e-7, 1e-7)],
+  expected_final=Tuple[(m -> m.reference.r_ref, "reference.r_ref", 0.416925, 1e-7, 1e-7)],
   signals=Tuple[],
 )

@@ -21,6 +21,15 @@ axle selection reverses both selected torques: +2800 N m in oversteer gives fron
 These cases catch signs hard-coded by axle. With R_build = 1000 N m/s
 and t = 0.1 s the positive slope remains capped: even at 100 N m the unconstrained
 slope is 10200 N m/s. The negative slope stays uncapped, catching a symmetric cap.
+
+The positive wheel reaches 1000 * 0.1 = 100 N m; the negative wheel reaches
+-1120 * (1 - exp(-1)) = -707.97503 N m. For positive/negative moments these apply
+respectively to FL/FR and FR/FL in oversteer, or RL/RR and RR/RL in understeer.
+Each cap case catches a missing or misrouted cap on its positive wheel. In both
+signs, including the uncapped cases, the other axle stays at zero: zero targets
+and zero initial states catch unintended allocation to that axle.
+Every checked initial torque is zero by the allocator's state initialization,
+which catches nonzero torque before any build or release.
 """
 @component function BrakeAllocator(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

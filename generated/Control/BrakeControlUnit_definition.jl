@@ -15,8 +15,9 @@ and braking-negative `kappa_*` to produce the four `tau_*` [N m].
 `esp_on` enables the yaw correction. With `abs_on`, torques are sampled every `dt` and held;
 `front_active` is 1 when a front command is below its sampled request, including build-up or
 a negative ESP correction. With ABS bypassed, each torque is demand plus the positive part of
-its ESP correction and `front_active` is zero. Rear channels act independently unless `select_low`
-is enabled for ABS-only use.
+its ESP correction and `front_active` is zero. With ABS on and `select_low = true`, both rear
+brakes take the smaller rear command even with ESP on. Leave `select_low` false to keep rear ESP
+corrections independent.
 
 ## Parameters:
 

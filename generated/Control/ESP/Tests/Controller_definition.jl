@@ -21,6 +21,13 @@ The front corrections stay zero. The rear requests are +/-800 * 0.31 / (1.55 / 2
 +/-320 N m, so RL and RR reach +319.98547 and -319.98547 at 1 s (320 * (1 - exp(-10))).
 Disabling ESP selects zero at all four outputs even with this live rear request, catching
 an ungated or miswired rear switch.
+
+All four corrections start at zero, from the allocator's zero initial states
+or the disabled switches' zero inputs; this catches nonzero startup torque.
+At 4 m/s, 4 * (0.5624768 / 16) / (2.7 + 0.0020387 * 4^2) = 0.05146 rad/s,
+so the 0.30 rad/s measured yaw would request a nonzero moment without the gate.
+With ESP on but 4 < 5 m/s, the gate makes Mz zero, so all four corrections stay
+at zero; this catches a bypassed gate or speed not forwarded to the yaw controller.
 """
 @component function Controller(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

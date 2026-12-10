@@ -17,6 +17,17 @@ rad/s the raw +10800 N m clips to +10000 and the flag is true, catching a missin
 or a signed rather than absolute-value comparison. With Ki = 2000, the 0.01 rad/s
 error inside the deadband integrates to 0.01 rad in 1 s, giving -20 N m; this catches
 an omitted integral path or an integrator fed by the deadzone instead of raw error.
+
+With constant inputs and Ki = 0 the algebraic moment and oversteer flag take
+these same values at startup. In the integral case the state starts at zero
+and the error is inside the deadband, so the initial moment is zero. These
+checks catch incorrect startup outputs and an integrator not reset to zero.
+At exactly 5 m/s the strict speed gate gives zero moment despite the default
+nonzero yaw error; the flag remains true since 0.30 > 0.20. This catches >=.
+With 0.30/-0.40 rad/s the error is 0.70, leaving 0.67 after the deadband;
+-40000 * 0.67 = -26800 clips to -10000, and 0.30 < 0.40 gives a false flag.
+This catches a missing lower limit. At equal yaw magnitudes (0.20/0.20), the
+error and moment are zero and the flag is false, catching a non-strict comparison.
 """
 @component function YawMomentController(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
