@@ -30,21 +30,19 @@ component Throttle
   "Throttle-limit reduction rate [1/s]"
   parameter k_dec::Real = 18.0
   "Look-ahead for the intake and torque response"
-  parameter T_p::Time = 0.3
+  parameter T_p::Time(min = eps(Float64)) = 0.3
   "Slip-rate filter"
-  parameter T_f::Time = 0.003
-  "Tracking time constant above demand"
-  parameter T_track::Time(min = eps(Float64)) = 0.01
+  parameter T_f::Time(min = eps(Float64)) = 0.003
   predictor = VehicleComponents.Control.Helpers.SlipPredictor(T_p = T_p, T_f = T_f) {
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 350, "y2": 450}}}
   }
   excessive_slip = BlockComponents.Logical.GreaterThreshold(threshold = lambda_target) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 300, "y2": 400}}}
   }
-  reduce = BlockComponents.Sources.Constant(k = k_dec) {
+  reduction_rate = BlockComponents.Sources.Constant(k = k_dec) {
     "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 100, "y2": 200}}}
   }
-  recover = BlockComponents.Sources.Constant(k = -k_inc) {
+  recovery_rate = BlockComponents.Sources.Constant(k = -k_inc) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 550, "y2": 650}}}
   }
   rate = BlockComponents.Logical.Switch() {
@@ -53,7 +51,7 @@ component Throttle
   enabled = BlockComponents.Sources.BooleanConstant(k = true) {
     "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 750, "y2": 850}}}
   }
-  reduction = VehicleComponents.Control.Helpers.ClippedRateIntegrator(T_track = T_track) {
+  reduction = VehicleComponents.Control.Helpers.ClippedRateIntegrator() {
     "Dyad": {"placement": {"diagram": {"x1": 1250, "x2": 1350, "y1": 650, "y2": 750}}}
   }
   full_limit = BlockComponents.Sources.Constant(k = 1.0) {
@@ -70,7 +68,7 @@ relations
       "path": {}
     }
   }
-  connect(reduce.y, rate.u1) {
+  connect(reduction_rate.y, rate.u1) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 900, "y": 150}, {"x": 900, "y": 518}], "E": 2}],
       "path": {}
@@ -82,7 +80,7 @@ relations
       "path": {}
     }
   }
-  connect(recover.y, rate.u3) {
+  connect(recovery_rate.y, rate.u3) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 900, "y": 600}, {"x": 900, "y": 582}], "E": 2}],
       "path": {}
@@ -111,27 +109,21 @@ relations
       "path": {}
     }
   }
-  connect(full_limit.y, reduction.demand, subtract.u1) {
+  connect(full_limit.y, reduction.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 1000}, {"x": 800, "y": 675}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(full_limit.y, subtract.u1) {
     "Dyad": {
       "edges": [
-        {"S": 1, "M": [], "E": -1},
         {
-          "S": 2,
-          "M": [{"x": 1200, "y": 675}, {"x": 1200, "y": 650}, {"x": 800, "y": 650}],
-          "E": -1
-        },
-        {
-          "S": 3,
-          "M": [
-            {"x": 1450, "y": 620},
-            {"x": 1450, "y": 650},
-            {"x": 1400, "y": 650},
-            {"x": 1400, "y": 1000}
-          ],
-          "E": -1
+          "S": 1,
+          "M": [{"x": 1400, "y": 1000}, {"x": 1400, "y": 620}],
+          "E": 2
         }
       ],
-      "junctions": [{"x": 800, "y": 1000}],
       "path": {}
     }
   }

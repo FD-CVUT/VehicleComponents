@@ -79,14 +79,14 @@ __dyad_run_test_case!(
   component_stem="Brake",
   module_path=String["Control", "TCS", "Tests"],
   start=0e+0,
-  stop=2.2e-2,
+  stop=3e-2,
   abstol=1e-8,
   reltol=1e-8,
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}("rise.height" => 0.02),
   initial_conditions=Tuple[],
   expected_initial=Tuple[(m -> m.dut.p_cmd, "dut.p_cmd", 0, 30, 0)],
-  expected_final=Tuple[(m -> m.dut.p_cmd, "dut.p_cmd", 58000, 30, 0)],
+  expected_final=Tuple[(m -> m.dut.p_cmd, "dut.p_cmd", 20974.709, 30, 0)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(
@@ -121,5 +121,22 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[(m -> m.dut.p_cmd, "dut.p_cmd", 0, 30, 0)],
   expected_final=Tuple[(m -> m.dut.p_cmd, "dut.p_cmd", 649727.665, 30, 0)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.TCS.Tests.Brake,
+  "ceiling_return_fast for VehicleComponents.Control.TCS.Tests.Brake";
+  case_name="ceiling_return_fast",
+  component_stem="Brake",
+  module_path=String["Control", "TCS", "Tests"],
+  start=0e+0,
+  stop=9.1e-2,
+  abstol=1e-8,
+  reltol=1e-8,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("lower_supply.height" => -600000.0, "restore_supply.height" => 600000.0, "dut.T_track" => 0.005),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[(m -> m.dut.p_cmd, "dut.p_cmd", 0, 30, 0)],
+  expected_final=Tuple[(m -> m.dut.p_cmd, "dut.p_cmd", 510201.17, 30, 0)],
   signals=Tuple[],
 )

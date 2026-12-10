@@ -12,8 +12,10 @@ Throttle-limit bench. Every case starts at 1 - 0 = 1 (omitting the complement gi
 ABS-style negative threshold would instead reduce the limit to zero before the slip step.
 `reduction`: the course step at 0.2 s gives prediction at least 0.08 during the rise, so
 at 0.22 s the limit is 1 - 18 * 0.02 = 0.64; swapped rates give 0.80.
-`course_step`: at 1 s the reduction clips at 1, so the limit is 0; without the ceiling it is
-1 - 18 * 0.8 = -13.4. The step cases use the course rig's 0.03 s look-ahead override.
+`course_step`: at 1 s the reduction saturates at 1, so the limit is 0. This checks upper
+saturation: without both the output clip and the rate lock at the ceiling, the limit would be
+1 - 18 * 0.8 = -13.4. Brake's `ceiling_down` distinguishes the output clip from the state.
+The step cases use the course rig's 0.03 s look-ahead override.
 `recovery`: the falling step at 0.3 s ends a saturated 0.08 pulse. Slip is then zero and its
 prediction nonpositive, so at 0.33 s the limit is 10 * 0.03 = 0.30; swapped recovery rates
 would give 0.54, and an inverted recovery sign would hold zero.

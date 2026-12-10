@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   Throttle(; name, lambda_target, k_inc, k_dec, T_p, T_f, T_track, __overrides)
+   Throttle(; name, lambda_target, k_inc, k_dec, T_p, T_f, __overrides)
 
 Continuous throttle-based traction control. `kappa` is wheel slip, positive while driving.
 `limit` starts at 1 and stays between 0 and 1. Predicted slip above `lambda_target` reduces
@@ -21,14 +21,13 @@ starting slip causes a transient. No sampling or engine response is modeled.
 | `k_dec`         | Throttle-limit reduction rate [1/s]                         | --  |   18.0 |
 | `T_p`         | Look-ahead for the intake and torque response                         | s  |   0.3 |
 | `T_f`         | Slip-rate filter                         | s  |   0.003 |
-| `T_track`         | Tracking time constant above demand                         | s  |   0.01 |
 
 ## Connectors
 
  * `kappa` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `limit` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function Throttle(; name = nothing, var"lambda_target"=0.04, var"k_inc"=Float64(10.0), var"k_dec"=Float64(18.0), var"T_p"=0.3, var"T_f"=0.003, var"T_track"=0.01, __overrides = Dict{String, Any}())
+@component function Throttle(; name = nothing, var"lambda_target"=0.04, var"k_inc"=Float64(10.0), var"k_dec"=Float64(18.0), var"T_p"=0.3, var"T_f"=0.003, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -52,7 +51,6 @@ starting slip causes a transient. No sampling or engine response is modeled.
   haskey(__overrides, "k_dec") && (k_dec = pop!(__overrides, "k_dec"))
   haskey(__overrides, "T_p") && (T_p = pop!(__overrides, "T_p"))
   haskey(__overrides, "T_f") && (T_f = pop!(__overrides, "T_f"))
-  haskey(__overrides, "T_track") && (T_track = pop!(__overrides, "T_track"))
 
   ### Structural Parameters (functions)
 
@@ -77,14 +75,11 @@ starting slip causes a transient. No sampling or engine response is modeled.
   append!(__params, @parameters (k_dec::Real), [description = "Throttle-limit reduction rate [1/s]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, k_dec, __local__k_dec)
   __local__T_p = T_p
-  append!(__params, @parameters (T_p::Real), [description = "Look-ahead for the intake and torque response"])
+  append!(__params, @parameters (T_p::Real), [description = "Look-ahead for the intake and torque response", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_p, __local__T_p)
   __local__T_f = T_f
-  append!(__params, @parameters (T_f::Real), [description = "Slip-rate filter"])
+  append!(__params, @parameters (T_f::Real), [description = "Slip-rate filter", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_f, __local__T_f)
-  __local__T_track = T_track
-  append!(__params, @parameters (T_track::Real), [description = "Tracking time constant above demand", bounds = (eps(Float64), Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, T_track, __local__T_track)
 
   ### Final Parameters (assignments)
 
@@ -106,12 +101,12 @@ starting slip causes a transient. No sampling or engine response is modeled.
   # Subcomponent excessive_slip of type BlockComponents.Logical.GreaterThreshold
   excessive_slip_overrides = __pop_subcomponent_overrides!(__overrides, "excessive_slip")
   push!(__systems, @named excessive_slip = BlockComponents.Logical.GreaterThreshold(; threshold=lambda_target, __overrides = excessive_slip_overrides))
-  # Subcomponent reduce of type BlockComponents.Sources.Constant
-  reduce_overrides = __pop_subcomponent_overrides!(__overrides, "reduce")
-  push!(__systems, @named reduce = BlockComponents.Sources.Constant(; k=k_dec, __overrides = reduce_overrides))
-  # Subcomponent recover of type BlockComponents.Sources.Constant
-  recover_overrides = __pop_subcomponent_overrides!(__overrides, "recover")
-  push!(__systems, @named recover = BlockComponents.Sources.Constant(; k=-k_inc, __overrides = recover_overrides))
+  # Subcomponent reduction_rate of type BlockComponents.Sources.Constant
+  reduction_rate_overrides = __pop_subcomponent_overrides!(__overrides, "reduction_rate")
+  push!(__systems, @named reduction_rate = BlockComponents.Sources.Constant(; k=k_dec, __overrides = reduction_rate_overrides))
+  # Subcomponent recovery_rate of type BlockComponents.Sources.Constant
+  recovery_rate_overrides = __pop_subcomponent_overrides!(__overrides, "recovery_rate")
+  push!(__systems, @named recovery_rate = BlockComponents.Sources.Constant(; k=-k_inc, __overrides = recovery_rate_overrides))
   # Subcomponent rate of type BlockComponents.Logical.Switch
   rate_overrides = __pop_subcomponent_overrides!(__overrides, "rate")
   push!(__systems, @named rate = BlockComponents.Logical.Switch(; __overrides = rate_overrides))
@@ -120,7 +115,7 @@ starting slip causes a transient. No sampling or engine response is modeled.
   push!(__systems, @named enabled = BlockComponents.Sources.BooleanConstant(; k=true, __overrides = enabled_overrides))
   # Subcomponent reduction of type VehicleComponents.Control.Helpers.ClippedRateIntegrator
   reduction_overrides = __pop_subcomponent_overrides!(__overrides, "reduction")
-  push!(__systems, @named reduction = VehicleComponents.Control.Helpers.ClippedRateIntegrator(; T_track=T_track, __overrides = reduction_overrides))
+  push!(__systems, @named reduction = VehicleComponents.Control.Helpers.ClippedRateIntegrator(; __overrides = reduction_overrides))
   # Subcomponent full_limit of type BlockComponents.Sources.Constant
   full_limit_overrides = __pop_subcomponent_overrides!(__overrides, "full_limit")
   push!(__systems, @named full_limit = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = full_limit_overrides))
@@ -141,12 +136,13 @@ starting slip causes a transient. No sampling or engine response is modeled.
   ### Equations
   push!(__eqs, connect(kappa, predictor.kappa))
   push!(__eqs, connect(predictor.kappa_pred, excessive_slip.u))
-  push!(__eqs, connect(reduce.y, rate.u1))
+  push!(__eqs, connect(reduction_rate.y, rate.u1))
   push!(__eqs, connect(excessive_slip.y, rate.u2))
-  push!(__eqs, connect(recover.y, rate.u3))
+  push!(__eqs, connect(recovery_rate.y, rate.u3))
   push!(__eqs, connect(rate.y, reduction.requested_rate))
   push!(__eqs, connect(enabled.y, reduction.active))
-  push!(__eqs, connect(full_limit.y, reduction.demand, subtract.u1))
+  push!(__eqs, connect(full_limit.y, reduction.demand))
+  push!(__eqs, connect(full_limit.y, subtract.u1))
   push!(__eqs, connect(reduction.cmd, subtract.u2))
   push!(__eqs, connect(subtract.y, limit))
 

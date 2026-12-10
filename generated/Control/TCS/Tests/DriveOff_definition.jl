@@ -11,23 +11,26 @@ Drive-off on snow, starting at 10 m/s and 10/0.31 rad/s, so initial slip is zero
 matched rolling initial conditions). There is no road load. One driven axle carries half the
 weight, so peak acceleration a = 0.2g/2 = 0.980665 m/s² and peak tire torque is
 0.31 * 1400 * a = 425.61 N m. The 900 N m drive torque is over twice this peak.
-The valves start closed (zero request before launch); the 8.9 MPa boundary follows the
-course's absolute-pressure convention. Stop time is 2 s.
+The valves start closed (zero request before launch). The course supplies 8.9 MPa absolute,
+or 8.9 MPa minus ambient gauge. This rig supplies 8.9 MPa gauge: the boundary is
+8.9e6 + 100325 = 9000325 Pa absolute, so the valve's gauge inlet pressure and the brake
+command ceiling are both 8.9 MPa. Stop time is 2 s.
 
-Baseline: with no brakes or torque cut, wheel surface acceleration is at least
+Proved baseline bounds: with no brakes or torque cut, wheel surface acceleration is at least
 0.31 * (900 - 425.61)/4. Subtracting 1.12a gives at least 35.66 m/s² growth relative
 to the sliding threshold; the initial gap is 1.2 m/s, so entry occurs within 0.034 s.
 The acceleration margin stays positive there, so sliding persists at 0.7a. Integrating gives
 v in [11.349, 11.384] m/s; integrating J dw/dt = 900 - r m dv/dt and using kappa = r w/v - 1
 then gives kappa in [8.04, 8.18]. A controller accidentally active breaks both intervals.
 
-Throttle only and both use [0.026, 0.054] around peak slip 0.04; brake only allows a
-wider upper margin, 0.070, for the valve's pressure lag. The lower edge gives
-c(0.026/0.04) = 0.838 of peak grip; the falling cubic at 0.070 gives 0.905, so all
-three bands correspond to at least 0.838 of peak grip.
-Budget 0.1 s of the 2 s run for initial acquisition with no net gain, leaving
-1.9 * 0.838 * a = 1.56 m/s, or 0.397 of the full-weight mu g t; use the conservative
-floor of 1.55 m/s. The upper bound is the peak-grip gain 2a, rounded outward.
+The active cases' final slip bands and 1.55 m/s speed-gain floor are performance targets.
+Throttle only and both target [0.026, 0.054] around peak slip 0.04; brake only allows a
+wider upper margin, 0.070, for the valve's pressure lag. These bands correspond to at
+least 0.838 of peak grip: c(0.026/0.04) = 0.838 on the rising cubic and c at 0.070 is
+0.905 on the falling cubic. A 0.1 s acquisition budget and 1.9 s at 0.838 of peak grip
+would give 1.9 * 0.838 * a = 1.56 m/s, motivating the 1.55 m/s target. Final slip alone
+does not show that the wheel stayed in the band for 1.9 s. The peak-grip speed-gain ceiling
+is proved: 2a = 1.96133 m/s, rounded outward to 1.962 m/s.
 A controller bypassed in a single-controller case instead slides below the speed floor and
 well above the slip band; the combined case checks that interacting commands do not cause
 excessive intervention (low speed) or fail to contain wheelspin (high slip).
@@ -131,6 +134,9 @@ switching surface and can exhaust the iteration budget before 2 s.
   # Subcomponent supply_command of type BlockComponents.Sources.Constant
   supply_command_overrides = __pop_subcomponent_overrides!(__overrides, "supply_command")
   push!(__systems, @named supply_command = BlockComponents.Sources.Constant(; k=supply_pressure, __overrides = supply_command_overrides))
+  # Subcomponent supply_absolute of type BlockComponents.Sources.Constant
+  supply_absolute_overrides = __pop_subcomponent_overrides!(__overrides, "supply_absolute")
+  push!(__systems, @named supply_absolute = BlockComponents.Sources.Constant(; k=supply_pressure + 100325.0, __overrides = supply_absolute_overrides))
   # Subcomponent supply of type HydraulicComponents.Sources.BoundaryPressure
   supply_overrides = __pop_subcomponent_overrides!(__overrides, "supply")
   push!(__systems, @named supply = HydraulicComponents.Sources.BoundaryPressure(; continuity__graph0=medium, __overrides = supply_overrides))
@@ -180,9 +186,12 @@ switching surface and can exhaust the iteration budget before 2 s.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(wheel.kappa, brake.kappa, throttle.kappa))
+  push!(__eqs, connect(wheel.kappa, brake.kappa))
+  push!(__eqs, connect(wheel.kappa, throttle.kappa))
   push!(__eqs, connect(snow.y, wheel.mu_scale))
-  push!(__eqs, connect(neutral.y, body.grade, body.f_r, brake_gate.u2))
+  push!(__eqs, connect(neutral.y, body.grade))
+  push!(__eqs, connect(neutral.y, body.f_r))
+  push!(__eqs, connect(neutral.y, brake_gate.u2))
   push!(__eqs, connect(full_limit.y, throttle_gate.u2))
   push!(__eqs, connect(brake.p_cmd, brake_gate.u1))
   push!(__eqs, connect(throttle.limit, throttle_gate.u1))
@@ -191,9 +200,11 @@ switching surface and can exhaust the iteration budget before 2 s.
   push!(__eqs, connect(drive.spline, wheel.spline))
   push!(__eqs, connect(drive.support, wheel.support, hub.spline))
   push!(__eqs, connect(wheel.flange, body.flange))
-  push!(__eqs, connect(supply_command.y, supply.p, brake.demand))
+  push!(__eqs, connect(supply_absolute.y, supply.p))
+  push!(__eqs, connect(supply_command.y, brake.demand))
   push!(__eqs, connect(supply.port, valve_f.port_a, valve_r.port_a))
-  push!(__eqs, connect(brake_gate.y, valve_f.p_cmd, valve_r.p_cmd))
+  push!(__eqs, connect(brake_gate.y, valve_f.p_cmd))
+  push!(__eqs, connect(brake_gate.y, valve_r.p_cmd))
   push!(__eqs, connect(valve_f.port_b, line_f.port_a))
   push!(__eqs, connect(valve_r.port_b, line_r.port_a))
   push!(__eqs, connect(line_f.port_b, wheel.front))

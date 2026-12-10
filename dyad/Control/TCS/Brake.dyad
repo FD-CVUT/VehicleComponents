@@ -42,9 +42,9 @@ component Brake
   "Pressure dump rate [Pa/s]"
   parameter k_dec::Real = 5.8e7
   "Look-ahead, the valve's lag"
-  parameter T_p::Time = 0.03
+  parameter T_p::Time(min = eps(Float64)) = 0.03
   "Slip-rate filter"
-  parameter T_f::Time = 0.003
+  parameter T_f::Time(min = eps(Float64)) = 0.003
   "Tracking time constant above demand"
   parameter T_track::Time(min = eps(Float64)) = 0.01
   predictor = VehicleComponents.Control.Helpers.SlipPredictor(T_p = T_p, T_f = T_f) {
@@ -53,10 +53,10 @@ component Brake
   excessive_slip = BlockComponents.Logical.GreaterThreshold(threshold = lambda_target) {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 100, "y2": 200}}}
   }
-  build = BlockComponents.Sources.Constant(k = k_inc) {
+  build_rate = BlockComponents.Sources.Constant(k = k_inc) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 350, "y2": 450}}}
   }
-  dump = BlockComponents.Sources.Constant(k = -k_dec) {
+  dump_rate = BlockComponents.Sources.Constant(k = -k_dec) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 600, "y2": 700}}}
   }
   rate = BlockComponents.Logical.Switch() {
@@ -76,7 +76,7 @@ relations
       "path": {}
     }
   }
-  connect(build.y, rate.u1) {
+  connect(build_rate.y, rate.u1) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 700, "y": 400}, {"x": 700, "y": 418}], "E": 2}],
       "path": {}
@@ -101,7 +101,7 @@ relations
       "path": {}
     }
   }
-  connect(dump.y, rate.u3) {
+  connect(dump_rate.y, rate.u3) {
     "Dyad": {
       "edges": [{"S": 1, "M": [{"x": 700, "y": 650}, {"x": 700, "y": 482}], "E": 2}],
       "path": {}

@@ -16,15 +16,19 @@ interchanging the rates gives 580000 Pa. `clip`: at 0.07 s the command is clippe
 not the unclipped 2.9e7 * 0.05 = 1.45 MPa.
 `dump`: slip falls to zero at 0.08 s. Its prediction is negative after the fall, so at
 0.085 s the command is 1e6 - 5.8e7 * 0.005 = 710000 Pa; swapping rates gives 855000 Pa.
-`predict`: a 0.02 slip step stays below the raw target, but after 2 ms its prediction is
-0.02 * (1 + 10 exp(-2/3)) > 0.04. Build therefore lasts the full 2 ms to 58000 Pa;
-without prediction, the command stays at 0.
+`predict`: after a 0.02 slip step at 0.02 s, predicted slip is 0.02 * (1 + 10 exp(-dt/0.003)).
+It falls through 0.04 after dt = 0.003 ln(10) = 6.907755 ms. At 0.030 s the command is
+2.9e7 * dt - 5.8e7 * (0.010 - dt) = 20974.709 Pa. With no prediction it stays at zero;
+T_p = 0.015 crosses after 0.003 ln(5) and drains to zero, while T_p = 0.3 crosses after
+0.003 ln(100), too late to dump, giving 2.9e7 * 0.010 = 290000 Pa.
 `ceiling_down`: a 10 ms rectangular demand notch from 1 MPa to 0.4 MPa starts at 0.08 s with
 slip still high. The output is clipped to 400000 Pa during the notch, not the lagged state.
 At 0.085 s the unclipped state would still be 400000 + 600000 exp(-0.005/0.01) Pa.
 `ceiling_return`: after demand returns to 1 MPa at 0.09 s, the state is visible again. At
 0.091 s the command is 400000 + 600000 exp(-1) + 2.9e7 * 0.001 = 649727.665 Pa.
 Without tracking, it would be 1 MPa; an instantaneous state clamp would give 429000 Pa.
+`ceiling_return_fast`: with T_track = 0.005 s the same notch gives 400000 + 600000 exp(-2)
++ 2.9e7 * 0.001 = 510201.170 Pa. If T_track is not forwarded, the result stays at 649727.665 Pa.
 """
 @component function Brake(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

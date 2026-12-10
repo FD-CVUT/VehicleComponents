@@ -81,10 +81,10 @@ transient. No sampling or wheel-slip estimation is modeled.
   append!(__params, @parameters (k_dec::Real), [description = "Pressure dump rate [Pa/s]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, k_dec, __local__k_dec)
   __local__T_p = T_p
-  append!(__params, @parameters (T_p::Real), [description = "Look-ahead, the valve's lag"])
+  append!(__params, @parameters (T_p::Real), [description = "Look-ahead, the valve's lag", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_p, __local__T_p)
   __local__T_f = T_f
-  append!(__params, @parameters (T_f::Real), [description = "Slip-rate filter"])
+  append!(__params, @parameters (T_f::Real), [description = "Slip-rate filter", bounds = (eps(Float64), Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_f, __local__T_f)
   __local__T_track = T_track
   append!(__params, @parameters (T_track::Real), [description = "Tracking time constant above demand", bounds = (eps(Float64), Inf)])
@@ -111,12 +111,12 @@ transient. No sampling or wheel-slip estimation is modeled.
   # Subcomponent excessive_slip of type BlockComponents.Logical.GreaterThreshold
   excessive_slip_overrides = __pop_subcomponent_overrides!(__overrides, "excessive_slip")
   push!(__systems, @named excessive_slip = BlockComponents.Logical.GreaterThreshold(; threshold=lambda_target, __overrides = excessive_slip_overrides))
-  # Subcomponent build of type BlockComponents.Sources.Constant
-  build_overrides = __pop_subcomponent_overrides!(__overrides, "build")
-  push!(__systems, @named build = BlockComponents.Sources.Constant(; k=k_inc, __overrides = build_overrides))
-  # Subcomponent dump of type BlockComponents.Sources.Constant
-  dump_overrides = __pop_subcomponent_overrides!(__overrides, "dump")
-  push!(__systems, @named dump = BlockComponents.Sources.Constant(; k=-k_dec, __overrides = dump_overrides))
+  # Subcomponent build_rate of type BlockComponents.Sources.Constant
+  build_rate_overrides = __pop_subcomponent_overrides!(__overrides, "build_rate")
+  push!(__systems, @named build_rate = BlockComponents.Sources.Constant(; k=k_inc, __overrides = build_rate_overrides))
+  # Subcomponent dump_rate of type BlockComponents.Sources.Constant
+  dump_rate_overrides = __pop_subcomponent_overrides!(__overrides, "dump_rate")
+  push!(__systems, @named dump_rate = BlockComponents.Sources.Constant(; k=-k_dec, __overrides = dump_rate_overrides))
   # Subcomponent rate of type BlockComponents.Logical.Switch
   rate_overrides = __pop_subcomponent_overrides!(__overrides, "rate")
   push!(__systems, @named rate = BlockComponents.Logical.Switch(; __overrides = rate_overrides))
@@ -140,9 +140,9 @@ transient. No sampling or wheel-slip estimation is modeled.
   ### Equations
   push!(__eqs, connect(kappa, predictor.kappa))
   push!(__eqs, connect(predictor.kappa_pred, excessive_slip.u))
-  push!(__eqs, connect(build.y, rate.u1))
+  push!(__eqs, connect(build_rate.y, rate.u1))
   push!(__eqs, connect(excessive_slip.y, rate.u2))
-  push!(__eqs, connect(dump.y, rate.u3))
+  push!(__eqs, connect(dump_rate.y, rate.u3))
   push!(__eqs, connect(rate.y, pressure.requested_rate))
   push!(__eqs, connect(enabled.y, pressure.active))
   push!(__eqs, connect(demand, pressure.demand))
