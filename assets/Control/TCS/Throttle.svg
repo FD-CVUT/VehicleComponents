@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" stroke="#84bfed" stroke-width="8" d="M4 4h992v992H4z"/>
+  <rect x="160" y="100" width="680" height="800" rx="25" fill="#fff"
+        stroke="#141414" stroke-width="8"/>
+  <g fill="#50545a" font-family="DejaVu Sans, sans-serif" font-size="38">
+    <path d="M0 500H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="515" text-anchor="start">κ</text>
+    <path d="M840 500H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="515" text-anchor="end">limit</text>
+  </g>
+  <g fill="none" stroke="#226d83" stroke-width="14">
+    <circle cx="500" cy="450" r="116"/>
+    <path d="M416 530l168-160M427 515l138-132 14 15-138 132z" fill="#226d83"/>
+    <circle cx="500" cy="450" r="24" fill="#fff"/>
+  </g>
+  <text x="500" y="720" text-anchor="middle" font-family="DejaVu Sans, sans-serif"
+        font-size="55" fill="#141414">TCS THROTTLE</text>
+</svg>

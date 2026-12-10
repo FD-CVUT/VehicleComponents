@@ -1,0 +1,143 @@
+"""
+Continuous brake-based traction control. `kappa` is wheel slip, positive while driving.
+`demand` is the nonnegative supply ceiling and `p_cmd` is allowed wheel-circuit pressure.
+The output uses the units of `demand`: torque demand and rates in N m/s work too. The
+defaults are the course hydraulic settings in Pa. Predicted slip above `lambda_target`
+builds pressure at `k_inc`; otherwise it dumps at `k_dec`. The command starts at zero and
+is clipped to the demand. The filter starts at zero, so nonzero starting slip causes a
+transient. No sampling or wheel-slip estimation is modeled.
+"""
+component Brake
+  "Wheel slip, positive while driving"
+  kappa = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 250, "y2": 350},
+        "diagram": {"x1": -50, "x2": 50, "y1": 350, "y2": 450}
+      }
+    }
+  }
+  "Pump supply pressure [Pa]"
+  demand = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "x2": 50, "y1": 650, "y2": 750},
+        "diagram": {"x1": -50, "x2": 50, "y1": 100, "y2": 200}
+      }
+    }
+  }
+  "Allowed wheel-circuit pressure [Pa]"
+  p_cmd = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "diagram": {"x1": 1050, "x2": 1150, "y1": 350, "y2": 450}
+      }
+    }
+  }
+  "Slip held, just past the tire's peak"
+  parameter lambda_target::Real = 0.04
+  "Pressure build rate [Pa/s]"
+  parameter k_inc::Real = 2.9e7
+  "Pressure dump rate [Pa/s]"
+  parameter k_dec::Real = 5.8e7
+  "Look-ahead, the valve's lag"
+  parameter T_p::Time = 0.03
+  "Slip-rate filter"
+  parameter T_f::Time = 0.003
+  "Tracking time constant above demand"
+  parameter T_track::Time(min = eps(Float64)) = 0.01
+  predictor = VehicleComponents.Control.Helpers.SlipPredictor(T_p = T_p, T_f = T_f) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 350, "y2": 450}}}
+  }
+  excessive_slip = BlockComponents.Logical.GreaterThreshold(threshold = lambda_target) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 100, "y2": 200}}}
+  }
+  build = BlockComponents.Sources.Constant(k = k_inc) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 350, "y2": 450}}}
+  }
+  dump = BlockComponents.Sources.Constant(k = -k_dec) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 600, "y2": 700}}}
+  }
+  rate = BlockComponents.Logical.Switch() {
+    "Dyad": {"placement": {"diagram": {"x1": 750, "x2": 850, "y1": 400, "y2": 500}}}
+  }
+  enabled = BlockComponents.Sources.BooleanConstant(k = true) {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 650, "y2": 750}}}
+  }
+  pressure = VehicleComponents.Control.Helpers.ClippedRateIntegrator(T_track = T_track) {
+    "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 350, "y2": 450}}}
+  }
+relations
+  connect(kappa, predictor.kappa) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(predictor.kappa_pred, excessive_slip.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 400}, {"x": 400, "y": 150}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(build.y, rate.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 400}, {"x": 700, "y": 418}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(excessive_slip.y, rate.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 600, "y": 150},
+            {"x": 600, "y": 250},
+            {"x": 450, "y": 250},
+            {"x": 450, "y": 500},
+            {"x": 650, "y": 500},
+            {"x": 650, "y": 450}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(dump.y, rate.u3) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 700, "y": 650}, {"x": 700, "y": 482}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(rate.y, pressure.requested_rate) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 450}, {"x": 900, "y": 400}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(enabled.y, pressure.active) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 950, "y": 700}, {"x": 950, "y": 425}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(demand, pressure.demand) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 150},
+            {"x": 350, "y": 50},
+            {"x": 950, "y": 50},
+            {"x": 950, "y": 375}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(pressure.cmd, p_cmd) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/TCS/Brake.svg"}}
+}
+end

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#fff" stroke="#84bfed" stroke-width="8" d="M4 4h992v992H4z"/>
+  <rect x="160" y="100" width="680" height="800" rx="25" fill="#fff"
+        stroke="#141414" stroke-width="8"/>
+  <g fill="#50545a" font-family="DejaVu Sans, sans-serif" font-size="38">
+    <path d="M0 300H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="315" text-anchor="start">κ</text>
+    <path d="M0 700H160" stroke="#5757db" stroke-width="12"/>
+    <text x="175" y="715" text-anchor="start">supply</text>
+    <path d="M840 500H1000" stroke="#5757db" stroke-width="12"/>
+    <text x="825" y="515" text-anchor="end">p</text>
+  </g>
+  <g fill="none" stroke="#b02a24" stroke-width="14">
+    <circle cx="500" cy="450" r="116"/>
+    <circle cx="500" cy="450" r="39"/>
+    <path d="M584 333a144 144 0 0 1 0 234l-35-47a85 85 0 0 0 0-140z" fill="#b02a24"/>
+  </g>
+  <text x="500" y="720" text-anchor="middle" font-family="DejaVu Sans, sans-serif"
+        font-size="55" fill="#141414">TCS BRAKE</text>
+</svg>

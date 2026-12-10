@@ -17,6 +17,7 @@ include("experiments.jl")
 include("ABS/module.jl")
 include("ESP/module.jl")
 include("Helpers/module.jl")
+include("TCS/module.jl")
 include("Tests/module.jl")
 include("precompilation.jl")
 
