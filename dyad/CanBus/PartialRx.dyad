@@ -1,0 +1,27 @@
+"""
+Base receiver for one slot on `bus`; it draws no flow. `n` is the bus size, `slot` is
+one-based, and `id` is frame metadata (the simulation reads by slot). `slot_index` and
+`slot_count` mirror the slot and bus size for the Julia layout tools.
+"""
+partial component PartialRx
+  bus = Bus(n = n) {^bus}
+  structural parameter n::Integer = 16
+  structural parameter slot::Integer = 1
+  parameter id::Integer = 256
+  parameter slot_index::Integer = slot
+  parameter slot_count::Integer = n
+  variable wire::Real
+relations
+  for k in 1:n
+    bus.i[k] = 0
+    bus.j[k] = 0
+  end
+  if slot >= 1 and slot <= n
+    wire = bus.v[slot]
+  end
+metadata {
+  "_links": {
+    "bus": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}, "diagram": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}}}}
+  }
+}
+end

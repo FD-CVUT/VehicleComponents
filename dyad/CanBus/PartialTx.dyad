@@ -1,0 +1,36 @@
+"""
+Base transmitter for one slot on `bus`. `n` is the bus size, `slot` is one-based, and `id`
+is an 11-bit frame identifier. `period` is the sampling period in seconds; `ideal` bypasses
+sampling in the typed transmitter. The Julia layout tools read `frame_period`, `slot_index`,
+and `slot_count`, which mirror those settings. No arbitration or bus load is simulated.
+"""
+partial component PartialTx
+  bus = Bus(n = n) {^bus}
+  structural parameter n::Integer = 16
+  structural parameter slot::Integer = 1
+  "11-bit CAN identifier (used by the layout tools)"
+  parameter id::Integer = 256
+  structural parameter ideal::Boolean = false
+  structural parameter period::Real = 0.01
+  parameter frame_period::Real = period
+  parameter slot_index::Integer = slot
+  parameter slot_count::Integer = n
+  variable wire::Real
+relations
+  assert(id >= 0 and id <= 2047, "CAN Tx: id must be in 0..2047")
+  if slot >= 1 and slot <= n
+    bus.v[slot] = wire
+    bus.j[slot] = -1
+  end
+  for k in 1:n
+    if k != slot
+      bus.i[k] = 0
+      bus.j[k] = 0
+    end
+  end
+metadata {
+  "_links": {
+    "bus": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550}, "diagram": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550}}}}
+  }
+}
+end

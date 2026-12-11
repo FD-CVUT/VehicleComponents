@@ -1,0 +1,35 @@
+"""
+On clock `clk`, quantize `u` to the nearest raw count, with ties rounded toward positive
+infinity, clamp to inclusive `raw_min` and `raw_max` (counts), and reconstruct `y` from
+`scale` (positive, signal units per count) and `offset` (signal units).
+"""
+component Pack@[input clk extends Discrete]
+  u = RealInput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+        "diagram": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}
+      }
+    }
+  }
+  y = RealOutput@[clk]() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550},
+        "diagram": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550}
+      }
+    }
+  }
+  parameter scale::Real = 1
+  parameter offset::Real = 0
+  parameter raw_min::Real = 0
+  parameter raw_max::Real = 65535
+relations
+  y = offset + scale * clamp(floor((u - offset) / scale + 0.5), raw_min, raw_max)
+metadata {
+  "Dyad": {
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "layer": "icon"}],
+    "icons": {"default": "dyad://VehicleComponents/CanBus/Helpers/Pack.svg"}
+  }
+}
+end

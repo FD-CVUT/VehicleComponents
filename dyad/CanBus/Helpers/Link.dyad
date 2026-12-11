@@ -1,0 +1,99 @@
+"""
+Sample-and-hold from Real input `u` to Real output `y`, delayed one `period` (seconds).
+`scale` (positive, signal units per count) and `offset` (signal units) specify quantization;
+raw counts are rounded half up and saturated to `raw_min` / `raw_max`. The delayed output
+starts at zero. With `ideal = true`, `y` follows `u` unchanged, but the clock still ticks.
+No arbitration or bus load is simulated.
+"""
+component Link
+  u = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+        "diagram": {"x1": -50, "y1": 350, "x2": 50, "y2": 450}
+      }
+    }
+  }
+  y = RealOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550},
+        "diagram": {"x1": 1750, "y1": 250, "x2": 1850, "y2": 350}
+      }
+    }
+  }
+  structural parameter ideal::Boolean = false
+  structural parameter period::Real = 0.01
+  parameter scale::Real = 1
+  parameter offset::Real = 0
+  parameter raw_min::Real = 0
+  parameter raw_max::Real = 65535
+  clock = DiscreteComponents.PeriodicClock(dt = period) {
+    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 100, "y2": 200}}}
+  }
+  sampler = DiscreteComponents.Sampler() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 350, "y2": 450}}}
+  }
+  pack = Pack(scale = scale, offset = offset, raw_min = raw_min, raw_max = raw_max) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 350, "y2": 450}}}
+  }
+  delay = DiscreteComponents.UnitDelay() {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 300, "y2": 400}}}
+  }
+  hold = DiscreteComponents.ZeroOrderHold() {
+    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 300, "y2": 400}}}
+  }
+  select = VehicleComponents.Blocks.ParameterSwitch(on = ideal) {
+    "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1550, "y1": 250, "y2": 350}}}
+  }
+relations
+  connect(u, sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(sampler.y, pack.u, clock.y) {
+    "Dyad": {
+      "edges": [
+        {"S": 1, "M": [], "E": -1},
+        {"S": 2, "M": [], "E": -1},
+        {"S": 3, "M": [{"x": 550, "y": 150}], "E": -1}
+      ],
+      "junctions": [{"x": 550, "y": 400}],
+      "path": {}
+    }
+  }
+  connect(pack.y, delay.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 400}, {"x": 900, "y": 350}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(delay.y, hold.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(u, select.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 150, "y": 400},
+            {"x": 150, "y": 50},
+            {"x": 1400, "y": 50},
+            {"x": 1400, "y": 270}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(hold.y, select.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1400, "y": 350}, {"x": 1400, "y": 330}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(select.y, y) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "layer": "icon"}],
+    "icons": {"default": "dyad://VehicleComponents/CanBus/Helpers/Link.svg"}
+  }
+}
+end

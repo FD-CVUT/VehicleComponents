@@ -1,0 +1,33 @@
+"""
+Transmits the Boolean input `u` on a one-based `slot` of `bus` (size `n`, 11-bit `id`).
+The sample-and-hold delays the value by one `period` (seconds); `ideal` bypasses it.
+False and true are represented by raw 0 and 1.
+No arbitration or bus load is simulated.
+"""
+component TxBoolean
+  extends PartialTx
+  u = BooleanInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+        "diagram": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}
+      }
+    }
+  }
+  converter = BlockComponents.Math.BooleanToReal() {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 450, "y2": 550}}}
+  }
+  link = VehicleComponents.CanBus.Helpers.Link(ideal = ideal, period = period, scale = 1, offset = 0, raw_min = 0, raw_max = 1) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(u, converter.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(converter.y, link.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  wire = link.y
+metadata {
+  "Dyad": {
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "layer": "icon"}],
+    "icons": {"default": "dyad://VehicleComponents/CanBus/TxBoolean.svg"}
+  }
+}
+end

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+  <rect x="140" y="140" width="720" height="720" fill="white" stroke="#333333" stroke-width="18"/>
+  <path d="M0 500H380" fill="none" stroke="#00007f" stroke-width="20"/>
+  <path d="M620 500H1000" fill="none" stroke="#00897b" stroke-width="20"/>
+  <path d="M350 500H650 M560 425L650 500 560 575" fill="none" stroke="#333333" stroke-width="20"/>
+  <text x="500" y="355" text-anchor="middle" fill="#333333" font-family="sans-serif" font-size="112">TX</text>
+  <text x="500" y="745" text-anchor="middle" fill="#333333" font-family="sans-serif" font-size="112">R</text>
+</svg>

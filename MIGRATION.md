@@ -215,7 +215,14 @@ pushes a rod toward +s and builds pressure; a chain of the library's own parts b
 | `Lecture3.ESPSineWithDwell`, `Lecture3.SplitMuStop`, `Lecture3.ESPBrakeAndSteer` and their transient analyses | stay in the course | Yawing planar simulations can produce build-dependent trajectories on the pinned toolchain (FD-CVUT/VehicleComponents#30). |
 | `HandsOn06.WiringNodes` regen wiring | stays in the course (Hands-on 06) | Teaching wiring, not a component. |
 | `HandsOn04.BEVWLTC`, `HandsOn04.BEVRegenWLTC`, `Vehicle.Planar.PlanarBEVRegenWLTC`, `Vehicle.Planar.PlanarBEVHardStop`, `Vehicle.Planar.RoadBEVDrive`, `Vehicle.Planar.PlanarBEVDrive`, `PlanarBEVDriveEstimated`, `PlanarBEVLowGripStop`, `PlanarBEVWLTC`, `PlanarBEVTheveninWLTC`, `BEVBrakeAndSteer` | deferred to FD-CVUT/VehicleComponents#21 | BEV scenarios for `Examples.Powertrain.BEV`. |
-| `Vehicle.Planar.CanNodes` | deferred to `Examples.Network.CanBus` | Course blend user, not a controller component. |
+| `Vehicle.Planar.CanNet`, `CanTermination` | `CanBus.Bus`, `CanBus.Termination` | Connect exactly one termination per bus; `n` defaults to 16. |
+| `Vehicle.Planar.CanTxBase`, `CanRxBase` | `CanBus.PartialTx`, `CanBus.PartialRx` | Shared one-slot bus interfaces and layout metadata. |
+| `Vehicle.Planar.CanTxReal`, `CanTxInteger`, `CanTxBoolean` | `CanBus.TxReal`, `CanBus.TxInteger`, `CanBus.TxBoolean` | Typed input connections; the existing scale, offset, raw limits and clock period still define the wire value. |
+| `Vehicle.Planar.CanRxReal`, `CanRxInteger`, `CanRxBoolean` | `CanBus.RxReal`, `CanBus.RxInteger`, `CanBus.RxBoolean` | Same typed outputs and one-based slot reads. |
+| `Vehicle.Planar.CanLink`, `CanPack` | `CanBus.Helpers.Link`, `CanBus.Helpers.Pack` | `ideal` selects the direct signal structurally; the clock still ticks. |
+| `Vehicle.Planar.CanTxStep`, `CanTxStepTransient` | superseded by `CanBus.Tests.TxReal` | Clocked transport and quantization rig. |
+| `Vehicle.Planar.CanAdapter`, `FabiaAdapter`, SocketCAN stream | deferred to the realtime package (#26) | Hardware and transport are not part of the slotted bus simulation. |
+| `Vehicle.Planar.CanNodes` | deferred to `Examples.Network.CanBus` | A vehicle's message map, built in #23 from `CanBus` blocks and the library's `Control` and `Electrical.Machines` components. |
 
 ## Data
 
@@ -249,3 +256,7 @@ The OpenCRG reader moved from the package root into the `Road` submodule.
 | `read_road` | not in the library | `Road.surface` reads and fits a file in one step. |
 | `road_dimension` | `Road.spline_dimension` | |
 | `road_path` | `Road.asset_path` | Resolves any `dyad://` URI through `DyadData`, not only this package's, and like `Driver.DriveCycle` finds the package through `Base.find_package`: a `dyad://VehicleComponents/...` path fails when `VehicleComponents` is only an indirect dependency of the active environment. |
+| `check_can`, `_can_frames`, `can_schedule` | `CanBus.check`, `CanBus.frames`, `CanBus.schedule` | Inspect the constructed model; `frames` is public and includes all buses with frames. |
+| `can_encode`, `can_decode` | `CanBus.encode`, `CanBus.decode` | Encoding rounds half up (ties toward positive infinity) to match the simulated wire; the course codec used ties-to-even. |
+| `can_dbc` | `CanBus.dbc` | Select a bus by a dotted connector path with `bus`; omission is allowed only for a single bus. |
+| `can_layout` | deferred to the realtime package (#26) | Adapter-based bus selection belongs to realtime transport. |

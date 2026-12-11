@@ -1,0 +1,24 @@
+"""
+Receives a value on a one-based `slot` of `bus` (size `n`, 11-bit `id` metadata).
+The Integer output `y` is the held value rounded half up. The transmitter sets any delay and quantization;
+this receiver does not model arbitration or bus load.
+"""
+component RxInteger
+  extends PartialRx
+  y = IntegerOutput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550},
+        "diagram": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550}
+      }
+    }
+  }
+relations
+  y = floor(wire + 0.5)
+metadata {
+  "Dyad": {
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "layer": "icon"}],
+    "icons": {"default": "dyad://VehicleComponents/CanBus/RxInteger.svg"}
+  }
+}
+end

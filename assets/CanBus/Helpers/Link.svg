@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+  <rect x="140" y="140" width="720" height="720" fill="white" stroke="#333333" stroke-width="18"/>
+  <path d="M0 500H140 M860 500H1000" fill="none" stroke="#00007f" stroke-width="20"/>
+  <path d="M290 650H410V580H530V410H650V490H730 M345 690V720 M470 690V720 M595 690V720 M720 690V720" fill="none" stroke="#00007f" stroke-width="20"/>
+  <text x="500" y="295" text-anchor="middle" fill="#333333" font-family="sans-serif" font-size="112">z⁻¹</text>
+</svg>

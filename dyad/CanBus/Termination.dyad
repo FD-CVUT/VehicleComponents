@@ -1,0 +1,26 @@
+"""
+Closes all `n` slots of its `bus` port (default 16). Use exactly one termination per bus.
+The two bookkeeping flows set the slot value and transmitter count; this is not an electrical model.
+"""
+component Termination
+  bus = Bus(n = n) {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+        "diagram": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}
+      }
+    }
+  }
+  structural parameter n::Integer = 16
+relations
+  for k in 1:n
+    bus.v[k] = bus.i[k]
+    bus.c[k] = bus.j[k]
+  end
+metadata {
+  "Dyad": {
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "layer": "icon"}],
+    "icons": {"default": "dyad://VehicleComponents/CanBus/Termination.svg"}
+  }
+}
+end

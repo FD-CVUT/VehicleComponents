@@ -1,0 +1,203 @@
+using Test, VehicleComponents
+import ModelingToolkit as MTK
+
+const CAN = VehicleComponents.CanBus
+
+@testset "CAN Intel codec" begin
+    frame = (bytes = 2, signals = [
+        (name = "unsigned", start_bit = 0, bits = 6, signed = false, scale = 2,
+         offset = 1, raw_min = 0, raw_max = 63, signal_type = :real),
+        (name = "signed", start_bit = 6, bits = 9, signed = true, scale = 0.5,
+         offset = 1, raw_min = -1, raw_max = 255, signal_type = :real),
+        (name = "flag", start_bit = 15, bits = 1, signed = false, scale = 1,
+         offset = 0, raw_min = 0, raw_max = 1, signal_type = :boolean),
+    ])
+    # Physical 85 maps to raw 42. Physical 0.5 maps to raw -1 (nine ones).
+    # 42 + (511 << 6) + (1 << 15) = 0xffea; Intel places the low byte first.
+    values = Real[85, 0.5, true]
+    bytes = CAN.encode(frame, values)
+    @test bytes == UInt8[0xea, 0xff]
+    decoded = CAN.decode(frame, bytes)
+    @test decoded == values
+    @test decoded[3] === true
+    # Both raw limits on both signals: unsigned [0,63] -> [1,127]; signed [-1,255]
+    # -> [0.5,128.5]. The bounds are asymmetric, requiring a ninth sign bit.
+    @test CAN.decode(frame, CAN.encode(frame, [-1000, 1000, 0])) == [1, 128.5, false]
+    @test CAN.decode(frame, CAN.encode(frame, [1000, -1000, 1])) == [127, 0.5, true]
+    # Raw +0.5 -> 1; raw -0.5 -> 0 (both ties toward +Inf, not ties-to-even/away).
+    @test CAN.decode(frame, CAN.encode(frame, [2, 0.75, 0])) == [3, 1, false]
+    # Dyad's Float64 .45 / .1 is 4.5: widening first would fall just below the tie.
+decimal = (bytes = 1, signals = [merge(frame.signals[1], (scale = 0.1, offset = 0.0))])
+@test CAN.encode(decimal, [0.45]) == UInt8[0x05]
+@test_throws ArgumentError CAN.encode(frame, [1])
+    @test_throws ArgumentError CAN.encode(frame, [1, NaN, 1])
+    @test_throws ArgumentError CAN.decode(frame, [0])
+    @test_throws ArgumentError CAN.decode(frame, [-1, 0])
+    @test_throws ArgumentError CAN.decode(frame, [0.0, 2.0])
+
+    for (lo, hi, signed, low_bytes, high_bytes) in (
+        (typemin(Int64), typemax(Int64), true, [fill(0x00, 7); 0x80], [fill(0xff, 7); 0x7f]),
+        (0, typemax(UInt64), false, fill(0x00, 8), fill(0xff, 8)),
+    )
+        # Signed limits are 0x8000000000000000 and 0x7fffffffffffffff;
+        # unsigned endpoints are zero and sixty-four ones.
+        wide = (bytes = 8, signals = [(name = "wide", start_bit = 0, bits = 64,
+            signed = signed, scale = 1, offset = 0, raw_min = lo, raw_max = hi,
+            signal_type = :integer)])
+        @test CAN.encode(wide, [lo]) == low_bytes
+        @test CAN.encode(wide, [hi]) == high_bytes
+        @test CAN.decode(wide, low_bytes) == [lo]
+        @test CAN.decode(wide, high_bytes) == [hi]
+    end
+end
+
+@testset "CAN signal widths" begin
+    # An eight-bit signed signal stops at 127; -1..255 needs nine bits.
+    @test CAN._can_width(-1, 255) == (bits = 9, signed = true)
+    # The leading bit is a sign for Int64, and a magnitude bit for UInt64.
+    @test CAN._can_width(typemin(Int64), typemax(Int64)) == (bits = 64, signed = true)
+    @test CAN._can_width(0, typemax(UInt64)) == (bits = 64, signed = false)
+    @test_throws ArgumentError CAN._can_width(0, big(1) << 64)
+    @test_throws ArgumentError CAN._can_width(1, 0)
+    @test_throws ArgumentError CAN._can_width(0.5, 1)
+end
+
+# Assemble real library blocks without compiling or simulating. Inputs need not be
+# driven for these structural tests, which only inspect CAN ports and metadata.
+can_model(name, parts, connections...) = MTK.System(collect(MTK.Equation, connections),
+    MTK.t_nounits, [], []; name, systems = collect(parts))
+can_tx(name; kw...) = CAN.TxReal(; name, ideal = true, n = 4, kw...)
+can_term(name) = CAN.Termination(; name, n = 4)
+can_rx(name; kw...) = CAN.RxReal(; name, n = 4, kw...)
+
+function can_net(parts...)
+    can_model(:net, parts, MTK.connect((part.bus for part in parts)...))
+end
+
+@testset "CAN topology checks" begin
+    # The simulation rigs verify Tx/Rx and node-to-node behavior independently.
+    for (transmit, receive) in ((CAN.TxReal, CAN.RxReal), (CAN.TxInteger, CAN.RxInteger),
+                                (CAN.TxBoolean, CAN.RxBoolean))
+        model = can_net(transmit(; name = :tx, n = 4, ideal = true),
+                        receive(; name = :rx, n = 4), can_term(:term))
+        @test CAN.check(model) === model
+    end
+
+    tx = can_tx(:tx; id = 100)
+    rx = can_rx(:rx; id = 100)
+    term = can_term(:term)
+    # Tx and Rx sit in separate nodes; their exposed ports form one bus.
+    a_port = CAN.Bus(; name = :port, n = 4)
+    b_port = CAN.Bus(; name = :port, n = 4)
+    a = can_model(:a, (a_port, tx), MTK.connect(a_port, tx.bus))
+    b = can_model(:b, (b_port, rx), MTK.connect(b_port, rx.bus))
+    nodes = can_model(:nodes, (a, b, term), MTK.connect(a.port, b.port, term.bus))
+    @test CAN.check(nodes) === nodes
+
+    @test_throws "needs a Termination" CAN.check(can_net(tx, rx))
+    @test_throws "needs exactly one Termination" CAN.check(can_net(tx, rx, term, can_term(:other)))
+    @test_throws "both transmit on slot 1" CAN.check(can_net(tx, term, can_tx(:other; id = 200)))
+    @test_throws "nobody transmits on it" CAN.check(can_net(rx, term))
+    @test_throws "outside 0:2047" CAN.check(can_net(can_tx(:bad; id = 2048), term))
+    @test_throws "outside 1:4" CAN.check(can_net(tx, can_rx(:bad; slot = 5), term))
+    @test_throws "has two periods" CAN.check(can_net(tx, can_tx(:other; id = 100, slot = 2, period = 0.02), term))
+    @test_throws "assigned to two slots" CAN.check(can_net(tx, can_tx(:other; id = 100, slot = 2), term))
+end
+
+@testset "CAN frames, schedule and DBC" begin
+    # Slot 1 is nine-bit signed (-1..255), slot 2 is a flag. Slot 3 carries a
+    # separate six-bit identifier. Nest the flag behind an exported bus port.
+    # Deliberately give its path a name that sorts before the slot-1 transmitter.
+    flag = CAN.TxBoolean(; name = :flag, n = 4, slot = 2, id = 100, ideal = true, period = 0.01)
+    port = CAN.Bus(; name = :port, n = 4)
+    ecu = can_model(:ecu, (port, flag), MTK.connect(port, flag.bus))
+    signed = can_tx(:signed; id = 100, slot = 1, scale = 0.5, offset = 1.0, raw_min = -1.0, raw_max = 255.0)
+    other = can_tx(:other; id = 200, slot = 3, period = 0.02, raw_max = 63.0)
+    term = can_term(:term)
+    link = MTK.connect(other.bus, ecu.port, signed.bus, term.bus)
+    model = can_model(:main, (other, ecu, signed, term), link)
+    frames = CAN.frames(model)
+    @test [f.id for f in frames] == [100, 200]
+    @test [f.bits for f in frames] == [10, 6]
+    @test [f.bytes for f in frames] == [2, 1]
+    @test [s.name for s in frames[1].signals] == ["signed", "ecu.flag"]
+    @test [s.start_bit for s in frames[1].signals] == [0, 9]
+    @test [s.wire_path for s in frames[1].signals] == [(:signed, :wire), (:ecu, :flag, :wire)]
+    @test isequal(frames[1].signals[1].wire, model.signed.wire)
+    @test isequal(frames[1].signals[2].wire, model.ecu.flag.wire)
+    # Nine low ones for raw -1, followed by one flag: 0x03ff.
+    @test CAN.encode(frames[1], [0.5, 1]) == UInt8[0xff, 0x03]
+
+    # Each limit 2^33-1 needs 33 bits. 66 bits round up to nine bytes.
+    too_wide = can_net(can_tx(:a; slot = 1, raw_max = 2^33 - 1),
+                       can_tx(:b; slot = 2, raw_max = 2^33 - 1), term)
+    @test_throws "exceeds the classic CAN eight-byte payload" CAN.frames(too_wide)
+
+    # Classic 11-bit data frame: 47 fixed bits + 8D data bits + floor((33+8D)/4)
+    # stuffing. D=2 gives 75 bits; D=1 gives 65 bits. At 500 kb/s, the 10 ms
+    # frame can be blocked once by the 20 ms frame; the latter suffers one
+    # release of the former. Both response bounds are 140 bits of wire time.
+    report = CAN.schedule(model)
+    @test report.bitrate == 500_000
+    @test [f.frame_bits for f in report.frames] == [75, 65]
+    @test [f.frame_time for f in report.frames] ≈ [150e-6, 130e-6]
+    @test [f.blocking for f in report.frames] ≈ [130e-6, 0.0]
+    @test [f.response_time for f in report.frames] ≈ [280e-6, 280e-6]
+    @test report.load ≈ 150e-6 / 0.01 + 130e-6 / 0.02
+    @test_throws ArgumentError CAN.schedule(model; bitrate = 0)
+
+    # A second physical bus may reuse both the identifier and slot. The
+    # schedule and frame grouping should not combine it with the first bus.
+    separate_tx = can_tx(:tx; id = 100, raw_max = 7.0)
+    separate_term = can_term(:term)
+    separate = can_model(:separate, (separate_tx, separate_term),
+                         MTK.connect(separate_tx.bus, separate_term.bus))
+    two_buses = can_model(:main, (other, ecu, signed, term, separate), link)
+    all_frames = CAN.frames(two_buses)
+    @test [f.id for f in all_frames] == [100, 200, 100]
+    @test [f.bits for f in all_frames] == [10, 6, 3]
+    @test all_frames[1].bus == all_frames[2].bus != all_frames[3].bus
+    # The independent one-byte frame is not blocked by the first bus's traffic.
+    two_bus_report = CAN.schedule(two_buses)
+    @test two_bus_report.frames[3].blocking == 0
+    @test two_bus_report.frames[3].response_time ≈ 130e-6
+    @test two_bus_report.load ≈ report.load + 130e-6 / 0.01
+
+    # DBC marks Intel as @1 and signed as '-'. Signed physical limits are
+    # 1 + 0.5*(-1) = 0.5 and 1 + 0.5*255 = 128.5; cycle times are 10/20 ms.
+    mktempdir() do directory
+        path = joinpath(directory, "network.dbc")
+        @test CAN.dbc(model, path) == path
+        text = read(path, String)
+        @test occursin("BO_ 100 Frame_100: 2 Dyad", text)
+        @test occursin(" SG_ S_signed_1 : 0|9@1- (0.5,1.0) [0.5|128.5] \"\" Vector__XXX", text)
+        @test occursin(" SG_ S_ecu_flag_2 : 9|1@1+ (1,0) [0|1] \"\" Vector__XXX", text)
+        @test occursin("BO_ 200 Frame_200: 1 Dyad", text)
+        @test occursin("BA_ \"GenMsgCycleTime\" BO_ 100 10;", text)
+        @test occursin("BA_ \"GenMsgCycleTime\" BO_ 200 20;", text)
+        @test_throws "found 2 physical buses" CAN.dbc(two_buses, path)
+        @test_throws "no Bus connector" CAN.dbc(two_buses, path; bus = "ecu.flag")
+        for selector in ("ecu.port", "ecu.flag.bus", "term.bus")
+            @test CAN.dbc(two_buses, path; bus = selector) == path
+            @test read(path, String) == text
+        end
+        @test CAN.dbc(two_buses, path; bus = "separate.tx.bus") == path
+        selected = read(path, String)
+        @test occursin("BO_ 100 Frame_100: 1 Dyad", selected)
+        @test !occursin("BO_ 200 ", selected)
+    end
+end
+
+@testset "CAN simulation rig layouts" begin
+    for rig in (CAN.Tests.TxReal, CAN.Tests.TxInteger, CAN.Tests.TxBoolean, CAN.Tests.NodeToNode)
+        model = rig(name = :m)
+        @test CAN.check(model) === model
+    end
+    layouts = CAN.frames(CAN.Tests.NodeToNode(name = :m))
+    # ECU A sends the ramp (16 bits) and flag (1 bit), ECU B replies (16 bits).
+    # Each identifier starts a separate payload, so none of the start bits carry over.
+    @test [f.id for f in layouts] == [611, 703, 805]
+    @test [only(f.signals).name for f in layouts] == ["a.ramp_tx", "a.flag_tx", "b.reply_tx"]
+    @test [only(f.signals).start_bit for f in layouts] == [0, 0, 0]
+    @test [f.bytes for f in layouts] == [2, 1, 2]
+end
