@@ -1,0 +1,4 @@
+"""Test fixture for CAN role discovery through flattened inheritance."""
+component SpeedTx
+  extends VehicleComponents.CanBus.TxReal(id = 123, scale = 0.5)
+end

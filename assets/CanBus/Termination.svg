@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+  <rect x="140" y="140" width="720" height="720" fill="white" stroke="#333333" stroke-width="18"/>
+  <path d="M0 500H310L360 405 420 595 480 405 540 595 600 405 650 500H760 M760 385V615" fill="none" stroke="#00897b" stroke-width="20"/>
+  <text x="500" y="745" text-anchor="middle" fill="#333333" font-family="sans-serif" font-size="112">TERM</text>
+</svg>

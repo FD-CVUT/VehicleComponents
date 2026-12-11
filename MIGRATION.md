@@ -215,7 +215,14 @@ pushes a rod toward +s and builds pressure; a chain of the library's own parts b
 | `Lecture3.ESPSineWithDwell`, `Lecture3.SplitMuStop`, `Lecture3.ESPBrakeAndSteer` and their transient analyses | stay in the course | Yawing planar simulations can produce build-dependent trajectories on the pinned toolchain (FD-CVUT/VehicleComponents#30). |
 | `HandsOn06.WiringNodes` regen wiring | stays in the course (Hands-on 06) | Teaching wiring, not a component. |
 | `HandsOn04.BEVWLTC`, `HandsOn04.BEVRegenWLTC`, `Vehicle.Planar.PlanarBEVRegenWLTC`, `Vehicle.Planar.PlanarBEVHardStop`, `Vehicle.Planar.RoadBEVDrive`, `Vehicle.Planar.PlanarBEVDrive`, `PlanarBEVDriveEstimated`, `PlanarBEVLowGripStop`, `PlanarBEVWLTC`, `PlanarBEVTheveninWLTC`, `BEVBrakeAndSteer` | deferred to FD-CVUT/VehicleComponents#21 | BEV scenarios for `Examples.Powertrain.BEV`. |
-| `Vehicle.Planar.CanNodes` | deferred to `Examples.Network.CanBus` | Course blend user, not a controller component. |
+| `Vehicle.Planar.CanNet`, `CanTermination` | `CanBus.Bus`, `CanBus.Termination` | Connect exactly one termination per bus; `n` defaults to 16. |
+| `Vehicle.Planar.CanTxBase`, `CanRxBase` | `CanBus.PartialTx`, `CanBus.PartialRx` | Shared one-slot bus interfaces. `frame_period` (Tx only), `slot_index`, and `slot_count` are final and cannot be set. Both partials assert the slot is in `1:n`, even with `ideal = true`. |
+| `Vehicle.Planar.CanTxReal`, `CanTxInteger`, `CanTxBoolean` | `CanBus.TxReal`, `CanBus.TxInteger`, `CanBus.TxBoolean` | Typed input connections; scale, offset, raw limits and clock period still define the wire value. The nested link's settings are final; set them on the transmitter where exposed, not on `link`. |
+| `Vehicle.Planar.CanRxReal`, `CanRxInteger`, `CanRxBoolean` | `CanBus.RxReal`, `CanBus.RxInteger`, `CanBus.RxBoolean` | Same typed outputs and one-based slot reads. |
+| `Vehicle.Planar.CanLink`, `CanPack` | `CanBus.Helpers.Link`, `CanBus.Helpers.Pack` | `ideal` selects the direct signal structurally; the clock still ticks. The link's clock, pack and selector bindings are final. Link asserts positive scale and ordered integer raw bounds even with `ideal = true`. |
+| `Vehicle.Planar.CanTxStep`, `CanTxStepTransient` | superseded by `CanBus.Tests.TxReal` | The clocked transport and quantization rig fixes the bench's period at 0.02 s and replaces its coverage; `CanTxStepTransient` itself is not ported. |
+| `Vehicle.Planar.CanAdapter`, `FabiaAdapter`, SocketCAN stream | deferred to the realtime package (#26) | Hardware and transport are not part of the slotted bus simulation. |
+| `Vehicle.Planar.CanNodes` | deferred to `Examples.Network.CanBus` | A vehicle's message map, built in #23 from `CanBus` blocks and the library's `Control` and `Electrical.Machines` components. |
 
 ## Data
 
@@ -233,7 +240,8 @@ pushes a rod toward +s and builds pressure; a chain of the library's own parts b
 
 ## Julia functions
 
-The OpenCRG reader moved from the package root into the `Road` submodule.
+The OpenCRG reader moved from the package root into the `Road` submodule. The `CanBus` Julia
+functions are public but not exported; call them qualified (for example, `CanBus.encode`).
 
 | Course | Library | Notes |
 |---|---|---|
@@ -249,3 +257,9 @@ The OpenCRG reader moved from the package root into the `Road` submodule.
 | `read_road` | not in the library | `Road.surface` reads and fits a file in one step. |
 | `road_dimension` | `Road.spline_dimension` | |
 | `road_path` | `Road.asset_path` | Resolves any `dyad://` URI through `DyadData`, not only this package's, and like `Driver.DriveCycle` finds the package through `Base.find_package`: a `dyad://VehicleComponents/...` path fails when `VehicleComponents` is only an indirect dependency of the active environment. |
+| `check_can` | `CanBus.check` | Each receiver must have a transmitter on the same bus with both its slot and ID. |
+| `_can_frames` | `CanBus.frames` | Returns all buses with frames; the lexically least dotted connector path names each bus. |
+| `can_schedule` | `CanBus.schedule` | Requires a finite positive bitrate. The corrected busy-period analysis checks every release in the busy period and reports `Inf` for some frames the course reported as schedulable. |
+| `can_encode`, `can_decode` | `CanBus.encode`, `CanBus.decode` | With raw bounds of absolute value below `2^53`, encode converts value (even `Float32` or `BigFloat`), scale and offset to `Float64`, then matches Pack: `clamp(floor((u - offset) / scale + 0.5), raw_min, raw_max)`. Decode reconstructs `offset + scale * raw` in `Float64` without clamping. Wider signals use exact rational arithmetic with the same half-up rule, independent of `BigFloat` precision; Booleans decode to `Bool`. |
+| `can_dbc` | `CanBus.dbc` | Select `bus` by any of its dotted connector paths (the lexically least represents it in `frames`); omit it only for a single bus. Validates all transmitters and rejects nonfinite physical limits and rounded cycle times over 2147483647 ms. |
+| `can_layout` | deferred to the realtime package (#26) | Adapter-based bus selection belongs to realtime transport. |

@@ -1,0 +1,228 @@
+"""
+Test ECU A. On its shared `bus` port it sends a ramp (0 to 1.31 over 0.10 s)
+with period 0.02 s, scale 0.2, and a Boolean step at 0.041 s with period 0.03 s.
+It listens for ECU B's reply on slot 3 of `bus`; that reply does not affect its inputs.
+"""
+component NodeToNodeEcuA
+  bus = VehicleComponents.CanBus.Bus(n = 4) {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": 950, "y1": 200, "x2": 1050, "y2": 300},
+        "diagram": {"x1": 950, "y1": 350, "x2": 1050, "y2": 450}
+      }
+    }
+  }
+  ramp = BlockComponents.Sources.Ramp(offset = 0.0, height = 1.31, duration = 0.10, start_time = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 100, "y2": 200}}}
+  }
+  flag = BlockComponents.Sources.BooleanStep(startTime = 0.041, startValue = false) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 350, "y2": 450}}}
+  }
+  ramp_tx = VehicleComponents.CanBus.TxReal(n = 4, slot = 1, id = 611, period = 0.02, scale = 0.2) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 100, "y2": 200}}}
+  }
+  flag_tx = VehicleComponents.CanBus.TxBoolean(n = 4, slot = 2, id = 703, period = 0.03) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 350, "y2": 450}}}
+  }
+  reply_rx = VehicleComponents.CanBus.RxReal(n = 4, slot = 3, id = 805) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 600, "y2": 700}}}
+  }
+  response = BlockComponents.Continuous.FirstOrder(T = 0.01, x = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 600, "y2": 700}}}
+  }
+relations
+  connect(ramp.y, ramp_tx.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(flag.y, flag_tx.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(bus, ramp_tx.bus, flag_tx.bus, reply_rx.bus) {
+    "Dyad": {
+      "edges": [
+        {"S": 1, "M": [], "E": -2},
+        {"S": 2, "M": [{"x": 600, "y": 150}], "E": -1},
+        {"S": 3, "M": [], "E": -1},
+        {"S": 4, "M": [{"x": 300, "y": 650}, {"x": 300, "y": 550}, {"x": 800, "y": 550}], "E": -2},
+        {"S": -1, "M": [], "E": -2}
+      ],
+      "junctions": [{"x": 600, "y": 400}, {"x": 800, "y": 400}],
+      "path": {}
+    }
+  }
+  connect(reply_rx.y, response.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+end
+
+"""
+Test ECU B. It reads ECU A's ramp and flag on its shared `bus` port, then sends
+`2 * ramp + 5 * flag` (false = 0, true = 1) on `bus` with period 0.035 s
+and scale 0.1.
+"""
+component NodeToNodeEcuB
+  bus = VehicleComponents.CanBus.Bus(n = 4) {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "y1": 200, "x2": 50, "y2": 300},
+        "diagram": {"x1": -50, "y1": 350, "x2": 50, "y2": 450}
+      }
+    }
+  }
+  ramp_rx = VehicleComponents.CanBus.RxReal(n = 4, slot = 1, id = 611) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 100, "y2": 200}}}
+  }
+  flag_rx = VehicleComponents.CanBus.RxBoolean(n = 4, slot = 2, id = 703) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 350, "y2": 450}}}
+  }
+  flag = BlockComponents.Math.BooleanToReal() {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 200, "y2": 300}}}
+  }
+  compute_reply = BlockComponents.Math.Add(k1 = 2.0, k2 = 5.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 150, "y2": 250}}}
+  }
+  reply_tx = VehicleComponents.CanBus.TxReal(n = 4, slot = 3, id = 805, period = 0.035, scale = 0.1) {
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 150, "y2": 250}}}
+  }
+relations
+  connect(bus, ramp_rx.bus, flag_rx.bus, reply_tx.bus) {
+    "Dyad": {
+      "edges": [
+        {"S": 1, "M": [], "E": -1},
+        {"S": 2, "M": [{"x": 50, "y": 150}], "E": -1},
+        {"S": 3, "M": [], "E": -1},
+        {"S": 4, "M": [{"x": 975, "y": 200}, {"x": 975, "y": 500}, {"x": 50, "y": 500}], "E": -1}
+      ],
+      "junctions": [{"x": 50, "y": 400}],
+      "path": {}
+    }
+  }
+  connect(ramp_rx.y, compute_reply.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 550, "y": 150}, {"x": 550, "y": 170}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(flag_rx.y, flag.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 400}, {"x": 300, "y": 250}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(flag.y, compute_reply.u2) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 550, "y": 250}, {"x": 550, "y": 229.99999999999997}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(compute_reply.y, reply_tx.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+end
+
+"""
+Two test ECUs exchange ramp, flag, and reply on slots 1–3 of a terminated bus of width 4.
+One transmitter contributes -1 on each driven slot and none on slot 4; flow balance
+makes the counts (1, 1, 1, 0), even before the first
+delivery. This catches a wrong flow sign or a spurious transmitter on the unused slot.
+All received values start at zero (flag false) because each transmitter delays one
+sample. These cases check (ramp at B, flag at B as 0 or 1, reply at A) away from clock edges:
+
+- `flag_in_flight` at 0.084 s: (0.8, 0, 0). The ramp sample from 0.06 s is 0.786,
+  rounds to 0.8 and arrives at 0.08 s. The flag sampled true at 0.06 s only arrives
+  at 0.09 s. The reply due at 0.105 s has not arrived; an undelayed reply would
+  already read 1.2. The undelayed ramp would already read 1.0.
+- `unflagged_reply` at 0.113 s: (1.0, 1, 1.2). The ramp from 0.08 s is 1.048,
+  rounds to 1.0 and arrives at 0.10 s. B's 0.070 s sample saw 0.6 from the
+  0.04 s ramp sample (0.524) and false, so it replies with 2 * 0.6 at 0.105 s.
+- `flagged_reply` at 0.147 s: (1.4, 1, 7.0). The ramp has reached 1.31, rounded
+  to 1.4 and delivered at 0.12 s. B's 0.105 s sample still saw 1.0 but now saw
+  true, so 2 * 1.0 + 5 reaches A at 0.140 s.
+- `held_final` at 0.183 s: (1.4, 1, 7.8). B's 0.140 s sample saw 1.4 and true,
+  so A sees 2 * 1.4 + 5 from 0.175 s.
+"""
+test component NodeToNode
+  a = VehicleComponents.CanBus.Tests.NodeToNodeEcuA() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 200, "x2": 300, "y1": 300, "y2": 400}}
+    }
+  }
+  b = VehicleComponents.CanBus.Tests.NodeToNodeEcuB() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 850, "x2": 950, "y1": 300, "y2": 400}}
+    }
+  }
+  termination = VehicleComponents.CanBus.Termination(n = 4) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 700, "x2": 800, "y1": 150, "y2": 250}}
+    }
+  }
+  variable ramp_count::Real
+  variable flag_count::Real
+  variable reply_count::Real
+  variable unused_count::Real
+relations
+  ramp_count = termination.bus.c[1]
+  flag_count = termination.bus.c[2]
+  reply_count = termination.bus.c[3]
+  unused_count = termination.bus.c[4]
+  connect(a.bus, b.bus, termination.bus) {
+    "Dyad": {
+      "edges": [
+        {"S": 1, "M": [], "E": -1},
+        {"S": 2, "M": [], "E": -1},
+        {"S": 3, "M": [{"x": 550, "y": 200}], "E": -1}
+      ],
+      "junctions": [{"x": 550, "y": 325}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "flag_in_flight": {
+        "stop": 0.084,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"b.ramp_rx.y": 1e-9, "b.flag.y": 1e-9, "a.reply_rx.y": 1e-9, "ramp_count": 1e-9, "flag_count": 1e-9, "reply_count": 1e-9, "unused_count": 1e-9},
+        "expect": {
+          "initial": {"b.ramp_rx.y": 0.0, "b.flag.y": 0.0, "a.reply_rx.y": 0.0, "ramp_count": 1.0, "flag_count": 1.0, "reply_count": 1.0, "unused_count": 0.0},
+          "final": {"b.ramp_rx.y": 0.8, "b.flag.y": 0.0, "a.reply_rx.y": 0.0, "ramp_count": 1.0, "flag_count": 1.0, "reply_count": 1.0, "unused_count": 0.0}
+        }
+      },
+      "unflagged_reply": {
+        "stop": 0.113,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"b.ramp_rx.y": 1e-9, "b.flag.y": 1e-9, "a.reply_rx.y": 1e-9},
+        "expect": {
+          "initial": {"b.ramp_rx.y": 0.0, "b.flag.y": 0.0, "a.reply_rx.y": 0.0},
+          "final": {"b.ramp_rx.y": 1.0, "b.flag.y": 1.0, "a.reply_rx.y": 1.2}
+        }
+      },
+      "flagged_reply": {
+        "stop": 0.147,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"b.ramp_rx.y": 1e-9, "b.flag.y": 1e-9, "a.reply_rx.y": 1e-9},
+        "expect": {
+          "initial": {"b.ramp_rx.y": 0.0, "b.flag.y": 0.0, "a.reply_rx.y": 0.0},
+          "final": {"b.ramp_rx.y": 1.4, "b.flag.y": 1.0, "a.reply_rx.y": 7.0}
+        }
+      },
+      "held_final": {
+        "stop": 0.183,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"b.ramp_rx.y": 1e-9, "b.flag.y": 1e-9, "a.reply_rx.y": 1e-9},
+        "expect": {
+          "initial": {"b.ramp_rx.y": 0.0, "b.flag.y": 0.0, "a.reply_rx.y": 0.0},
+          "final": {"b.ramp_rx.y": 1.4, "b.flag.y": 1.0, "a.reply_rx.y": 7.8}
+        }
+      }
+    }
+  }
+}
+end

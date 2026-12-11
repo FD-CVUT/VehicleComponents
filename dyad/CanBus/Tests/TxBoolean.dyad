@@ -1,0 +1,114 @@
+"""
+A Boolean step rises at 0.101 s. The first true sample at 0.12 s is delivered at
+0.14 s, so `before_delivery` at 0.129 s still reads false; `delivered` at 0.149 s
+reads true (a second tick would hold false until 0.16 s). `ideal` at 0.109 s
+reads true before the first true sample. The wire is checked directly as 0 or 1. The received Boolean is observed as 0 or 1 via `BooleanToReal`.
+
+A different slot carries an ideal real step from 0.25 to 0.75 at 0.101 s to another
+Boolean receiver. Its output starts at false (0.25 <= 0.5) and is already true at
+0.129 s (0.75 > 0.5). A mistaken test for a nonzero or positive value would read true
+at the start, and a test for exactly 1 would still read false after the step. The
+`at_threshold` case substitutes a final 0.50, which must stay false because the
+receiver comparison is strict.
+"""
+test component TxBoolean
+  source = BlockComponents.Sources.BooleanStep(startTime = 0.101, startValue = false) {
+    "Dyad": {"placement": {"diagram": {"x1": 120, "x2": 180, "y1": 270, "y2": 330}}}
+  }
+  tx = VehicleComponents.CanBus.TxBoolean(n = 2, slot = 1, id = 401, period = 0.02) {
+    "Dyad": {"placement": {"diagram": {"x1": 270, "x2": 330, "y1": 270, "y2": 330}}}
+  }
+  rx = VehicleComponents.CanBus.RxBoolean(n = 2, slot = 1, id = 401) {
+    "Dyad": {"placement": {"diagram": {"x1": 540, "x2": 600, "y1": 270, "y2": 330}}}
+  }
+  received = BlockComponents.Math.BooleanToReal() {
+    "Dyad": {"placement": {"diagram": {"x1": 690, "x2": 750, "y1": 270, "y2": 330}}}
+  }
+  threshold_source = BlockComponents.Sources.Step(offset = 0.25, height = 0.5, start_time = 0.101) {
+    "Dyad": {"placement": {"diagram": {"x1": 120, "x2": 180, "y1": 420, "y2": 480}}}
+  }
+  threshold_tx = VehicleComponents.CanBus.TxReal(n = 2, slot = 2, id = 503, period = 0.02, ideal = true) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 360, "y1": 420, "y2": 480}}}
+  }
+  threshold_rx = VehicleComponents.CanBus.RxBoolean(n = 2, slot = 2, id = 503) {
+    "Dyad": {"placement": {"diagram": {"x1": 540, "x2": 600, "y1": 420, "y2": 480}}}
+  }
+  threshold_result = BlockComponents.Math.BooleanToReal() {
+    "Dyad": {"placement": {"diagram": {"x1": 690, "x2": 750, "y1": 420, "y2": 480}}}
+  }
+  termination = VehicleComponents.CanBus.Termination(n = 2) {
+    "Dyad": {"placement": {"diagram": {"x1": 540, "x2": 600, "y1": 570, "y2": 630}}}
+  }
+  response = BlockComponents.Continuous.FirstOrder(T = 0.01, x = initial 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 840, "x2": 900, "y1": 270, "y2": 330}}}
+  }
+relations
+  connect(source.y, tx.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(threshold_source.y, threshold_tx.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(tx.bus, rx.bus, threshold_tx.bus, threshold_rx.bus, termination.bus) {
+    "Dyad": {
+      "edges": [
+        {"S": 1, "M": [], "E": -1},
+        {"S": 2, "M": [], "E": -1},
+        {"S": 3, "M": [], "E": -2},
+        {"S": 4, "M": [], "E": -2},
+        {"S": 5, "M": [{"x": 450, "y": 600}], "E": -2},
+        {"S": -1, "M": [], "E": -2}
+      ],
+      "junctions": [{"x": 450, "y": 300}, {"x": 450, "y": 450}],
+      "path": {}
+    }
+  }
+  connect(rx.y, received.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(threshold_rx.y, threshold_result.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(received.y, response.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "delivered": {
+        "stop": 0.149,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"received.y": 1e-9, "threshold_result.y": 1e-9, "tx.wire": 1e-9},
+        "expect": {
+          "initial": {"received.y": 0.0, "threshold_result.y": 0.0, "tx.wire": 0.0},
+          "final": {"received.y": 1.0, "threshold_result.y": 1.0, "tx.wire": 1.0}
+        }
+      },
+      "before_delivery": {
+        "stop": 0.129,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"received.y": 1e-9, "threshold_result.y": 1e-9},
+        "expect": {
+          "initial": {"received.y": 0.0, "threshold_result.y": 0.0},
+          "final": {"received.y": 0.0, "threshold_result.y": 1.0}
+        }
+      },
+      "ideal": {
+        "stop": 0.109,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"tx.ideal": true},
+        "atol": {"received.y": 1e-9},
+        "expect": {"initial": {"received.y": 0.0}, "final": {"received.y": 1.0}}
+      },
+      "at_threshold": {
+        "stop": 0.197,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"threshold_source.height": 0.25},
+        "atol": {"received.y": 1e-9, "threshold_result.y": 1e-9},
+        "expect": {
+          "initial": {"received.y": 0.0, "threshold_result.y": 0.0},
+          "final": {"received.y": 1.0, "threshold_result.y": 0.0}
+        }
+      }
+    }
+  }
+}
+end

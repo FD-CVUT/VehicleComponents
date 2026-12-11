@@ -1,0 +1,37 @@
+"""
+Transmits the Real input `u` on a one-based `slot` of `bus` (size `n`, 11-bit `id`).
+The sampled wire is zero before the first delivery, then holds each value delayed
+by one `period` (seconds). With `ideal = true`, the input is sent immediately,
+without sampling, delay or quantization.
+`scale` (signal units per raw count) and `offset` (signal units) set quantization; raw
+counts are rounded half up and saturated to the inclusive `raw_min` / `raw_max` bounds.
+No arbitration or bus load is simulated.
+"""
+component TxReal
+  extends PartialTx
+  final parameter can_role::Integer = 1
+  u = RealInput() {
+    "Dyad": {
+      "placement": {
+        "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+        "diagram": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}
+      }
+    }
+  }
+  parameter scale::Real = 1
+  parameter offset::Real = 0
+  parameter raw_min::Real = 0
+  parameter raw_max::Real = 65535
+  link = VehicleComponents.CanBus.Helpers.Link(final ideal = ideal, final period = period, final scale = scale, final offset = offset, final raw_min = raw_min, final raw_max = raw_max) {
+    "Dyad": {"placement": {"diagram": {"x1": 50, "x2": 150, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(u, link.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  wire = link.y
+metadata {
+  "Dyad": {
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "layer": "icon"}],
+    "icons": {"default": "dyad://VehicleComponents/CanBus/TxReal.svg"}
+  }
+}
+end

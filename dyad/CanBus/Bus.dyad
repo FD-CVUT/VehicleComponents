@@ -1,0 +1,19 @@
+"""
+Ideal slotted CAN signal connector. `n` is the number of slots (default 16).
+`v[k]` is the value on slot `k`; `i[k]` is its conjugate bookkeeping flow.
+`c[k]` is the number of transmitters on slot `k`, as seen by the termination:
+each transmitter on slot `k` contributes `j[k] = -1`, all other endpoints
+contribute zero, and flow balance makes the termination's `j[k]` their
+negated sum. The termination sets `c[k] = j[k]`.
+Every connected bus needs exactly one `Termination`. No arbitration or bus load is simulated.
+"""
+connector Bus
+  structural parameter n::Integer = 16
+  potential v::Real[n]
+  flow i::Real[n]
+  potential c::Real[n]
+  flow j::Real[n]
+metadata {
+  "Dyad": {"labels": [{"label": "$(instance)", "x": 500, "y": 1100, "layer": "icon"}], "icons": {"default": "dyad://VehicleComponents/CanBus/Bus.svg"}, "path": {"stroke": "#00897b"}}
+}
+end
