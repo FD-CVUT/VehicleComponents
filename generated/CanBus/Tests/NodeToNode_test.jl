@@ -23,6 +23,7 @@ __dyad_run_test_case!(
     (m -> m.a.reply_rx.y, "a.reply_rx.y", 0, 1e-9, 1e-8),
     (m -> m.ramp_count, "ramp_count", 1, 1e-9, 1e-8),
     (m -> m.flag_count, "flag_count", 1, 1e-9, 1e-8),
+    (m -> m.reply_count, "reply_count", 1, 1e-9, 1e-8),
     (m -> m.unused_count, "unused_count", 0, 1e-9, 1e-8),
   ],
   expected_final=Tuple[
@@ -31,6 +32,7 @@ __dyad_run_test_case!(
     (m -> m.a.reply_rx.y, "a.reply_rx.y", 0, 1e-9, 1e-8),
     (m -> m.ramp_count, "ramp_count", 1, 1e-9, 1e-8),
     (m -> m.flag_count, "flag_count", 1, 1e-9, 1e-8),
+    (m -> m.reply_count, "reply_count", 1, 1e-9, 1e-8),
     (m -> m.unused_count, "unused_count", 0, 1e-9, 1e-8),
   ],
   signals=Tuple[],

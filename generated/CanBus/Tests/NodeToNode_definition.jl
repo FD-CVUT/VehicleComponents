@@ -33,6 +33,7 @@ sample. These cases check (ramp at B, flag at B as 0 or 1, reply at A) away from
 | ------------ | ----------------------------------- | ------ |
 | `ramp_count`         |                          | --  |
 | `flag_count`         |                          | --  |
+| `reply_count`         |                          | --  |
 | `unused_count`         |                          | --  |
 """
 @component function NodeToNode(; name = nothing, __overrides = Dict{String, Any}())
@@ -74,6 +75,7 @@ sample. These cases check (ramp at B, flag at B as 0 or 1, reply at A) away from
   ### Variables (declarations)
   append!(__vars, @variables (ramp_count(t)::Real))
   append!(__vars, @variables (flag_count(t)::Real))
+  append!(__vars, @variables (reply_count(t)::Real))
   append!(__vars, @variables (unused_count(t)::Real))
 
   ### Variables (assignments)
@@ -83,6 +85,9 @@ sample. These cases check (ramp at B, flag at B as 0 or 1, reply at A) away from
   __ovr_flag_count = pop!(__overrides, "flag_count", nothing); isnothing(__ovr_flag_count) || push!(__eqs, flag_count ~ __ovr_flag_count)
   __ovr_flag_count__initial = pop!(__overrides, "flag_count.initial", nothing); isnothing(__ovr_flag_count__initial) || (__initial_conditions[flag_count] = __ovr_flag_count__initial)
   __ovr_flag_count__guess = pop!(__overrides, "flag_count.guess", nothing)
+  __ovr_reply_count = pop!(__overrides, "reply_count", nothing); isnothing(__ovr_reply_count) || push!(__eqs, reply_count ~ __ovr_reply_count)
+  __ovr_reply_count__initial = pop!(__overrides, "reply_count.initial", nothing); isnothing(__ovr_reply_count__initial) || (__initial_conditions[reply_count] = __ovr_reply_count__initial)
+  __ovr_reply_count__guess = pop!(__overrides, "reply_count.guess", nothing)
   __ovr_unused_count = pop!(__overrides, "unused_count", nothing); isnothing(__ovr_unused_count) || push!(__eqs, unused_count ~ __ovr_unused_count)
   __ovr_unused_count__initial = pop!(__overrides, "unused_count.initial", nothing); isnothing(__ovr_unused_count__initial) || (__initial_conditions[unused_count] = __ovr_unused_count__initial)
   __ovr_unused_count__guess = pop!(__overrides, "unused_count.guess", nothing)
@@ -107,6 +112,7 @@ sample. These cases check (ramp at B, flag at B as 0 or 1, reply at A) away from
   ### Guesses
   isnothing(__ovr_ramp_count__guess) || (__guesses[ramp_count] = __ovr_ramp_count__guess)
   isnothing(__ovr_flag_count__guess) || (__guesses[flag_count] = __ovr_flag_count__guess)
+  isnothing(__ovr_reply_count__guess) || (__guesses[reply_count] = __ovr_reply_count__guess)
   isnothing(__ovr_unused_count__guess) || (__guesses[unused_count] = __ovr_unused_count__guess)
 
   ### Initialization Equations
@@ -117,6 +123,7 @@ sample. These cases check (ramp at B, flag at B as 0 or 1, reply at A) away from
   ### Equations
   push!(__eqs, ramp_count ~ getindex(getproperty(getproperty(termination, :bus), :c), 1))
   push!(__eqs, flag_count ~ getindex(getproperty(getproperty(termination, :bus), :c), 2))
+  push!(__eqs, reply_count ~ getindex(getproperty(getproperty(termination, :bus), :c), 3))
   push!(__eqs, unused_count ~ getindex(getproperty(getproperty(termination, :bus), :c), 4))
   push!(__eqs, connect(a.bus, b.bus, termination.bus))
 

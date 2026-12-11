@@ -3,6 +3,7 @@ Closes all `n` slots of its `bus` port (default 16). Use exactly one termination
 The two bookkeeping flows set the slot value and transmitter count; this is not an electrical model.
 """
 component Termination
+  final parameter can_role::Integer = 5
   bus = Bus(n = n) {
     "Dyad": {
       "placement": {

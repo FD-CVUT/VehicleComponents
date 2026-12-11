@@ -19,6 +19,7 @@ end
 include("NodeToNodeEcuA_test.jl")
 include("NodeToNodeEcuB_test.jl")
 include("NodeToNode_test.jl")
+include("SpeedTx_test.jl")
 include("TxBoolean_test.jl")
 include("TxInteger_test.jl")
 include("TxReal_test.jl")

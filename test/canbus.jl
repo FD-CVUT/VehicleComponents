@@ -38,6 +38,14 @@ const CAN = VehicleComponents.CanBus
     for (u, raw) in ((prevfloat(1.5), 0x01), (1.5, 0x02), (nextfloat(1.5), 0x02))
         @test CAN.encode(binary, [u]) == UInt8[raw]
     end
+    for (settings, message) in (((scale = big"1e1000",), "scale must be finite and positive"),
+                                ((scale = big"1e-1000",), "scale must be finite and positive"),
+                                ((offset = big"1e1000",), "offset must be finite"))
+        invalid = (; binary..., signals = [merge(only(binary.signals), settings)])
+        @test_throws message CAN.encode(invalid, [1])
+    end
+    tiny = (; binary..., signals = [merge(only(binary.signals), (scale = 0.5,))])
+    @test_throws "nonfinite Float64 quotient" CAN.encode(tiny, [floatmax(Float64)])
     signed_decimal = (bytes = 2, signals = [merge(frame.signals[2], (start_bit = 0, scale = 0.1, offset = 0.0))])
     # Raw 3, -1, 255 respectively; 3 * 0.1 also catches wider decode arithmetic.
     for u in (0.3, -0.1, 1000.0)
@@ -127,6 +135,20 @@ end
         can_net(tx, can_rx(:unmatched; id = 102), term))
     @test_throws MethodError can_tx(:bad; period = 0.02, frame_period = 0.03)
     @test only(CAN.frames(can_net(can_tx(:retimed; period = 0.02), term))).period == 0.02
+    nested = can_tx(:nested; scale = 0.5, __overrides = Dict("link.scale" => 9.0))
+    nested_model = can_net(nested, term)
+    @test only(only(CAN.frames(nested_model)).signals).scale == 0.5
+    bindings = MTK.bindings(nested_model)
+    link_scale = only(v for (k, v) in bindings if string(k) == "nested₊link₊scale")
+    values = merge(MTK.initial_conditions(nested_model), bindings)
+    @test isequal(MTK.Symbolics.value(MTK.Symbolics.substitute(link_scale, values)), 0.5)
+    preset = CAN.Tests.SpeedTx(; name = :speed, ideal = true, n = 4)
+    preset_model = can_net(preset, term)
+    preset_frame = only(CAN.frames(preset_model))
+    @test (preset_frame.id, only(preset_frame.signals).signal_type, only(preset_frame.signals).scale) ==
+        (123, :real, 0.5)
+    @test CAN.check(preset_model) === preset_model
+    @test_throws "needs a Termination" CAN.check(can_model(:unterminated, (preset,)))
     @test_throws "outside 0:2047" CAN.check(can_net(can_tx(:bad; id = 2048), term))
     @test_throws "outside 1:4" CAN.check(can_net(tx, can_rx(:bad; slot = 5), term))
     @test_throws "has two periods" CAN.check(can_net(tx, can_tx(:other; id = 100, slot = 2, period = 0.02), term))
@@ -163,6 +185,12 @@ end
                        can_tx(:b; slot = 2, raw_max = 2^33 - 1), term)
     @test_throws "exceeds the classic CAN eight-byte payload" CAN.frames(too_wide)
 
+    @test_throws "multiple transmitters on slot 1" CAN.frames(
+        can_net(can_tx(:a), can_tx(:b), term))
+    @test_throws "has two periods" CAN.frames(
+        can_net(can_tx(:a), can_tx(:b; slot = 2, period = 0.02), term))
+    @test_throws "needs a finite positive period" CAN.frames(can_net(can_tx(:a; period = 0), term))
+
     # Classic 11-bit data frame: 47 fixed bits + 8D data bits + floor((33+8D)/4)
     # stuffing. D=2 gives 75 bits; D=1 gives 65 bits. At 500 kb/s, the 10 ms
     # frame can be blocked once by the 20 ms frame; the latter suffers one
@@ -174,13 +202,20 @@ end
     @test [f.blocking for f in report.frames] ≈ [130e-6, 0.0]
     @test [f.response_time for f in report.frames] ≈ [280e-6, 280e-6]
     @test report.load ≈ 150e-6 / 0.01 + 130e-6 / 0.02
+    slower = CAN.schedule(model; bitrate = 250_000)
+    @test slower.bitrate == 250_000
+    @test [f.frame_bits for f in slower.frames] == [75, 65]
+    for key in (:frame_time, :blocking, :response_time)
+        @test getproperty.(slower.frames, key) ≈ 2 .* getproperty.(report.frames, key)
+    end
+    @test slower.load ≈ 2 * report.load
     @test_throws ArgumentError CAN.schedule(model; bitrate = 0)
     @test_throws ArgumentError CAN.schedule(model; bitrate = Inf)
 
     # D = 8, 8, 4, 1 gives C = 135, 135, 95, 65 bit times by the stuffing formula above.
     # Frame 1 is blocked by 135 bits, then sends 135: 270 bits (540 us).
-    # Frame 3 has B = 65; its busy period iterates 65 -> 430 -> 565 -> 795 -> 930
-    # -> 1025 -> 1295, giving ceil(1296/446) = 3 releases. For q = 0, wait is
+    # Frame 3 has B = 65; its busy period starts at B + C = 160 and iterates
+    # 160 -> 430 -> 565 -> 795 -> 930 -> 1025 -> 1295, giving ceil(1295/446) = 3 releases. For q = 0, wait is
     # 65 + 135 + 135 = 335, so R = 430 bits (860 us). For q = 1, wait iterates
     # 160 -> 430 -> 565 -> 700 -> 835; R = 835 - 446 + 95 = 484 bits (968 us).
     # This misses 446 bits (892 us) although the first release alone meets it.
@@ -191,6 +226,15 @@ end
     @test [f.frame_bits for f in revised.frames] == [135, 135, 95, 65]
     @test revised.frames[1].response_time ≈ 270 / 500_000
     @test revised.frames[3].response_time == Inf
+
+    # Use a binary-exact period at 65 * 8192 bits/s, so 65 bit times is exactly 1/8192 s.
+    full_period = 1 / 8192
+    for period in (full_period, nextfloat(full_period))
+        lone = can_net(can_tx(:lone; period, raw_max = 255), term)
+        @test only(CAN.schedule(lone; bitrate = 65 * 8192).frames).response_time == full_period
+    end
+    overloaded = can_net(can_tx(:lone; period = prevfloat(full_period), raw_max = 255), term)
+    @test only(CAN.schedule(overloaded; bitrate = 65 * 8192).frames).response_time == Inf
 
     # A second physical bus may reuse both the identifier and slot. The
     # schedule and frame grouping should not combine it with the first bus.
@@ -217,7 +261,7 @@ end
         text = read(path, String)
         @test occursin("BO_ 100 Frame_100: 2 Dyad", text)
         @test occursin(" SG_ S_signed_1 : 0|9@1- (0.5,1.0) [0.5|128.5] \"\" Vector__XXX", text)
-        @test occursin(" SG_ S_ecu_flag_2 : 9|1@1+ (1,0) [0|1] \"\" Vector__XXX", text)
+        @test occursin(" SG_ S_ecu_flag_2 : 9|1@1+ (1.0,0.0) [0.0|1.0] \"\" Vector__XXX", text)
         @test occursin("BO_ 200 Frame_200: 1 Dyad", text)
         @test occursin("BA_ \"GenMsgCycleTime\" BO_ 100 10;", text)
         @test occursin("BA_ \"GenMsgCycleTime\" BO_ 200 20;", text)
@@ -238,6 +282,19 @@ end
         @test read(path, String) == selected
         @test_throws "cycle time exceeds" CAN.dbc(can_net(slow, term), path)
         @test read(path, String) == selected
+        bad_bus = can_model(:bad_bus, (signed, overflow, term), MTK.connect(signed.bus, term.bus))
+        @test_throws "nonfinite physical limits" CAN.dbc(bad_bus, path; bus = "signed.bus")
+        @test read(path, String) == selected
+        huge = can_tx(:huge; scale = typemax(Int), raw_max = 2, period = 2147483.64749)
+        @test CAN.dbc(can_net(huge, term), path) == path
+        text = read(path, String)
+        @test occursin("[0.0|$(2 * Float64(typemax(Int)))]", text)
+        @test occursin("BA_ \"GenMsgCycleTime\" BO_ 256 2147483647;", text)
+        rational = can_tx(:rational; scale = 1//2, raw_max = 2, period = 0.0126)
+        @test CAN.dbc(can_net(rational, term), path) == path
+        text = read(path, String)
+        @test occursin("(0.5,0.0) [0.0|1.0]", text)
+        @test occursin("BA_ \"GenMsgCycleTime\" BO_ 256 13;", text)
     end
 end
 

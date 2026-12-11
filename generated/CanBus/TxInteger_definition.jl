@@ -87,6 +87,7 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   append!(__params, @parameters (frame_period::Real), [misc = "final"])
   append!(__params, @parameters (slot_index::Int), [misc = "final"])
   append!(__params, @parameters (slot_count::Int), [misc = "final"])
+  append!(__params, @parameters (can_role::Int), [misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
@@ -111,6 +112,7 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   __bindings[frame_period] = period
   __bindings[slot_index] = slot
   __bindings[slot_count] = n
+  __bindings[can_role] = 2
 
   ### Final Path Parameters
   append!(__vars, @variables (u(t)::Int), [input = true])
@@ -134,6 +136,10 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   # Subcomponent link of type VehicleComponents.CanBus.Helpers.Link
   link_overrides = __pop_subcomponent_overrides!(__overrides, "link")
   push!(__systems, @named link = VehicleComponents.CanBus.Helpers.Link(; ideal=ideal, period=period, scale=scale, offset=offset, raw_min=raw_min, raw_max=raw_max, __overrides = link_overrides))
+  __dyad_bind_final!(__bindings, link, Symbol[], :scale, scale)
+  __dyad_bind_final!(__bindings, link, Symbol[], :offset, offset)
+  __dyad_bind_final!(__bindings, link, Symbol[], :raw_min, raw_min)
+  __dyad_bind_final!(__bindings, link, Symbol[], :raw_max, raw_max)
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -145,7 +151,8 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
 
   ### Assertions
   __assertions = []
-  push!(__assertions, ((id >= 0) & (id <= 2047) => "CAN Tx: id must be in 0..2047 (at PartialTx.dyad:20:3)"))
+  push!(__assertions, ((slot_index >= 1) & (slot_index <= slot_count) => "CAN Tx: slot is outside 1:n (at PartialTx.dyad:20:3)"))
+  push!(__assertions, ((id >= 0) & (id <= 2047) => "CAN Tx: id must be in 0..2047 (at PartialTx.dyad:21:3)"))
 
   ### Equations
   push!(__eqs, wire ~ link.y)

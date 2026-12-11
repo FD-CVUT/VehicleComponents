@@ -5,6 +5,7 @@ this receiver does not model arbitration or bus load.
 """
 component RxInteger
   extends PartialRx
+  final parameter can_role::Integer = 4
   y = IntegerOutput() {
     "Dyad": {
       "placement": {

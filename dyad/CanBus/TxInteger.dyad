@@ -9,6 +9,7 @@ No arbitration or bus load is simulated.
 """
 component TxInteger
   extends PartialTx
+  final parameter can_role::Integer = 2
   u = IntegerInput() {
     "Dyad": {
       "placement": {
@@ -24,7 +25,7 @@ component TxInteger
   converter = BlockComponents.Math.IntegerToReal() {
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 450, "y2": 550}}}
   }
-  link = VehicleComponents.CanBus.Helpers.Link(ideal = ideal, period = period, scale = scale, offset = offset, raw_min = raw_min, raw_max = raw_max) {
+  link = VehicleComponents.CanBus.Helpers.Link(final ideal = ideal, final period = period, final scale = scale, final offset = offset, final raw_min = raw_min, final raw_max = raw_max) {
     "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 450, "y2": 550}}}
   }
 relations

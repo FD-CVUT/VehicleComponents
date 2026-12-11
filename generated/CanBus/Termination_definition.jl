@@ -56,12 +56,14 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
+  append!(__params, @parameters (can_role::Int), [misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
 
   ### Final Parameters (assignments)
+  __bindings[can_role] = 5
 
   ### Final Path Parameters
 

@@ -17,6 +17,7 @@ partial component PartialTx
   final parameter slot_count::Integer = n
   variable wire::Real
 relations
+  assert(slot_index >= 1 and slot_index <= slot_count, "CAN Tx: slot is outside 1:n")
   assert(id >= 0 and id <= 2047, "CAN Tx: id must be in 0..2047")
   if slot >= 1 and slot <= n
     bus.v[slot] = wire

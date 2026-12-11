@@ -157,10 +157,12 @@ test component NodeToNode
   }
   variable ramp_count::Real
   variable flag_count::Real
+  variable reply_count::Real
   variable unused_count::Real
 relations
   ramp_count = termination.bus.c[1]
   flag_count = termination.bus.c[2]
+  reply_count = termination.bus.c[3]
   unused_count = termination.bus.c[4]
   connect(a.bus, b.bus, termination.bus) {
     "Dyad": {
@@ -181,10 +183,10 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-9,
         "reltol": 1e-9,
-        "atol": {"b.ramp_rx.y": 1e-9, "b.flag.y": 1e-9, "a.reply_rx.y": 1e-9, "ramp_count": 1e-9, "flag_count": 1e-9, "unused_count": 1e-9},
+        "atol": {"b.ramp_rx.y": 1e-9, "b.flag.y": 1e-9, "a.reply_rx.y": 1e-9, "ramp_count": 1e-9, "flag_count": 1e-9, "reply_count": 1e-9, "unused_count": 1e-9},
         "expect": {
-          "initial": {"b.ramp_rx.y": 0.0, "b.flag.y": 0.0, "a.reply_rx.y": 0.0, "ramp_count": 1.0, "flag_count": 1.0, "unused_count": 0.0},
-          "final": {"b.ramp_rx.y": 0.8, "b.flag.y": 0.0, "a.reply_rx.y": 0.0, "ramp_count": 1.0, "flag_count": 1.0, "unused_count": 0.0}
+          "initial": {"b.ramp_rx.y": 0.0, "b.flag.y": 0.0, "a.reply_rx.y": 0.0, "ramp_count": 1.0, "flag_count": 1.0, "reply_count": 1.0, "unused_count": 0.0},
+          "final": {"b.ramp_rx.y": 0.8, "b.flag.y": 0.0, "a.reply_rx.y": 0.0, "ramp_count": 1.0, "flag_count": 1.0, "reply_count": 1.0, "unused_count": 0.0}
         }
       },
       "unflagged_reply": {

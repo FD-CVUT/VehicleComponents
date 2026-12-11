@@ -206,6 +206,7 @@ end
 include("NodeToNodeEcuA_definition.jl")
 include("NodeToNodeEcuB_definition.jl")
 include("NodeToNode_definition.jl")
+include("SpeedTx_definition.jl")
 include("TxBoolean_definition.jl")
 include("TxInteger_definition.jl")
 include("TxReal_definition.jl")

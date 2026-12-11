@@ -1,6 +1,8 @@
 import ModelingToolkit
 using ModelingToolkit: Symbolics
 
+public check, frames, encode, decode, schedule, dbc
+
 # Width describes the two's-complement representation, not the number of allowed values.
 function _can_width(raw_min, raw_max)
     all(x -> isfinite(x) && isinteger(x), (raw_min, raw_max)) ||
@@ -80,12 +82,13 @@ function _can_tree(model)
         v
     end
     blocks = NamedTuple[]
-    for (path, s) in sort!(collect(nodes); by = first)
-        type = _can_type(s)
-        tx = occursin(r"\.CanBus\.Tx(Real|Integer|Boolean)$", type)
-        rx = occursin(r"\.CanBus\.Rx(Real|Integer|Boolean)$", type)
-        term = endswith(type, ".CanBus.Termination")
-        (tx || rx || term) || continue
+    for path in sort!(collect(keys(nodes)))
+        # A preset retains the role binding even when its leaf type changes.
+        haskey(by_path, _can_path(path, :can_role)) || continue
+        role = Int(value(path, :can_role))
+        tx = 1 <= role <= 3
+        term = role == 5
+        (tx || role == 4 || term) || continue
         name = _can_dotted(path)
         connector = _can_dotted(_can_path(path, "bus"))
         net = get(buses, connector) do
@@ -98,7 +101,7 @@ function _can_tree(model)
         slot, n, id = Int(value(path, :slot_index)), Int(value(path, :slot_count)), Int(value(path, :id))
         if tx
             period = value(path, :frame_period)
-            signal_type = endswith(type, "Boolean") ? :boolean : endswith(type, "Integer") ? :integer : :real
+            signal_type = (:real, :integer, :boolean)[role]
             scale, offset = signal_type == :boolean ? (1, 0) : (value(path, :scale), value(path, :offset))
             raw_min, raw_max = signal_type == :boolean ? (0, 1) : (value(path, :raw_min), value(path, :raw_max))
             _can_scaling(scale, offset)
@@ -210,7 +213,8 @@ Wider signals use the same half-up rule and clamp with exact rational arithmetic
 of the current `BigFloat` precision.
 Negative raw values use two's complement; unused bits are zero. Expects a valid frame layout
 as returned by [`frames`](@ref). Throws `ArgumentError` for the wrong number of values or for
-any value that is not a finite real number.
+any value that is not a finite real number, invalid Float64 scaling, or a nonfinite
+Float64 quotient.
 """
 function encode(frame, values::AbstractVector)
     length(values) == length(frame.signals) || throw(ArgumentError("CAN: value count does not match frame signals."))
@@ -219,8 +223,11 @@ function encode(frame, values::AbstractVector)
         value isa Real && isfinite(value) || throw(ArgumentError("CAN: signal $(s.name) needs a finite real value."))
         lo, hi = BigInt(s.raw_min), BigInt(s.raw_max)
         raw = if _can_float_raw(lo, hi)
-            v, offset, scale = Float64(value), Float64(s.offset), Float64(s.scale)
-            BigInt(clamp(floor((v - offset) / scale + 0.5), Float64(lo), Float64(hi)))
+            scale, offset = Float64(s.scale), Float64(s.offset)
+            _can_scaling(scale, offset)
+            quotient = (Float64(value) - offset) / scale
+            isfinite(quotient) || throw(ArgumentError("CAN: signal $(s.name) has a nonfinite Float64 quotient."))
+            BigInt(clamp(floor(quotient + 0.5), Float64(lo), Float64(hi)))
         else
             v, offset, scale = Rational{BigInt}(value), Rational{BigInt}(s.offset), Rational{BigInt}(s.scale)
             clamp(floor(BigInt, (v - offset) / scale + 1//2), lo, hi)
@@ -260,6 +267,8 @@ end
 """
     schedule(model; bitrate = 500_000)
 
+`CanBus.schedule` is unrelated to `Base.schedule`.
+
 Return `(bitrate, load, frames)` for the classic 11-bit CAN layout of a constructed model.
 `load` is the sum of utilization over all buses. Each frame report contains its bus, identifier,
 period, payload bits, worst-case stuffed frame bits, transmission time, blocking time and
@@ -289,13 +298,13 @@ function schedule(model; bitrate = 500_000)
         costs = [f.frame_bits for f in bus_frames]
         for (i, f) in enumerate(bus_frames)
             blocking = maximum(costs[i+1:end]; init = 0)
-            # Count in bit times to sum interference exactly, including the arbitration bit.
-            releases(t, k) = ceil(BigInt, (t + 1) / periods[k])
+            # Count in bit times exactly; the arbitration bit applies only to waiting time.
+            releases(t, k) = ceil(BigInt, t / periods[k])
             interference(t, last) = sum((releases(t, k) * costs[k] for k in 1:last); init = big(0))
             response = Inf
-            # With the extra bit in the recurrence, utilization >= 1 has no fixed point.
-            if sum(costs[k] / periods[k] for k in 1:i) < 1
-                busy = big(blocking)
+            # Above full utilization, the busy-period iteration cannot converge.
+            if sum(costs[k] / periods[k] for k in 1:i) <= 1
+                busy = big(blocking + costs[i])
                 while true
                     next = blocking + interference(busy, i)
                     next == busy && break
@@ -306,7 +315,7 @@ function schedule(model; bitrate = 500_000)
                     base = blocking + q * costs[i]
                     wait = base
                     while wait - q * periods[i] + costs[i] <= periods[i]
-                        next = base + interference(wait, i - 1)
+                        next = base + interference(wait + 1, i - 1)
                         next == wait && break
                         wait = next
                     end
@@ -331,10 +340,10 @@ Write a classic 11-bit Intel DBC for one physical bus of a constructed, unsimpli
 and return `path`. Select the bus by the dotted path of **any** of its `CanBus.Bus` connectors,
 relative to the model root (for example `"ecu.tx.bus"`). Omit `bus` only when there is exactly
 one physical bus. Factors, offsets and limits come from [`frames`](@ref); units are unspecified
-and frame cycle times are rounded to milliseconds. Throws `ArgumentError` for an unknown
-connector, missing or ambiguous bus selection, nonfinite physical limits, cycle times above
-2147483647 ms, or other invalid frame metadata. File I/O errors
-propagate to the caller.
+and frame cycle times are rounded to milliseconds. All transmitters are validated, not just
+those on the selected bus. Throws `ArgumentError` for an unknown connector, missing or
+ambiguous bus selection, invalid Float64 scaling, nonfinite physical limits, rounded cycle
+times above 2147483647 ms, or other invalid frame metadata. File I/O errors propagate.
 """
 function dbc(model, path; bus = nothing)
     (; blocks, buses) = _can_tree(model)
@@ -348,32 +357,39 @@ function dbc(model, path; bus = nothing)
             throw(ArgumentError("CAN: no Bus connector at $bus."))
         end
     end
-    layouts = _can_frames(filter(b -> b.kind == :tx && b.net == net, blocks))
-    limits(s) = (s.offset + s.scale * s.raw_min, s.offset + s.scale * s.raw_max)
-    for f in layouts
-        1000.0 * f.period <= 2147483647 ||
+    layouts = _can_frames(filter(b -> b.kind == :tx, blocks))
+    formatted = map(layouts) do f
+        cycle_ms = round(1000 * Float64(f.period))
+        cycle_ms <= 2147483647 ||
             throw(ArgumentError("CAN: identifier $(f.id) cycle time exceeds 2147483647 ms."))
-        for s in f.signals
-            all(isfinite, limits(s)) ||
+        numbers = map(f.signals) do s
+            scale, offset = Float64(s.scale), Float64(s.offset)
+            _can_scaling(scale, offset)
+            lo = offset + scale * Float64(s.raw_min)
+            hi = offset + scale * Float64(s.raw_max)
+            all(isfinite, (lo, hi)) ||
                 throw(ArgumentError("CAN: signal $(s.name) has nonfinite physical limits."))
+            (; scale, offset, lo, hi)
         end
+        (; f..., numbers, cycle_ms = Int(cycle_ms))
     end
+    selected = filter(f -> f.bus == net, formatted)
     open(path, "w") do io
         println(io, "VERSION \"\"\n\nNS_ :\n\nBS_:\n\nBU_: Dyad\n")
-        for f in layouts
+        for f in selected
             println(io, "BO_ $(f.id) Frame_$(f.id): $(f.bytes) Dyad")
             for (i, s) in enumerate(f.signals)
                 # Index suffix guarantees uniqueness after identifier sanitization.
                 name = _can_dbc_name(s.name) * "_" * string(i)
                 sign = s.signed ? "-" : "+"
-                lo, hi = limits(s)
-                println(io, " SG_ $name : $(s.start_bit)|$(s.bits)@1$sign ($(s.scale),$(s.offset)) [$lo|$hi] \"\" Vector__XXX")
+                (; scale, offset, lo, hi) = f.numbers[i]
+                println(io, " SG_ $name : $(s.start_bit)|$(s.bits)@1$sign ($scale,$offset) [$lo|$hi] \"\" Vector__XXX")
             end
             println(io)
         end
         println(io, "BA_DEF_ BO_ \"GenMsgCycleTime\" INT 0 2147483647;")
-        for f in layouts
-            println(io, "BA_ \"GenMsgCycleTime\" BO_ $(f.id) $(round(BigInt, 1000.0 * f.period));")
+        for f in selected
+            println(io, "BA_ \"GenMsgCycleTime\" BO_ $(f.id) $(f.cycle_ms);")
         end
     end
     path

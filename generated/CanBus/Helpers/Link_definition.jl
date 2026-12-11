@@ -105,6 +105,10 @@ No arbitration or bus load is simulated.
   # Subcomponent pack of type VehicleComponents.CanBus.Helpers.Pack
   pack_overrides = __pop_subcomponent_overrides!(__overrides, "pack")
   push!(__systems, @named pack = VehicleComponents.CanBus.Helpers.Pack(; scale=scale, offset=offset, raw_min=raw_min, raw_max=raw_max, __overrides = pack_overrides))
+  __dyad_bind_final!(__bindings, pack, Symbol[], :scale, scale)
+  __dyad_bind_final!(__bindings, pack, Symbol[], :offset, offset)
+  __dyad_bind_final!(__bindings, pack, Symbol[], :raw_min, raw_min)
+  __dyad_bind_final!(__bindings, pack, Symbol[], :raw_max, raw_max)
   # Subcomponent delay of type DiscreteComponents.UnitDelay
   delay_overrides = __pop_subcomponent_overrides!(__overrides, "delay")
   push!(__systems, @named delay = DiscreteComponents.UnitDelay(; __overrides = delay_overrides))

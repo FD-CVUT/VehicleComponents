@@ -11,7 +11,7 @@ __dyad_run_test_case!(
   component_stem="TxBoolean",
   module_path=String["CanBus", "Tests"],
   start=0e+0,
-  stop=1.97e-1,
+  stop=1.49e-1,
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
@@ -20,10 +20,12 @@ __dyad_run_test_case!(
   expected_initial=Tuple[
     (m -> m.received.y, "received.y", 0, 1e-9, 1e-8),
     (m -> m.threshold_result.y, "threshold_result.y", 0, 1e-9, 1e-8),
+    (m -> m.tx.wire, "tx.wire", 0, 1e-9, 1e-8),
   ],
   expected_final=Tuple[
     (m -> m.received.y, "received.y", 1, 1e-9, 1e-8),
     (m -> m.threshold_result.y, "threshold_result.y", 1, 1e-9, 1e-8),
+    (m -> m.tx.wire, "tx.wire", 1, 1e-9, 1e-8),
   ],
   signals=Tuple[],
 )
@@ -48,6 +50,23 @@ __dyad_run_test_case!(
     (m -> m.received.y, "received.y", 0, 1e-9, 1e-8),
     (m -> m.threshold_result.y, "threshold_result.y", 1, 1e-9, 1e-8),
   ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.CanBus.Tests.TxBoolean,
+  "ideal for VehicleComponents.CanBus.Tests.TxBoolean";
+  case_name="ideal",
+  component_stem="TxBoolean",
+  module_path=String["CanBus", "Tests"],
+  start=0e+0,
+  stop=1.09e-1,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("tx.ideal" => true),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[(m -> m.received.y, "received.y", 0, 1e-9, 1e-8)],
+  expected_final=Tuple[(m -> m.received.y, "received.y", 1, 1e-9, 1e-8)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(

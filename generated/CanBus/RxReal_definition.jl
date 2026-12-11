@@ -70,6 +70,7 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   ### Final Parameters (declarations)
   append!(__params, @parameters (slot_index::Int), [misc = "final"])
   append!(__params, @parameters (slot_count::Int), [misc = "final"])
+  append!(__params, @parameters (can_role::Int), [misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
@@ -81,6 +82,7 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   ### Final Parameters (assignments)
   __bindings[slot_index] = slot
   __bindings[slot_count] = n
+  __bindings[can_role] = 4
 
   ### Final Path Parameters
   append!(__vars, @variables (y(t)::Real), [output = true])
@@ -109,6 +111,7 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
 
   ### Assertions
   __assertions = []
+  push!(__assertions, ((slot_index >= 1) & (slot_index <= slot_count) => "CAN Rx: slot is outside 1:n (at PartialRx.dyad:15:3)"))
 
   ### Equations
   push!(__eqs, y ~ wire)

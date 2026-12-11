@@ -20,6 +20,13 @@ raw 27 clamps to 3, making the wire 11.35 and the received integer 11.
 For `negative_fraction`, height -7 and offset -0.25 give the raw count
 floor((-7 + 0.25) / 3.7 + 0.5) = -2. The wire is -0.25 - 2 * 3.7 = -7.65,
 and the receiver must round to -8, not truncate toward zero to -7.
+With scale 4 and offset 1.25, `offset_sensitive` gives raw floor(5.75/4 + 0.5) = 1,
+wire 5.25 and receiver 5; omitting the subtraction gives raw 2, wire 9.25 and
+receiver 9. For height -99 the raw count -27 clamps to -4: the wire is -14.55
+and the receiver is -15. For receiver ties, use height 1 with scale 2 and offsets +0.5 and -0.5.
+The raw counts are 0 and 1 before the upper raw bound 0 is applied.
+The held wires are then exactly +0.5 and -0.5, rounding to 1 and 0 respectively.
+`ideal` sees 7 just after the edge, before the next sample.
 `received.y` is the real-valued observation of the typed receiver's output.
 """
 @component function TxInteger(; name = nothing, __overrides = Dict{String, Any}())

@@ -8,8 +8,9 @@
    TxBoolean(; name, __overrides)
 
 A Boolean step rises at 0.101 s. The first true sample at 0.12 s is delivered at
-0.14 s, so `before_delivery` at 0.129 s still reads false; `delivered` at 0.197 s
-reads true. The received Boolean is observed as 0 or 1 via `BooleanToReal`.
+0.14 s, so `before_delivery` at 0.129 s still reads false; `delivered` at 0.149 s
+reads true (a second tick would hold false until 0.16 s). `ideal` at 0.109 s
+reads true before the first true sample. The wire is checked directly as 0 or 1. The received Boolean is observed as 0 or 1 via `BooleanToReal`.
 
 A different slot carries an ideal real step from 0.25 to 0.75 at 0.101 s to another
 Boolean receiver. Its output starts at false (0.25 <= 0.5) and is already true at

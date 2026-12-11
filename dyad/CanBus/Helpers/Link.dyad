@@ -29,13 +29,13 @@ component Link
   parameter offset::Real = 0
   parameter raw_min::Real = 0
   parameter raw_max::Real = 65535
-  clock = DiscreteComponents.PeriodicClock(dt = period) {
+  clock = DiscreteComponents.PeriodicClock(final dt = period) {
     "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 100, "y2": 200}}}
   }
   sampler = DiscreteComponents.Sampler() {
     "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 350, "y2": 450}}}
   }
-  pack = Pack(scale = scale, offset = offset, raw_min = raw_min, raw_max = raw_max) {
+  pack = Pack(final scale = scale, final offset = offset, final raw_min = raw_min, final raw_max = raw_max) {
     "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 350, "y2": 450}}}
   }
   delay = DiscreteComponents.UnitDelay() {
@@ -44,7 +44,7 @@ component Link
   hold = DiscreteComponents.ZeroOrderHold() {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 300, "y2": 400}}}
   }
-  select = VehicleComponents.Blocks.ParameterSwitch(on = ideal) {
+  select = VehicleComponents.Blocks.ParameterSwitch(final on = ideal) {
     "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 250, "y2": 350}}}
   }
 relations
@@ -58,7 +58,7 @@ relations
       "edges": [
         {"S": 1, "M": [], "E": -1},
         {"S": 2, "M": [], "E": -1},
-        {"S": 3, "M": [{"x": 325, "y": 150}], "E": -1}
+        {"S": 3, "M": [{"x": 125, "y": 150}, {"x": 125, "y": 250}, {"x": 325, "y": 250}], "E": -1}
       ],
       "junctions": [{"x": 325, "y": 400}],
       "path": {}

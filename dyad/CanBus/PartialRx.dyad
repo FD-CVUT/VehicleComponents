@@ -12,6 +12,7 @@ partial component PartialRx
   final parameter slot_count::Integer = n
   variable wire::Real
 relations
+  assert(slot_index >= 1 and slot_index <= slot_count, "CAN Rx: slot is outside 1:n")
   for k in 1:n
     bus.i[k] = 0
     bus.j[k] = 0
