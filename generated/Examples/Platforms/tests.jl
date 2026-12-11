@@ -17,3 +17,4 @@ end
 
 @testset "`VehicleComponents.Examples.Platforms`" begin
 end
+include("Tests/tests.jl")

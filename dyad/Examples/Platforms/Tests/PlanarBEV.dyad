@@ -1,0 +1,49 @@
+"""
+Straight, level hard stop, with full throttle until 9 s, coast until 19 s, then full brake.
+The inherited driver is redeclared as `Driver.HardStop`.
+`motion.vx` starts at 0 because the chassis starts at rest; this catches a rolling start.
+`battery.SoC` starts at 0.9 by the pack's coulomb-counted initial condition; this checks
+initial charge, not which pack is installed.
+
+The effective mass is 1500 + (4 * 1 + 0.05 * 8.193²) / 0.31² = 1577 kg. At full torque
+F = 320 * 8.193 / 0.31 = 8.46 kN, capped by 8.17 kN front-axle static grip. Base speed
+is (110 kW / 320 N m) * 0.31 / 8.193 = 13.0 m/s. Above that, use F = 110 kW / v.
+Subtract rolling resistance 0.012 * 1500 * 9.80665 = 177 N and drag 0.378 v² N.
+Integrating those two acceleration phases gives about 31 m/s at 9 s in the no-spin,
+nominal-voltage approximation; the first snapshot gives about 25.1 m/s. The Rint pack sags
+by about 34 V at the current ceiling, reducing shaft power to roughly 96 kW. A separate
+run of the same model gave 29.32 m/s, with equal front wheel speeds and negligible yaw;
+that is consistent with the sag-corrected 29 m/s estimate. The launch sits near the
+front tires' adhesion peak, where wheel spin can select a different traction trajectory.
+
+For the faster launch, 29.4 m/s including the throttle lag, the same flat-road coast
+law bounds speed at 19 s to about 26.4 m/s. Four brakes
+at 2500 N m request 32.3 kN, above the 14.7 kN tire peak; sliding grip alone is 11.8 kN.
+ABS regulates around adhesion. A mean deceleration of about 9.8 m/s² once
+the brakes build over the first 0.2 s gives roughly 2.7 s to stop, plus buildup. No friction brakes
+would leave the car moving: regen alone reaches at most 8.46 kN and less than 3.6 kN
+at brake onset. The final speed check (0 ± 0.02 m/s) detects that fault. The speed
+snapshot detects an ignored `HardStop` slot (no launch) or reversed brake pedal sign
+(drive torque instead of braking); SoC snapshots check the corresponding energy draw.
+"""
+test component PlanarBEV
+  extends VehicleComponents.Examples.Platforms.PlanarBEV(driver = VehicleComponents.Driver.HardStop())
+metadata {
+  "Dyad": {
+    "tests": {
+      "hard_stop": {
+        "stop": 22,
+        "solver": "Auto",
+        "abstol": 1e-6,
+        "reltol": 1e-6,
+        "atol": {"motion.vx": 0.02, "battery.SoC": 1e-06},
+        "expect": {
+          "initial": {"motion.vx": 0.0, "battery.SoC": 0.9},
+          "final": {"motion.vx": 0.0},
+          "signals": ["motion.vx", "battery.SoC"]
+        }
+      }
+    }
+  }
+}
+end
