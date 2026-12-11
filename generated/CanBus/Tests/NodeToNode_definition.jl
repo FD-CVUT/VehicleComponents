@@ -7,9 +7,12 @@
 @doc Markdown.doc"""
    NodeToNode(; name, __overrides)
 
-Two test ECUs exchange three signals on one terminated bus of width 3. All received
-values start at zero (flag false) because each transmitter delays one sample. These
-cases check (ramp at B, flag at B as 0 or 1, reply at A) away from clock edges:
+Two test ECUs exchange ramp, flag, and reply on slots 1–3 of a terminated bus of width 4.
+One transmitter contributes -1 on each driven slot and none on slot 4; flow balance
+makes the counts (1, 1, 1, 0), even before the first
+delivery. This catches a wrong flow sign or a spurious transmitter on the unused slot.
+All received values start at zero (flag false) because each transmitter delays one
+sample. These cases check (ramp at B, flag at B as 0 or 1, reply at A) away from clock edges:
 
 - `flag_in_flight` at 0.084 s: (0.8, 0, 0). The ramp sample from 0.06 s is 0.786,
   rounds to 0.8 and arrives at 0.08 s. The flag sampled true at 0.06 s only arrives
@@ -23,6 +26,14 @@ cases check (ramp at B, flag at B as 0 or 1, reply at A) away from clock edges:
   true, so 2 * 1.0 + 5 reaches A at 0.140 s.
 - `held_final` at 0.183 s: (1.4, 1, 7.8). B's 0.140 s sample saw 1.4 and true,
   so A sees 2 * 1.4 + 5 from 0.175 s.
+
+## Variables
+
+| Name         | Description                         | Units  | 
+| ------------ | ----------------------------------- | ------ |
+| `ramp_count`         |                          | --  |
+| `flag_count`         |                          | --  |
+| `unused_count`         |                          | --  |
 """
 @component function NodeToNode(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -61,8 +72,20 @@ cases check (ramp at B, flag at B as 0 or 1, reply at A) away from clock edges:
   ### Final Path Parameters
 
   ### Variables (declarations)
+  append!(__vars, @variables (ramp_count(t)::Real))
+  append!(__vars, @variables (flag_count(t)::Real))
+  append!(__vars, @variables (unused_count(t)::Real))
 
   ### Variables (assignments)
+  __ovr_ramp_count = pop!(__overrides, "ramp_count", nothing); isnothing(__ovr_ramp_count) || push!(__eqs, ramp_count ~ __ovr_ramp_count)
+  __ovr_ramp_count__initial = pop!(__overrides, "ramp_count.initial", nothing); isnothing(__ovr_ramp_count__initial) || (__initial_conditions[ramp_count] = __ovr_ramp_count__initial)
+  __ovr_ramp_count__guess = pop!(__overrides, "ramp_count.guess", nothing)
+  __ovr_flag_count = pop!(__overrides, "flag_count", nothing); isnothing(__ovr_flag_count) || push!(__eqs, flag_count ~ __ovr_flag_count)
+  __ovr_flag_count__initial = pop!(__overrides, "flag_count.initial", nothing); isnothing(__ovr_flag_count__initial) || (__initial_conditions[flag_count] = __ovr_flag_count__initial)
+  __ovr_flag_count__guess = pop!(__overrides, "flag_count.guess", nothing)
+  __ovr_unused_count = pop!(__overrides, "unused_count", nothing); isnothing(__ovr_unused_count) || push!(__eqs, unused_count ~ __ovr_unused_count)
+  __ovr_unused_count__initial = pop!(__overrides, "unused_count.initial", nothing); isnothing(__ovr_unused_count__initial) || (__initial_conditions[unused_count] = __ovr_unused_count__initial)
+  __ovr_unused_count__guess = pop!(__overrides, "unused_count.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -76,12 +99,15 @@ cases check (ramp at B, flag at B as 0 or 1, reply at A) away from clock edges:
   push!(__systems, @named b = VehicleComponents.CanBus.Tests.NodeToNodeEcuB(; __overrides = b_overrides))
   # Subcomponent termination of type VehicleComponents.CanBus.Termination
   termination_overrides = __pop_subcomponent_overrides!(__overrides, "termination")
-  push!(__systems, @named termination = VehicleComponents.CanBus.Termination(; n=3, __overrides = termination_overrides))
+  push!(__systems, @named termination = VehicleComponents.CanBus.Termination(; n=4, __overrides = termination_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
+  isnothing(__ovr_ramp_count__guess) || (__guesses[ramp_count] = __ovr_ramp_count__guess)
+  isnothing(__ovr_flag_count__guess) || (__guesses[flag_count] = __ovr_flag_count__guess)
+  isnothing(__ovr_unused_count__guess) || (__guesses[unused_count] = __ovr_unused_count__guess)
 
   ### Initialization Equations
 
@@ -89,6 +115,9 @@ cases check (ramp at B, flag at B as 0 or 1, reply at A) away from clock edges:
   __assertions = []
 
   ### Equations
+  push!(__eqs, ramp_count ~ getindex(getproperty(getproperty(termination, :bus), :c), 1))
+  push!(__eqs, flag_count ~ getindex(getproperty(getproperty(termination, :bus), :c), 2))
+  push!(__eqs, unused_count ~ getindex(getproperty(getproperty(termination, :bus), :c), 4))
   push!(__eqs, connect(a.bus, b.bus, termination.bus))
 
   # Return completely constructed System

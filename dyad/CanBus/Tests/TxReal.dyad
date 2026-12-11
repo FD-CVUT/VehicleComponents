@@ -12,36 +12,41 @@ sampled slot. The sampled slot starts at 0, and after the step arrives it reads
   Clamping to 40 and -20 gives 4 and -2, while the ideal channel still reads 9 and -9.
 - `nearest`: 3.36 / 0.1 = 33.6 rounds up to 34, so the sampled value is 3.4,
   not 3.3 as it would be if the count were rounded down; the ideal value is 3.36.
+- `positive_tie` / `negative_tie`: With scale 0.5 and offset 0, the binary-exact
+  steps 0.25 and -0.25 give raw counts 0.5 and -0.5. Applying floor(raw + 0.5)
+  gives 1 and 0, hence sampled values 0.5 and 0; the ideal values stay 0.25 and
+  -0.25. Ties-to-even would give 0 on the positive tie; ties-away-from-zero
+  would give -0.5 on the negative tie.
 - `nonzero_offset`: With offset 0.09, (3.33 - 0.09) / 0.1 = 32.4, so the receiver
   reads 0.09 + 32 * 0.1 = 3.29. Missing the offset in encoding gives 3.39; omitting
   it in reconstruction gives 3.2. The delay and hold start at 0 in every case.
 """
 test component TxReal
   source = BlockComponents.Sources.Step(offset = 0.0, height = 3.33, start_time = 0.10) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 144, "x2": 216, "y1": 324, "y2": 396}}}
   }
   tx = VehicleComponents.CanBus.TxReal(n = 2, slot = 1, id = 101, period = 0.02, scale = 0.1, offset = 0.0, raw_min = -20.0, raw_max = 40.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 324, "x2": 396, "y1": 144, "y2": 216}}}
   }
   rx = VehicleComponents.CanBus.RxReal(n = 2, slot = 1, id = 101) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 700, "y2": 800}}}
+    "Dyad": {"placement": {"diagram": {"x1": 648, "x2": 720, "y1": 144, "y2": 216}}}
   }
   ideal_tx = VehicleComponents.CanBus.TxReal(n = 2, slot = 2, id = 203, period = 0.02, ideal = true, scale = 0.1, offset = 0.0, raw_min = -20.0, raw_max = 40.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 324, "x2": 396, "y1": 324, "y2": 396}}}
   }
   ideal_rx = VehicleComponents.CanBus.RxReal(n = 2, slot = 2, id = 203) {
-    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 300, "y2": 400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 648, "x2": 720, "y1": 324, "y2": 396}}}
   }
   termination = VehicleComponents.CanBus.Termination(n = 2) {
-    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 550, "y2": 650}}}
+    "Dyad": {"placement": {"diagram": {"x1": 648, "x2": 720, "y1": 504, "y2": 576}}}
   }
   response = BlockComponents.Continuous.FirstOrder(T = 0.01, x = initial 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 700, "y2": 800}}}
+    "Dyad": {"placement": {"diagram": {"x1": 828, "x2": 900, "y1": 144, "y2": 216}}}
   }
 relations
   connect(source.y, tx.u) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 350, "y": 500}, {"x": 350, "y": 250}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 252, "y": 360}, {"x": 252, "y": 180}], "E": 2}],
       "path": {}
     }
   }
@@ -50,16 +55,13 @@ relations
     "Dyad": {
       "edges": [
         {"S": 1, "M": [], "E": -1},
-        {"S": 2, "M": [{"x": 700, "y": 350}], "E": -1},
-        {"S": 3, "M": [{"x": 700, "y": 600}], "E": -1},
-        {"S": 4, "M": [{"x": 700, "y": 250}], "E": -1},
-        {
-          "S": 5,
-          "M": [{"x": 400, "y": 750}, {"x": 400, "y": 650}, {"x": 700, "y": 650}],
-          "E": -1
-        }
+        {"S": 2, "M": [], "E": -1},
+        {"S": 3, "M": [], "E": -2},
+        {"S": 4, "M": [], "E": -2},
+        {"S": 5, "M": [{"x": 504, "y": 540}], "E": -2},
+        {"S": -1, "M": [], "E": -2}
       ],
-      "junctions": [{"x": 700, "y": 500}],
+      "junctions": [{"x": 504, "y": 180}, {"x": 504, "y": 360}],
       "path": {}
     }
   }
@@ -124,6 +126,30 @@ metadata {
         "expect": {
           "initial": {"rx.y": 0.0, "ideal_rx.y": 0.0},
           "final": {"rx.y": 3.4, "ideal_rx.y": 3.36}
+        }
+      },
+      "positive_tie": {
+        "stop": 0.197,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"source.height": 0.25, "tx.scale": 0.5, "ideal_tx.scale": 0.5},
+        "atol": {"rx.y": 1e-9, "ideal_rx.y": 1e-9},
+        "expect": {
+          "initial": {"rx.y": 0.0, "ideal_rx.y": 0.0},
+          "final": {"rx.y": 0.5, "ideal_rx.y": 0.25}
+        }
+      },
+      "negative_tie": {
+        "stop": 0.197,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"source.height": -0.25, "tx.scale": 0.5, "ideal_tx.scale": 0.5},
+        "atol": {"rx.y": 1e-9, "ideal_rx.y": 1e-9},
+        "expect": {
+          "initial": {"rx.y": 0.0, "ideal_rx.y": 0.0},
+          "final": {"rx.y": 0.0, "ideal_rx.y": -0.25}
         }
       },
       "nonzero_offset": {

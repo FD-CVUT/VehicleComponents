@@ -9,8 +9,9 @@
 
 Sample-and-hold from Real input `u` to Real output `y`, delayed one `period` (seconds).
 `scale` (positive, signal units per count) and `offset` (signal units) specify quantization;
-raw counts are rounded half up and saturated to `raw_min` / `raw_max`. The delayed output
-starts at zero. With `ideal = true`, `y` follows `u` unchanged, but the clock still ticks.
+raw counts are rounded half up and saturated to the ordered integer bounds `raw_min` /
+`raw_max`. The sampled output is zero before the first delivery. With `ideal = true`,
+`y` follows `u` immediately without quantization, but the clock still ticks.
 No arbitration or bus load is simulated.
 
 ## Parameters:
@@ -18,7 +19,7 @@ No arbitration or bus load is simulated.
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `ideal`         |                          | --  |   false |
-| `period`         |                          | --  |   0.01 |
+| `period`         |                          | s  |   0.01 |
 | `scale`         |                          | --  |   1 |
 | `offset`         |                          | --  |   0 |
 | `raw_min`         |                          | --  |   0 |
@@ -123,6 +124,10 @@ No arbitration or bus load is simulated.
 
   ### Assertions
   __assertions = []
+  push!(__assertions, (scale > 0 => "CAN Link: scale must be positive (at Link.dyad:51:3)"))
+  push!(__assertions, (raw_min <= raw_max => "CAN Link: raw_min must not exceed raw_max (at Link.dyad:52:3)"))
+  push!(__assertions, (raw_min == floor(raw_min) => "CAN Link: raw_min must be an integer (at Link.dyad:53:3)"))
+  push!(__assertions, (raw_max == floor(raw_max) => "CAN Link: raw_max must be an integer (at Link.dyad:54:3)"))
 
   ### Equations
   push!(__eqs, connect(u, sampler.u))

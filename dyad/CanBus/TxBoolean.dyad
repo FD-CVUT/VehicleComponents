@@ -1,6 +1,8 @@
 """
 Transmits the Boolean input `u` on a one-based `slot` of `bus` (size `n`, 11-bit `id`).
-The sample-and-hold delays the value by one `period` (seconds); `ideal` bypasses it.
+The sampled wire is zero before the first delivery, then holds each value delayed
+by one `period` (seconds). With `ideal = true`, the input is sent immediately,
+without sampling, delay or quantization.
 False and true are represented by raw 0 and 1.
 No arbitration or bus load is simulated.
 """

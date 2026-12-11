@@ -11,7 +11,7 @@ __dyad_run_test_case!(
   component_stem="TxInteger",
   module_path=String["CanBus", "Tests"],
   start=0e+0,
-  stop=1.97e-1,
+  stop=1.49e-1,
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
@@ -36,6 +36,23 @@ __dyad_run_test_case!(
   initial_conditions=Tuple[],
   expected_initial=Tuple[(m -> m.received.y, "received.y", 0, 1e-9, 1e-8)],
   expected_final=Tuple[(m -> m.received.y, "received.y", 0, 1e-9, 1e-8)],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.CanBus.Tests.TxInteger,
+  "negative_fraction for VehicleComponents.CanBus.Tests.TxInteger";
+  case_name="negative_fraction",
+  component_stem="TxInteger",
+  module_path=String["CanBus", "Tests"],
+  start=0e+0,
+  stop=1.49e-1,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("source.height" => -7, "tx.offset" => -0.25),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[(m -> m.received.y, "received.y", 0, 1e-9, 1e-8)],
+  expected_final=Tuple[(m -> m.received.y, "received.y", -8, 1e-9, 1e-8)],
   signals=Tuple[],
 )
 __dyad_run_test_case!(

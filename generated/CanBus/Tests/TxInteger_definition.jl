@@ -9,13 +9,17 @@
 
 An integer step changes from 0 to 7 at 0.101 s on a 0.02 s transmitter. The first
 nonzero sample at 0.12 s is delivered at 0.14 s; `before_delivery` stops at 0.129 s,
-where skipping the unit delay would already give 8 instead of 0.
+where skipping the unit delay would already give 8 instead of 0. `rounded` stops
+at 0.149 s and must see 8; an extra tick of delay would hold 0 until 0.16 s.
 
 The initial delayed wire is 0, and a sampled input of 0 encodes to 0.25, which
 also rounds to 0 at the integer receiver. The step encodes to raw count
 floor((7 - 0.25) / 3.7 + 0.5) = 2, making the wire 7.65. The integer receiver
 rounds that to 8, not the original 7 or the truncated 7. With `source.height` = 99,
 raw 27 clamps to 3, making the wire 11.35 and the received integer 11.
+For `negative_fraction`, height -7 and offset -0.25 give the raw count
+floor((-7 + 0.25) / 3.7 + 0.5) = -2. The wire is -0.25 - 2 * 3.7 = -7.65,
+and the receiver must round to -8, not truncate toward zero to -7.
 `received.y` is the real-valued observation of the typed receiver's output.
 """
 @component function TxInteger(; name = nothing, __overrides = Dict{String, Any}())

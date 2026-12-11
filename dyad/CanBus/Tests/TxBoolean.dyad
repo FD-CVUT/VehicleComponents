@@ -12,34 +12,34 @@ receiver comparison is strict.
 """
 test component TxBoolean
   source = BlockComponents.Sources.BooleanStep(startTime = 0.101, startValue = false) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 120, "x2": 180, "y1": 270, "y2": 330}}}
   }
   tx = VehicleComponents.CanBus.TxBoolean(n = 2, slot = 1, id = 401, period = 0.02) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"diagram": {"x1": 270, "x2": 330, "y1": 270, "y2": 330}}}
   }
   rx = VehicleComponents.CanBus.RxBoolean(n = 2, slot = 1, id = 401) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 540, "x2": 600, "y1": 270, "y2": 330}}}
   }
   received = BlockComponents.Math.BooleanToReal() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 250, "y2": 350}}}
+    "Dyad": {"placement": {"diagram": {"x1": 690, "x2": 750, "y1": 270, "y2": 330}}}
   }
   threshold_source = BlockComponents.Sources.Step(offset = 0.25, height = 0.5, start_time = 0.101) {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
+    "Dyad": {"placement": {"diagram": {"x1": 120, "x2": 180, "y1": 420, "y2": 480}}}
   }
   threshold_tx = VehicleComponents.CanBus.TxReal(n = 2, slot = 2, id = 503, period = 0.02, ideal = true) {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 700, "y2": 800}}}
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 360, "y1": 420, "y2": 480}}}
   }
   threshold_rx = VehicleComponents.CanBus.RxBoolean(n = 2, slot = 2, id = 503) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 1000, "y2": 1100}}}
+    "Dyad": {"placement": {"diagram": {"x1": 540, "x2": 600, "y1": 420, "y2": 480}}}
   }
   threshold_result = BlockComponents.Math.BooleanToReal() {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 1000, "y2": 1100}}}
+    "Dyad": {"placement": {"diagram": {"x1": 690, "x2": 750, "y1": 420, "y2": 480}}}
   }
   termination = VehicleComponents.CanBus.Termination(n = 2) {
-    "Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1000, "y1": 650, "y2": 750}}}
+    "Dyad": {"placement": {"diagram": {"x1": 540, "x2": 600, "y1": 570, "y2": 630}}}
   }
   response = BlockComponents.Continuous.FirstOrder(T = 0.01, x = initial 0.0) {
-    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350}}}
+    "Dyad": {"placement": {"diagram": {"x1": 840, "x2": 900, "y1": 270, "y2": 330}}}
   }
 relations
   connect(source.y, tx.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
@@ -48,29 +48,17 @@ relations
     "Dyad": {
       "edges": [
         {"S": 1, "M": [], "E": -1},
-        {"S": 2, "M": [{"x": 750, "y": 750}], "E": -1},
-        {"S": 3, "M": [{"x": 750, "y": 500}], "E": -1},
-        {
-          "S": 4,
-          "M": [{"x": 400, "y": 1050}, {"x": 400, "y": 900}, {"x": 750, "y": 900}],
-          "E": -1
-        },
-        {
-          "S": 5,
-          "M": [{"x": 400, "y": 250}, {"x": 400, "y": 400}, {"x": 750, "y": 400}],
-          "E": -1
-        }
+        {"S": 2, "M": [], "E": -1},
+        {"S": 3, "M": [], "E": -2},
+        {"S": 4, "M": [], "E": -2},
+        {"S": 5, "M": [{"x": 450, "y": 600}], "E": -2},
+        {"S": -1, "M": [], "E": -2}
       ],
-      "junctions": [{"x": 750, "y": 700}],
+      "junctions": [{"x": 450, "y": 300}, {"x": 450, "y": 450}],
       "path": {}
     }
   }
-  connect(rx.y, received.u) {
-    "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 650, "y": 250}, {"x": 650, "y": 300}], "E": 2}],
-      "path": {}
-    }
-  }
+  connect(rx.y, received.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(threshold_rx.y, threshold_result.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(received.y, response.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
 metadata {

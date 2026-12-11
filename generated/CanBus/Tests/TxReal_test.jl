@@ -121,6 +121,52 @@ __dyad_run_test_case!(
 )
 __dyad_run_test_case!(
   VehicleComponents.CanBus.Tests.TxReal,
+  "positive_tie for VehicleComponents.CanBus.Tests.TxReal";
+  case_name="positive_tie",
+  component_stem="TxReal",
+  module_path=String["CanBus", "Tests"],
+  start=0e+0,
+  stop=1.97e-1,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("source.height" => 0.25, "tx.scale" => 0.5, "ideal_tx.scale" => 0.5),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.rx.y, "rx.y", 0, 1e-9, 1e-8),
+    (m -> m.ideal_rx.y, "ideal_rx.y", 0, 1e-9, 1e-8),
+  ],
+  expected_final=Tuple[
+    (m -> m.rx.y, "rx.y", 0.5, 1e-9, 1e-8),
+    (m -> m.ideal_rx.y, "ideal_rx.y", 0.25, 1e-9, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.CanBus.Tests.TxReal,
+  "negative_tie for VehicleComponents.CanBus.Tests.TxReal";
+  case_name="negative_tie",
+  component_stem="TxReal",
+  module_path=String["CanBus", "Tests"],
+  start=0e+0,
+  stop=1.97e-1,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("source.height" => -0.25, "tx.scale" => 0.5, "ideal_tx.scale" => 0.5),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.rx.y, "rx.y", 0, 1e-9, 1e-8),
+    (m -> m.ideal_rx.y, "ideal_rx.y", 0, 1e-9, 1e-8),
+  ],
+  expected_final=Tuple[
+    (m -> m.rx.y, "rx.y", 0, 1e-9, 1e-8),
+    (m -> m.ideal_rx.y, "ideal_rx.y", -0.25, 1e-9, 1e-8),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.CanBus.Tests.TxReal,
   "nonzero_offset for VehicleComponents.CanBus.Tests.TxReal";
   case_name="nonzero_offset",
   component_stem="TxReal",

@@ -1,6 +1,8 @@
 """
 Transmits the Real input `u` on a one-based `slot` of `bus` (size `n`, 11-bit `id`).
-The sample-and-hold delays the value by one `period` (seconds); `ideal` bypasses it.
+The sampled wire is zero before the first delivery, then holds each value delayed
+by one `period` (seconds). With `ideal = true`, the input is sent immediately,
+without sampling, delay or quantization.
 `scale` (signal units per raw count) and `offset` (signal units) set quantization; raw
 counts are rounded half up and saturated to the inclusive `raw_min` / `raw_max` bounds.
 No arbitration or bus load is simulated.

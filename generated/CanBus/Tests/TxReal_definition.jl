@@ -20,6 +20,11 @@ sampled slot. The sampled slot starts at 0, and after the step arrives it reads
   Clamping to 40 and -20 gives 4 and -2, while the ideal channel still reads 9 and -9.
 - `nearest`: 3.36 / 0.1 = 33.6 rounds up to 34, so the sampled value is 3.4,
   not 3.3 as it would be if the count were rounded down; the ideal value is 3.36.
+- `positive_tie` / `negative_tie`: With scale 0.5 and offset 0, the binary-exact
+  steps 0.25 and -0.25 give raw counts 0.5 and -0.5. Applying floor(raw + 0.5)
+  gives 1 and 0, hence sampled values 0.5 and 0; the ideal values stay 0.25 and
+  -0.25. Ties-to-even would give 0 on the positive tie; ties-away-from-zero
+  would give -0.5 on the negative tie.
 - `nonzero_offset`: With offset 0.09, (3.33 - 0.09) / 0.1 = 32.4, so the receiver
   reads 0.09 + 32 * 0.1 = 3.29. Missing the offset in encoding gives 3.39; omitting
   it in reconstruction gives 3.2. The delay and hold start at 0 in every case.

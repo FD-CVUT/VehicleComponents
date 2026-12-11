@@ -8,8 +8,8 @@ partial component PartialRx
   structural parameter n::Integer = 16
   structural parameter slot::Integer = 1
   parameter id::Integer = 256
-  parameter slot_index::Integer = slot
-  parameter slot_count::Integer = n
+  final parameter slot_index::Integer = slot
+  final parameter slot_count::Integer = n
   variable wire::Real
 relations
   for k in 1:n

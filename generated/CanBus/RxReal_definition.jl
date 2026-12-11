@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   RxReal(; name, n, slot, id, slot_index, slot_count, __overrides)
+   RxReal(; name, n, slot, id, __overrides)
 
 Receives a value on a one-based `slot` of `bus` (size `n`, 11-bit `id` metadata).
 The Real output `y` is the held value. The transmitter sets any delay and quantization;
@@ -18,8 +18,6 @@ this receiver does not model arbitration or bus load.
 | `n`         |                          | --  |   16 |
 | `slot`         |                          | --  |   1 |
 | `id`         |                          | --  |   256 |
-| `slot_index`         |                          | --  |   slot |
-| `slot_count`         |                          | --  |   n |
 
 ## Connectors
 
@@ -38,7 +36,7 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
 | ------------ | ----------------------------------- | ------ |
 | `wire`         |                          | --  |
 """
-@component function RxReal(; name = nothing, var"n"=16, var"slot"=1, var"id"=256, var"slot_count"=nothing, var"slot_index"=nothing, __overrides = Dict{String, Any}())
+@component function RxReal(; name = nothing, var"n"=16, var"slot"=1, var"id"=256, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -60,12 +58,6 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   haskey(__overrides, "n") && (n = pop!(__overrides, "n"))
   haskey(__overrides, "slot") && (slot = pop!(__overrides, "slot"))
   haskey(__overrides, "id") && (id = pop!(__overrides, "id"))
-  haskey(__overrides, "slot_count") && (slot_count = pop!(__overrides, "slot_count"))
-  haskey(__overrides, "slot_index") && (slot_index = pop!(__overrides, "slot_index"))
-
-  ### Deferred keyword defaults (defaults referencing other keyword arguments)
-  isnothing(slot_count) && (slot_count = n)
-  isnothing(slot_index) && (slot_index = slot)
 
   ### Structural Parameters (functions)
 
@@ -76,6 +68,8 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
+  append!(__params, @parameters (slot_index::Int), [misc = "final"])
+  append!(__params, @parameters (slot_count::Int), [misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
@@ -83,14 +77,10 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   __local__id = id
   append!(__params, @parameters (id::Int))
   __dyad_seed_parameter!(__initial_conditions, __bindings, id, __local__id)
-  __local__slot_index = slot_index
-  append!(__params, @parameters (slot_index::Int))
-  __dyad_seed_parameter!(__initial_conditions, __bindings, slot_index, __local__slot_index)
-  __local__slot_count = slot_count
-  append!(__params, @parameters (slot_count::Int))
-  __dyad_seed_parameter!(__initial_conditions, __bindings, slot_count, __local__slot_count)
 
   ### Final Parameters (assignments)
+  __bindings[slot_index] = slot
+  __bindings[slot_count] = n
 
   ### Final Path Parameters
   append!(__vars, @variables (y(t)::Real), [output = true])

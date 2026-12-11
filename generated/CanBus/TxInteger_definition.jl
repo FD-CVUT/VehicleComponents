@@ -5,10 +5,12 @@
 
 
 @doc Markdown.doc"""
-   TxInteger(; name, n, slot, ideal, period, id, frame_period, slot_index, slot_count, scale, offset, raw_min, raw_max, __overrides)
+   TxInteger(; name, n, slot, ideal, period, id, scale, offset, raw_min, raw_max, __overrides)
 
 Transmits the Integer input `u` on a one-based `slot` of `bus` (size `n`, 11-bit `id`).
-The sample-and-hold delays the value by one `period` (seconds); `ideal` bypasses it.
+The sampled wire is zero before the first delivery, then holds each value delayed
+by one `period` (seconds). With `ideal = true`, the input is sent immediately,
+without sampling, delay or quantization.
 `scale` (signal units per raw count) and `offset` (signal units) set quantization; raw
 counts are rounded half up and saturated to the inclusive `raw_min` / `raw_max` bounds.
 No arbitration or bus load is simulated.
@@ -20,11 +22,8 @@ No arbitration or bus load is simulated.
 | `n`         |                          | --  |   16 |
 | `slot`         |                          | --  |   1 |
 | `ideal`         |                          | --  |   false |
-| `period`         |                          | --  |   0.01 |
+| `period`         |                          | s  |   0.01 |
 | `id`         | 11-bit CAN identifier (used by the layout tools)                         | --  |   256 |
-| `frame_period`         |                          | --  |   period |
-| `slot_index`         |                          | --  |   slot |
-| `slot_count`         |                          | --  |   n |
 | `scale`         |                          | --  |   1 |
 | `offset`         |                          | --  |   0 |
 | `raw_min`         |                          | --  |   0 |
@@ -47,7 +46,7 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
 | ------------ | ----------------------------------- | ------ |
 | `wire`         |                          | --  |
 """
-@component function TxInteger(; name = nothing, var"n"=16, var"slot"=1, var"ideal"=false, var"period"=0.01, var"id"=256, var"scale"=Float64(1), var"offset"=Float64(0), var"raw_min"=Float64(0), var"raw_max"=Float64(255), var"slot_count"=nothing, var"slot_index"=nothing, var"frame_period"=nothing, __overrides = Dict{String, Any}())
+@component function TxInteger(; name = nothing, var"n"=16, var"slot"=1, var"ideal"=false, var"period"=0.01, var"id"=256, var"scale"=Float64(1), var"offset"=Float64(0), var"raw_min"=Float64(0), var"raw_max"=Float64(255), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -75,14 +74,6 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   haskey(__overrides, "offset") && (offset = pop!(__overrides, "offset"))
   haskey(__overrides, "raw_min") && (raw_min = pop!(__overrides, "raw_min"))
   haskey(__overrides, "raw_max") && (raw_max = pop!(__overrides, "raw_max"))
-  haskey(__overrides, "slot_count") && (slot_count = pop!(__overrides, "slot_count"))
-  haskey(__overrides, "slot_index") && (slot_index = pop!(__overrides, "slot_index"))
-  haskey(__overrides, "frame_period") && (frame_period = pop!(__overrides, "frame_period"))
-
-  ### Deferred keyword defaults (defaults referencing other keyword arguments)
-  isnothing(slot_count) && (slot_count = n)
-  isnothing(slot_index) && (slot_index = slot)
-  isnothing(frame_period) && (frame_period = period)
 
   ### Structural Parameters (functions)
 
@@ -93,6 +84,9 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
+  append!(__params, @parameters (frame_period::Real), [misc = "final"])
+  append!(__params, @parameters (slot_index::Int), [misc = "final"])
+  append!(__params, @parameters (slot_count::Int), [misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
@@ -100,15 +94,6 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   __local__id = id
   append!(__params, @parameters (id::Int), [description = "11-bit CAN identifier (used by the layout tools)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, id, __local__id)
-  __local__frame_period = frame_period
-  append!(__params, @parameters (frame_period::Real))
-  __dyad_seed_parameter!(__initial_conditions, __bindings, frame_period, __local__frame_period)
-  __local__slot_index = slot_index
-  append!(__params, @parameters (slot_index::Int))
-  __dyad_seed_parameter!(__initial_conditions, __bindings, slot_index, __local__slot_index)
-  __local__slot_count = slot_count
-  append!(__params, @parameters (slot_count::Int))
-  __dyad_seed_parameter!(__initial_conditions, __bindings, slot_count, __local__slot_count)
   __local__scale = scale
   append!(__params, @parameters (scale::Real))
   __dyad_seed_parameter!(__initial_conditions, __bindings, scale, __local__scale)
@@ -123,6 +108,9 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   __dyad_seed_parameter!(__initial_conditions, __bindings, raw_max, __local__raw_max)
 
   ### Final Parameters (assignments)
+  __bindings[frame_period] = period
+  __bindings[slot_index] = slot
+  __bindings[slot_count] = n
 
   ### Final Path Parameters
   append!(__vars, @variables (u(t)::Int), [input = true])

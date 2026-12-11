@@ -1,8 +1,9 @@
 """
 Sample-and-hold from Real input `u` to Real output `y`, delayed one `period` (seconds).
 `scale` (positive, signal units per count) and `offset` (signal units) specify quantization;
-raw counts are rounded half up and saturated to `raw_min` / `raw_max`. The delayed output
-starts at zero. With `ideal = true`, `y` follows `u` unchanged, but the clock still ticks.
+raw counts are rounded half up and saturated to the ordered integer bounds `raw_min` /
+`raw_max`. The sampled output is zero before the first delivery. With `ideal = true`,
+`y` follows `u` immediately without quantization, but the clock still ticks.
 No arbitration or bus load is simulated.
 """
 component Link
@@ -18,50 +19,54 @@ component Link
     "Dyad": {
       "placement": {
         "icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550},
-        "diagram": {"x1": 1750, "y1": 250, "x2": 1850, "y2": 350}
+        "diagram": {"x1": 950, "y1": 250, "x2": 1050, "y2": 350}
       }
     }
   }
   structural parameter ideal::Boolean = false
-  structural parameter period::Real = 0.01
+  structural parameter period::Time = 0.01
   parameter scale::Real = 1
   parameter offset::Real = 0
   parameter raw_min::Real = 0
   parameter raw_max::Real = 65535
   clock = DiscreteComponents.PeriodicClock(dt = period) {
-    "Dyad": {"placement": {"diagram": {"x1": 650, "x2": 750, "y1": 100, "y2": 200}}}
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 100, "y2": 200}}}
   }
   sampler = DiscreteComponents.Sampler() {
-    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 350, "y2": 450}}}
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 350, "y2": 450}}}
   }
   pack = Pack(scale = scale, offset = offset, raw_min = raw_min, raw_max = raw_max) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 350, "y2": 450}}}
+    "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 350, "y2": 450}}}
   }
   delay = DiscreteComponents.UnitDelay() {
-    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 300, "y2": 400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 300, "y2": 400}}}
   }
   hold = DiscreteComponents.ZeroOrderHold() {
-    "Dyad": {"placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 300, "y2": 400}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 300, "y2": 400}}}
   }
   select = VehicleComponents.Blocks.ParameterSwitch(on = ideal) {
-    "Dyad": {"placement": {"diagram": {"x1": 1450, "x2": 1550, "y1": 250, "y2": 350}}}
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 250, "y2": 350}}}
   }
 relations
+  assert(scale > 0, "CAN Link: scale must be positive")
+  assert(raw_min <= raw_max, "CAN Link: raw_min must not exceed raw_max")
+  assert(raw_min == floor(raw_min), "CAN Link: raw_min must be an integer")
+  assert(raw_max == floor(raw_max), "CAN Link: raw_max must be an integer")
   connect(u, sampler.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(sampler.y, pack.u, clock.y) {
     "Dyad": {
       "edges": [
         {"S": 1, "M": [], "E": -1},
         {"S": 2, "M": [], "E": -1},
-        {"S": 3, "M": [{"x": 550, "y": 150}], "E": -1}
+        {"S": 3, "M": [{"x": 325, "y": 150}], "E": -1}
       ],
-      "junctions": [{"x": 550, "y": 400}],
+      "junctions": [{"x": 325, "y": 400}],
       "path": {}
     }
   }
   connect(pack.y, delay.u) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 900, "y": 400}, {"x": 900, "y": 350}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 525, "y": 400}, {"x": 525, "y": 350}], "E": 2}],
       "path": {}
     }
   }
@@ -72,10 +77,10 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 150, "y": 400},
-            {"x": 150, "y": 50},
-            {"x": 1400, "y": 50},
-            {"x": 1400, "y": 270}
+            {"x": 75, "y": 400},
+            {"x": 75, "y": 50},
+            {"x": 825, "y": 50},
+            {"x": 825, "y": 270}
           ],
           "E": 2
         }
@@ -85,7 +90,7 @@ relations
   }
   connect(hold.y, select.u2) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 1400, "y": 350}, {"x": 1400, "y": 330}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 825, "y": 350}, {"x": 825, "y": 330}], "E": 2}],
       "path": {}
     }
   }

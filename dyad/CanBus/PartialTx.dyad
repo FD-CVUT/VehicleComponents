@@ -11,10 +11,10 @@ partial component PartialTx
   "11-bit CAN identifier (used by the layout tools)"
   parameter id::Integer = 256
   structural parameter ideal::Boolean = false
-  structural parameter period::Real = 0.01
-  parameter frame_period::Real = period
-  parameter slot_index::Integer = slot
-  parameter slot_count::Integer = n
+  structural parameter period::Time = 0.01
+  final parameter frame_period::Time = period
+  final parameter slot_index::Integer = slot
+  final parameter slot_count::Integer = n
   variable wire::Real
 relations
   assert(id >= 0 and id <= 2047, "CAN Tx: id must be in 0..2047")

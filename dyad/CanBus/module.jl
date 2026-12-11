@@ -1,8 +1,6 @@
 import ModelingToolkit
 using ModelingToolkit: Symbolics
 
-export check, frames, encode, decode, schedule, dbc
-
 # Width describes the two's-complement representation, not the number of allowed values.
 function _can_width(raw_min, raw_max)
     all(x -> isfinite(x) && isinteger(x), (raw_min, raw_max)) ||
@@ -56,8 +54,12 @@ function _can_tree(model)
         filter!(e -> haskey(parents, e), ends)
         isempty(ends) && continue
         for e in Iterators.drop(ends, 1)
-            a, b = minmax(root(first(ends)), root(e))
-            parents[b] = a
+            a, b = root(first(ends)), root(e)
+            if _can_dotted(a) <= _can_dotted(b)
+                parents[b] = a
+            else
+                parents[a] = b
+            end
         end
     end
     buses = Dict(_can_dotted(p) => _can_dotted(root(p)) for p in keys(parents))
@@ -120,7 +122,8 @@ Return the constructed CAN model unchanged after checking each physical bus. Cal
 Throws `ArgumentError` for invalid transmitter scaling or raw bounds, slots outside `1:n`,
 identifiers outside `0:2047`, a bus with CAN blocks but not exactly one `Termination`, duplicate
 transmitters on a slot, one identifier assigned to different periods or slots on the same bus,
-or a receiver without a transmitter on its slot. Use [`frames`](@ref) for payload layout checks.
+or a receiver without a transmitter with the same slot and ID on its bus.
+Use [`frames`](@ref) for payload layout checks.
 """
 function check(model)
     (; blocks) = _can_tree(model)
@@ -143,7 +146,8 @@ function check(model)
             end
         end
         for b in filter(b -> b.kind == :rx, bs)
-            any(t -> t.slot == b.slot, txs) || throw(ArgumentError("CAN: $(b.name) receives slot $(b.slot), but nobody transmits on it."))
+            any(t -> t.slot == b.slot && t.id == b.id, txs) ||
+                throw(ArgumentError("CAN: $(b.name) receives slot $(b.slot) id $(b.id), but no transmitter sends that."))
         end
     end
     model
@@ -182,7 +186,7 @@ end
     frames(model)
 
 Return a vector of `(bus, id, period, bits, bytes, signals)` named tuples, sorted by bus
-and then by ascending 11-bit identifier. `bus` is a representative dotted connector path.
+and then by ascending 11-bit identifier. `bus` is the lexically least dotted connector path on the bus.
 Requires a constructed model before simplification. Signals with the same identifier on
 one bus pack consecutively in ascending slot order (Intel byte order, zero-based `start_bit`).
 Each signal includes `wire` (symbolic index) and `wire_path` (tuple of property symbols from
@@ -193,18 +197,17 @@ conflicting or nonpositive/nonfinite periods, or payloads exceeding eight bytes.
 """
 frames(model) = _can_frames(filter(b -> b.kind == :tx, _can_tree(model).blocks))
 
-function _can_wide_raw(value, signal, lo, hi)
-    scaled = (BigFloat(value) - BigFloat(signal.offset)) / BigFloat(signal.scale)
-    bounded = clamp(scaled, lo, hi)
-    lower = floor(BigInt, bounded)
-    lower + (bounded - lower >= 0.5)
-end
+_can_float_raw(lo, hi) = max(abs(lo), abs(hi)) < (big(1) << 53)
 
 """
     encode(frame, values::AbstractVector)
 
 Encode physical values in `frame.signals` order into an Intel-order `Vector{UInt8}`.
-Round to nearest, with ties toward positive infinity, then saturate to the declared raw bounds.
+When both raw bounds have absolute value below `2^53`, convert value (including `Float32`
+and `BigFloat`), scale and offset to `Float64` first. Use Pack's
+`clamp(floor((value - offset) / scale + 0.5), raw_min, raw_max)` in `Float64`.
+Wider signals use the same half-up rule and clamp with exact rational arithmetic, independent
+of the current `BigFloat` precision.
 Negative raw values use two's complement; unused bits are zero. Expects a valid frame layout
 as returned by [`frames`](@ref). Throws `ArgumentError` for the wrong number of values or for
 any value that is not a finite real number.
@@ -215,22 +218,12 @@ function encode(frame, values::AbstractVector)
     for (s, value) in zip(frame.signals, values)
         value isa Real && isfinite(value) || throw(ArgumentError("CAN: signal $(s.name) needs a finite real value."))
         lo, hi = BigInt(s.raw_min), BigInt(s.raw_max)
-        # Match Pack's floating-point operations for normal Dyad signals. Wider or
-        # exact-valued layouts need extra precision to retain individual raw counts.
-        raw = if (value isa Union{Float16,Float32,Float64} ||
-                  s.scale isa Union{Float16,Float32,Float64} ||
-                  s.offset isa Union{Float16,Float32,Float64}) &&
-                 !(value isa BigFloat || s.scale isa BigFloat || s.offset isa BigFloat) &&
-                 max(abs(lo), abs(hi)) < (big(1) << 52)
+        raw = if _can_float_raw(lo, hi)
             v, offset, scale = Float64(value), Float64(s.offset), Float64(s.scale)
-            scaled = (v - offset) / scale
-            if isfinite(scaled)
-                clamp(floor(BigInt, scaled + 0.5), lo, hi)
-            else
-                _can_wide_raw(value, s, lo, hi)
-            end
+            BigInt(clamp(floor((v - offset) / scale + 0.5), Float64(lo), Float64(hi)))
         else
-            _can_wide_raw(value, s, lo, hi)
+            v, offset, scale = Rational{BigInt}(value), Rational{BigInt}(s.offset), Rational{BigInt}(s.scale)
+            clamp(floor(BigInt, (v - offset) / scale + 1//2), lo, hi)
         end
         payload |= mod(raw, big(1) << s.bits) << s.start_bit
     end
@@ -241,8 +234,9 @@ end
     decode(frame, bytes::AbstractVector)
 
 Decode an exact-length Intel-order payload into a vector of physical values in `frame.signals`
-order. Boolean signals return `Bool`; other signals return `offset + scale * raw`, with signed
-raw values sign-extended and no saturation on decode. Expects a valid frame layout as returned by
+order. Boolean signals return `Bool`; other signals return `offset + scale * raw` in `Float64`
+when both raw bounds have absolute value below `2^53`, or exactly as `Rational{BigInt}`
+otherwise. Signed raw values are sign-extended; decode does not saturate. Expects a layout from
 [`frames`](@ref). Throws `ArgumentError` for the wrong payload length or for any noninteger or
 out-of-range byte (valid range `0:255`).
 """
@@ -253,12 +247,15 @@ function decode(frame, bytes::AbstractVector)
     map(frame.signals) do s
         raw = (payload >> s.start_bit) & ((big(1) << s.bits) - 1)
         s.signed && raw >= (big(1) << (s.bits - 1)) && (raw -= big(1) << s.bits)
-        s.signal_type == :boolean ? !iszero(raw) : s.offset + s.scale * raw
+        if s.signal_type == :boolean
+            !iszero(raw)
+        elseif _can_float_raw(BigInt(s.raw_min), BigInt(s.raw_max))
+            Float64(s.offset) + Float64(s.scale) * Float64(raw)
+        else
+            Rational{BigInt}(s.offset) + Rational{BigInt}(s.scale) * raw
+        end
     end
 end
-
-# CanBus.schedule is independent of Base.schedule for Julia tasks.
-function schedule end
 
 """
     schedule(model; bitrate = 500_000)
@@ -268,14 +265,17 @@ Return `(bitrate, load, frames)` for the classic 11-bit CAN layout of a construc
 period, payload bits, worst-case stuffed frame bits, transmission time, blocking time and
 response time (times in seconds). The frame bound includes ACK, EOF and intermission.
 The calculation is per physical bus, with zero release jitter and nonpreemptive fixed priority
-(lower identifiers win); arbitration is not simulated. A response that cannot be bounded within
-its period is reported as `Inf`. Throws `ArgumentError` for an invalid [`frames`](@ref) layout
+(lower identifiers win); arbitration is not simulated. Following Davis, Burns, Bril and Lukkien
+(2007), find the level-i busy period and take the maximum response over every release in it.
+An unbounded busy period or any response exceeding the frame period is reported as `Inf`.
+Throws `ArgumentError` for an invalid [`frames`](@ref) layout
 or a bitrate that is not finite and positive.
 """
 function schedule(model; bitrate = 500_000)
     bitrate isa Real && isfinite(bitrate) && bitrate > 0 ||
         throw(ArgumentError("CAN bitrate must be finite and positive."))
     layouts = frames(model)
+    rate = Rational{BigInt}(bitrate)
     reports = NamedTuple[]
     for bus in unique(f.bus for f in layouts)
         bus_frames = NamedTuple[]
@@ -285,21 +285,37 @@ function schedule(model; bitrate = 500_000)
             push!(bus_frames, (; id = f.id, period = f.period, bits = f.bits,
                                frame_bits, frame_time = frame_bits / bitrate))
         end
+        periods = [Rational{BigInt}(f.period) * rate for f in bus_frames]
+        costs = [f.frame_bits for f in bus_frames]
         for (i, f) in enumerate(bus_frames)
-            blocking = maximum((b.frame_time for b in bus_frames[i+1:end]); init = 0.0)
-            wait = blocking
+            blocking = maximum(costs[i+1:end]; init = 0)
+            # Count in bit times to sum interference exactly, including the arbitration bit.
+            releases(t, k) = ceil(BigInt, (t + 1) / periods[k])
+            interference(t, last) = sum((releases(t, k) * costs[k] for k in 1:last); init = big(0))
             response = Inf
-            for _ in 1:10000
-                next = blocking + sum((ceil((wait + 1 / bitrate) / h.period) * h.frame_time for h in bus_frames[1:i-1]); init = 0.0)
-                if next + f.frame_time > f.period
-                    break
-                elseif abs(next - wait) < 1e-14
-                    response = next + f.frame_time
-                    break
+            # With the extra bit in the recurrence, utilization >= 1 has no fixed point.
+            if sum(costs[k] / periods[k] for k in 1:i) < 1
+                busy = big(blocking)
+                while true
+                    next = blocking + interference(busy, i)
+                    next == busy && break
+                    busy = next
                 end
-                wait = next
+                worst = zero(periods[i])
+                for q in 0:(releases(busy, i) - 1)
+                    base = blocking + q * costs[i]
+                    wait = base
+                    while wait - q * periods[i] + costs[i] <= periods[i]
+                        next = base + interference(wait, i - 1)
+                        next == wait && break
+                        wait = next
+                    end
+                    worst = max(worst, wait - q * periods[i] + costs[i])
+                    worst > periods[i] && break
+                end
+                worst <= periods[i] && (response = Float64(worst / rate))
             end
-            push!(reports, (; bus, f..., blocking, response_time = response))
+            push!(reports, (; bus, f..., blocking = blocking / bitrate, response_time = response))
         end
     end
     load = sum((f.frame_time / f.period for f in reports); init = 0.0)
@@ -316,7 +332,8 @@ and return `path`. Select the bus by the dotted path of **any** of its `CanBus.B
 relative to the model root (for example `"ecu.tx.bus"`). Omit `bus` only when there is exactly
 one physical bus. Factors, offsets and limits come from [`frames`](@ref); units are unspecified
 and frame cycle times are rounded to milliseconds. Throws `ArgumentError` for an unknown
-connector, missing or ambiguous bus selection, or invalid frame metadata. File I/O errors
+connector, missing or ambiguous bus selection, nonfinite physical limits, cycle times above
+2147483647 ms, or other invalid frame metadata. File I/O errors
 propagate to the caller.
 """
 function dbc(model, path; bus = nothing)
@@ -332,6 +349,15 @@ function dbc(model, path; bus = nothing)
         end
     end
     layouts = _can_frames(filter(b -> b.kind == :tx && b.net == net, blocks))
+    limits(s) = (s.offset + s.scale * s.raw_min, s.offset + s.scale * s.raw_max)
+    for f in layouts
+        1000.0 * f.period <= 2147483647 ||
+            throw(ArgumentError("CAN: identifier $(f.id) cycle time exceeds 2147483647 ms."))
+        for s in f.signals
+            all(isfinite, limits(s)) ||
+                throw(ArgumentError("CAN: signal $(s.name) has nonfinite physical limits."))
+        end
+    end
     open(path, "w") do io
         println(io, "VERSION \"\"\n\nNS_ :\n\nBS_:\n\nBU_: Dyad\n")
         for f in layouts
@@ -340,14 +366,14 @@ function dbc(model, path; bus = nothing)
                 # Index suffix guarantees uniqueness after identifier sanitization.
                 name = _can_dbc_name(s.name) * "_" * string(i)
                 sign = s.signed ? "-" : "+"
-                lo, hi = s.offset + s.scale * s.raw_min, s.offset + s.scale * s.raw_max
+                lo, hi = limits(s)
                 println(io, " SG_ $name : $(s.start_bit)|$(s.bits)@1$sign ($(s.scale),$(s.offset)) [$lo|$hi] \"\" Vector__XXX")
             end
             println(io)
         end
         println(io, "BA_DEF_ BO_ \"GenMsgCycleTime\" INT 0 2147483647;")
         for f in layouts
-            println(io, "BA_ \"GenMsgCycleTime\" BO_ $(f.id) $(round(BigInt, 1000 * f.period));")
+            println(io, "BA_ \"GenMsgCycleTime\" BO_ $(f.id) $(round(BigInt, 1000.0 * f.period));")
         end
     end
     path

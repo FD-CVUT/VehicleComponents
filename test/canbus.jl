@@ -27,9 +27,26 @@ const CAN = VehicleComponents.CanBus
     # Raw +0.5 -> 1; raw -0.5 -> 0 (both ties toward +Inf, not ties-to-even/away).
     @test CAN.decode(frame, CAN.encode(frame, [2, 0.75, 0])) == [3, 1, false]
     # Dyad's Float64 .45 / .1 is 4.5: widening first would fall just below the tie.
-decimal = (bytes = 1, signals = [merge(frame.signals[1], (scale = 0.1, offset = 0.0))])
-@test CAN.encode(decimal, [0.45]) == UInt8[0x05]
-@test_throws ArgumentError CAN.encode(frame, [1])
+    decimal = (bytes = 1, signals = [merge(frame.signals[1], (scale = 0.1, offset = 0.0))])
+    @test CAN.encode(decimal, [0.45]) == UInt8[0x05]
+    @test CAN.encode(decimal, [BigFloat(0.45)]) == UInt8[0x05]
+    # Float32 division gives 4.5f0, but widening both operands first gives a value below 4.5.
+    single = (bytes = 1, signals = [merge(only(decimal.signals), (scale = 0.1f0,))])
+    @test CAN.encode(single, [0.45f0]) == UInt8[0x04]
+    binary = (bytes = 1, signals = [merge(frame.signals[1], (scale = 1.0, offset = 0.0))])
+    # Around raw 1.5, adding 0.5 lands below 2 for the predecessor, at/above 2 otherwise.
+    for (u, raw) in ((prevfloat(1.5), 0x01), (1.5, 0x02), (nextfloat(1.5), 0x02))
+        @test CAN.encode(binary, [u]) == UInt8[raw]
+    end
+    signed_decimal = (bytes = 2, signals = [merge(frame.signals[2], (start_bit = 0, scale = 0.1, offset = 0.0))])
+    # Raw 3, -1, 255 respectively; 3 * 0.1 also catches wider decode arithmetic.
+    for u in (0.3, -0.1, 1000.0)
+        wire = 0.0 + 0.1 * clamp(floor((u - 0.0) / 0.1 + 0.5), -1.0, 255.0)
+        @test only(CAN.decode(signed_decimal, CAN.encode(signed_decimal, [u]))) === wire
+    end
+    # 0x4000 >> 6 is 256, sign-extended to -256; 1 + 0.5*(-256) = -127.
+    @test CAN.decode(frame, [0x00, 0x40])[2] === -127.0
+    @test_throws ArgumentError CAN.encode(frame, [1])
     @test_throws ArgumentError CAN.encode(frame, [1, NaN, 1])
     @test_throws ArgumentError CAN.decode(frame, [0])
     @test_throws ArgumentError CAN.decode(frame, [-1, 0])
@@ -48,18 +65,15 @@ decimal = (bytes = 1, signals = [merge(frame.signals[1], (scale = 0.1, offset = 
         @test CAN.encode(wide, [hi]) == high_bytes
         @test CAN.decode(wide, low_bytes) == [lo]
         @test CAN.decode(wide, high_bytes) == [hi]
+        if !signed
+            # 2^64 - 2 has all ones except its low bit; low BigFloat precision must not erase it.
+            setprecision(BigFloat, 32) do
+                bytes = CAN.encode(wide, [hi - 1])
+                @test bytes == [0xfe; fill(0xff, 7)]
+                @test CAN.decode(wide, bytes) == [hi - 1]
+            end
+        end
     end
-end
-
-@testset "CAN signal widths" begin
-    # An eight-bit signed signal stops at 127; -1..255 needs nine bits.
-    @test CAN._can_width(-1, 255) == (bits = 9, signed = true)
-    # The leading bit is a sign for Int64, and a magnitude bit for UInt64.
-    @test CAN._can_width(typemin(Int64), typemax(Int64)) == (bits = 64, signed = true)
-    @test CAN._can_width(0, typemax(UInt64)) == (bits = 64, signed = false)
-    @test_throws ArgumentError CAN._can_width(0, big(1) << 64)
-    @test_throws ArgumentError CAN._can_width(1, 0)
-    @test_throws ArgumentError CAN._can_width(0.5, 1)
 end
 
 # Assemble real library blocks without compiling or simulating. Inputs need not be
@@ -72,6 +86,16 @@ can_rx(name; kw...) = CAN.RxReal(; name, n = 4, kw...)
 
 function can_net(parts...)
     can_model(:net, parts, MTK.connect((part.bus for part in parts)...))
+end
+
+@testset "CAN signal widths" begin
+    model(lo, hi) = can_net(can_tx(:tx; raw_min = lo, raw_max = hi), can_term(:term))
+    # An eight-bit signed signal stops at 127; -1..255 needs nine bits and a sign.
+    signal = only(only(CAN.frames(model(-1, 255))).signals)
+    @test (signal.bits, signal.signed) == (9, true)
+    @test_throws ArgumentError CAN.frames(model(0, big(1) << 64))
+    @test_throws ArgumentError CAN.frames(model(1, 0))
+    @test_throws ArgumentError CAN.frames(model(0.5, 1))
 end
 
 @testset "CAN topology checks" begin
@@ -97,7 +121,12 @@ end
     @test_throws "needs a Termination" CAN.check(can_net(tx, rx))
     @test_throws "needs exactly one Termination" CAN.check(can_net(tx, rx, term, can_term(:other)))
     @test_throws "both transmit on slot 1" CAN.check(can_net(tx, term, can_tx(:other; id = 200)))
-    @test_throws "nobody transmits on it" CAN.check(can_net(rx, term))
+    @test_throws "receives slot 2 id 100, but no transmitter sends that" CAN.check(
+        can_net(tx, can_rx(:unmatched; slot = 2, id = 100), term))
+    @test_throws "receives slot 1 id 102, but no transmitter sends that" CAN.check(
+        can_net(tx, can_rx(:unmatched; id = 102), term))
+    @test_throws MethodError can_tx(:bad; period = 0.02, frame_period = 0.03)
+    @test only(CAN.frames(can_net(can_tx(:retimed; period = 0.02), term))).period == 0.02
     @test_throws "outside 0:2047" CAN.check(can_net(can_tx(:bad; id = 2048), term))
     @test_throws "outside 1:4" CAN.check(can_net(tx, can_rx(:bad; slot = 5), term))
     @test_throws "has two periods" CAN.check(can_net(tx, can_tx(:other; id = 100, slot = 2, period = 0.02), term))
@@ -118,6 +147,7 @@ end
     model = can_model(:main, (other, ecu, signed, term), link)
     frames = CAN.frames(model)
     @test [f.id for f in frames] == [100, 200]
+    @test [f.bus for f in frames] == fill("ecu.flag.bus", 2)
     @test [f.bits for f in frames] == [10, 6]
     @test [f.bytes for f in frames] == [2, 1]
     @test [s.name for s in frames[1].signals] == ["signed", "ecu.flag"]
@@ -145,6 +175,22 @@ end
     @test [f.response_time for f in report.frames] ≈ [280e-6, 280e-6]
     @test report.load ≈ 150e-6 / 0.01 + 130e-6 / 0.02
     @test_throws ArgumentError CAN.schedule(model; bitrate = 0)
+    @test_throws ArgumentError CAN.schedule(model; bitrate = Inf)
+
+    # D = 8, 8, 4, 1 gives C = 135, 135, 95, 65 bit times by the stuffing formula above.
+    # Frame 1 is blocked by 135 bits, then sends 135: 270 bits (540 us).
+    # Frame 3 has B = 65; its busy period iterates 65 -> 430 -> 565 -> 795 -> 930
+    # -> 1025 -> 1295, giving ceil(1296/446) = 3 releases. For q = 0, wait is
+    # 65 + 135 + 135 = 335, so R = 430 bits (860 us). For q = 1, wait iterates
+    # 160 -> 430 -> 565 -> 700 -> 835; R = 835 - 446 + 95 = 484 bits (968 us).
+    # This misses 446 bits (892 us) although the first release alone meets it.
+    txs = [can_tx(Symbol(:tx, i); id = i, slot = i, period = t / 500_000, raw_min = lo, raw_max = hi)
+           for (i, (t, lo, hi)) in enumerate(zip((510, 339, 446, 547),
+               (typemin(Int64), typemin(Int64), 0, 0), (0, 0, 2^32 - 1, 255)))]
+    revised = CAN.schedule(can_net(txs..., term))
+    @test [f.frame_bits for f in revised.frames] == [135, 135, 95, 65]
+    @test revised.frames[1].response_time ≈ 270 / 500_000
+    @test revised.frames[3].response_time == Inf
 
     # A second physical bus may reuse both the identifier and slot. The
     # schedule and frame grouping should not combine it with the first bus.
@@ -185,6 +231,13 @@ end
         selected = read(path, String)
         @test occursin("BO_ 100 Frame_100: 1 Dyad", selected)
         @test !occursin("BO_ 200 ", selected)
+        # 2 * floatmax overflows; 2147484 s is 2147484000 ms. Neither may truncate a file.
+        overflow = can_tx(:overflow; scale = floatmax(Float64), raw_max = 2.0)
+        slow = can_tx(:slow; period = 2147484.0)
+        @test_throws "nonfinite physical limits" CAN.dbc(can_net(overflow, term), path)
+        @test read(path, String) == selected
+        @test_throws "cycle time exceeds" CAN.dbc(can_net(slow, term), path)
+        @test read(path, String) == selected
     end
 end
 
