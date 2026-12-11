@@ -1,0 +1,174 @@
+"""
+Pressure bench: `p_cmd` starts at zero from the integrator state, even in the above-demand
+slip cases (an integrator starting at supply would start at 1 MPa). The supply is 1 MPa.
+`below_target`: zero slip throughout leaves the command at 0; inverted polarity or an ABS-style
+negative threshold would build to 1 MPa.
+`build`: at 0.02 s slip steps to 0.08. By 0.03 s the command is 2.9e7 * 0.01 = 290000 Pa;
+interchanging the rates gives 580000 Pa. `clip`: at 0.07 s the command is clipped at 1 MPa,
+not the unclipped 2.9e7 * 0.05 = 1.45 MPa.
+`dump`: slip falls to zero at 0.08 s. Its prediction is negative after the fall, so at
+0.085 s the command is 1e6 - 5.8e7 * 0.005 = 710000 Pa; swapping rates gives 855000 Pa.
+`predict`: after a 0.02 slip step at 0.02 s, predicted slip is 0.02 * (1 + 10 exp(-dt/0.003)).
+It falls through 0.04 after dt = 0.003 ln(10) = 6.907755 ms. At 0.030 s the command is
+2.9e7 * dt - 5.8e7 * (0.010 - dt) = 20974.709 Pa. With no prediction it stays at zero;
+T_p = 0.015 crosses after 0.003 ln(5) and drains to zero, while T_p = 0.3 crosses after
+0.003 ln(100), too late to dump, giving 2.9e7 * 0.010 = 290000 Pa.
+`ceiling_down`: a 10 ms rectangular demand notch from 1 MPa to 0.4 MPa starts at 0.08 s with
+slip still high. The output is clipped to 400000 Pa during the notch, not the lagged state.
+At 0.085 s the unclipped state would still be 400000 + 600000 exp(-0.005/0.01) Pa.
+`ceiling_return`: after demand returns to 1 MPa at 0.09 s, the state is visible again. At
+0.091 s the command is 400000 + 600000 exp(-1) + 2.9e7 * 0.001 = 649727.665 Pa.
+Without tracking, it would be 1 MPa; an instantaneous state clamp would give 429000 Pa.
+`ceiling_return_fast`: with T_track = 0.005 s the same notch gives 400000 + 600000 exp(-2)
++ 2.9e7 * 0.001 = 510201.170 Pa. If T_track is not forwarded, the result stays at 649727.665 Pa.
+"""
+test component Brake
+  rise = BlockComponents.Sources.Step(height = 0.08, start_time = 0.02) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  fall = BlockComponents.Sources.Step(height = 0.0, start_time = 0.08) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  slip = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 400, "y2": 500}}}
+  }
+  lower_supply = BlockComponents.Sources.Step(height = 0.0, offset = 1e6, start_time = 0.08) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 700, "y2": 800}}}
+  }
+  restore_supply = BlockComponents.Sources.Step(height = 0.0, start_time = 0.09) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 950, "y2": 1050}}}
+  }
+  demand = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 700, "y2": 800}}}
+  }
+  dut = VehicleComponents.Control.TCS.Brake() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 650, "y2": 750}}}
+  }
+relations
+  connect(rise.y, slip.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 420}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(fall.y, slip.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 500}, {"x": 400, "y": 480}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(slip.y, dut.kappa) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 450}, {"x": 650, "y": 680}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(lower_supply.y, demand.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 720}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(restore_supply.y, demand.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 1000}, {"x": 400, "y": 780}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(demand.y, dut.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 750}, {"x": 650, "y": 720}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "below_target": {
+        "stop": 0.07,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"rise.height": 0.0},
+        "atol": {"dut.p_cmd": 30.0},
+        "rtol": {"dut.p_cmd": 0.0},
+        "expect": {"initial": {"dut.p_cmd": 0.0}, "final": {"dut.p_cmd": 0.0}}
+      },
+      "build": {
+        "stop": 0.03,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {},
+        "atol": {"dut.p_cmd": 30.0},
+        "rtol": {"dut.p_cmd": 0.0},
+        "expect": {"initial": {"dut.p_cmd": 0.0}, "final": {"dut.p_cmd": 290000.0}}
+      },
+      "clip": {
+        "stop": 0.07,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {},
+        "atol": {"dut.p_cmd": 30.0},
+        "rtol": {"dut.p_cmd": 0.0},
+        "expect": {"initial": {"dut.p_cmd": 0.0}, "final": {"dut.p_cmd": 1.0e6}}
+      },
+      "dump": {
+        "stop": 0.085,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"fall.height": -0.08},
+        "atol": {"dut.p_cmd": 30.0},
+        "rtol": {"dut.p_cmd": 0.0},
+        "expect": {"initial": {"dut.p_cmd": 0.0}, "final": {"dut.p_cmd": 710000.0}}
+      },
+      "predict": {
+        "stop": 0.030,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"rise.height": 0.02},
+        "atol": {"dut.p_cmd": 30.0},
+        "rtol": {"dut.p_cmd": 0.0},
+        "expect": {"initial": {"dut.p_cmd": 0.0}, "final": {"dut.p_cmd": 20974.709}}
+      },
+      "ceiling_down": {
+        "stop": 0.085,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"lower_supply.height": -600000.0, "restore_supply.height": 600000.0},
+        "atol": {"dut.p_cmd": 30.0},
+        "rtol": {"dut.p_cmd": 0.0},
+        "expect": {"initial": {"dut.p_cmd": 0.0}, "final": {"dut.p_cmd": 400000.0}}
+      },
+      "ceiling_return": {
+        "stop": 0.091,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {"lower_supply.height": -600000.0, "restore_supply.height": 600000.0},
+        "atol": {"dut.p_cmd": 30.0},
+        "rtol": {"dut.p_cmd": 0.0},
+        "expect": {"initial": {"dut.p_cmd": 0.0}, "final": {"dut.p_cmd": 649727.665}}
+      },
+      "ceiling_return_fast": {
+        "stop": 0.091,
+        "solver": "Auto",
+        "abstol": 1e-8,
+        "reltol": 1e-8,
+        "params": {
+          "lower_supply.height": -600000.0,
+          "restore_supply.height": 600000.0,
+          "dut.T_track": 0.005
+        },
+        "atol": {"dut.p_cmd": 30.0},
+        "rtol": {"dut.p_cmd": 0.0},
+        "expect": {"initial": {"dut.p_cmd": 0.0}, "final": {"dut.p_cmd": 510201.170}}
+      }
+    }
+  }
+}
+end

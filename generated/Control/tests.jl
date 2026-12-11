@@ -25,4 +25,5 @@ end
 include("ABS/tests.jl")
 include("ESP/tests.jl")
 include("Helpers/tests.jl")
+include("TCS/tests.jl")
 include("Tests/tests.jl")

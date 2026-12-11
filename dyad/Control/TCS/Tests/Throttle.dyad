@@ -1,0 +1,106 @@
+"""
+Throttle-limit bench. Every case starts at 1 - 0 = 1 (omitting the complement gives 0).
+`before_step`: at 0.19 s slip is zero and recovery is clipped at 1; inverted polarity or an
+ABS-style negative threshold would instead reduce the limit to zero before the slip step.
+`reduction`: the course step at 0.2 s gives prediction at least 0.08 during the rise, so
+at 0.22 s the limit is 1 - 18 * 0.02 = 0.64; swapped rates give 0.80.
+`course_step`: at 1 s the reduction saturates at 1, so the limit is 0. This checks upper
+saturation: without both the output clip and the rate lock at the ceiling, the limit would be
+1 - 18 * 0.8 = -13.4. Brake's `ceiling_down` distinguishes the output clip from the state.
+The step cases use the course rig's 0.03 s look-ahead override.
+`recovery`: the falling step at 0.3 s ends a saturated 0.08 pulse. Slip is then zero and its
+prediction nonpositive, so at 0.33 s the limit is 10 * 0.03 = 0.30; swapped recovery rates
+would give 0.54, and an inverted recovery sign would hold zero.
+`look_ahead`: a slope of 0.1/s starting at t = 0 gives predicted slip
+0.1 * (t + 0.3 * (1 - exp(-t / 0.003))). It crosses 0.04 at 0.1 s to within 1e-14 s.
+Thus by 0.12 s the limit is 1 - 18 * 0.02 = 0.64. The raw slip is only 0.012;
+without prediction or with a 0.03 s default, the limit still equals 1.
+"""
+test component Throttle
+  rise = BlockComponents.Sources.Step(height = 0.08, start_time = 0.2) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 200, "y2": 300}}}
+  }
+  fall = BlockComponents.Sources.Step(height = 0.0, start_time = 0.3) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  }
+  ramp = BlockComponents.Sources.Ramp(height = 0.0, duration = 1.0, start_time = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 700, "y2": 800}}}
+  }
+  slip = BlockComponents.Math.Add3() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+  dut = VehicleComponents.Control.TCS.Throttle() {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 450, "y2": 550}}}
+  }
+relations
+  connect(rise.y, slip.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 470}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(fall.y, slip.u2) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(ramp.y, slip.u3) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 530}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(slip.y, dut.kappa) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {
+    "tests": {
+      "before_step": {
+        "stop": 0.19,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-8,
+        "params": {"dut.T_p": 0.03},
+        "atol": {"dut.limit": 0.0001},
+        "rtol": {"dut.limit": 0.0},
+        "expect": {"initial": {"dut.limit": 1.0}, "final": {"dut.limit": 1.0}}
+      },
+      "reduction": {
+        "stop": 0.22,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-8,
+        "params": {"dut.T_p": 0.03},
+        "atol": {"dut.limit": 0.0001},
+        "rtol": {"dut.limit": 0.0},
+        "expect": {"initial": {"dut.limit": 1.0}, "final": {"dut.limit": 0.64}}
+      },
+      "course_step": {
+        "stop": 1.0,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-8,
+        "params": {"dut.T_p": 0.03},
+        "atol": {"dut.limit": 0.0001},
+        "rtol": {"dut.limit": 0.0},
+        "expect": {"initial": {"dut.limit": 1.0}, "final": {"dut.limit": 0.0}}
+      },
+      "recovery": {
+        "stop": 0.33,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-8,
+        "params": {"dut.T_p": 0.03, "fall.height": -0.08},
+        "atol": {"dut.limit": 0.0001},
+        "rtol": {"dut.limit": 0.0},
+        "expect": {"initial": {"dut.limit": 1.0}, "final": {"dut.limit": 0.3}}
+      },
+      "look_ahead": {
+        "stop": 0.12,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-8,
+        "params": {"rise.height": 0.0, "ramp.height": 0.1},
+        "atol": {"dut.limit": 0.0001},
+        "rtol": {"dut.limit": 0.0},
+        "expect": {"initial": {"dut.limit": 1.0}, "final": {"dut.limit": 0.64}}
+      }
+    }
+  }
+}
+end
