@@ -111,110 +111,110 @@ snapshot detects an ignored `HardStop` slot (no launch) or reversed brake pedal 
 
   ### Components
   # Subcomponent driver of type VehicleComponents.Driver.HardStop
-  driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
-  push!(__systems, @named driver = VehicleComponents.Driver.HardStop(; __overrides = driver_overrides))
+  __sub_driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
+  push!(__systems, @named driver = VehicleComponents.Driver.HardStop(; __overrides = __sub_driver_overrides))
   # Subcomponent pedals of type BlockComponents.Math.Add
-  pedals_overrides = __pop_subcomponent_overrides!(__overrides, "pedals")
-  push!(__systems, @named pedals = BlockComponents.Math.Add(; k1=tau_max, k2=-4.0 * T_full / ratio, __overrides = pedals_overrides))
+  __sub_pedals_overrides = __pop_subcomponent_overrides!(__overrides, "pedals")
+  push!(__systems, @named pedals = BlockComponents.Math.Add(; k1=tau_max, k2=-(4.0 * T_full / ratio), __overrides = __sub_pedals_overrides))
   # Subcomponent torque_response of type BlockComponents.Continuous.FirstOrder
-  torque_response_overrides = __pop_subcomponent_overrides!(__overrides, "torque_response")
-  torque_response_dict = Dict{String, Any}()
-  torque_response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(torque_response_dict, torque_response_overrides)
-  push!(__systems, @named torque_response = BlockComponents.Continuous.FirstOrder(; T=T_actuator, __overrides = torque_response_dict))
+  __sub_torque_response_overrides = __pop_subcomponent_overrides!(__overrides, "torque_response")
+  __sub_torque_response_dict = Dict{String, Any}()
+  __sub_torque_response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_torque_response_dict, __sub_torque_response_overrides)
+  push!(__systems, @named torque_response = BlockComponents.Continuous.FirstOrder(; T=T_actuator, __overrides = __sub_torque_response_dict))
   # Subcomponent steering_response of type BlockComponents.Continuous.FirstOrder
-  steering_response_overrides = __pop_subcomponent_overrides!(__overrides, "steering_response")
-  steering_response_dict = Dict{String, Any}()
-  steering_response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(steering_response_dict, steering_response_overrides)
-  push!(__systems, @named steering_response = BlockComponents.Continuous.FirstOrder(; T=T_actuator, __overrides = steering_response_dict))
+  __sub_steering_response_overrides = __pop_subcomponent_overrides!(__overrides, "steering_response")
+  __sub_steering_response_dict = Dict{String, Any}()
+  __sub_steering_response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_steering_response_dict, __sub_steering_response_overrides)
+  push!(__systems, @named steering_response = BlockComponents.Continuous.FirstOrder(; T=T_actuator, __overrides = __sub_steering_response_dict))
   # Subcomponent steering of type RotationalComponents.Sources.Position
-  steering_overrides = __pop_subcomponent_overrides!(__overrides, "steering")
-  push!(__systems, @named steering = RotationalComponents.Sources.Position(; ref_type=VehicleComponents.RotationalComponents.Sources.ReferenceType.Exact(), __overrides = steering_overrides))
+  __sub_steering_overrides = __pop_subcomponent_overrides!(__overrides, "steering")
+  push!(__systems, @named steering = RotationalComponents.Sources.Position(; ref_type=VehicleComponents.RotationalComponents.Sources.ReferenceType.Exact(), __overrides = __sub_steering_overrides))
   # Subcomponent column of type RotationalComponents.Components.Fixed
-  column_overrides = __pop_subcomponent_overrides!(__overrides, "column")
-  push!(__systems, @named column = RotationalComponents.Components.Fixed(; __overrides = column_overrides))
+  __sub_column_overrides = __pop_subcomponent_overrides!(__overrides, "column")
+  push!(__systems, @named column = RotationalComponents.Components.Fixed(; __overrides = __sub_column_overrides))
   # Subcomponent car of type VehicleComponents.Body.Planar.Car
-  car_overrides = __pop_subcomponent_overrides!(__overrides, "car")
-  push!(__systems, @named car = VehicleComponents.Body.Planar.Car(; radius=radius, __overrides = car_overrides))
+  __sub_car_overrides = __pop_subcomponent_overrides!(__overrides, "car")
+  push!(__systems, @named car = VehicleComponents.Body.Planar.Car(; radius=radius, __overrides = __sub_car_overrides))
   # Subcomponent road of type VehicleComponents.Body.Planar.RoadGrade
-  road_overrides = __pop_subcomponent_overrides!(__overrides, "road")
-  push!(__systems, @named road = VehicleComponents.Body.Planar.RoadGrade(; __overrides = road_overrides))
+  __sub_road_overrides = __pop_subcomponent_overrides!(__overrides, "road")
+  push!(__systems, @named road = VehicleComponents.Body.Planar.RoadGrade(; __overrides = __sub_road_overrides))
   # Subcomponent tire of type BlockComponents.Sources.Constant
-  tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
-  push!(__systems, @named tire = BlockComponents.Sources.Constant(; k=0.012, __overrides = tire_overrides))
+  __sub_tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
+  push!(__systems, @named tire = BlockComponents.Sources.Constant(; k=0.012, __overrides = __sub_tire_overrides))
   # Subcomponent world of type MultibodyComponents.PlanarMechanics.World
-  world_overrides = __pop_subcomponent_overrides!(__overrides, "world")
-  push!(__systems, @named world = MultibodyComponents.PlanarMechanics.World(; g=Float64(0.0), __symbol_overrides(world_overrides)...))
+  __sub_world_overrides = __pop_subcomponent_overrides!(__overrides, "world")
+  push!(__systems, @named world = MultibodyComponents.PlanarMechanics.World(; g=Float64(0.0), __symbol_overrides(__sub_world_overrides)...))
   # Subcomponent motion of type VehicleComponents.Body.Planar.BusOut
-  motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
-  push!(__systems, @named motion = VehicleComponents.Body.Planar.BusOut(; __overrides = motion_overrides))
+  __sub_motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
+  push!(__systems, @named motion = VehicleComponents.Body.Planar.BusOut(; __overrides = __sub_motion_overrides))
   # Subcomponent shaft_speed of type BlockComponents.Math.Gain
-  shaft_speed_overrides = __pop_subcomponent_overrides!(__overrides, "shaft_speed")
-  push!(__systems, @named shaft_speed = BlockComponents.Math.Gain(; k=ratio / radius, __overrides = shaft_speed_overrides))
+  __sub_shaft_speed_overrides = __pop_subcomponent_overrides!(__overrides, "shaft_speed")
+  push!(__systems, @named shaft_speed = BlockComponents.Math.Gain(; k=ratio / radius, __overrides = __sub_shaft_speed_overrides))
   # Subcomponent blend of type VehicleComponents.Control.RegenBlendController
-  blend_overrides = __pop_subcomponent_overrides!(__overrides, "blend")
-  push!(__systems, @named blend = VehicleComponents.Control.RegenBlendController(; __overrides = blend_overrides))
+  __sub_blend_overrides = __pop_subcomponent_overrides!(__overrides, "blend")
+  push!(__systems, @named blend = VehicleComponents.Control.RegenBlendController(; __overrides = __sub_blend_overrides))
   # Subcomponent withdrawal of type VehicleComponents.Control.RegenWithdrawal
-  withdrawal_overrides = __pop_subcomponent_overrides!(__overrides, "withdrawal")
-  push!(__systems, @named withdrawal = VehicleComponents.Control.RegenWithdrawal(; __overrides = withdrawal_overrides))
+  __sub_withdrawal_overrides = __pop_subcomponent_overrides!(__overrides, "withdrawal")
+  push!(__systems, @named withdrawal = VehicleComponents.Control.RegenWithdrawal(; __overrides = __sub_withdrawal_overrides))
   # Subcomponent torque_limit of type BlockComponents.Math.Gain
-  torque_limit_overrides = __pop_subcomponent_overrides!(__overrides, "torque_limit")
-  push!(__systems, @named torque_limit = BlockComponents.Math.Gain(; k=tau_max, __overrides = torque_limit_overrides))
+  __sub_torque_limit_overrides = __pop_subcomponent_overrides!(__overrides, "torque_limit")
+  push!(__systems, @named torque_limit = BlockComponents.Math.Gain(; k=tau_max, __overrides = __sub_torque_limit_overrides))
   # Subcomponent charge_limit of type BlockComponents.Math.Gain
-  charge_limit_overrides = __pop_subcomponent_overrides!(__overrides, "charge_limit")
-  push!(__systems, @named charge_limit = BlockComponents.Math.Gain(; k=Float64(80500.0), __overrides = charge_limit_overrides))
+  __sub_charge_limit_overrides = __pop_subcomponent_overrides!(__overrides, "charge_limit")
+  push!(__systems, @named charge_limit = BlockComponents.Math.Gain(; k=Float64(80500.0), __overrides = __sub_charge_limit_overrides))
   # Subcomponent per_wheel of type BlockComponents.Math.Gain
-  per_wheel_overrides = __pop_subcomponent_overrides!(__overrides, "per_wheel")
-  push!(__systems, @named per_wheel = BlockComponents.Math.Gain(; k=ratio / 4.0, __overrides = per_wheel_overrides))
+  __sub_per_wheel_overrides = __pop_subcomponent_overrides!(__overrides, "per_wheel")
+  push!(__systems, @named per_wheel = BlockComponents.Math.Gain(; k=ratio / 4.0, __overrides = __sub_per_wheel_overrides))
   # Subcomponent ecu of type VehicleComponents.Control.BrakeControlUnit
-  ecu_overrides = __pop_subcomponent_overrides!(__overrides, "ecu")
-  push!(__systems, @named ecu = VehicleComponents.Control.BrakeControlUnit(; radius=radius, T_max=T_full, __overrides = ecu_overrides))
+  __sub_ecu_overrides = __pop_subcomponent_overrides!(__overrides, "ecu")
+  push!(__systems, @named ecu = VehicleComponents.Control.BrakeControlUnit(; radius=radius, T_max=T_full, __overrides = __sub_ecu_overrides))
   # Subcomponent actuator_fl of type VehicleComponents.Chassis.Wheel.BrakeActuator
-  actuator_fl_overrides = __pop_subcomponent_overrides!(__overrides, "actuator_fl")
-  push!(__systems, @named actuator_fl = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=T_full, __overrides = actuator_fl_overrides))
+  __sub_actuator_fl_overrides = __pop_subcomponent_overrides!(__overrides, "actuator_fl")
+  push!(__systems, @named actuator_fl = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=T_full, __overrides = __sub_actuator_fl_overrides))
   # Subcomponent mount_fl of type RotationalComponents.Components.Fixed
-  mount_fl_overrides = __pop_subcomponent_overrides!(__overrides, "mount_fl")
-  push!(__systems, @named mount_fl = RotationalComponents.Components.Fixed(; __overrides = mount_fl_overrides))
+  __sub_mount_fl_overrides = __pop_subcomponent_overrides!(__overrides, "mount_fl")
+  push!(__systems, @named mount_fl = RotationalComponents.Components.Fixed(; __overrides = __sub_mount_fl_overrides))
   # Subcomponent actuator_fr of type VehicleComponents.Chassis.Wheel.BrakeActuator
-  actuator_fr_overrides = __pop_subcomponent_overrides!(__overrides, "actuator_fr")
-  push!(__systems, @named actuator_fr = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=T_full, __overrides = actuator_fr_overrides))
+  __sub_actuator_fr_overrides = __pop_subcomponent_overrides!(__overrides, "actuator_fr")
+  push!(__systems, @named actuator_fr = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=T_full, __overrides = __sub_actuator_fr_overrides))
   # Subcomponent mount_fr of type RotationalComponents.Components.Fixed
-  mount_fr_overrides = __pop_subcomponent_overrides!(__overrides, "mount_fr")
-  push!(__systems, @named mount_fr = RotationalComponents.Components.Fixed(; __overrides = mount_fr_overrides))
+  __sub_mount_fr_overrides = __pop_subcomponent_overrides!(__overrides, "mount_fr")
+  push!(__systems, @named mount_fr = RotationalComponents.Components.Fixed(; __overrides = __sub_mount_fr_overrides))
   # Subcomponent actuator_rl of type VehicleComponents.Chassis.Wheel.BrakeActuator
-  actuator_rl_overrides = __pop_subcomponent_overrides!(__overrides, "actuator_rl")
-  push!(__systems, @named actuator_rl = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=T_full, __overrides = actuator_rl_overrides))
+  __sub_actuator_rl_overrides = __pop_subcomponent_overrides!(__overrides, "actuator_rl")
+  push!(__systems, @named actuator_rl = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=T_full, __overrides = __sub_actuator_rl_overrides))
   # Subcomponent mount_rl of type RotationalComponents.Components.Fixed
-  mount_rl_overrides = __pop_subcomponent_overrides!(__overrides, "mount_rl")
-  push!(__systems, @named mount_rl = RotationalComponents.Components.Fixed(; __overrides = mount_rl_overrides))
+  __sub_mount_rl_overrides = __pop_subcomponent_overrides!(__overrides, "mount_rl")
+  push!(__systems, @named mount_rl = RotationalComponents.Components.Fixed(; __overrides = __sub_mount_rl_overrides))
   # Subcomponent actuator_rr of type VehicleComponents.Chassis.Wheel.BrakeActuator
-  actuator_rr_overrides = __pop_subcomponent_overrides!(__overrides, "actuator_rr")
-  push!(__systems, @named actuator_rr = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=T_full, __overrides = actuator_rr_overrides))
+  __sub_actuator_rr_overrides = __pop_subcomponent_overrides!(__overrides, "actuator_rr")
+  push!(__systems, @named actuator_rr = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=T_full, __overrides = __sub_actuator_rr_overrides))
   # Subcomponent mount_rr of type RotationalComponents.Components.Fixed
-  mount_rr_overrides = __pop_subcomponent_overrides!(__overrides, "mount_rr")
-  push!(__systems, @named mount_rr = RotationalComponents.Components.Fixed(; __overrides = mount_rr_overrides))
+  __sub_mount_rr_overrides = __pop_subcomponent_overrides!(__overrides, "mount_rr")
+  push!(__systems, @named mount_rr = RotationalComponents.Components.Fixed(; __overrides = __sub_mount_rr_overrides))
   # Subcomponent battery of type VehicleComponents.Electrical.Battery.Rint
-  battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Rint(; __overrides = battery_overrides))
+  __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
+  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Rint(; __overrides = __sub_battery_overrides))
   # Subcomponent drive of type VehicleComponents.Electrical.Machines.Drive
-  drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
-  push!(__systems, @named drive = VehicleComponents.Electrical.Machines.Drive(; T_max=tau_max, __overrides = drive_overrides))
+  __sub_drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
+  push!(__systems, @named drive = VehicleComponents.Electrical.Machines.Drive(; T_max=tau_max, __overrides = __sub_drive_overrides))
   # Subcomponent reduction of type RotationalComponents.Components.IdealGear
-  reduction_overrides = __pop_subcomponent_overrides!(__overrides, "reduction")
-  push!(__systems, @named reduction = RotationalComponents.Components.IdealGear(; ratio=ratio, __overrides = reduction_overrides))
+  __sub_reduction_overrides = __pop_subcomponent_overrides!(__overrides, "reduction")
+  push!(__systems, @named reduction = RotationalComponents.Components.IdealGear(; ratio=ratio, __overrides = __sub_reduction_overrides))
   # Subcomponent differential of type MultibodyComponents.PlanarMechanics.DifferentialGear
-  differential_overrides = __pop_subcomponent_overrides!(__overrides, "differential")
-  push!(__systems, @named differential = MultibodyComponents.PlanarMechanics.DifferentialGear(; __overrides = differential_overrides))
+  __sub_differential_overrides = __pop_subcomponent_overrides!(__overrides, "differential")
+  push!(__systems, @named differential = MultibodyComponents.PlanarMechanics.DifferentialGear(; __overrides = __sub_differential_overrides))
   # Subcomponent drive_mount of type RotationalComponents.Components.Fixed
-  drive_mount_overrides = __pop_subcomponent_overrides!(__overrides, "drive_mount")
-  push!(__systems, @named drive_mount = RotationalComponents.Components.Fixed(; __overrides = drive_mount_overrides))
+  __sub_drive_mount_overrides = __pop_subcomponent_overrides!(__overrides, "drive_mount")
+  push!(__systems, @named drive_mount = RotationalComponents.Components.Fixed(; __overrides = __sub_drive_mount_overrides))
   # Subcomponent aux of type VehicleComponents.Electrical.PowerElectronics.ConstantPowerLoad
-  aux_overrides = __pop_subcomponent_overrides!(__overrides, "aux")
-  push!(__systems, @named aux = VehicleComponents.Electrical.PowerElectronics.ConstantPowerLoad(; P=Float64(300.0), __overrides = aux_overrides))
+  __sub_aux_overrides = __pop_subcomponent_overrides!(__overrides, "aux")
+  push!(__systems, @named aux = VehicleComponents.Electrical.PowerElectronics.ConstantPowerLoad(; P=Float64(300.0), __overrides = __sub_aux_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
