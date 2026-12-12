@@ -76,14 +76,14 @@ values on it: `Electronic(body(tps(R_wiper1 = 200.0)))` for a worn track,
   ### Components
   push!(__systems, @named plate = __Dyad__Spline())
   # Subcomponent controller of type VehicleComponents.Powertrain.Engine.Throttle.Controller
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.Throttle.Controller(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.Throttle.Controller(; __overrides = __sub_controller_overrides))
   # Subcomponent driver of type VehicleComponents.Powertrain.Engine.Throttle.Driver
-  driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
-  push!(__systems, @named driver = VehicleComponents.Powertrain.Engine.Throttle.Driver(; __overrides = driver_overrides))
+  __sub_driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
+  push!(__systems, @named driver = VehicleComponents.Powertrain.Engine.Throttle.Driver(; __overrides = __sub_driver_overrides))
   # Subcomponent body of type VehicleComponents.Powertrain.Engine.Throttle.Body
-  body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
-  push!(__systems, @named body = VehicleComponents.Powertrain.Engine.Throttle.Body(; __overrides = body_overrides))
+  __sub_body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
+  push!(__systems, @named body = VehicleComponents.Powertrain.Engine.Throttle.Body(; __overrides = __sub_body_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

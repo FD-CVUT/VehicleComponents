@@ -76,6 +76,7 @@ keeps the cut effective even when ABS already holds torque below driver demand.
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
+  dt < eps(1.0) && throw(ArgumentError(string("structural parameter dt = ", dt, " is below its minimum ", eps(1.0))))
 
   ### Path Parameters (functions)
 
@@ -138,26 +139,26 @@ keeps the cut effective even when ABS already holds torque below driver demand.
 
   ### Components
   # Subcomponent modulator of type VehicleComponents.Control.ABS.Modulator
-  modulator_overrides = __pop_subcomponent_overrides!(__overrides, "modulator")
-  push!(__systems, @named modulator = VehicleComponents.Control.ABS.Modulator(; dt=dt, T_p=T_p, lambda_1=lambda_1, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = modulator_overrides))
+  __sub_modulator_overrides = __pop_subcomponent_overrides!(__overrides, "modulator")
+  push!(__systems, @named modulator = VehicleComponents.Control.ABS.Modulator(; dt=dt, T_p=T_p, lambda_1=lambda_1, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = __sub_modulator_overrides))
   # Subcomponent zero of type BlockComponents.Sources.Constant
-  zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
-  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_overrides))
+  __sub_zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
+  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_zero_overrides))
   # Subcomponent positive of type BlockComponents.Math.Max
-  positive_overrides = __pop_subcomponent_overrides!(__overrides, "positive")
-  push!(__systems, @named positive = BlockComponents.Math.Max(; __overrides = positive_overrides))
+  __sub_positive_overrides = __pop_subcomponent_overrides!(__overrides, "positive")
+  push!(__systems, @named positive = BlockComponents.Math.Max(; __overrides = __sub_positive_overrides))
   # Subcomponent requested of type BlockComponents.Math.Add
-  requested_overrides = __pop_subcomponent_overrides!(__overrides, "requested")
-  push!(__systems, @named requested = BlockComponents.Math.Add(; __overrides = requested_overrides))
+  __sub_requested_overrides = __pop_subcomponent_overrides!(__overrides, "requested")
+  push!(__systems, @named requested = BlockComponents.Math.Add(; __overrides = __sub_requested_overrides))
   # Subcomponent negative of type BlockComponents.Nonlinear.Limiter
-  negative_overrides = __pop_subcomponent_overrides!(__overrides, "negative")
-  push!(__systems, @named negative = BlockComponents.Nonlinear.Limiter(; y_min=-Inf, y_max=Float64(0.0), __overrides = negative_overrides))
+  __sub_negative_overrides = __pop_subcomponent_overrides!(__overrides, "negative")
+  push!(__systems, @named negative = BlockComponents.Nonlinear.Limiter(; y_min=-Inf, y_max=Float64(0.0), __overrides = __sub_negative_overrides))
   # Subcomponent cut of type BlockComponents.Math.Add
-  cut_overrides = __pop_subcomponent_overrides!(__overrides, "cut")
-  push!(__systems, @named cut = BlockComponents.Math.Add(; __overrides = cut_overrides))
+  __sub_cut_overrides = __pop_subcomponent_overrides!(__overrides, "cut")
+  push!(__systems, @named cut = BlockComponents.Math.Add(; __overrides = __sub_cut_overrides))
   # Subcomponent floor of type BlockComponents.Nonlinear.Limiter
-  floor_overrides = __pop_subcomponent_overrides!(__overrides, "floor")
-  push!(__systems, @named floor = BlockComponents.Nonlinear.Limiter(; y_min=Float64(0.0), y_max=Inf, __overrides = floor_overrides))
+  __sub_floor_overrides = __pop_subcomponent_overrides!(__overrides, "floor")
+  push!(__systems, @named floor = BlockComponents.Nonlinear.Limiter(; y_min=Float64(0.0), y_max=Inf, __overrides = __sub_floor_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

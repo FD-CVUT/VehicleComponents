@@ -124,41 +124,41 @@ pressure.
 
   ### Components
   # Subcomponent force of type BlockComponents.Sources.Step
-  force_overrides = __pop_subcomponent_overrides!(__overrides, "force")
-  push!(__systems, @named force = BlockComponents.Sources.Step(; height=Float64(0.0), offset=5126.738521234052, start_time=0.5, __overrides = force_overrides))
+  __sub_force_overrides = __pop_subcomponent_overrides!(__overrides, "force")
+  push!(__systems, @named force = BlockComponents.Sources.Step(; height=Float64(0.0), offset=5126.738521234052, start_time=0.5, __overrides = __sub_force_overrides))
   # Subcomponent push of type TranslationalComponents.Sources.Force
-  push_overrides = __pop_subcomponent_overrides!(__overrides, "push")
-  push!(__systems, @named push = TranslationalComponents.Sources.Force(; __overrides = push_overrides))
+  __sub_push_overrides = __pop_subcomponent_overrides!(__overrides, "push")
+  push!(__systems, @named push = TranslationalComponents.Sources.Force(; __overrides = __sub_push_overrides))
   # Subcomponent ground of type TranslationalComponents.Components.Fixed
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = __sub_ground_overrides))
   # Subcomponent master of type VehicleComponents.Chassis.Brakes.MasterCylinder
-  master_overrides = __pop_subcomponent_overrides!(__overrides, "master")
-  push!(__systems, @named master = VehicleComponents.Chassis.Brakes.MasterCylinder(; continuity__graph0=medium, __overrides = master_overrides))
+  __sub_master_overrides = __pop_subcomponent_overrides!(__overrides, "master")
+  push!(__systems, @named master = VehicleComponents.Chassis.Brakes.MasterCylinder(; continuity__graph0=medium, __overrides = __sub_master_overrides))
   # Subcomponent master_mount of type TranslationalComponents.Components.Fixed
-  master_mount_overrides = __pop_subcomponent_overrides!(__overrides, "master_mount")
-  push!(__systems, @named master_mount = TranslationalComponents.Components.Fixed(; __overrides = master_mount_overrides))
+  __sub_master_mount_overrides = __pop_subcomponent_overrides!(__overrides, "master_mount")
+  push!(__systems, @named master_mount = TranslationalComponents.Components.Fixed(; __overrides = __sub_master_mount_overrides))
   # Subcomponent rear_plug of type VehicleComponents.Chassis.Brakes.ClosedHydraulicPort
-  rear_plug_overrides = __pop_subcomponent_overrides!(__overrides, "rear_plug")
-  push!(__systems, @named rear_plug = VehicleComponents.Chassis.Brakes.ClosedHydraulicPort(; continuity__graph0=medium, __overrides = rear_plug_overrides))
+  __sub_rear_plug_overrides = __pop_subcomponent_overrides!(__overrides, "rear_plug")
+  push!(__systems, @named rear_plug = VehicleComponents.Chassis.Brakes.ClosedHydraulicPort(; continuity__graph0=medium, __overrides = __sub_rear_plug_overrides))
   # Subcomponent command of type BlockComponents.Sources.Step
-  command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Step(; height=Float64(0.0), offset=Float64(4000000.0), start_time=0.5, __overrides = command_overrides))
+  __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
+  push!(__systems, @named command = BlockComponents.Sources.Step(; height=Float64(0.0), offset=Float64(4000000.0), start_time=0.5, __overrides = __sub_command_overrides))
   # Subcomponent valve of type VehicleComponents.Chassis.Brakes.ABSValve
-  valve_overrides = __pop_subcomponent_overrides!(__overrides, "valve")
-  push!(__systems, @named valve = VehicleComponents.Chassis.Brakes.ABSValve(; continuity__graph0=medium, __overrides = valve_overrides))
+  __sub_valve_overrides = __pop_subcomponent_overrides!(__overrides, "valve")
+  push!(__systems, @named valve = VehicleComponents.Chassis.Brakes.ABSValve(; continuity__graph0=medium, __overrides = __sub_valve_overrides))
   # Subcomponent line of type VehicleComponents.Chassis.Brakes.Line
-  line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
-  push!(__systems, @named line = VehicleComponents.Chassis.Brakes.Line(; continuity__graph0=medium, __overrides = line_overrides))
+  __sub_line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
+  push!(__systems, @named line = VehicleComponents.Chassis.Brakes.Line(; continuity__graph0=medium, __overrides = __sub_line_overrides))
   # Subcomponent caliper of type VehicleComponents.Chassis.Brakes.Caliper
-  caliper_overrides = __pop_subcomponent_overrides!(__overrides, "caliper")
-  push!(__systems, @named caliper = VehicleComponents.Chassis.Brakes.Caliper(; continuity__graph0=medium, __overrides = caliper_overrides))
+  __sub_caliper_overrides = __pop_subcomponent_overrides!(__overrides, "caliper")
+  push!(__systems, @named caliper = VehicleComponents.Chassis.Brakes.Caliper(; continuity__graph0=medium, __overrides = __sub_caliper_overrides))
   # Subcomponent disc of type RotationalComponents.Components.Fixed
-  disc_overrides = __pop_subcomponent_overrides!(__overrides, "disc")
-  push!(__systems, @named disc = RotationalComponents.Components.Fixed(; __overrides = disc_overrides))
+  __sub_disc_overrides = __pop_subcomponent_overrides!(__overrides, "disc")
+  push!(__systems, @named disc = RotationalComponents.Components.Fixed(; __overrides = __sub_disc_overrides))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

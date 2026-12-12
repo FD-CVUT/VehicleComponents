@@ -99,6 +99,7 @@ receives continuous demand plus its positive correction, rear select-low is bypa
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
+  dt < eps(1.0) && throw(ArgumentError(string("structural parameter dt = ", dt, " is below its minimum ", eps(1.0))))
 
   ### Path Parameters (functions)
 
@@ -174,98 +175,98 @@ receives continuous demand plus its positive correction, rear select-low is bypa
 
   ### Components
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=dt, __symbol_overrides(clock_overrides)...))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=dt, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent demand_sampler of type DiscreteComponents.Sampler
-  demand_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "demand_sampler")
-  push!(__systems, @named demand_sampler = DiscreteComponents.Sampler(; __overrides = demand_sampler_overrides))
+  __sub_demand_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "demand_sampler")
+  push!(__systems, @named demand_sampler = DiscreteComponents.Sampler(; __overrides = __sub_demand_sampler_overrides))
   # Subcomponent speed_sampler of type DiscreteComponents.Sampler
-  speed_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "speed_sampler")
-  push!(__systems, @named speed_sampler = DiscreteComponents.Sampler(; __overrides = speed_sampler_overrides))
+  __sub_speed_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "speed_sampler")
+  push!(__systems, @named speed_sampler = DiscreteComponents.Sampler(; __overrides = __sub_speed_sampler_overrides))
   # Subcomponent dT_fl_sampler of type DiscreteComponents.Sampler
-  dT_fl_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "dT_fl_sampler")
-  push!(__systems, @named dT_fl_sampler = DiscreteComponents.Sampler(; __overrides = dT_fl_sampler_overrides))
+  __sub_dT_fl_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "dT_fl_sampler")
+  push!(__systems, @named dT_fl_sampler = DiscreteComponents.Sampler(; __overrides = __sub_dT_fl_sampler_overrides))
   # Subcomponent dT_fr_sampler of type DiscreteComponents.Sampler
-  dT_fr_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "dT_fr_sampler")
-  push!(__systems, @named dT_fr_sampler = DiscreteComponents.Sampler(; __overrides = dT_fr_sampler_overrides))
+  __sub_dT_fr_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "dT_fr_sampler")
+  push!(__systems, @named dT_fr_sampler = DiscreteComponents.Sampler(; __overrides = __sub_dT_fr_sampler_overrides))
   # Subcomponent dT_rl_sampler of type DiscreteComponents.Sampler
-  dT_rl_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "dT_rl_sampler")
-  push!(__systems, @named dT_rl_sampler = DiscreteComponents.Sampler(; __overrides = dT_rl_sampler_overrides))
+  __sub_dT_rl_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "dT_rl_sampler")
+  push!(__systems, @named dT_rl_sampler = DiscreteComponents.Sampler(; __overrides = __sub_dT_rl_sampler_overrides))
   # Subcomponent dT_rr_sampler of type DiscreteComponents.Sampler
-  dT_rr_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "dT_rr_sampler")
-  push!(__systems, @named dT_rr_sampler = DiscreteComponents.Sampler(; __overrides = dT_rr_sampler_overrides))
+  __sub_dT_rr_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "dT_rr_sampler")
+  push!(__systems, @named dT_rr_sampler = DiscreteComponents.Sampler(; __overrides = __sub_dT_rr_sampler_overrides))
   # Subcomponent kappa_fl_sampler of type DiscreteComponents.Sampler
-  kappa_fl_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "kappa_fl_sampler")
-  push!(__systems, @named kappa_fl_sampler = DiscreteComponents.Sampler(; __overrides = kappa_fl_sampler_overrides))
+  __sub_kappa_fl_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "kappa_fl_sampler")
+  push!(__systems, @named kappa_fl_sampler = DiscreteComponents.Sampler(; __overrides = __sub_kappa_fl_sampler_overrides))
   # Subcomponent kappa_fr_sampler of type DiscreteComponents.Sampler
-  kappa_fr_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "kappa_fr_sampler")
-  push!(__systems, @named kappa_fr_sampler = DiscreteComponents.Sampler(; __overrides = kappa_fr_sampler_overrides))
+  __sub_kappa_fr_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "kappa_fr_sampler")
+  push!(__systems, @named kappa_fr_sampler = DiscreteComponents.Sampler(; __overrides = __sub_kappa_fr_sampler_overrides))
   # Subcomponent kappa_rl_sampler of type DiscreteComponents.Sampler
-  kappa_rl_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "kappa_rl_sampler")
-  push!(__systems, @named kappa_rl_sampler = DiscreteComponents.Sampler(; __overrides = kappa_rl_sampler_overrides))
+  __sub_kappa_rl_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "kappa_rl_sampler")
+  push!(__systems, @named kappa_rl_sampler = DiscreteComponents.Sampler(; __overrides = __sub_kappa_rl_sampler_overrides))
   # Subcomponent kappa_rr_sampler of type DiscreteComponents.Sampler
-  kappa_rr_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "kappa_rr_sampler")
-  push!(__systems, @named kappa_rr_sampler = DiscreteComponents.Sampler(; __overrides = kappa_rr_sampler_overrides))
+  __sub_kappa_rr_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "kappa_rr_sampler")
+  push!(__systems, @named kappa_rr_sampler = DiscreteComponents.Sampler(; __overrides = __sub_kappa_rr_sampler_overrides))
   # Subcomponent abs of type VehicleComponents.Control.ABS.FourChannel
-  abs_overrides = __pop_subcomponent_overrides!(__overrides, "abs")
-  push!(__systems, @named abs = VehicleComponents.Control.ABS.FourChannel(; dt=dt, T_p=T_p, lambda_1_f=lambda_1_f, lambda_1_r=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, select_low=select_low, __overrides = abs_overrides))
+  __sub_abs_overrides = __pop_subcomponent_overrides!(__overrides, "abs")
+  push!(__systems, @named abs = VehicleComponents.Control.ABS.FourChannel(; dt=dt, T_p=T_p, lambda_1_f=lambda_1_f, lambda_1_r=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, select_low=select_low, __overrides = __sub_abs_overrides))
   # Subcomponent hold_fl of type DiscreteComponents.ZeroOrderHold
-  hold_fl_overrides = __pop_subcomponent_overrides!(__overrides, "hold_fl")
-  push!(__systems, @named hold_fl = DiscreteComponents.ZeroOrderHold(; __overrides = hold_fl_overrides))
+  __sub_hold_fl_overrides = __pop_subcomponent_overrides!(__overrides, "hold_fl")
+  push!(__systems, @named hold_fl = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_fl_overrides))
   # Subcomponent hold_fr of type DiscreteComponents.ZeroOrderHold
-  hold_fr_overrides = __pop_subcomponent_overrides!(__overrides, "hold_fr")
-  push!(__systems, @named hold_fr = DiscreteComponents.ZeroOrderHold(; __overrides = hold_fr_overrides))
+  __sub_hold_fr_overrides = __pop_subcomponent_overrides!(__overrides, "hold_fr")
+  push!(__systems, @named hold_fr = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_fr_overrides))
   # Subcomponent hold_rl of type DiscreteComponents.ZeroOrderHold
-  hold_rl_overrides = __pop_subcomponent_overrides!(__overrides, "hold_rl")
-  push!(__systems, @named hold_rl = DiscreteComponents.ZeroOrderHold(; __overrides = hold_rl_overrides))
+  __sub_hold_rl_overrides = __pop_subcomponent_overrides!(__overrides, "hold_rl")
+  push!(__systems, @named hold_rl = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_rl_overrides))
   # Subcomponent hold_rr of type DiscreteComponents.ZeroOrderHold
-  hold_rr_overrides = __pop_subcomponent_overrides!(__overrides, "hold_rr")
-  push!(__systems, @named hold_rr = DiscreteComponents.ZeroOrderHold(; __overrides = hold_rr_overrides))
+  __sub_hold_rr_overrides = __pop_subcomponent_overrides!(__overrides, "hold_rr")
+  push!(__systems, @named hold_rr = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_rr_overrides))
   # Subcomponent hold_front of type DiscreteComponents.ZeroOrderHold
-  hold_front_overrides = __pop_subcomponent_overrides!(__overrides, "hold_front")
-  push!(__systems, @named hold_front = DiscreteComponents.ZeroOrderHold(; __overrides = hold_front_overrides))
+  __sub_hold_front_overrides = __pop_subcomponent_overrides!(__overrides, "hold_front")
+  push!(__systems, @named hold_front = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_front_overrides))
   # Subcomponent zero of type BlockComponents.Sources.Constant
-  zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
-  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_overrides))
+  __sub_zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
+  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_zero_overrides))
   # Subcomponent positive_fl of type BlockComponents.Math.Max
-  positive_fl_overrides = __pop_subcomponent_overrides!(__overrides, "positive_fl")
-  push!(__systems, @named positive_fl = BlockComponents.Math.Max(; __overrides = positive_fl_overrides))
+  __sub_positive_fl_overrides = __pop_subcomponent_overrides!(__overrides, "positive_fl")
+  push!(__systems, @named positive_fl = BlockComponents.Math.Max(; __overrides = __sub_positive_fl_overrides))
   # Subcomponent bypass_fl of type BlockComponents.Math.Add
-  bypass_fl_overrides = __pop_subcomponent_overrides!(__overrides, "bypass_fl")
-  push!(__systems, @named bypass_fl = BlockComponents.Math.Add(; __overrides = bypass_fl_overrides))
+  __sub_bypass_fl_overrides = __pop_subcomponent_overrides!(__overrides, "bypass_fl")
+  push!(__systems, @named bypass_fl = BlockComponents.Math.Add(; __overrides = __sub_bypass_fl_overrides))
   # Subcomponent select_fl of type VehicleComponents.Blocks.ParameterSwitch
-  select_fl_overrides = __pop_subcomponent_overrides!(__overrides, "select_fl")
-  push!(__systems, @named select_fl = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = select_fl_overrides))
+  __sub_select_fl_overrides = __pop_subcomponent_overrides!(__overrides, "select_fl")
+  push!(__systems, @named select_fl = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = __sub_select_fl_overrides))
   # Subcomponent positive_fr of type BlockComponents.Math.Max
-  positive_fr_overrides = __pop_subcomponent_overrides!(__overrides, "positive_fr")
-  push!(__systems, @named positive_fr = BlockComponents.Math.Max(; __overrides = positive_fr_overrides))
+  __sub_positive_fr_overrides = __pop_subcomponent_overrides!(__overrides, "positive_fr")
+  push!(__systems, @named positive_fr = BlockComponents.Math.Max(; __overrides = __sub_positive_fr_overrides))
   # Subcomponent bypass_fr of type BlockComponents.Math.Add
-  bypass_fr_overrides = __pop_subcomponent_overrides!(__overrides, "bypass_fr")
-  push!(__systems, @named bypass_fr = BlockComponents.Math.Add(; __overrides = bypass_fr_overrides))
+  __sub_bypass_fr_overrides = __pop_subcomponent_overrides!(__overrides, "bypass_fr")
+  push!(__systems, @named bypass_fr = BlockComponents.Math.Add(; __overrides = __sub_bypass_fr_overrides))
   # Subcomponent select_fr of type VehicleComponents.Blocks.ParameterSwitch
-  select_fr_overrides = __pop_subcomponent_overrides!(__overrides, "select_fr")
-  push!(__systems, @named select_fr = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = select_fr_overrides))
+  __sub_select_fr_overrides = __pop_subcomponent_overrides!(__overrides, "select_fr")
+  push!(__systems, @named select_fr = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = __sub_select_fr_overrides))
   # Subcomponent positive_rl of type BlockComponents.Math.Max
-  positive_rl_overrides = __pop_subcomponent_overrides!(__overrides, "positive_rl")
-  push!(__systems, @named positive_rl = BlockComponents.Math.Max(; __overrides = positive_rl_overrides))
+  __sub_positive_rl_overrides = __pop_subcomponent_overrides!(__overrides, "positive_rl")
+  push!(__systems, @named positive_rl = BlockComponents.Math.Max(; __overrides = __sub_positive_rl_overrides))
   # Subcomponent bypass_rl of type BlockComponents.Math.Add
-  bypass_rl_overrides = __pop_subcomponent_overrides!(__overrides, "bypass_rl")
-  push!(__systems, @named bypass_rl = BlockComponents.Math.Add(; __overrides = bypass_rl_overrides))
+  __sub_bypass_rl_overrides = __pop_subcomponent_overrides!(__overrides, "bypass_rl")
+  push!(__systems, @named bypass_rl = BlockComponents.Math.Add(; __overrides = __sub_bypass_rl_overrides))
   # Subcomponent select_rl of type VehicleComponents.Blocks.ParameterSwitch
-  select_rl_overrides = __pop_subcomponent_overrides!(__overrides, "select_rl")
-  push!(__systems, @named select_rl = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = select_rl_overrides))
+  __sub_select_rl_overrides = __pop_subcomponent_overrides!(__overrides, "select_rl")
+  push!(__systems, @named select_rl = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = __sub_select_rl_overrides))
   # Subcomponent positive_rr of type BlockComponents.Math.Max
-  positive_rr_overrides = __pop_subcomponent_overrides!(__overrides, "positive_rr")
-  push!(__systems, @named positive_rr = BlockComponents.Math.Max(; __overrides = positive_rr_overrides))
+  __sub_positive_rr_overrides = __pop_subcomponent_overrides!(__overrides, "positive_rr")
+  push!(__systems, @named positive_rr = BlockComponents.Math.Max(; __overrides = __sub_positive_rr_overrides))
   # Subcomponent bypass_rr of type BlockComponents.Math.Add
-  bypass_rr_overrides = __pop_subcomponent_overrides!(__overrides, "bypass_rr")
-  push!(__systems, @named bypass_rr = BlockComponents.Math.Add(; __overrides = bypass_rr_overrides))
+  __sub_bypass_rr_overrides = __pop_subcomponent_overrides!(__overrides, "bypass_rr")
+  push!(__systems, @named bypass_rr = BlockComponents.Math.Add(; __overrides = __sub_bypass_rr_overrides))
   # Subcomponent select_rr of type VehicleComponents.Blocks.ParameterSwitch
-  select_rr_overrides = __pop_subcomponent_overrides!(__overrides, "select_rr")
-  push!(__systems, @named select_rr = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = select_rr_overrides))
+  __sub_select_rr_overrides = __pop_subcomponent_overrides!(__overrides, "select_rr")
+  push!(__systems, @named select_rr = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = __sub_select_rr_overrides))
   # Subcomponent select_front of type VehicleComponents.Blocks.ParameterSwitch
-  select_front_overrides = __pop_subcomponent_overrides!(__overrides, "select_front")
-  push!(__systems, @named select_front = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = select_front_overrides))
+  __sub_select_front_overrides = __pop_subcomponent_overrides!(__overrides, "select_front")
+  push!(__systems, @named select_front = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = __sub_select_front_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

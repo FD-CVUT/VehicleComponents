@@ -60,6 +60,7 @@ reference with a 0.5 m/s floor.
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
+  dt < eps(1.0) && throw(ArgumentError(string("structural parameter dt = ", dt, " is below its minimum ", eps(1.0))))
 
   ### Path Parameters (functions)
 
@@ -96,56 +97,56 @@ reference with a 0.5 m/s floor.
 
   ### Components
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=dt, __symbol_overrides(clock_overrides)...))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=dt, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent sample_fl of type DiscreteComponents.Sampler
-  sample_fl_overrides = __pop_subcomponent_overrides!(__overrides, "sample_fl")
-  push!(__systems, @named sample_fl = DiscreteComponents.Sampler(; __overrides = sample_fl_overrides))
+  __sub_sample_fl_overrides = __pop_subcomponent_overrides!(__overrides, "sample_fl")
+  push!(__systems, @named sample_fl = DiscreteComponents.Sampler(; __overrides = __sub_sample_fl_overrides))
   # Subcomponent estimator_fl of type VehicleComponents.Control.ABS.WheelOnlyEstimator
-  estimator_fl_overrides = __pop_subcomponent_overrides!(__overrides, "estimator_fl")
-  push!(__systems, @named estimator_fl = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=dt, radius=radius, v_ref0=Float64(0.0), omega0=Float64(0.0), __overrides = estimator_fl_overrides))
+  __sub_estimator_fl_overrides = __pop_subcomponent_overrides!(__overrides, "estimator_fl")
+  push!(__systems, @named estimator_fl = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=dt, radius=radius, v_ref0=Float64(0.0), omega0=Float64(0.0), __overrides = __sub_estimator_fl_overrides))
   # Subcomponent hold_kappa_fl of type DiscreteComponents.ZeroOrderHold
-  hold_kappa_fl_overrides = __pop_subcomponent_overrides!(__overrides, "hold_kappa_fl")
-  push!(__systems, @named hold_kappa_fl = DiscreteComponents.ZeroOrderHold(; __overrides = hold_kappa_fl_overrides))
+  __sub_hold_kappa_fl_overrides = __pop_subcomponent_overrides!(__overrides, "hold_kappa_fl")
+  push!(__systems, @named hold_kappa_fl = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_kappa_fl_overrides))
   # Subcomponent sample_fr of type DiscreteComponents.Sampler
-  sample_fr_overrides = __pop_subcomponent_overrides!(__overrides, "sample_fr")
-  push!(__systems, @named sample_fr = DiscreteComponents.Sampler(; __overrides = sample_fr_overrides))
+  __sub_sample_fr_overrides = __pop_subcomponent_overrides!(__overrides, "sample_fr")
+  push!(__systems, @named sample_fr = DiscreteComponents.Sampler(; __overrides = __sub_sample_fr_overrides))
   # Subcomponent estimator_fr of type VehicleComponents.Control.ABS.WheelOnlyEstimator
-  estimator_fr_overrides = __pop_subcomponent_overrides!(__overrides, "estimator_fr")
-  push!(__systems, @named estimator_fr = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=dt, radius=radius, v_ref0=Float64(0.0), omega0=Float64(0.0), __overrides = estimator_fr_overrides))
+  __sub_estimator_fr_overrides = __pop_subcomponent_overrides!(__overrides, "estimator_fr")
+  push!(__systems, @named estimator_fr = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=dt, radius=radius, v_ref0=Float64(0.0), omega0=Float64(0.0), __overrides = __sub_estimator_fr_overrides))
   # Subcomponent hold_kappa_fr of type DiscreteComponents.ZeroOrderHold
-  hold_kappa_fr_overrides = __pop_subcomponent_overrides!(__overrides, "hold_kappa_fr")
-  push!(__systems, @named hold_kappa_fr = DiscreteComponents.ZeroOrderHold(; __overrides = hold_kappa_fr_overrides))
+  __sub_hold_kappa_fr_overrides = __pop_subcomponent_overrides!(__overrides, "hold_kappa_fr")
+  push!(__systems, @named hold_kappa_fr = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_kappa_fr_overrides))
   # Subcomponent sample_rl of type DiscreteComponents.Sampler
-  sample_rl_overrides = __pop_subcomponent_overrides!(__overrides, "sample_rl")
-  push!(__systems, @named sample_rl = DiscreteComponents.Sampler(; __overrides = sample_rl_overrides))
+  __sub_sample_rl_overrides = __pop_subcomponent_overrides!(__overrides, "sample_rl")
+  push!(__systems, @named sample_rl = DiscreteComponents.Sampler(; __overrides = __sub_sample_rl_overrides))
   # Subcomponent estimator_rl of type VehicleComponents.Control.ABS.WheelOnlyEstimator
-  estimator_rl_overrides = __pop_subcomponent_overrides!(__overrides, "estimator_rl")
-  push!(__systems, @named estimator_rl = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=dt, radius=radius, v_ref0=Float64(0.0), omega0=Float64(0.0), __overrides = estimator_rl_overrides))
+  __sub_estimator_rl_overrides = __pop_subcomponent_overrides!(__overrides, "estimator_rl")
+  push!(__systems, @named estimator_rl = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=dt, radius=radius, v_ref0=Float64(0.0), omega0=Float64(0.0), __overrides = __sub_estimator_rl_overrides))
   # Subcomponent hold_kappa_rl of type DiscreteComponents.ZeroOrderHold
-  hold_kappa_rl_overrides = __pop_subcomponent_overrides!(__overrides, "hold_kappa_rl")
-  push!(__systems, @named hold_kappa_rl = DiscreteComponents.ZeroOrderHold(; __overrides = hold_kappa_rl_overrides))
+  __sub_hold_kappa_rl_overrides = __pop_subcomponent_overrides!(__overrides, "hold_kappa_rl")
+  push!(__systems, @named hold_kappa_rl = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_kappa_rl_overrides))
   # Subcomponent sample_rr of type DiscreteComponents.Sampler
-  sample_rr_overrides = __pop_subcomponent_overrides!(__overrides, "sample_rr")
-  push!(__systems, @named sample_rr = DiscreteComponents.Sampler(; __overrides = sample_rr_overrides))
+  __sub_sample_rr_overrides = __pop_subcomponent_overrides!(__overrides, "sample_rr")
+  push!(__systems, @named sample_rr = DiscreteComponents.Sampler(; __overrides = __sub_sample_rr_overrides))
   # Subcomponent estimator_rr of type VehicleComponents.Control.ABS.WheelOnlyEstimator
-  estimator_rr_overrides = __pop_subcomponent_overrides!(__overrides, "estimator_rr")
-  push!(__systems, @named estimator_rr = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=dt, radius=radius, v_ref0=Float64(0.0), omega0=Float64(0.0), __overrides = estimator_rr_overrides))
+  __sub_estimator_rr_overrides = __pop_subcomponent_overrides!(__overrides, "estimator_rr")
+  push!(__systems, @named estimator_rr = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=dt, radius=radius, v_ref0=Float64(0.0), omega0=Float64(0.0), __overrides = __sub_estimator_rr_overrides))
   # Subcomponent hold_kappa_rr of type DiscreteComponents.ZeroOrderHold
-  hold_kappa_rr_overrides = __pop_subcomponent_overrides!(__overrides, "hold_kappa_rr")
-  push!(__systems, @named hold_kappa_rr = DiscreteComponents.ZeroOrderHold(; __overrides = hold_kappa_rr_overrides))
+  __sub_hold_kappa_rr_overrides = __pop_subcomponent_overrides!(__overrides, "hold_kappa_rr")
+  push!(__systems, @named hold_kappa_rr = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_kappa_rr_overrides))
   # Subcomponent max_front of type BlockComponents.Math.Max
-  max_front_overrides = __pop_subcomponent_overrides!(__overrides, "max_front")
-  push!(__systems, @named max_front = BlockComponents.Math.Max(; __overrides = max_front_overrides))
+  __sub_max_front_overrides = __pop_subcomponent_overrides!(__overrides, "max_front")
+  push!(__systems, @named max_front = BlockComponents.Math.Max(; __overrides = __sub_max_front_overrides))
   # Subcomponent max_rear of type BlockComponents.Math.Max
-  max_rear_overrides = __pop_subcomponent_overrides!(__overrides, "max_rear")
-  push!(__systems, @named max_rear = BlockComponents.Math.Max(; __overrides = max_rear_overrides))
+  __sub_max_rear_overrides = __pop_subcomponent_overrides!(__overrides, "max_rear")
+  push!(__systems, @named max_rear = BlockComponents.Math.Max(; __overrides = __sub_max_rear_overrides))
   # Subcomponent max_reference of type BlockComponents.Math.Max
-  max_reference_overrides = __pop_subcomponent_overrides!(__overrides, "max_reference")
-  push!(__systems, @named max_reference = BlockComponents.Math.Max(; __overrides = max_reference_overrides))
+  __sub_max_reference_overrides = __pop_subcomponent_overrides!(__overrides, "max_reference")
+  push!(__systems, @named max_reference = BlockComponents.Math.Max(; __overrides = __sub_max_reference_overrides))
   # Subcomponent hold_vx of type DiscreteComponents.ZeroOrderHold
-  hold_vx_overrides = __pop_subcomponent_overrides!(__overrides, "hold_vx")
-  push!(__systems, @named hold_vx = DiscreteComponents.ZeroOrderHold(; __overrides = hold_vx_overrides))
+  __sub_hold_vx_overrides = __pop_subcomponent_overrides!(__overrides, "hold_vx")
+  push!(__systems, @named hold_vx = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_vx_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

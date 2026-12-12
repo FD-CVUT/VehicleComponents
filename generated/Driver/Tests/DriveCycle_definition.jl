@@ -61,11 +61,11 @@ a String override in a case's `params` with `urn:mtkir:unrenderable-param-value`
 
   ### Components
   # Subcomponent cycle of type VehicleComponents.Driver.DriveCycle
-  cycle_overrides = __pop_subcomponent_overrides!(__overrides, "cycle")
-  push!(__systems, @named cycle = VehicleComponents.Driver.DriveCycle(; __overrides = cycle_overrides))
+  __sub_cycle_overrides = __pop_subcomponent_overrides!(__overrides, "cycle")
+  push!(__systems, @named cycle = VehicleComponents.Driver.DriveCycle(; __overrides = __sub_cycle_overrides))
   # Subcomponent ftp75 of type VehicleComponents.Driver.DriveCycle
-  ftp75_overrides = __pop_subcomponent_overrides!(__overrides, "ftp75")
-  push!(__systems, @named ftp75 = VehicleComponents.Driver.DriveCycle(; file="dyad://VehicleComponents/data/drive_cycles/ftp75.csv", column="v_mph", __overrides = ftp75_overrides))
+  __sub_ftp75_overrides = __pop_subcomponent_overrides!(__overrides, "ftp75")
+  push!(__systems, @named ftp75 = VehicleComponents.Driver.DriveCycle(; file="dyad://VehicleComponents/data/drive_cycles/ftp75.csv", column="v_mph", __overrides = __sub_ftp75_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

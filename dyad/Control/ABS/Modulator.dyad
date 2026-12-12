@@ -28,7 +28,7 @@ component Modulator@[input clk extends Discrete]
   phase_out = RealOutput@[clk]() {^phase_out}
   tau_lock_out = RealOutput@[clk]() {^tau_lock_out}
   lambda_dot_out = RealOutput@[clk]() {^lambda_dot_out}
-  structural parameter dt::Time(min = eps(Float64)) = SampleTime()
+  structural parameter dt::Time(min = eps(1.0)) = SampleTime()
   parameter T_p::Time(min = 0.0) = 0.03
   parameter lambda_1::Real = 0.04
   parameter lambda_lock::Real = 0.20

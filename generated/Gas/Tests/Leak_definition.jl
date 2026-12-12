@@ -110,7 +110,7 @@ atmosphere. ([`Port`](@ref))
   __assertions = []
 
   ### Equations
-  push!(__eqs, port.mdot ~ -C_leak * (p_atm - port.p))
+  push!(__eqs, port.mdot ~ -(C_leak * (p_atm - port.p)))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

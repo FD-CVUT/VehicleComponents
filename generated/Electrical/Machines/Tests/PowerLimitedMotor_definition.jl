@@ -64,20 +64,20 @@ ceiling is T_lim = min(1400, 1e6 / max(|w|, 1)).
 
   ### Components
   # Subcomponent command of type BlockComponents.Sources.Constant
-  command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=Float64(2000.0), __overrides = command_overrides))
+  __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
+  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=Float64(2000.0), __overrides = __sub_command_overrides))
   # Subcomponent motor of type VehicleComponents.Electrical.Machines.PowerLimitedMotor
-  motor_overrides = __pop_subcomponent_overrides!(__overrides, "motor")
-  push!(__systems, @named motor = VehicleComponents.Electrical.Machines.PowerLimitedMotor(; __overrides = motor_overrides))
+  __sub_motor_overrides = __pop_subcomponent_overrides!(__overrides, "motor")
+  push!(__systems, @named motor = VehicleComponents.Electrical.Machines.PowerLimitedMotor(; __overrides = __sub_motor_overrides))
   # Subcomponent dyno of type RotationalComponents.Sources.ConstantVelocity
-  dyno_overrides = __pop_subcomponent_overrides!(__overrides, "dyno")
-  dyno_dict = Dict{String, Any}()
-  dyno_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(dyno_dict, dyno_overrides)
-  push!(__systems, @named dyno = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(400.0), __overrides = dyno_dict))
+  __sub_dyno_overrides = __pop_subcomponent_overrides!(__overrides, "dyno")
+  __sub_dyno_dict = Dict{String, Any}()
+  __sub_dyno_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_dyno_dict, __sub_dyno_overrides)
+  push!(__systems, @named dyno = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(400.0), __overrides = __sub_dyno_dict))
   # Subcomponent mounts of type RotationalComponents.Components.Fixed
-  mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
-  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = mounts_overrides))
+  __sub_mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
+  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = __sub_mounts_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

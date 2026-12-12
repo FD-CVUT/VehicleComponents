@@ -59,17 +59,17 @@ housing end fixed and its shaft end held still at a constant angle per case by a
 
   ### Components
   # Subcomponent angle of type BlockComponents.Sources.Constant
-  angle_overrides = __pop_subcomponent_overrides!(__overrides, "angle")
-  push!(__systems, @named angle = BlockComponents.Sources.Constant(; k=1.46, __overrides = angle_overrides))
+  __sub_angle_overrides = __pop_subcomponent_overrides!(__overrides, "angle")
+  push!(__systems, @named angle = BlockComponents.Sources.Constant(; k=1.46, __overrides = __sub_angle_overrides))
   # Subcomponent shaft of type RotationalComponents.Sources.Position
-  shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
-  push!(__systems, @named shaft = RotationalComponents.Sources.Position(; ref_type=RotationalComponents.Sources.ReferenceType.Exact(), __overrides = shaft_overrides))
+  __sub_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
+  push!(__systems, @named shaft = RotationalComponents.Sources.Position(; ref_type=RotationalComponents.Sources.ReferenceType.Exact(), __overrides = __sub_shaft_overrides))
   # Subcomponent stops of type VehicleComponents.Powertrain.Engine.Throttle.EndStops
-  stops_overrides = __pop_subcomponent_overrides!(__overrides, "stops")
-  push!(__systems, @named stops = VehicleComponents.Powertrain.Engine.Throttle.EndStops(; __overrides = stops_overrides))
+  __sub_stops_overrides = __pop_subcomponent_overrides!(__overrides, "stops")
+  push!(__systems, @named stops = VehicleComponents.Powertrain.Engine.Throttle.EndStops(; __overrides = __sub_stops_overrides))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

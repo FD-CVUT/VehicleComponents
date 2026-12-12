@@ -96,20 +96,20 @@ at 0.
   push!(__systems, @named spline = __Dyad__Spline())
   push!(__systems, @named support = __Dyad__Spline())
   # Subcomponent delay of type BlockComponents.Nonlinear.PadeDelay
-  delay_overrides = __pop_subcomponent_overrides!(__overrides, "delay")
-  push!(__systems, @named delay = BlockComponents.Nonlinear.PadeDelay(; n=6, m=5, delayTime=T_delay, __overrides = delay_overrides))
+  __sub_delay_overrides = __pop_subcomponent_overrides!(__overrides, "delay")
+  push!(__systems, @named delay = BlockComponents.Nonlinear.PadeDelay(; n=6, m=5, delayTime=T_delay, __overrides = __sub_delay_overrides))
   # Subcomponent lag of type BlockComponents.Continuous.FirstOrder
-  lag_overrides = __pop_subcomponent_overrides!(__overrides, "lag")
-  lag_dict = Dict{String, Any}()
-  lag_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(lag_dict, lag_overrides)
-  push!(__systems, @named lag = BlockComponents.Continuous.FirstOrder(; T=T_lag, __overrides = lag_dict))
+  __sub_lag_overrides = __pop_subcomponent_overrides!(__overrides, "lag")
+  __sub_lag_dict = Dict{String, Any}()
+  __sub_lag_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_lag_dict, __sub_lag_overrides)
+  push!(__systems, @named lag = BlockComponents.Continuous.FirstOrder(; T=T_lag, __overrides = __sub_lag_dict))
   # Subcomponent limiter of type BlockComponents.Nonlinear.Limiter
-  limiter_overrides = __pop_subcomponent_overrides!(__overrides, "limiter")
-  push!(__systems, @named limiter = BlockComponents.Nonlinear.Limiter(; y_max=T_max, y_min=Float64(0.0), __overrides = limiter_overrides))
+  __sub_limiter_overrides = __pop_subcomponent_overrides!(__overrides, "limiter")
+  push!(__systems, @named limiter = BlockComponents.Nonlinear.Limiter(; y_max=T_max, y_min=Float64(0.0), __overrides = __sub_limiter_overrides))
   # Subcomponent torque of type RotationalComponents.Sources.TorqueSource
-  torque_overrides = __pop_subcomponent_overrides!(__overrides, "torque")
-  push!(__systems, @named torque = RotationalComponents.Sources.TorqueSource(; __overrides = torque_overrides))
+  __sub_torque_overrides = __pop_subcomponent_overrides!(__overrides, "torque")
+  push!(__systems, @named torque = RotationalComponents.Sources.TorqueSource(; __overrides = __sub_torque_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

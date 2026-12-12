@@ -76,41 +76,41 @@ another's value.
 
   ### Components
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent brake_clock of type DiscreteComponents.ClockPropagator
-  brake_clock_overrides = __pop_subcomponent_overrides!(__overrides, "brake_clock")
-  push!(__systems, @named brake_clock = DiscreteComponents.ClockPropagator(; __overrides = brake_clock_overrides))
+  __sub_brake_clock_overrides = __pop_subcomponent_overrides!(__overrides, "brake_clock")
+  push!(__systems, @named brake_clock = DiscreteComponents.ClockPropagator(; __overrides = __sub_brake_clock_overrides))
   # Subcomponent steer_clock of type DiscreteComponents.ClockPropagator
-  steer_clock_overrides = __pop_subcomponent_overrides!(__overrides, "steer_clock")
-  push!(__systems, @named steer_clock = DiscreteComponents.ClockPropagator(; __overrides = steer_clock_overrides))
+  __sub_steer_clock_overrides = __pop_subcomponent_overrides!(__overrides, "steer_clock")
+  push!(__systems, @named steer_clock = DiscreteComponents.ClockPropagator(; __overrides = __sub_steer_clock_overrides))
   # Subcomponent throttle_hold of type DiscreteComponents.ZeroOrderHold
-  throttle_hold_overrides = __pop_subcomponent_overrides!(__overrides, "throttle_hold")
-  push!(__systems, @named throttle_hold = DiscreteComponents.ZeroOrderHold(; __overrides = throttle_hold_overrides))
+  __sub_throttle_hold_overrides = __pop_subcomponent_overrides!(__overrides, "throttle_hold")
+  push!(__systems, @named throttle_hold = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_throttle_hold_overrides))
   # Subcomponent brake_hold of type DiscreteComponents.ZeroOrderHold
-  brake_hold_overrides = __pop_subcomponent_overrides!(__overrides, "brake_hold")
-  push!(__systems, @named brake_hold = DiscreteComponents.ZeroOrderHold(; __overrides = brake_hold_overrides))
+  __sub_brake_hold_overrides = __pop_subcomponent_overrides!(__overrides, "brake_hold")
+  push!(__systems, @named brake_hold = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_brake_hold_overrides))
   # Subcomponent steer_hold of type DiscreteComponents.ZeroOrderHold
-  steer_hold_overrides = __pop_subcomponent_overrides!(__overrides, "steer_hold")
-  push!(__systems, @named steer_hold = DiscreteComponents.ZeroOrderHold(; __overrides = steer_hold_overrides))
+  __sub_steer_hold_overrides = __pop_subcomponent_overrides!(__overrides, "steer_hold")
+  push!(__systems, @named steer_hold = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_steer_hold_overrides))
   # Subcomponent time_source of type BlockComponents.Sources.ContinuousClock
-  time_source_overrides = __pop_subcomponent_overrides!(__overrides, "time_source")
-  push!(__systems, @named time_source = BlockComponents.Sources.ContinuousClock(; __overrides = time_source_overrides))
+  __sub_time_source_overrides = __pop_subcomponent_overrides!(__overrides, "time_source")
+  push!(__systems, @named time_source = BlockComponents.Sources.ContinuousClock(; __overrides = __sub_time_source_overrides))
   # Subcomponent brake_command of type BlockComponents.Math.Gain
-  brake_command_overrides = __pop_subcomponent_overrides!(__overrides, "brake_command")
-  push!(__systems, @named brake_command = BlockComponents.Math.Gain(; k=Float64(2.0), __overrides = brake_command_overrides))
+  __sub_brake_command_overrides = __pop_subcomponent_overrides!(__overrides, "brake_command")
+  push!(__systems, @named brake_command = BlockComponents.Math.Gain(; k=Float64(2.0), __overrides = __sub_brake_command_overrides))
   # Subcomponent steer_command of type BlockComponents.Math.Gain
-  steer_command_overrides = __pop_subcomponent_overrides!(__overrides, "steer_command")
-  push!(__systems, @named steer_command = BlockComponents.Math.Gain(; k=-1.0, __overrides = steer_command_overrides))
+  __sub_steer_command_overrides = __pop_subcomponent_overrides!(__overrides, "steer_command")
+  push!(__systems, @named steer_command = BlockComponents.Math.Gain(; k=-1.0, __overrides = __sub_steer_command_overrides))
   # Subcomponent throttle_sampler of type DiscreteComponents.Sampler
-  throttle_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "throttle_sampler")
-  push!(__systems, @named throttle_sampler = DiscreteComponents.Sampler(; __overrides = throttle_sampler_overrides))
+  __sub_throttle_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "throttle_sampler")
+  push!(__systems, @named throttle_sampler = DiscreteComponents.Sampler(; __overrides = __sub_throttle_sampler_overrides))
   # Subcomponent brake_sampler of type DiscreteComponents.Sampler
-  brake_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "brake_sampler")
-  push!(__systems, @named brake_sampler = DiscreteComponents.Sampler(; __overrides = brake_sampler_overrides))
+  __sub_brake_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "brake_sampler")
+  push!(__systems, @named brake_sampler = DiscreteComponents.Sampler(; __overrides = __sub_brake_sampler_overrides))
   # Subcomponent steer_sampler of type DiscreteComponents.Sampler
-  steer_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "steer_sampler")
-  push!(__systems, @named steer_sampler = DiscreteComponents.Sampler(; __overrides = steer_sampler_overrides))
+  __sub_steer_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "steer_sampler")
+  push!(__systems, @named steer_sampler = DiscreteComponents.Sampler(; __overrides = __sub_steer_sampler_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

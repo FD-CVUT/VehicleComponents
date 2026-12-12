@@ -59,11 +59,11 @@ The atmosphere holds the hose at p = 95000 Pa whatever flows, so the leak passes
 
   ### Components
   # Subcomponent atmosphere of type VehicleComponents.Gas.Atmosphere
-  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
-  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; p=Float64(95000.0), __overrides = atmosphere_overrides))
+  __sub_atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; p=Float64(95000.0), __overrides = __sub_atmosphere_overrides))
   # Subcomponent leak of type VehicleComponents.Gas.Tests.Leak
-  leak_overrides = __pop_subcomponent_overrides!(__overrides, "leak")
-  push!(__systems, @named leak = VehicleComponents.Gas.Tests.Leak(; __overrides = leak_overrides))
+  __sub_leak_overrides = __pop_subcomponent_overrides!(__overrides, "leak")
+  push!(__systems, @named leak = VehicleComponents.Gas.Tests.Leak(; __overrides = __sub_leak_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

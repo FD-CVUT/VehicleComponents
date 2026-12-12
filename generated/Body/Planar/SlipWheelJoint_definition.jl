@@ -253,7 +253,7 @@ All variables are resolved in the planar world frame. ([`Frame2D`](@ref))
   ### Equations
   push!(__eqs, w_roll ~ ModelingToolkit.D_nounits(spline.phi))
   push!(__eqs, v_long ~ ModelingToolkit.D_nounits(frame_a.x) * cos(frame_a.phi) + ModelingToolkit.D_nounits(frame_a.y) * sin(frame_a.phi))
-  push!(__eqs, v_lat ~ -ModelingToolkit.D_nounits(frame_a.x) * sin(frame_a.phi) + ModelingToolkit.D_nounits(frame_a.y) * cos(frame_a.phi))
+  push!(__eqs, v_lat ~ -(ModelingToolkit.D_nounits(frame_a.x) * sin(frame_a.phi)) + ModelingToolkit.D_nounits(frame_a.y) * cos(frame_a.phi))
   push!(__eqs, v_slip_long ~ v_long - radius * w_roll)
   push!(__eqs, v_slip_lat ~ v_lat)
   push!(__eqs, v_slip ~ sqrt(v_slip_long ^ 2 + v_slip_lat ^ 2 + v_small ^ 2))

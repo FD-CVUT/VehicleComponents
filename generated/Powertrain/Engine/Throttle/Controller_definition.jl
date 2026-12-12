@@ -148,17 +148,17 @@ the opening drive. The gains are assumed and tuned for `Throttle.Body`'s default
 
   ### Components
   # Subcomponent setpoint of type BlockComponents.Nonlinear.Limiter
-  setpoint_overrides = __pop_subcomponent_overrides!(__overrides, "setpoint")
-  push!(__systems, @named setpoint = BlockComponents.Nonlinear.Limiter(; y_max=u_max, y_min=u_min, __overrides = setpoint_overrides))
+  __sub_setpoint_overrides = __pop_subcomponent_overrides!(__overrides, "setpoint")
+  push!(__systems, @named setpoint = BlockComponents.Nonlinear.Limiter(; y_max=u_max, y_min=u_min, __overrides = __sub_setpoint_overrides))
   # Subcomponent estimate of type BlockComponents.Math.LinearDependency
-  estimate_overrides = __pop_subcomponent_overrides!(__overrides, "estimate")
-  push!(__systems, @named estimate = BlockComponents.Math.LinearDependency(; y0=0.5, k1=0.5, k2=-0.5, __overrides = estimate_overrides))
+  __sub_estimate_overrides = __pop_subcomponent_overrides!(__overrides, "estimate")
+  push!(__systems, @named estimate = BlockComponents.Math.LinearDependency(; y0=0.5, k1=0.5, k2=-0.5, __overrides = __sub_estimate_overrides))
   # Subcomponent controller of type BlockComponents.Continuous.LimPID
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = BlockComponents.Continuous.LimPID(; k=k, Ti=Ti, Td=Td, Nd=Nd, y_max=U_batt, y_min=-U_close, __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = BlockComponents.Continuous.LimPID(; k=k, Ti=Ti, Td=Td, Nd=Nd, y_max=U_batt, y_min=-U_close, __overrides = __sub_controller_overrides))
   # Subcomponent no_feed_forward of type BlockComponents.Sources.Constant
-  no_feed_forward_overrides = __pop_subcomponent_overrides!(__overrides, "no_feed_forward")
-  push!(__systems, @named no_feed_forward = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = no_feed_forward_overrides))
+  __sub_no_feed_forward_overrides = __pop_subcomponent_overrides!(__overrides, "no_feed_forward")
+  push!(__systems, @named no_feed_forward = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_no_feed_forward_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -74,17 +74,17 @@ at zero; this catches a bypassed gate or speed not forwarded to the yaw controll
 
   ### Components
   # Subcomponent steer of type BlockComponents.Sources.Constant
-  steer_overrides = __pop_subcomponent_overrides!(__overrides, "steer")
-  push!(__systems, @named steer = BlockComponents.Sources.Constant(; k=0.5624768, __overrides = steer_overrides))
+  __sub_steer_overrides = __pop_subcomponent_overrides!(__overrides, "steer")
+  push!(__systems, @named steer = BlockComponents.Sources.Constant(; k=0.5624768, __overrides = __sub_steer_overrides))
   # Subcomponent measured of type BlockComponents.Sources.Constant
-  measured_overrides = __pop_subcomponent_overrides!(__overrides, "measured")
-  push!(__systems, @named measured = BlockComponents.Sources.Constant(; k=0.3, __overrides = measured_overrides))
+  __sub_measured_overrides = __pop_subcomponent_overrides!(__overrides, "measured")
+  push!(__systems, @named measured = BlockComponents.Sources.Constant(; k=0.3, __overrides = __sub_measured_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = __sub_speed_overrides))
   # Subcomponent esp of type VehicleComponents.Control.ESP.Controller
-  esp_overrides = __pop_subcomponent_overrides!(__overrides, "esp")
-  push!(__systems, @named esp = VehicleComponents.Control.ESP.Controller(; __overrides = esp_overrides))
+  __sub_esp_overrides = __pop_subcomponent_overrides!(__overrides, "esp")
+  push!(__systems, @named esp = VehicleComponents.Control.ESP.Controller(; __overrides = __sub_esp_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

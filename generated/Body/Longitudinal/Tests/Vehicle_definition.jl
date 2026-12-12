@@ -73,20 +73,20 @@ v(10 s) = 12.67731 · tanh(1.102506) = 10.15956 m/s.
 
   ### Components
   # Subcomponent traction of type TranslationalComponents.Sources.ConstantForce
-  traction_overrides = __pop_subcomponent_overrides!(__overrides, "traction")
-  push!(__systems, @named traction = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(500.0), __overrides = traction_overrides))
+  __sub_traction_overrides = __pop_subcomponent_overrides!(__overrides, "traction")
+  push!(__systems, @named traction = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(500.0), __overrides = __sub_traction_overrides))
   # Subcomponent grade of type BlockComponents.Sources.Constant
-  grade_overrides = __pop_subcomponent_overrides!(__overrides, "grade")
-  push!(__systems, @named grade = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = grade_overrides))
+  __sub_grade_overrides = __pop_subcomponent_overrides!(__overrides, "grade")
+  push!(__systems, @named grade = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_grade_overrides))
   # Subcomponent tire of type BlockComponents.Sources.Constant
-  tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
-  push!(__systems, @named tire = BlockComponents.Sources.Constant(; k=0.012, __overrides = tire_overrides))
+  __sub_tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
+  push!(__systems, @named tire = BlockComponents.Sources.Constant(; k=0.012, __overrides = __sub_tire_overrides))
   # Subcomponent body of type VehicleComponents.Body.Longitudinal.Vehicle
-  body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
-  push!(__systems, @named body = VehicleComponents.Body.Longitudinal.Vehicle(; __overrides = body_overrides))
+  __sub_body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
+  push!(__systems, @named body = VehicleComponents.Body.Longitudinal.Vehicle(; __overrides = __sub_body_overrides))
   # Subcomponent fixed of type TranslationalComponents.Components.Fixed
-  fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
-  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = fixed_overrides))
+  __sub_fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
+  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = __sub_fixed_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

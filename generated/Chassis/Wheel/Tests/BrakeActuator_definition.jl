@@ -67,21 +67,21 @@ tau(t) = 400 (1 - e^(-t/0.03)), so
 
   ### Components
   # Subcomponent command of type BlockComponents.Sources.Constant
-  command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=Float64(500.0), __overrides = command_overrides))
+  __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
+  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=Float64(500.0), __overrides = __sub_command_overrides))
   # Subcomponent brake of type VehicleComponents.Chassis.Wheel.BrakeActuator
-  brake_overrides = __pop_subcomponent_overrides!(__overrides, "brake")
-  push!(__systems, @named brake = VehicleComponents.Chassis.Wheel.BrakeActuator(; T=0.03, tau_max=Float64(400.0), w0=Float64(1.0), __overrides = brake_overrides))
+  __sub_brake_overrides = __pop_subcomponent_overrides!(__overrides, "brake")
+  push!(__systems, @named brake = VehicleComponents.Chassis.Wheel.BrakeActuator(; T=0.03, tau_max=Float64(400.0), w0=Float64(1.0), __overrides = __sub_brake_overrides))
   # Subcomponent wheel of type RotationalComponents.Components.Inertia
-  wheel_overrides = __pop_subcomponent_overrides!(__overrides, "wheel")
-  wheel_dict = Dict{String, Any}()
-  wheel_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  wheel_dict["w.initial"] = ModelingToolkit.default_to_parentscope(20.0)
-  merge!(wheel_dict, wheel_overrides)
-  push!(__systems, @named wheel = RotationalComponents.Components.Inertia(; J=Float64(10.0), __overrides = wheel_dict))
+  __sub_wheel_overrides = __pop_subcomponent_overrides!(__overrides, "wheel")
+  __sub_wheel_dict = Dict{String, Any}()
+  __sub_wheel_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_wheel_dict["w.initial"] = ModelingToolkit.default_to_parentscope(20.0)
+  merge!(__sub_wheel_dict, __sub_wheel_overrides)
+  push!(__systems, @named wheel = RotationalComponents.Components.Inertia(; J=Float64(10.0), __overrides = __sub_wheel_dict))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

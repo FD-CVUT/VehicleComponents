@@ -65,14 +65,14 @@ at 2.4 s the estimate is the voltage reading, 0.45. At 200 V, 2.083 V a cell, be
 
   ### Components
   # Subcomponent current of type BlockComponents.Sources.Step
-  current_overrides = __pop_subcomponent_overrides!(__overrides, "current")
-  push!(__systems, @named current = BlockComponents.Sources.Step(; height=-2.0, offset=Float64(2.0), start_time=1.1, __overrides = current_overrides))
+  __sub_current_overrides = __pop_subcomponent_overrides!(__overrides, "current")
+  push!(__systems, @named current = BlockComponents.Sources.Step(; height=-2.0, offset=Float64(2.0), start_time=1.1, __overrides = __sub_current_overrides))
   # Subcomponent voltage of type BlockComponents.Sources.Constant
-  voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
-  push!(__systems, @named voltage = BlockComponents.Sources.Constant(; k=356.064, __overrides = voltage_overrides))
+  __sub_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
+  push!(__systems, @named voltage = BlockComponents.Sources.Constant(; k=356.064, __overrides = __sub_voltage_overrides))
   # Subcomponent estimator of type VehicleComponents.Electrical.Battery.SoCEstimator
-  estimator_overrides = __pop_subcomponent_overrides!(__overrides, "estimator")
-  push!(__systems, @named estimator = VehicleComponents.Electrical.Battery.SoCEstimator(; dt=0.25, t_rest=Float64(1.0), Q_nom=Float64(10.0), __overrides = estimator_overrides))
+  __sub_estimator_overrides = __pop_subcomponent_overrides!(__overrides, "estimator")
+  push!(__systems, @named estimator = VehicleComponents.Electrical.Battery.SoCEstimator(; dt=0.25, t_rest=Float64(1.0), Q_nom=Float64(10.0), __overrides = __sub_estimator_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

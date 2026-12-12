@@ -60,17 +60,17 @@ The K0 engagement request at constant speeds and permission per case, with the d
 
   ### Components
   # Subcomponent engine of type BlockComponents.Sources.Constant
-  engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
-  push!(__systems, @named engine = BlockComponents.Sources.Constant(; k=142.4188669627373, __overrides = engine_overrides))
+  __sub_engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
+  push!(__systems, @named engine = BlockComponents.Sources.Constant(; k=142.4188669627373, __overrides = __sub_engine_overrides))
   # Subcomponent shaft of type BlockComponents.Sources.Constant
-  shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
-  push!(__systems, @named shaft = BlockComponents.Sources.Constant(; k=87.54571528003558, __overrides = shaft_overrides))
+  __sub_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
+  push!(__systems, @named shaft = BlockComponents.Sources.Constant(; k=87.54571528003558, __overrides = __sub_shaft_overrides))
   # Subcomponent permission of type BlockComponents.Sources.Constant
-  permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
-  push!(__systems, @named permission = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = permission_overrides))
+  __sub_permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
+  push!(__systems, @named permission = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_permission_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Hybrid.EngagementController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.EngagementController(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.EngagementController(; __overrides = __sub_controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -56,11 +56,11 @@ A 143 A, 403.2 V charger with a 0.1 ohm regulator droop, so the constant-voltage
 
   ### Components
   # Subcomponent voltage of type BlockComponents.Sources.Constant
-  voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
-  push!(__systems, @named voltage = BlockComponents.Sources.Constant(; k=Float64(350.0), __overrides = voltage_overrides))
+  __sub_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
+  push!(__systems, @named voltage = BlockComponents.Sources.Constant(; k=Float64(350.0), __overrides = __sub_voltage_overrides))
   # Subcomponent ceiling of type VehicleComponents.Electrical.Battery.Helpers.CCCVVoltageCurrent
-  ceiling_overrides = __pop_subcomponent_overrides!(__overrides, "ceiling")
-  push!(__systems, @named ceiling = VehicleComponents.Electrical.Battery.Helpers.CCCVVoltageCurrent(; I_cc=Float64(143.0), V_max=403.2, R_reg=0.1, __overrides = ceiling_overrides))
+  __sub_ceiling_overrides = __pop_subcomponent_overrides!(__overrides, "ceiling")
+  push!(__systems, @named ceiling = VehicleComponents.Electrical.Battery.Helpers.CCCVVoltageCurrent(; I_cc=Float64(143.0), V_max=403.2, R_reg=0.1, __overrides = __sub_ceiling_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

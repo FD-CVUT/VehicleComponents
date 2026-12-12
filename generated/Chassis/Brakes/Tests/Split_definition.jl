@@ -58,11 +58,11 @@ One `Split` with `front_fraction` 0.7 and `gain` 2, fed a constant request set p
 
   ### Components
   # Subcomponent request of type BlockComponents.Sources.Constant
-  request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
-  push!(__systems, @named request = BlockComponents.Sources.Constant(; k=Float64(1000.0), __overrides = request_overrides))
+  __sub_request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
+  push!(__systems, @named request = BlockComponents.Sources.Constant(; k=Float64(1000.0), __overrides = __sub_request_overrides))
   # Subcomponent split of type VehicleComponents.Chassis.Brakes.Split
-  split_overrides = __pop_subcomponent_overrides!(__overrides, "split")
-  push!(__systems, @named split = VehicleComponents.Chassis.Brakes.Split(; gain=Float64(2.0), front_fraction=0.7, __overrides = split_overrides))
+  __sub_split_overrides = __pop_subcomponent_overrides!(__overrides, "split")
+  push!(__systems, @named split = VehicleComponents.Chassis.Brakes.Split(; gain=Float64(2.0), front_fraction=0.7, __overrides = __sub_split_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

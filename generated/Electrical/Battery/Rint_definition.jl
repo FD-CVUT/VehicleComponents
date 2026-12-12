@@ -156,7 +156,7 @@ specification sheet); `R0` 0.1 Ohm, rounded from 96 / 2 x 2 mOhm = 0.096 Ohm (IN
   push!(__eqs, p.i + n.i ~ 0)
   push!(__eqs, i ~ n.i)
   push!(__eqs, v ~ ocv - R_s * i - v1)
-  push!(__eqs, ModelingToolkit.D_nounits(soc) ~ -i / Q_nom)
+  push!(__eqs, ModelingToolkit.D_nounits(soc) ~ -(i / Q_nom))
   push!(__eqs, SoC ~ soc)
   push!(__eqs, ocv ~ V_oc)
 

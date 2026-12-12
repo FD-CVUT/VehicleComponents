@@ -101,11 +101,11 @@ All variables are resolved in the planar world frame. ([`Frame2D`](@ref))
   push!(__systems, @named frame_a = __Dyad__Frame2D())
   push!(__systems, @named spline = __Dyad__Spline())
   # Subcomponent velocity of type MultibodyComponents.PlanarMechanics.AbsoluteVelocity
-  velocity_overrides = __pop_subcomponent_overrides!(__overrides, "velocity")
-  push!(__systems, @named velocity = MultibodyComponents.PlanarMechanics.AbsoluteVelocity(; __overrides = velocity_overrides))
+  __sub_velocity_overrides = __pop_subcomponent_overrides!(__overrides, "velocity")
+  push!(__systems, @named velocity = MultibodyComponents.PlanarMechanics.AbsoluteVelocity(; __overrides = __sub_velocity_overrides))
   # Subcomponent spin of type RotationalComponents.Sensors.VelocitySensor
-  spin_overrides = __pop_subcomponent_overrides!(__overrides, "spin")
-  push!(__systems, @named spin = RotationalComponents.Sensors.VelocitySensor(; __overrides = spin_overrides))
+  __sub_spin_overrides = __pop_subcomponent_overrides!(__overrides, "spin")
+  push!(__systems, @named spin = RotationalComponents.Sensors.VelocitySensor(; __overrides = __sub_spin_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

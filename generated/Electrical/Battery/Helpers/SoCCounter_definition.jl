@@ -124,65 +124,65 @@ the parent puts `I` on. `dt` defaults to that clock's period.
 
   ### Components
   # Subcomponent absolute_current of type BlockComponents.Math.Abs
-  absolute_current_overrides = __pop_subcomponent_overrides!(__overrides, "absolute_current")
-  push!(__systems, @named absolute_current = BlockComponents.Math.Abs(; __overrides = absolute_current_overrides))
+  __sub_absolute_current_overrides = __pop_subcomponent_overrides!(__overrides, "absolute_current")
+  push!(__systems, @named absolute_current = BlockComponents.Math.Abs(; __overrides = __sub_absolute_current_overrides))
   # Subcomponent rest_threshold of type BlockComponents.Logical.LessThreshold
-  rest_threshold_overrides = __pop_subcomponent_overrides!(__overrides, "rest_threshold")
-  push!(__systems, @named rest_threshold = BlockComponents.Logical.LessThreshold(; threshold=I_rest, __overrides = rest_threshold_overrides))
+  __sub_rest_threshold_overrides = __pop_subcomponent_overrides!(__overrides, "rest_threshold")
+  push!(__systems, @named rest_threshold = BlockComponents.Logical.LessThreshold(; threshold=I_rest, __overrides = __sub_rest_threshold_overrides))
   # Subcomponent quiet_value of type BlockComponents.Math.BooleanToReal
-  quiet_value_overrides = __pop_subcomponent_overrides!(__overrides, "quiet_value")
-  push!(__systems, @named quiet_value = BlockComponents.Math.BooleanToReal(; __overrides = quiet_value_overrides))
+  __sub_quiet_value_overrides = __pop_subcomponent_overrides!(__overrides, "quiet_value")
+  push!(__systems, @named quiet_value = BlockComponents.Math.BooleanToReal(; __overrides = __sub_quiet_value_overrides))
   # Subcomponent previous_quiet of type DiscreteComponents.UnitDelay
-  previous_quiet_overrides = __pop_subcomponent_overrides!(__overrides, "previous_quiet")
-  push!(__systems, @named previous_quiet = DiscreteComponents.UnitDelay(; initial_condition=Float64(0.0), __overrides = previous_quiet_overrides))
+  __sub_previous_quiet_overrides = __pop_subcomponent_overrides!(__overrides, "previous_quiet")
+  push!(__systems, @named previous_quiet = DiscreteComponents.UnitDelay(; initial_condition=Float64(0.0), __overrides = __sub_previous_quiet_overrides))
   # Subcomponent was_quiet of type BlockComponents.Logical.GreaterThreshold
-  was_quiet_overrides = __pop_subcomponent_overrides!(__overrides, "was_quiet")
-  push!(__systems, @named was_quiet = BlockComponents.Logical.GreaterThreshold(; threshold=0.5, __overrides = was_quiet_overrides))
+  __sub_was_quiet_overrides = __pop_subcomponent_overrides!(__overrides, "was_quiet")
+  push!(__systems, @named was_quiet = BlockComponents.Logical.GreaterThreshold(; threshold=0.5, __overrides = __sub_was_quiet_overrides))
   # Subcomponent consecutive_rest of type BlockComponents.Logical.And
-  consecutive_rest_overrides = __pop_subcomponent_overrides!(__overrides, "consecutive_rest")
-  push!(__systems, @named consecutive_rest = BlockComponents.Logical.And(; __overrides = consecutive_rest_overrides))
+  __sub_consecutive_rest_overrides = __pop_subcomponent_overrides!(__overrides, "consecutive_rest")
+  push!(__systems, @named consecutive_rest = BlockComponents.Logical.And(; __overrides = __sub_consecutive_rest_overrides))
   # Subcomponent previous_rest of type DiscreteComponents.UnitDelay
-  previous_rest_overrides = __pop_subcomponent_overrides!(__overrides, "previous_rest")
-  push!(__systems, @named previous_rest = DiscreteComponents.UnitDelay(; initial_condition=Float64(0.0), __overrides = previous_rest_overrides))
+  __sub_previous_rest_overrides = __pop_subcomponent_overrides!(__overrides, "previous_rest")
+  push!(__systems, @named previous_rest = DiscreteComponents.UnitDelay(; initial_condition=Float64(0.0), __overrides = __sub_previous_rest_overrides))
   # Subcomponent one_tick of type BlockComponents.Sources.Constant
-  one_tick_overrides = __pop_subcomponent_overrides!(__overrides, "one_tick")
-  push!(__systems, @named one_tick = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = one_tick_overrides))
+  __sub_one_tick_overrides = __pop_subcomponent_overrides!(__overrides, "one_tick")
+  push!(__systems, @named one_tick = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_one_tick_overrides))
   # Subcomponent rest_increment of type BlockComponents.Math.Add
-  rest_increment_overrides = __pop_subcomponent_overrides!(__overrides, "rest_increment")
-  push!(__systems, @named rest_increment = BlockComponents.Math.Add(; __overrides = rest_increment_overrides))
+  __sub_rest_increment_overrides = __pop_subcomponent_overrides!(__overrides, "rest_increment")
+  push!(__systems, @named rest_increment = BlockComponents.Math.Add(; __overrides = __sub_rest_increment_overrides))
   # Subcomponent zero of type BlockComponents.Sources.Constant
-  zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
-  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_overrides))
+  __sub_zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
+  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_zero_overrides))
   # Subcomponent rest_gate of type BlockComponents.Logical.Switch
-  rest_gate_overrides = __pop_subcomponent_overrides!(__overrides, "rest_gate")
-  push!(__systems, @named rest_gate = BlockComponents.Logical.Switch(; __overrides = rest_gate_overrides))
+  __sub_rest_gate_overrides = __pop_subcomponent_overrides!(__overrides, "rest_gate")
+  push!(__systems, @named rest_gate = BlockComponents.Logical.Switch(; __overrides = __sub_rest_gate_overrides))
   # Subcomponent enough_rest of type BlockComponents.Logical.GreaterEqualThreshold
-  enough_rest_overrides = __pop_subcomponent_overrides!(__overrides, "enough_rest")
-  push!(__systems, @named enough_rest = BlockComponents.Logical.GreaterEqualThreshold(; threshold=ceil(t_rest / dt - 1e-9), __overrides = enough_rest_overrides))
+  __sub_enough_rest_overrides = __pop_subcomponent_overrides!(__overrides, "enough_rest")
+  push!(__systems, @named enough_rest = BlockComponents.Logical.GreaterEqualThreshold(; threshold=ceil(t_rest / dt - 1e-9), __overrides = __sub_enough_rest_overrides))
   # Subcomponent correction_gate of type BlockComponents.Logical.And
-  correction_gate_overrides = __pop_subcomponent_overrides!(__overrides, "correction_gate")
-  push!(__systems, @named correction_gate = BlockComponents.Logical.And(; __overrides = correction_gate_overrides))
+  __sub_correction_gate_overrides = __pop_subcomponent_overrides!(__overrides, "correction_gate")
+  push!(__systems, @named correction_gate = BlockComponents.Logical.And(; __overrides = __sub_correction_gate_overrides))
   # Subcomponent previous_current of type DiscreteComponents.UnitDelay
-  previous_current_overrides = __pop_subcomponent_overrides!(__overrides, "previous_current")
-  push!(__systems, @named previous_current = DiscreteComponents.UnitDelay(; initial_condition=Float64(0.0), __overrides = previous_current_overrides))
+  __sub_previous_current_overrides = __pop_subcomponent_overrides!(__overrides, "previous_current")
+  push!(__systems, @named previous_current = DiscreteComponents.UnitDelay(; initial_condition=Float64(0.0), __overrides = __sub_previous_current_overrides))
   # Subcomponent charge_step of type BlockComponents.Math.Gain
-  charge_step_overrides = __pop_subcomponent_overrides!(__overrides, "charge_step")
-  push!(__systems, @named charge_step = BlockComponents.Math.Gain(; k=dt, __overrides = charge_step_overrides))
+  __sub_charge_step_overrides = __pop_subcomponent_overrides!(__overrides, "charge_step")
+  push!(__systems, @named charge_step = BlockComponents.Math.Gain(; k=dt, __overrides = __sub_charge_step_overrides))
   # Subcomponent capacity of type BlockComponents.Sources.Constant
-  capacity_overrides = __pop_subcomponent_overrides!(__overrides, "capacity")
-  push!(__systems, @named capacity = BlockComponents.Sources.Constant(; k=Q_nom, __overrides = capacity_overrides))
+  __sub_capacity_overrides = __pop_subcomponent_overrides!(__overrides, "capacity")
+  push!(__systems, @named capacity = BlockComponents.Sources.Constant(; k=Q_nom, __overrides = __sub_capacity_overrides))
   # Subcomponent charge_fraction of type BlockComponents.Math.Division
-  charge_fraction_overrides = __pop_subcomponent_overrides!(__overrides, "charge_fraction")
-  push!(__systems, @named charge_fraction = BlockComponents.Math.Division(; __overrides = charge_fraction_overrides))
+  __sub_charge_fraction_overrides = __pop_subcomponent_overrides!(__overrides, "charge_fraction")
+  push!(__systems, @named charge_fraction = BlockComponents.Math.Division(; __overrides = __sub_charge_fraction_overrides))
   # Subcomponent previous_estimate of type DiscreteComponents.UnitDelay
-  previous_estimate_overrides = __pop_subcomponent_overrides!(__overrides, "previous_estimate")
-  push!(__systems, @named previous_estimate = DiscreteComponents.UnitDelay(; initial_condition=SoC0, __overrides = previous_estimate_overrides))
+  __sub_previous_estimate_overrides = __pop_subcomponent_overrides!(__overrides, "previous_estimate")
+  push!(__systems, @named previous_estimate = DiscreteComponents.UnitDelay(; initial_condition=SoC0, __overrides = __sub_previous_estimate_overrides))
   # Subcomponent coulomb_step of type BlockComponents.Math.Add
-  coulomb_step_overrides = __pop_subcomponent_overrides!(__overrides, "coulomb_step")
-  push!(__systems, @named coulomb_step = BlockComponents.Math.Add(; k2=-1.0, __overrides = coulomb_step_overrides))
+  __sub_coulomb_step_overrides = __pop_subcomponent_overrides!(__overrides, "coulomb_step")
+  push!(__systems, @named coulomb_step = BlockComponents.Math.Add(; k2=-1.0, __overrides = __sub_coulomb_step_overrides))
   # Subcomponent estimate_gate of type BlockComponents.Logical.Switch
-  estimate_gate_overrides = __pop_subcomponent_overrides!(__overrides, "estimate_gate")
-  push!(__systems, @named estimate_gate = BlockComponents.Logical.Switch(; __overrides = estimate_gate_overrides))
+  __sub_estimate_gate_overrides = __pop_subcomponent_overrides!(__overrides, "estimate_gate")
+  push!(__systems, @named estimate_gate = BlockComponents.Logical.Switch(; __overrides = __sub_estimate_gate_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

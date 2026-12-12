@@ -58,17 +58,17 @@ after 25000 s has covered 1 - 1/e of the way, to 304.47121 K.
 
   ### Components
   # Subcomponent heater of type ThermalComponents.Sources.FixedHeatFlow
-  heater_overrides = __pop_subcomponent_overrides!(__overrides, "heater")
-  push!(__systems, @named heater = ThermalComponents.Sources.FixedHeatFlow(; Q_flow=Float64(0.0), __overrides = heater_overrides))
+  __sub_heater_overrides = __pop_subcomponent_overrides!(__overrides, "heater")
+  push!(__systems, @named heater = ThermalComponents.Sources.FixedHeatFlow(; Q_flow=Float64(0.0), __overrides = __sub_heater_overrides))
   # Subcomponent pack of type VehicleComponents.Electrical.Battery.PackThermal
-  pack_overrides = __pop_subcomponent_overrides!(__overrides, "pack")
-  pack_dict = Dict{String, Any}()
-  pack_dict["capacity.T0"] = ModelingToolkit.default_to_parentscope(308.15)
-  merge!(pack_dict, pack_overrides)
-  push!(__systems, @named pack = VehicleComponents.Electrical.Battery.PackThermal(; __overrides = pack_dict))
+  __sub_pack_overrides = __pop_subcomponent_overrides!(__overrides, "pack")
+  __sub_pack_dict = Dict{String, Any}()
+  __sub_pack_dict["capacity.T0"] = ModelingToolkit.default_to_parentscope(308.15)
+  merge!(__sub_pack_dict, __sub_pack_overrides)
+  push!(__systems, @named pack = VehicleComponents.Electrical.Battery.PackThermal(; __overrides = __sub_pack_dict))
   # Subcomponent air of type ThermalComponents.Sources.FixedTemperature
-  air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
-  push!(__systems, @named air = ThermalComponents.Sources.FixedTemperature(; T=298.15, __overrides = air_overrides))
+  __sub_air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
+  push!(__systems, @named air = ThermalComponents.Sources.FixedTemperature(; T=298.15, __overrides = __sub_air_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

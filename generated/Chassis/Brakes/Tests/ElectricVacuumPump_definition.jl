@@ -62,11 +62,11 @@ and Q/V_h = 0.49e-3/0.05e-3 = 9.8 /s. From 101325 Pa the pressure is
 
   ### Components
   # Subcomponent drive of type BlockComponents.Sources.Constant
-  drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
-  push!(__systems, @named drive = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = drive_overrides))
+  __sub_drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
+  push!(__systems, @named drive = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_drive_overrides))
   # Subcomponent pump of type VehicleComponents.Chassis.Brakes.ElectricVacuumPump
-  pump_overrides = __pop_subcomponent_overrides!(__overrides, "pump")
-  push!(__systems, @named pump = VehicleComponents.Chassis.Brakes.ElectricVacuumPump(; __overrides = pump_overrides))
+  __sub_pump_overrides = __pop_subcomponent_overrides!(__overrides, "pump")
+  push!(__systems, @named pump = VehicleComponents.Chassis.Brakes.ElectricVacuumPump(; __overrides = __sub_pump_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

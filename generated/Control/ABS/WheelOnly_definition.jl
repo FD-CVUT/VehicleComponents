@@ -89,6 +89,7 @@ The wrapper defaults `omega0` and `v_ref0` to zero (stationary before the first 
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
+  dt < eps(1.0) && throw(ArgumentError(string("structural parameter dt = ", dt, " is below its minimum ", eps(1.0))))
 
   ### Path Parameters (functions)
 
@@ -168,11 +169,11 @@ The wrapper defaults `omega0` and `v_ref0` to zero (stationary before the first 
 
   ### Components
   # Subcomponent estimator of type VehicleComponents.Control.ABS.WheelOnlyEstimator
-  estimator_overrides = __pop_subcomponent_overrides!(__overrides, "estimator")
-  push!(__systems, @named estimator = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=dt, radius=radius, a_ref=a_ref, v_ref0=v_ref0, omega0=omega0, v_eps=v_eps, __overrides = estimator_overrides))
+  __sub_estimator_overrides = __pop_subcomponent_overrides!(__overrides, "estimator")
+  push!(__systems, @named estimator = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=dt, radius=radius, a_ref=a_ref, v_ref0=v_ref0, omega0=omega0, v_eps=v_eps, __overrides = __sub_estimator_overrides))
   # Subcomponent modulator of type VehicleComponents.Control.ABS.Modulator
-  modulator_overrides = __pop_subcomponent_overrides!(__overrides, "modulator")
-  push!(__systems, @named modulator = VehicleComponents.Control.ABS.Modulator(; dt=dt, T_p=T_p, lambda_1=lambda_1, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = modulator_overrides))
+  __sub_modulator_overrides = __pop_subcomponent_overrides!(__overrides, "modulator")
+  push!(__systems, @named modulator = VehicleComponents.Control.ABS.Modulator(; dt=dt, T_p=T_p, lambda_1=lambda_1, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = __sub_modulator_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

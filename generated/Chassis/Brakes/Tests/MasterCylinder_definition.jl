@@ -77,38 +77,38 @@ x_rod = 2.5e-3 + (V_f + V_r)/4.908738521e-4.
 
   ### Components
   # Subcomponent force of type BlockComponents.Sources.Step
-  force_overrides = __pop_subcomponent_overrides!(__overrides, "force")
-  push!(__systems, @named force = BlockComponents.Sources.Step(; height=Float64(0.0), offset=Float64(1000.0), start_time=0.5, __overrides = force_overrides))
+  __sub_force_overrides = __pop_subcomponent_overrides!(__overrides, "force")
+  push!(__systems, @named force = BlockComponents.Sources.Step(; height=Float64(0.0), offset=Float64(1000.0), start_time=0.5, __overrides = __sub_force_overrides))
   # Subcomponent push of type TranslationalComponents.Sources.Force
-  push_overrides = __pop_subcomponent_overrides!(__overrides, "push")
-  push!(__systems, @named push = TranslationalComponents.Sources.Force(; __overrides = push_overrides))
+  __sub_push_overrides = __pop_subcomponent_overrides!(__overrides, "push")
+  push!(__systems, @named push = TranslationalComponents.Sources.Force(; __overrides = __sub_push_overrides))
   # Subcomponent ground of type TranslationalComponents.Components.Fixed
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = __sub_ground_overrides))
   # Subcomponent master of type VehicleComponents.Chassis.Brakes.MasterCylinder
-  master_overrides = __pop_subcomponent_overrides!(__overrides, "master")
-  push!(__systems, @named master = VehicleComponents.Chassis.Brakes.MasterCylinder(; continuity__graph0=medium, __overrides = master_overrides))
+  __sub_master_overrides = __pop_subcomponent_overrides!(__overrides, "master")
+  push!(__systems, @named master = VehicleComponents.Chassis.Brakes.MasterCylinder(; continuity__graph0=medium, __overrides = __sub_master_overrides))
   # Subcomponent master_mount of type TranslationalComponents.Components.Fixed
-  master_mount_overrides = __pop_subcomponent_overrides!(__overrides, "master_mount")
-  push!(__systems, @named master_mount = TranslationalComponents.Components.Fixed(; __overrides = master_mount_overrides))
+  __sub_master_mount_overrides = __pop_subcomponent_overrides!(__overrides, "master_mount")
+  push!(__systems, @named master_mount = TranslationalComponents.Components.Fixed(; __overrides = __sub_master_mount_overrides))
   # Subcomponent line_f of type VehicleComponents.Chassis.Brakes.Line
-  line_f_overrides = __pop_subcomponent_overrides!(__overrides, "line_f")
-  push!(__systems, @named line_f = VehicleComponents.Chassis.Brakes.Line(; continuity__graph0=medium, __overrides = line_f_overrides))
+  __sub_line_f_overrides = __pop_subcomponent_overrides!(__overrides, "line_f")
+  push!(__systems, @named line_f = VehicleComponents.Chassis.Brakes.Line(; continuity__graph0=medium, __overrides = __sub_line_f_overrides))
   # Subcomponent line_r of type VehicleComponents.Chassis.Brakes.Line
-  line_r_overrides = __pop_subcomponent_overrides!(__overrides, "line_r")
-  push!(__systems, @named line_r = VehicleComponents.Chassis.Brakes.Line(; L=Float64(4.0), continuity__graph0=medium, __overrides = line_r_overrides))
+  __sub_line_r_overrides = __pop_subcomponent_overrides!(__overrides, "line_r")
+  push!(__systems, @named line_r = VehicleComponents.Chassis.Brakes.Line(; L=Float64(4.0), continuity__graph0=medium, __overrides = __sub_line_r_overrides))
   # Subcomponent caliper_f of type VehicleComponents.Chassis.Brakes.Caliper
-  caliper_f_overrides = __pop_subcomponent_overrides!(__overrides, "caliper_f")
-  push!(__systems, @named caliper_f = VehicleComponents.Chassis.Brakes.Caliper(; continuity__graph0=medium, __overrides = caliper_f_overrides))
+  __sub_caliper_f_overrides = __pop_subcomponent_overrides!(__overrides, "caliper_f")
+  push!(__systems, @named caliper_f = VehicleComponents.Chassis.Brakes.Caliper(; continuity__graph0=medium, __overrides = __sub_caliper_f_overrides))
   # Subcomponent caliper_r of type VehicleComponents.Chassis.Brakes.Caliper
-  caliper_r_overrides = __pop_subcomponent_overrides!(__overrides, "caliper_r")
-  push!(__systems, @named caliper_r = VehicleComponents.Chassis.Brakes.Caliper(; K=0.000199, V0=3e-7, K1=Float64(2500000000000.0), K3=Float64(7.5e+24), continuity__graph0=medium, __overrides = caliper_r_overrides))
+  __sub_caliper_r_overrides = __pop_subcomponent_overrides!(__overrides, "caliper_r")
+  push!(__systems, @named caliper_r = VehicleComponents.Chassis.Brakes.Caliper(; K=0.000199, V0=3e-7, K1=Float64(2500000000000.0), K3=Float64(7.5e+24), continuity__graph0=medium, __overrides = __sub_caliper_r_overrides))
   # Subcomponent disc of type RotationalComponents.Components.Fixed
-  disc_overrides = __pop_subcomponent_overrides!(__overrides, "disc")
-  push!(__systems, @named disc = RotationalComponents.Components.Fixed(; __overrides = disc_overrides))
+  __sub_disc_overrides = __pop_subcomponent_overrides!(__overrides, "disc")
+  push!(__systems, @named disc = RotationalComponents.Components.Fixed(; __overrides = __sub_disc_overrides))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

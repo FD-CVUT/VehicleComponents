@@ -85,20 +85,20 @@ Unlike the course's thresholded 0/1 output, `y` is the latch's continuous lag wi
 
   ### Components
   # Subcomponent intervention of type BlockComponents.Logical.GreaterThreshold
-  intervention_overrides = __pop_subcomponent_overrides!(__overrides, "intervention")
-  push!(__systems, @named intervention = BlockComponents.Logical.GreaterThreshold(; threshold=0.5, __overrides = intervention_overrides))
+  __sub_intervention_overrides = __pop_subcomponent_overrides!(__overrides, "intervention")
+  push!(__systems, @named intervention = BlockComponents.Logical.GreaterThreshold(; threshold=0.5, __overrides = __sub_intervention_overrides))
   # Subcomponent slow of type BlockComponents.Logical.LessThreshold
-  slow_overrides = __pop_subcomponent_overrides!(__overrides, "slow")
-  push!(__systems, @named slow = BlockComponents.Logical.LessThreshold(; threshold=0.5, __overrides = slow_overrides))
+  __sub_slow_overrides = __pop_subcomponent_overrides!(__overrides, "slow")
+  push!(__systems, @named slow = BlockComponents.Logical.LessThreshold(; threshold=0.5, __overrides = __sub_slow_overrides))
   # Subcomponent pedal_released of type BlockComponents.Logical.LessThreshold
-  pedal_released_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_released")
-  push!(__systems, @named pedal_released = BlockComponents.Logical.LessThreshold(; threshold=0.01, __overrides = pedal_released_overrides))
+  __sub_pedal_released_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_released")
+  push!(__systems, @named pedal_released = BlockComponents.Logical.LessThreshold(; threshold=0.01, __overrides = __sub_pedal_released_overrides))
   # Subcomponent reset_request of type BlockComponents.Logical.Or
-  reset_request_overrides = __pop_subcomponent_overrides!(__overrides, "reset_request")
-  push!(__systems, @named reset_request = BlockComponents.Logical.Or(; __overrides = reset_request_overrides))
+  __sub_reset_request_overrides = __pop_subcomponent_overrides!(__overrides, "reset_request")
+  push!(__systems, @named reset_request = BlockComponents.Logical.Or(; __overrides = __sub_reset_request_overrides))
   # Subcomponent latch of type VehicleComponents.Blocks.HysteresisLatch
-  latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
-  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = latch_overrides))
+  __sub_latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
+  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = __sub_latch_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

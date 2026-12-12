@@ -100,7 +100,7 @@ withdrawal. The blend controller allocates the remaining demand to friction brak
   __assertions = []
 
   ### Equations
-  push!(__eqs, ModelingToolkit.D_nounits(allow) ~ ifelse(abs_active > 0.5, -allow / T_withdraw, (1.0 - allow) / T_return))
+  push!(__eqs, ModelingToolkit.D_nounits(allow) ~ ifelse(abs_active > 0.5, -(allow / T_withdraw), (1.0 - allow) / T_return))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

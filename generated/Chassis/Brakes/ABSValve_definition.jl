@@ -187,7 +187,7 @@ initial 0.0, p_hold = initial 8e6)`. `T_v` lumps the electronics' and the soleno
   push!(__eqs, ModelingToolkit.D_nounits(p_hold) ~ (p_target - p_hold) / T_v)
   push!(__eqs, ModelingToolkit.D_nounits(y) ~ (ifelse(p_cmd >= p_a, 1.0, 0.0) - y) / T_v)
   push!(__eqs, p_b ~ min(p_a + dp_check, y * p_a + (1.0 - y) * p_hold))
-  push!(__eqs, port_a.m_flow ~ -y * port_b.m_flow + (1.0 - y) * ifelse((1.0 - y) * (p_hold - p_a) > dp_check, -port_b.m_flow, max(-port_b.m_flow, 0.0) - return_dump * max(port_b.m_flow, 0.0)))
+  push!(__eqs, port_a.m_flow ~ -(y * port_b.m_flow) + (1.0 - y) * ifelse((1.0 - y) * (p_hold - p_a) > dp_check, -port_b.m_flow, max(-port_b.m_flow, 0.0) - return_dump * max(port_b.m_flow, 0.0)))
   push!(__eqs, m_dump ~ port_a.m_flow + port_b.m_flow)
 
   # Return completely constructed System

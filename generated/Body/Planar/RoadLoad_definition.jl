@@ -106,26 +106,26 @@ All variables are resolved in the planar world frame. ([`Frame2D`](@ref))
   ### Components
   push!(__systems, @named chassis = __Dyad__Frame2D())
   # Subcomponent speed of type MultibodyComponents.PlanarMechanics.AbsoluteVelocity
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = MultibodyComponents.PlanarMechanics.AbsoluteVelocity(; __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = MultibodyComponents.PlanarMechanics.AbsoluteVelocity(; __overrides = __sub_speed_overrides))
   # Subcomponent follower of type TranslationalComponents.Sources.VelocitySource
-  follower_overrides = __pop_subcomponent_overrides!(__overrides, "follower")
-  push!(__systems, @named follower = TranslationalComponents.Sources.VelocitySource(; ref_type=TranslationalComponents.Sources.ReferenceType.Exact(), __overrides = follower_overrides))
+  __sub_follower_overrides = __pop_subcomponent_overrides!(__overrides, "follower")
+  push!(__systems, @named follower = TranslationalComponents.Sources.VelocitySource(; ref_type=TranslationalComponents.Sources.ReferenceType.Exact(), __overrides = __sub_follower_overrides))
   # Subcomponent ground of type TranslationalComponents.Components.Fixed
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = __sub_ground_overrides))
   # Subcomponent sensor of type TranslationalComponents.Sensors.ForceSensor
-  sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
-  push!(__systems, @named sensor = TranslationalComponents.Sensors.ForceSensor(; __overrides = sensor_overrides))
+  __sub_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
+  push!(__systems, @named sensor = TranslationalComponents.Sensors.ForceSensor(; __overrides = __sub_sensor_overrides))
   # Subcomponent law of type VehicleComponents.Body.Longitudinal.RoadLoad
-  law_overrides = __pop_subcomponent_overrides!(__overrides, "law")
-  push!(__systems, @named law = VehicleComponents.Body.Longitudinal.RoadLoad(; m=m, CdA=CdA, rho=rho, g=g, __overrides = law_overrides))
+  __sub_law_overrides = __pop_subcomponent_overrides!(__overrides, "law")
+  push!(__systems, @named law = VehicleComponents.Body.Longitudinal.RoadLoad(; m=m, CdA=CdA, rho=rho, g=g, __overrides = __sub_law_overrides))
   # Subcomponent zero of type BlockComponents.Sources.Constant
-  zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
-  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_overrides))
+  __sub_zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
+  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_zero_overrides))
   # Subcomponent force of type MultibodyComponents.PlanarMechanics.WorldForceTorque
-  force_overrides = __pop_subcomponent_overrides!(__overrides, "force")
-  push!(__systems, @named force = MultibodyComponents.PlanarMechanics.WorldForceTorque(; resolve_in_frame=MultibodyComponents.ResolveInFrame.FrameB(), render=false, __overrides = force_overrides))
+  __sub_force_overrides = __pop_subcomponent_overrides!(__overrides, "force")
+  push!(__systems, @named force = MultibodyComponents.PlanarMechanics.WorldForceTorque(; resolve_in_frame=MultibodyComponents.ResolveInFrame.FrameB(), render=false, __overrides = __sub_force_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

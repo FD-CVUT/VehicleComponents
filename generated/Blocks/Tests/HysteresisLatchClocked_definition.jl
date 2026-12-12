@@ -62,26 +62,26 @@ it jumps from 0.5 to 0.6.
 
   ### Components
   # Subcomponent rise of type BlockComponents.Sources.Ramp
-  rise_overrides = __pop_subcomponent_overrides!(__overrides, "rise")
-  push!(__systems, @named rise = BlockComponents.Sources.Ramp(; height=Float64(1.0), duration=Float64(1.0), start_time=Float64(0.0), __overrides = rise_overrides))
+  __sub_rise_overrides = __pop_subcomponent_overrides!(__overrides, "rise")
+  push!(__systems, @named rise = BlockComponents.Sources.Ramp(; height=Float64(1.0), duration=Float64(1.0), start_time=Float64(0.0), __overrides = __sub_rise_overrides))
   # Subcomponent sampler of type DiscreteComponents.Sampler
-  sampler_overrides = __pop_subcomponent_overrides!(__overrides, "sampler")
-  push!(__systems, @named sampler = DiscreteComponents.Sampler(; __overrides = sampler_overrides))
+  __sub_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "sampler")
+  push!(__systems, @named sampler = DiscreteComponents.Sampler(; __overrides = __sub_sampler_overrides))
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=0.1, __symbol_overrides(clock_overrides)...))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=0.1, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent hold of type DiscreteComponents.ZeroOrderHold
-  hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
-  push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; __overrides = hold_overrides))
+  __sub_hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
+  push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_overrides))
   # Subcomponent above of type BlockComponents.Logical.GreaterThreshold
-  above_overrides = __pop_subcomponent_overrides!(__overrides, "above")
-  push!(__systems, @named above = BlockComponents.Logical.GreaterThreshold(; threshold=0.55, __overrides = above_overrides))
+  __sub_above_overrides = __pop_subcomponent_overrides!(__overrides, "above")
+  push!(__systems, @named above = BlockComponents.Logical.GreaterThreshold(; threshold=0.55, __overrides = __sub_above_overrides))
   # Subcomponent below of type BlockComponents.Logical.LessThreshold
-  below_overrides = __pop_subcomponent_overrides!(__overrides, "below")
-  push!(__systems, @named below = BlockComponents.Logical.LessThreshold(; threshold=-1.0, __overrides = below_overrides))
+  __sub_below_overrides = __pop_subcomponent_overrides!(__overrides, "below")
+  push!(__systems, @named below = BlockComponents.Logical.LessThreshold(; threshold=-1.0, __overrides = __sub_below_overrides))
   # Subcomponent latch of type VehicleComponents.Blocks.HysteresisLatch
-  latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
-  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; __overrides = latch_overrides))
+  __sub_latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
+  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; __overrides = __sub_latch_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

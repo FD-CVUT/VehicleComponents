@@ -224,32 +224,32 @@ the course's choice.
   push!(__systems, @named spline = __Dyad__Spline())
   push!(__systems, @named support = __Dyad__Spline())
   # Subcomponent resistor of type ElectricalComponents.Analog.Basic.Resistor
-  resistor_overrides = __pop_subcomponent_overrides!(__overrides, "resistor")
-  push!(__systems, @named resistor = ElectricalComponents.Analog.Basic.Resistor(; R=R, __overrides = resistor_overrides))
+  __sub_resistor_overrides = __pop_subcomponent_overrides!(__overrides, "resistor")
+  push!(__systems, @named resistor = ElectricalComponents.Analog.Basic.Resistor(; R=R, __overrides = __sub_resistor_overrides))
   # Subcomponent inductor of type ElectricalComponents.Analog.Basic.Inductor
-  inductor_overrides = __pop_subcomponent_overrides!(__overrides, "inductor")
-  inductor_dict = Dict{String, Any}()
-  inductor_dict["i.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(inductor_dict, inductor_overrides)
-  push!(__systems, @named inductor = ElectricalComponents.Analog.Basic.Inductor(; L=L, __overrides = inductor_dict))
+  __sub_inductor_overrides = __pop_subcomponent_overrides!(__overrides, "inductor")
+  __sub_inductor_dict = Dict{String, Any}()
+  __sub_inductor_dict["i.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_inductor_dict, __sub_inductor_overrides)
+  push!(__systems, @named inductor = ElectricalComponents.Analog.Basic.Inductor(; L=L, __overrides = __sub_inductor_dict))
   # Subcomponent emf of type VehicleComponents.Electrical.Machines.FieldEMF
-  emf_overrides = __pop_subcomponent_overrides!(__overrides, "emf")
-  push!(__systems, @named emf = VehicleComponents.Electrical.Machines.FieldEMF(; k=k, __overrides = emf_overrides))
+  __sub_emf_overrides = __pop_subcomponent_overrides!(__overrides, "emf")
+  push!(__systems, @named emf = VehicleComponents.Electrical.Machines.FieldEMF(; k=k, __overrides = __sub_emf_overrides))
   # Subcomponent rotor of type RotationalComponents.Components.Inertia
-  rotor_overrides = __pop_subcomponent_overrides!(__overrides, "rotor")
-  push!(__systems, @named rotor = RotationalComponents.Components.Inertia(; J=J, __overrides = rotor_overrides))
+  __sub_rotor_overrides = __pop_subcomponent_overrides!(__overrides, "rotor")
+  push!(__systems, @named rotor = RotationalComponents.Components.Inertia(; J=J, __overrides = __sub_rotor_overrides))
   # Subcomponent friction of type RotationalComponents.Sources.SignTorque
-  friction_overrides = __pop_subcomponent_overrides!(__overrides, "friction")
-  push!(__systems, @named friction = RotationalComponents.Sources.SignTorque(; tau_nominal=-T_f, reg=RotationalComponents.Sources.Regularization.Linear(), w0=w_reg, __overrides = friction_overrides))
+  __sub_friction_overrides = __pop_subcomponent_overrides!(__overrides, "friction")
+  push!(__systems, @named friction = RotationalComponents.Sources.SignTorque(; tau_nominal=-T_f, reg=RotationalComponents.Sources.Regularization.Linear(), w0=w_reg, __overrides = __sub_friction_overrides))
   # Subcomponent iron of type RotationalComponents.Sources.SignTorque
-  iron_overrides = __pop_subcomponent_overrides!(__overrides, "iron")
-  push!(__systems, @named iron = RotationalComponents.Sources.SignTorque(; tau_nominal=-K_i, reg=RotationalComponents.Sources.Regularization.Linear(), w0=w_reg, __overrides = iron_overrides))
+  __sub_iron_overrides = __pop_subcomponent_overrides!(__overrides, "iron")
+  push!(__systems, @named iron = RotationalComponents.Sources.SignTorque(; tau_nominal=-K_i, reg=RotationalComponents.Sources.Regularization.Linear(), w0=w_reg, __overrides = __sub_iron_overrides))
   # Subcomponent windage of type RotationalComponents.Sources.QuadraticSpeedDependentTorque
-  windage_overrides = __pop_subcomponent_overrides!(__overrides, "windage")
-  push!(__systems, @named windage = RotationalComponents.Sources.QuadraticSpeedDependentTorque(; tau_nominal=-k_w * w_base ^ 2, w_nominal=w_base, TorqueDirection=false, __overrides = windage_overrides))
+  __sub_windage_overrides = __pop_subcomponent_overrides!(__overrides, "windage")
+  push!(__systems, @named windage = RotationalComponents.Sources.QuadraticSpeedDependentTorque(; tau_nominal=-(k_w * w_base ^ 2), w_nominal=w_base, TorqueDirection=false, __overrides = __sub_windage_overrides))
   # Subcomponent constant_loss of type RotationalComponents.Sources.InverseSpeedDependentTorque
-  constant_loss_overrides = __pop_subcomponent_overrides!(__overrides, "constant_loss")
-  push!(__systems, @named constant_loss = RotationalComponents.Sources.InverseSpeedDependentTorque(; tau_nominal=-C / w_reg, w_nominal=w_reg, w0=w_reg, TorqueDirection=false, __overrides = constant_loss_overrides))
+  __sub_constant_loss_overrides = __pop_subcomponent_overrides!(__overrides, "constant_loss")
+  push!(__systems, @named constant_loss = RotationalComponents.Sources.InverseSpeedDependentTorque(; tau_nominal=-(C / w_reg), w_nominal=w_reg, w0=w_reg, TorqueDirection=false, __overrides = __sub_constant_loss_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

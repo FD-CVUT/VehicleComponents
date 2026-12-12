@@ -209,20 +209,20 @@ and the compiler does not reject that wiring. ([`CarBus`](@ref))
   push!(__systems, @named spin_rr = __Dyad__Spline())
   push!(__systems, @named bus = VehicleComponents.Body.Planar.CarBus())
   # Subcomponent chassis of type VehicleComponents.Body.Planar.Chassis
-  chassis_overrides = __pop_subcomponent_overrides!(__overrides, "chassis")
-  push!(__systems, @named chassis = VehicleComponents.Body.Planar.Chassis(; m=m, Iz=Iz, a=a, b=b, tw=tw, radius=radius, i_s=i_s, t_k=t_k, ackermann=ackermann, h_cg=h_cg, load_transfer=load_transfer, T_lt=T_lt, __overrides = chassis_overrides))
+  __sub_chassis_overrides = __pop_subcomponent_overrides!(__overrides, "chassis")
+  push!(__systems, @named chassis = VehicleComponents.Body.Planar.Chassis(; m=m, Iz=Iz, a=a, b=b, tw=tw, radius=radius, i_s=i_s, t_k=t_k, ackermann=ackermann, h_cg=h_cg, load_transfer=load_transfer, T_lt=T_lt, __overrides = __sub_chassis_overrides))
   # Subcomponent fl of type VehicleComponents.Body.Planar.Wheel
-  fl_overrides = __pop_subcomponent_overrides!(__overrides, "fl")
-  push!(__systems, @named fl = VehicleComponents.Body.Planar.Wheel(; grip=grip, radius=radius, J=J, mu_A=mu_A, mu_S=mu_S, sAdhesion=sAdhesion_f, __overrides = fl_overrides))
+  __sub_fl_overrides = __pop_subcomponent_overrides!(__overrides, "fl")
+  push!(__systems, @named fl = VehicleComponents.Body.Planar.Wheel(; grip=grip, radius=radius, J=J, mu_A=mu_A, mu_S=mu_S, sAdhesion=sAdhesion_f, __overrides = __sub_fl_overrides))
   # Subcomponent fr of type VehicleComponents.Body.Planar.Wheel
-  fr_overrides = __pop_subcomponent_overrides!(__overrides, "fr")
-  push!(__systems, @named fr = VehicleComponents.Body.Planar.Wheel(; grip=grip, radius=radius, J=J, mu_A=mu_A, mu_S=mu_S, sAdhesion=sAdhesion_f, __overrides = fr_overrides))
+  __sub_fr_overrides = __pop_subcomponent_overrides!(__overrides, "fr")
+  push!(__systems, @named fr = VehicleComponents.Body.Planar.Wheel(; grip=grip, radius=radius, J=J, mu_A=mu_A, mu_S=mu_S, sAdhesion=sAdhesion_f, __overrides = __sub_fr_overrides))
   # Subcomponent rl of type VehicleComponents.Body.Planar.Wheel
-  rl_overrides = __pop_subcomponent_overrides!(__overrides, "rl")
-  push!(__systems, @named rl = VehicleComponents.Body.Planar.Wheel(; grip=grip, radius=radius, J=J, mu_A=mu_A, mu_S=mu_S, sAdhesion=sAdhesion_r, __overrides = rl_overrides))
+  __sub_rl_overrides = __pop_subcomponent_overrides!(__overrides, "rl")
+  push!(__systems, @named rl = VehicleComponents.Body.Planar.Wheel(; grip=grip, radius=radius, J=J, mu_A=mu_A, mu_S=mu_S, sAdhesion=sAdhesion_r, __overrides = __sub_rl_overrides))
   # Subcomponent rr of type VehicleComponents.Body.Planar.Wheel
-  rr_overrides = __pop_subcomponent_overrides!(__overrides, "rr")
-  push!(__systems, @named rr = VehicleComponents.Body.Planar.Wheel(; grip=grip, radius=radius, J=J, mu_A=mu_A, mu_S=mu_S, sAdhesion=sAdhesion_r, __overrides = rr_overrides))
+  __sub_rr_overrides = __pop_subcomponent_overrides!(__overrides, "rr")
+  push!(__systems, @named rr = VehicleComponents.Body.Planar.Wheel(; grip=grip, radius=radius, J=J, mu_A=mu_A, mu_S=mu_S, sAdhesion=sAdhesion_r, __overrides = __sub_rr_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

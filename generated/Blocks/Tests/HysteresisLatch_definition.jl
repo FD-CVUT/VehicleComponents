@@ -81,29 +81,29 @@ rises from 0 to 1 over the first second, holds 1 until 2 s and falls back to 0 b
 
   ### Components
   # Subcomponent rise of type BlockComponents.Sources.Ramp
-  rise_overrides = __pop_subcomponent_overrides!(__overrides, "rise")
-  push!(__systems, @named rise = BlockComponents.Sources.Ramp(; height=Float64(1.0), duration=Float64(1.0), start_time=Float64(0.0), __overrides = rise_overrides))
+  __sub_rise_overrides = __pop_subcomponent_overrides!(__overrides, "rise")
+  push!(__systems, @named rise = BlockComponents.Sources.Ramp(; height=Float64(1.0), duration=Float64(1.0), start_time=Float64(0.0), __overrides = __sub_rise_overrides))
   # Subcomponent fall of type BlockComponents.Sources.Ramp
-  fall_overrides = __pop_subcomponent_overrides!(__overrides, "fall")
-  push!(__systems, @named fall = BlockComponents.Sources.Ramp(; height=-1.0, duration=Float64(1.0), start_time=Float64(2.0), __overrides = fall_overrides))
+  __sub_fall_overrides = __pop_subcomponent_overrides!(__overrides, "fall")
+  push!(__systems, @named fall = BlockComponents.Sources.Ramp(; height=-1.0, duration=Float64(1.0), start_time=Float64(2.0), __overrides = __sub_fall_overrides))
   # Subcomponent signal of type BlockComponents.Math.Add3
-  signal_overrides = __pop_subcomponent_overrides!(__overrides, "signal")
-  push!(__systems, @named signal = BlockComponents.Math.Add3(; k3=Float64(0.0), __overrides = signal_overrides))
+  __sub_signal_overrides = __pop_subcomponent_overrides!(__overrides, "signal")
+  push!(__systems, @named signal = BlockComponents.Math.Add3(; k3=Float64(0.0), __overrides = __sub_signal_overrides))
   # Subcomponent above of type BlockComponents.Logical.GreaterThreshold
-  above_overrides = __pop_subcomponent_overrides!(__overrides, "above")
-  push!(__systems, @named above = BlockComponents.Logical.GreaterThreshold(; threshold=0.6, __overrides = above_overrides))
+  __sub_above_overrides = __pop_subcomponent_overrides!(__overrides, "above")
+  push!(__systems, @named above = BlockComponents.Logical.GreaterThreshold(; threshold=0.6, __overrides = __sub_above_overrides))
   # Subcomponent below of type BlockComponents.Logical.LessThreshold
-  below_overrides = __pop_subcomponent_overrides!(__overrides, "below")
-  push!(__systems, @named below = BlockComponents.Logical.LessThreshold(; threshold=0.4, __overrides = below_overrides))
+  __sub_below_overrides = __pop_subcomponent_overrides!(__overrides, "below")
+  push!(__systems, @named below = BlockComponents.Logical.LessThreshold(; threshold=0.4, __overrides = __sub_below_overrides))
   # Subcomponent latch of type VehicleComponents.Blocks.HysteresisLatch
-  latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
-  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; __overrides = latch_overrides))
+  __sub_latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
+  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; __overrides = __sub_latch_overrides))
   # Subcomponent amplify of type BlockComponents.Math.Gain
-  amplify_overrides = __pop_subcomponent_overrides!(__overrides, "amplify")
-  push!(__systems, @named amplify = BlockComponents.Math.Gain(; k=Float64(10000.0), __overrides = amplify_overrides))
+  __sub_amplify_overrides = __pop_subcomponent_overrides!(__overrides, "amplify")
+  push!(__systems, @named amplify = BlockComponents.Math.Gain(; k=Float64(10000.0), __overrides = __sub_amplify_overrides))
   # Subcomponent saturate of type BlockComponents.Nonlinear.Limiter
-  saturate_overrides = __pop_subcomponent_overrides!(__overrides, "saturate")
-  push!(__systems, @named saturate = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = saturate_overrides))
+  __sub_saturate_overrides = __pop_subcomponent_overrides!(__overrides, "saturate")
+  push!(__systems, @named saturate = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = __sub_saturate_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -77,31 +77,31 @@ backward at 0.7 · 3000/1400 = 1.5 m/s².
 
   ### Components
   # Subcomponent drive of type RotationalComponents.Sources.ConstantTorque
-  drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
-  push!(__systems, @named drive = RotationalComponents.Sources.ConstantTorque(; tau_constant=Float64(600.0), __overrides = drive_overrides))
+  __sub_drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
+  push!(__systems, @named drive = RotationalComponents.Sources.ConstantTorque(; tau_constant=Float64(600.0), __overrides = __sub_drive_overrides))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
   # Subcomponent inertia of type RotationalComponents.Components.Inertia
-  inertia_overrides = __pop_subcomponent_overrides!(__overrides, "inertia")
-  inertia_dict = Dict{String, Any}()
-  inertia_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  inertia_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(inertia_dict, inertia_overrides)
-  push!(__systems, @named inertia = RotationalComponents.Components.Inertia(; J=Float64(1.0), __overrides = inertia_dict))
+  __sub_inertia_overrides = __pop_subcomponent_overrides!(__overrides, "inertia")
+  __sub_inertia_dict = Dict{String, Any}()
+  __sub_inertia_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_inertia_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_inertia_dict, __sub_inertia_overrides)
+  push!(__systems, @named inertia = RotationalComponents.Components.Inertia(; J=Float64(1.0), __overrides = __sub_inertia_dict))
   # Subcomponent wheel of type VehicleComponents.Chassis.Wheel.Slip
-  wheel_overrides = __pop_subcomponent_overrides!(__overrides, "wheel")
-  push!(__systems, @named wheel = VehicleComponents.Chassis.Wheel.Slip(; __overrides = wheel_overrides))
+  __sub_wheel_overrides = __pop_subcomponent_overrides!(__overrides, "wheel")
+  push!(__systems, @named wheel = VehicleComponents.Chassis.Wheel.Slip(; __overrides = __sub_wheel_overrides))
   # Subcomponent body of type TranslationalComponents.Components.Mass
-  body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
-  body_dict = Dict{String, Any}()
-  body_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  body_dict["v.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(body_dict, body_overrides)
-  push!(__systems, @named body = TranslationalComponents.Components.Mass(; m=Float64(1400.0), __overrides = body_dict))
+  __sub_body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
+  __sub_body_dict = Dict{String, Any}()
+  __sub_body_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_body_dict["v.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_body_dict, __sub_body_overrides)
+  push!(__systems, @named body = TranslationalComponents.Components.Mass(; m=Float64(1400.0), __overrides = __sub_body_dict))
   # Subcomponent road of type BlockComponents.Sources.Constant
-  road_overrides = __pop_subcomponent_overrides!(__overrides, "road")
-  push!(__systems, @named road = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = road_overrides))
+  __sub_road_overrides = __pop_subcomponent_overrides!(__overrides, "road")
+  push!(__systems, @named road = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_road_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

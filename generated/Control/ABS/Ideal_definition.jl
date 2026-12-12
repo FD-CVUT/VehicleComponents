@@ -111,26 +111,26 @@ starts with zero filtered slip; sensor, actuator and sampling dynamics are outsi
 
   ### Components
   # Subcomponent predictor of type VehicleComponents.Control.Helpers.SlipPredictor
-  predictor_overrides = __pop_subcomponent_overrides!(__overrides, "predictor")
-  push!(__systems, @named predictor = VehicleComponents.Control.Helpers.SlipPredictor(; T_p=T_p, T_f=T_f, __overrides = predictor_overrides))
+  __sub_predictor_overrides = __pop_subcomponent_overrides!(__overrides, "predictor")
+  push!(__systems, @named predictor = VehicleComponents.Control.Helpers.SlipPredictor(; T_p=T_p, T_f=T_f, __overrides = __sub_predictor_overrides))
   # Subcomponent excessive_slip of type BlockComponents.Logical.LessThreshold
-  excessive_slip_overrides = __pop_subcomponent_overrides!(__overrides, "excessive_slip")
-  push!(__systems, @named excessive_slip = BlockComponents.Logical.LessThreshold(; threshold=-lambda_target, __overrides = excessive_slip_overrides))
+  __sub_excessive_slip_overrides = __pop_subcomponent_overrides!(__overrides, "excessive_slip")
+  push!(__systems, @named excessive_slip = BlockComponents.Logical.LessThreshold(; threshold=-lambda_target, __overrides = __sub_excessive_slip_overrides))
   # Subcomponent above_minimum_speed of type BlockComponents.Logical.GreaterThreshold
-  above_minimum_speed_overrides = __pop_subcomponent_overrides!(__overrides, "above_minimum_speed")
-  push!(__systems, @named above_minimum_speed = BlockComponents.Logical.GreaterThreshold(; threshold=v_min, __overrides = above_minimum_speed_overrides))
+  __sub_above_minimum_speed_overrides = __pop_subcomponent_overrides!(__overrides, "above_minimum_speed")
+  push!(__systems, @named above_minimum_speed = BlockComponents.Logical.GreaterThreshold(; threshold=v_min, __overrides = __sub_above_minimum_speed_overrides))
   # Subcomponent decrease of type BlockComponents.Sources.Constant
-  decrease_overrides = __pop_subcomponent_overrides!(__overrides, "decrease")
-  push!(__systems, @named decrease = BlockComponents.Sources.Constant(; k=-k_dec, __overrides = decrease_overrides))
+  __sub_decrease_overrides = __pop_subcomponent_overrides!(__overrides, "decrease")
+  push!(__systems, @named decrease = BlockComponents.Sources.Constant(; k=-k_dec, __overrides = __sub_decrease_overrides))
   # Subcomponent increase of type BlockComponents.Sources.Constant
-  increase_overrides = __pop_subcomponent_overrides!(__overrides, "increase")
-  push!(__systems, @named increase = BlockComponents.Sources.Constant(; k=k_inc, __overrides = increase_overrides))
+  __sub_increase_overrides = __pop_subcomponent_overrides!(__overrides, "increase")
+  push!(__systems, @named increase = BlockComponents.Sources.Constant(; k=k_inc, __overrides = __sub_increase_overrides))
   # Subcomponent rate of type BlockComponents.Logical.Switch
-  rate_overrides = __pop_subcomponent_overrides!(__overrides, "rate")
-  push!(__systems, @named rate = BlockComponents.Logical.Switch(; __overrides = rate_overrides))
+  __sub_rate_overrides = __pop_subcomponent_overrides!(__overrides, "rate")
+  push!(__systems, @named rate = BlockComponents.Logical.Switch(; __overrides = __sub_rate_overrides))
   # Subcomponent modulation of type VehicleComponents.Control.Helpers.ClippedRateIntegrator
-  modulation_overrides = __pop_subcomponent_overrides!(__overrides, "modulation")
-  push!(__systems, @named modulation = VehicleComponents.Control.Helpers.ClippedRateIntegrator(; T_track=T_track, __overrides = modulation_overrides))
+  __sub_modulation_overrides = __pop_subcomponent_overrides!(__overrides, "modulation")
+  push!(__systems, @named modulation = VehicleComponents.Control.Helpers.ClippedRateIntegrator(; T_track=T_track, __overrides = __sub_modulation_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

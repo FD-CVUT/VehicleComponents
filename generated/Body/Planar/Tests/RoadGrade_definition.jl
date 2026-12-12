@@ -63,23 +63,23 @@ reads 0.
 
   ### Components
   # Subcomponent forward of type BlockComponents.Sources.Constant
-  forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
-  push!(__systems, @named forward = BlockComponents.Sources.Constant(; k=Float64(55.0), __overrides = forward_overrides))
+  __sub_forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
+  push!(__systems, @named forward = BlockComponents.Sources.Constant(; k=Float64(55.0), __overrides = __sub_forward_overrides))
   # Subcomponent sideways of type BlockComponents.Sources.Constant
-  sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
-  push!(__systems, @named sideways = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = sideways_overrides))
+  __sub_sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
+  push!(__systems, @named sideways = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_sideways_overrides))
   # Subcomponent motion of type MultibodyComponents.PlanarMechanics.PrescribedVelocity
-  motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
-  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; r_start=[Float64(420.0), Float64(0.0)], __overrides = motion_overrides))
+  __sub_motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
+  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; r_start=[Float64(420.0), Float64(0.0)], __overrides = __sub_motion_overrides))
   # Subcomponent turn of type MultibodyComponents.PlanarMechanics.FixedRotation
-  turn_overrides = __pop_subcomponent_overrides!(__overrides, "turn")
-  push!(__systems, @named turn = MultibodyComponents.PlanarMechanics.FixedRotation(; alpha=1.5707963267948966, render=false, __overrides = turn_overrides))
+  __sub_turn_overrides = __pop_subcomponent_overrides!(__overrides, "turn")
+  push!(__systems, @named turn = MultibodyComponents.PlanarMechanics.FixedRotation(; alpha=1.5707963267948966, render=false, __overrides = __sub_turn_overrides))
   # Subcomponent along of type VehicleComponents.Body.Planar.RoadGrade
-  along_overrides = __pop_subcomponent_overrides!(__overrides, "along")
-  push!(__systems, @named along = VehicleComponents.Body.Planar.RoadGrade(; road=VehicleComponents.Road.slope("dyad://VehicleComponents/data/roads/ramp_z.crg"), __overrides = along_overrides))
+  __sub_along_overrides = __pop_subcomponent_overrides!(__overrides, "along")
+  push!(__systems, @named along = VehicleComponents.Body.Planar.RoadGrade(; road=VehicleComponents.Road.slope("dyad://VehicleComponents/data/roads/ramp_z.crg"), __overrides = __sub_along_overrides))
   # Subcomponent across of type VehicleComponents.Body.Planar.RoadGrade
-  across_overrides = __pop_subcomponent_overrides!(__overrides, "across")
-  push!(__systems, @named across = VehicleComponents.Body.Planar.RoadGrade(; road=VehicleComponents.Road.slope("dyad://VehicleComponents/data/roads/ramp_z.crg"), __overrides = across_overrides))
+  __sub_across_overrides = __pop_subcomponent_overrides!(__overrides, "across")
+  push!(__systems, @named across = VehicleComponents.Body.Planar.RoadGrade(; road=VehicleComponents.Road.slope("dyad://VehicleComponents/data/roads/ramp_z.crg"), __overrides = __sub_across_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

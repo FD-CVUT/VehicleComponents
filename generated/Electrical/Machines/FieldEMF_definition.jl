@@ -153,7 +153,7 @@ which this element does not carry.
   push!(__eqs, phi ~ rotor.phi - housing.phi)
   push!(__eqs, w ~ ModelingToolkit.D_nounits(phi))
   push!(__eqs, v ~ field * k * w)
-  push!(__eqs, tau ~ -field * k * i)
+  push!(__eqs, tau ~ -(field * k * i))
   push!(__eqs, tau ~ rotor.tau)
   push!(__eqs, 0 ~ housing.tau + rotor.tau)
 

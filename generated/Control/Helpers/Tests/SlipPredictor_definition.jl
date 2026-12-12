@@ -57,11 +57,11 @@ For a ramp of slope 0.5/s starting at zero the prediction is
 
   ### Components
   # Subcomponent slip of type BlockComponents.Sources.Ramp
-  slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
-  push!(__systems, @named slip = BlockComponents.Sources.Ramp(; offset=-0.2, height=Float64(0.0), duration=Float64(1.0), start_time=Float64(0.0), __overrides = slip_overrides))
+  __sub_slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
+  push!(__systems, @named slip = BlockComponents.Sources.Ramp(; offset=-0.2, height=Float64(0.0), duration=Float64(1.0), start_time=Float64(0.0), __overrides = __sub_slip_overrides))
   # Subcomponent predictor of type VehicleComponents.Control.Helpers.SlipPredictor
-  predictor_overrides = __pop_subcomponent_overrides!(__overrides, "predictor")
-  push!(__systems, @named predictor = VehicleComponents.Control.Helpers.SlipPredictor(; T_p=0.2, T_f=0.1, __overrides = predictor_overrides))
+  __sub_predictor_overrides = __pop_subcomponent_overrides!(__overrides, "predictor")
+  push!(__systems, @named predictor = VehicleComponents.Control.Helpers.SlipPredictor(; T_p=0.2, T_f=0.1, __overrides = __sub_predictor_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

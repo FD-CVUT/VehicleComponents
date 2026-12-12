@@ -67,19 +67,19 @@ torque asked the current stays at 0, and the shaft coasts down against the machi
 
   ### Components
   # Subcomponent torque of type BlockComponents.Sources.Constant
-  torque_overrides = __pop_subcomponent_overrides!(__overrides, "torque")
-  push!(__systems, @named torque = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = torque_overrides))
+  __sub_torque_overrides = __pop_subcomponent_overrides!(__overrides, "torque")
+  push!(__systems, @named torque = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_torque_overrides))
   # Subcomponent battery of type VehicleComponents.Electrical.Battery.Rint
-  battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  battery_dict = Dict{String, Any}()
-  battery_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.5)
-  merge!(battery_dict, battery_overrides)
-  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Rint(; V_oc=Float64(270.0), R0=0.0462, Q_nom=10000.0 * 3600.0 / 270.0, __overrides = battery_dict))
+  __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
+  __sub_battery_dict = Dict{String, Any}()
+  __sub_battery_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.5)
+  merge!(__sub_battery_dict, __sub_battery_overrides)
+  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Rint(; V_oc=Float64(270.0), R0=0.0462, Q_nom=10000.0 * 3600.0 / 270.0, __overrides = __sub_battery_dict))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
   # Subcomponent drive of type VehicleComponents.Electrical.Machines.Drive
-  drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
+  __sub_drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
   __drive_apply_exclude = Set{String}(["machine.friction.reg", "machine.iron.reg", "machine.windage.TorqueDirection", "machine.constant_loss.TorqueDirection"])
   __drive_apply_schema = Dict{String,NamedTuple}(
     "T_max" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
@@ -192,20 +192,20 @@ torque asked the current stays at 0, and the shaft coasts down against the machi
   __drive_apply_1_flat = __dyad_flatten(__drive_apply_1)
   __dyad_check_apply(__drive_apply_1_flat, __drive_apply_schema, "dyad://VehicleComponents/Electrical/Machines/Drive/EngineGenerator60kW.toml")
   __drive_apply_1_ovr = __dyad_apply_overrides(__drive_apply_1, __drive_apply_1_flat, __drive_apply_exclude, __drive_apply_schema)
-  drive_dict = Dict{String, Any}()
-  merge!(drive_dict, __drive_apply_1_ovr)
-  merge!(drive_dict, drive_overrides)
-  push!(__systems, @named drive = VehicleComponents.Electrical.Machines.Drive(; __overrides = drive_dict))
+  __sub_drive_dict = Dict{String, Any}()
+  merge!(__sub_drive_dict, __drive_apply_1_ovr)
+  merge!(__sub_drive_dict, __sub_drive_overrides)
+  push!(__systems, @named drive = VehicleComponents.Electrical.Machines.Drive(; __overrides = __sub_drive_dict))
   # Subcomponent rotor of type RotationalComponents.Components.Inertia
-  rotor_overrides = __pop_subcomponent_overrides!(__overrides, "rotor")
-  rotor_dict = Dict{String, Any}()
-  rotor_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  rotor_dict["w.initial"] = ModelingToolkit.default_to_parentscope(100 * pi)
-  merge!(rotor_dict, rotor_overrides)
-  push!(__systems, @named rotor = RotationalComponents.Components.Inertia(; J=0.5, __overrides = rotor_dict))
+  __sub_rotor_overrides = __pop_subcomponent_overrides!(__overrides, "rotor")
+  __sub_rotor_dict = Dict{String, Any}()
+  __sub_rotor_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_rotor_dict["w.initial"] = ModelingToolkit.default_to_parentscope(100 * pi)
+  merge!(__sub_rotor_dict, __sub_rotor_overrides)
+  push!(__systems, @named rotor = RotationalComponents.Components.Inertia(; J=0.5, __overrides = __sub_rotor_dict))
   # Subcomponent mounts of type RotationalComponents.Components.Fixed
-  mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
-  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = mounts_overrides))
+  __sub_mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
+  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = __sub_mounts_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

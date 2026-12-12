@@ -82,32 +82,32 @@ p_mc = (F_out - 218)/4.908738521e-4. The plugs keep V_disp at 0, so the pedal si
 
   ### Components
   # Subcomponent command of type BlockComponents.Sources.Step
-  command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Step(; height=0.5, offset=Float64(1.0), start_time=0.5, __overrides = command_overrides))
+  __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
+  push!(__systems, @named command = BlockComponents.Sources.Step(; height=0.5, offset=Float64(1.0), start_time=0.5, __overrides = __sub_command_overrides))
   # Subcomponent pedal of type VehicleComponents.Chassis.Brakes.Pedal
-  pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
-  push!(__systems, @named pedal = VehicleComponents.Chassis.Brakes.Pedal(; __overrides = pedal_overrides))
+  __sub_pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
+  push!(__systems, @named pedal = VehicleComponents.Chassis.Brakes.Pedal(; __overrides = __sub_pedal_overrides))
   # Subcomponent booster of type VehicleComponents.Chassis.Brakes.StaticBooster
-  booster_overrides = __pop_subcomponent_overrides!(__overrides, "booster")
-  push!(__systems, @named booster = VehicleComponents.Chassis.Brakes.StaticBooster(; __overrides = booster_overrides))
+  __sub_booster_overrides = __pop_subcomponent_overrides!(__overrides, "booster")
+  push!(__systems, @named booster = VehicleComponents.Chassis.Brakes.StaticBooster(; __overrides = __sub_booster_overrides))
   # Subcomponent master of type VehicleComponents.Chassis.Brakes.MasterCylinder
-  master_overrides = __pop_subcomponent_overrides!(__overrides, "master")
-  push!(__systems, @named master = VehicleComponents.Chassis.Brakes.MasterCylinder(; continuity__graph0=medium, __overrides = master_overrides))
+  __sub_master_overrides = __pop_subcomponent_overrides!(__overrides, "master")
+  push!(__systems, @named master = VehicleComponents.Chassis.Brakes.MasterCylinder(; continuity__graph0=medium, __overrides = __sub_master_overrides))
   # Subcomponent pivot of type TranslationalComponents.Components.Fixed
-  pivot_overrides = __pop_subcomponent_overrides!(__overrides, "pivot")
-  push!(__systems, @named pivot = TranslationalComponents.Components.Fixed(; __overrides = pivot_overrides))
+  __sub_pivot_overrides = __pop_subcomponent_overrides!(__overrides, "pivot")
+  push!(__systems, @named pivot = TranslationalComponents.Components.Fixed(; __overrides = __sub_pivot_overrides))
   # Subcomponent booster_mount of type TranslationalComponents.Components.Fixed
-  booster_mount_overrides = __pop_subcomponent_overrides!(__overrides, "booster_mount")
-  push!(__systems, @named booster_mount = TranslationalComponents.Components.Fixed(; __overrides = booster_mount_overrides))
+  __sub_booster_mount_overrides = __pop_subcomponent_overrides!(__overrides, "booster_mount")
+  push!(__systems, @named booster_mount = TranslationalComponents.Components.Fixed(; __overrides = __sub_booster_mount_overrides))
   # Subcomponent master_mount of type TranslationalComponents.Components.Fixed
-  master_mount_overrides = __pop_subcomponent_overrides!(__overrides, "master_mount")
-  push!(__systems, @named master_mount = TranslationalComponents.Components.Fixed(; __overrides = master_mount_overrides))
+  __sub_master_mount_overrides = __pop_subcomponent_overrides!(__overrides, "master_mount")
+  push!(__systems, @named master_mount = TranslationalComponents.Components.Fixed(; __overrides = __sub_master_mount_overrides))
   # Subcomponent front_plug of type VehicleComponents.Chassis.Brakes.ClosedHydraulicPort
-  front_plug_overrides = __pop_subcomponent_overrides!(__overrides, "front_plug")
-  push!(__systems, @named front_plug = VehicleComponents.Chassis.Brakes.ClosedHydraulicPort(; continuity__graph0=medium, __overrides = front_plug_overrides))
+  __sub_front_plug_overrides = __pop_subcomponent_overrides!(__overrides, "front_plug")
+  push!(__systems, @named front_plug = VehicleComponents.Chassis.Brakes.ClosedHydraulicPort(; continuity__graph0=medium, __overrides = __sub_front_plug_overrides))
   # Subcomponent rear_plug of type VehicleComponents.Chassis.Brakes.ClosedHydraulicPort
-  rear_plug_overrides = __pop_subcomponent_overrides!(__overrides, "rear_plug")
-  push!(__systems, @named rear_plug = VehicleComponents.Chassis.Brakes.ClosedHydraulicPort(; continuity__graph0=medium, __overrides = rear_plug_overrides))
+  __sub_rear_plug_overrides = __pop_subcomponent_overrides!(__overrides, "rear_plug")
+  push!(__systems, @named rear_plug = VehicleComponents.Chassis.Brakes.ClosedHydraulicPort(; continuity__graph0=medium, __overrides = __sub_rear_plug_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

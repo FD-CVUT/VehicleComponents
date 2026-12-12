@@ -67,8 +67,8 @@ and the compiler does not reject that wiring. ([`CarBus`](@ref))
   ### Components
   push!(__systems, @named bus = VehicleComponents.Body.Planar.CarBus())
   # Subcomponent unpack of type VehicleComponents.Body.Planar.BusOut
-  unpack_overrides = __pop_subcomponent_overrides!(__overrides, "unpack")
-  push!(__systems, @named unpack = VehicleComponents.Body.Planar.BusOut(; __overrides = unpack_overrides))
+  __sub_unpack_overrides = __pop_subcomponent_overrides!(__overrides, "unpack")
+  push!(__systems, @named unpack = VehicleComponents.Body.Planar.BusOut(; __overrides = __sub_unpack_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

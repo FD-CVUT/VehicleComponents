@@ -203,7 +203,7 @@ Assumptions: those of `PartialSlip`; a negative load, a lifted tire, passes no f
   push!(__eqs, s_abs ~ abs(s))
   push!(__eqs, x_A ~ s_abs / sAdhesion)
   push!(__eqs, x_S ~ (2 * s_abs - sAdhesion - sSlide) / (sSlide - sAdhesion))
-  push!(__eqs, mu_abs ~ ifelse(s_abs <= sAdhesion, mu_A * (-0.5 * x_A ^ 3 + 1.5 * x_A), ifelse(s_abs >= sSlide, mu_S, (mu_A + mu_S) / 2 + (mu_S - mu_A) / 2 * (-0.5 * x_S ^ 3 + 1.5 * x_S))))
+  push!(__eqs, mu_abs ~ ifelse(s_abs <= sAdhesion, mu_A * (-(0.5 * x_A ^ 3) + 1.5 * x_A), ifelse(s_abs >= sSlide, mu_S, (mu_A + mu_S) / 2 + (mu_S - mu_A) / 2 * (-(0.5 * x_S ^ 3) + 1.5 * x_S))))
   push!(__eqs, mu_ref ~ sign(s) * mu_abs)
   push!(__eqs, omega ~ ModelingToolkit.D_nounits(spline.phi))
   push!(__eqs, v ~ ModelingToolkit.D_nounits(flange.s))

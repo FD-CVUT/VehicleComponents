@@ -75,26 +75,26 @@ Without tracking, it would be 1 MPa; an instantaneous state clamp would give 429
 
   ### Components
   # Subcomponent rise of type BlockComponents.Sources.Step
-  rise_overrides = __pop_subcomponent_overrides!(__overrides, "rise")
-  push!(__systems, @named rise = BlockComponents.Sources.Step(; height=0.08, start_time=0.02, __overrides = rise_overrides))
+  __sub_rise_overrides = __pop_subcomponent_overrides!(__overrides, "rise")
+  push!(__systems, @named rise = BlockComponents.Sources.Step(; height=0.08, start_time=0.02, __overrides = __sub_rise_overrides))
   # Subcomponent fall of type BlockComponents.Sources.Step
-  fall_overrides = __pop_subcomponent_overrides!(__overrides, "fall")
-  push!(__systems, @named fall = BlockComponents.Sources.Step(; height=Float64(0.0), start_time=0.08, __overrides = fall_overrides))
+  __sub_fall_overrides = __pop_subcomponent_overrides!(__overrides, "fall")
+  push!(__systems, @named fall = BlockComponents.Sources.Step(; height=Float64(0.0), start_time=0.08, __overrides = __sub_fall_overrides))
   # Subcomponent slip of type BlockComponents.Math.Add
-  slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
-  push!(__systems, @named slip = BlockComponents.Math.Add(; __overrides = slip_overrides))
+  __sub_slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
+  push!(__systems, @named slip = BlockComponents.Math.Add(; __overrides = __sub_slip_overrides))
   # Subcomponent lower_supply of type BlockComponents.Sources.Step
-  lower_supply_overrides = __pop_subcomponent_overrides!(__overrides, "lower_supply")
-  push!(__systems, @named lower_supply = BlockComponents.Sources.Step(; height=Float64(0.0), offset=Float64(1000000.0), start_time=0.08, __overrides = lower_supply_overrides))
+  __sub_lower_supply_overrides = __pop_subcomponent_overrides!(__overrides, "lower_supply")
+  push!(__systems, @named lower_supply = BlockComponents.Sources.Step(; height=Float64(0.0), offset=Float64(1000000.0), start_time=0.08, __overrides = __sub_lower_supply_overrides))
   # Subcomponent restore_supply of type BlockComponents.Sources.Step
-  restore_supply_overrides = __pop_subcomponent_overrides!(__overrides, "restore_supply")
-  push!(__systems, @named restore_supply = BlockComponents.Sources.Step(; height=Float64(0.0), start_time=0.09, __overrides = restore_supply_overrides))
+  __sub_restore_supply_overrides = __pop_subcomponent_overrides!(__overrides, "restore_supply")
+  push!(__systems, @named restore_supply = BlockComponents.Sources.Step(; height=Float64(0.0), start_time=0.09, __overrides = __sub_restore_supply_overrides))
   # Subcomponent demand of type BlockComponents.Math.Add
-  demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Math.Add(; __overrides = demand_overrides))
+  __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
+  push!(__systems, @named demand = BlockComponents.Math.Add(; __overrides = __sub_demand_overrides))
   # Subcomponent dut of type VehicleComponents.Control.TCS.Brake
-  dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.TCS.Brake(; __overrides = dut_overrides))
+  __sub_dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
+  push!(__systems, @named dut = VehicleComponents.Control.TCS.Brake(; __overrides = __sub_dut_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

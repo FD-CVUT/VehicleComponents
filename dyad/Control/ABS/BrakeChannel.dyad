@@ -17,7 +17,7 @@ component BrakeChannel@[input clk extends Discrete]
   modulator = VehicleComponents.Control.ABS.Modulator(dt = dt, T_p = T_p, lambda_1 = lambda_1, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
     "Dyad": {"placement": {"diagram": {"x1": 1000, "x2": 1100, "y1": 700, "y2": 800}}}
   }
-  structural parameter dt::Time(min = eps(Float64)) = SampleTime()
+  structural parameter dt::Time(min = eps(1.0)) = SampleTime()
   "Prediction includes hydraulic lag and sampled release/reapply delay (derived)"
   parameter T_p::Time(min = 0.0) = 0.08
   parameter lambda_1::Real = 0.14

@@ -152,7 +152,7 @@ component BrakeControlUnit
   "Pressure build lag (assumed)"
   parameter T_build::Time = 0.1
   parameter R_build::Real = 1.0e9
-  structural parameter dt::Time(min = eps(Float64)) = 0.005
+  structural parameter dt::Time(min = eps(1.0)) = 0.005
   "Independent rear channels preserve ESP yaw allocation; select-low is for ABS-only use"
   structural parameter select_low::Boolean = false
   "Prediction includes hydraulic lag and sampled release/reapply delay (derived)"

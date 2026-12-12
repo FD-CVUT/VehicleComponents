@@ -67,7 +67,7 @@ component SoCEstimator
   "Estimate before the first tick"
   parameter SoC0::Real = 0.9
   "Sample period"
-  structural parameter dt::Time(min = eps(Float64)) = 1.0
+  structural parameter dt::Time(min = eps(1.0)) = 1.0
   "State-of-charge breakpoints of the cell's open-circuit voltage"
   structural parameter soc_axis::Real[:] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
   "Cell open-circuit voltage at each breakpoint [V]"

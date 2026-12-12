@@ -60,17 +60,17 @@ the manifold: `manifold.port.mdot` = -0.01307346 kg/s.
 
   ### Components
   # Subcomponent manifold_pressure of type BlockComponents.Sources.Constant
-  manifold_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "manifold_pressure")
-  push!(__systems, @named manifold_pressure = BlockComponents.Sources.Constant(; k=Float64(50000.0), __overrides = manifold_pressure_overrides))
+  __sub_manifold_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "manifold_pressure")
+  push!(__systems, @named manifold_pressure = BlockComponents.Sources.Constant(; k=Float64(50000.0), __overrides = __sub_manifold_pressure_overrides))
   # Subcomponent manifold of type VehicleComponents.Gas.PressureSource
-  manifold_overrides = __pop_subcomponent_overrides!(__overrides, "manifold")
-  push!(__systems, @named manifold = VehicleComponents.Gas.PressureSource(; __overrides = manifold_overrides))
+  __sub_manifold_overrides = __pop_subcomponent_overrides!(__overrides, "manifold")
+  push!(__systems, @named manifold = VehicleComponents.Gas.PressureSource(; __overrides = __sub_manifold_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=100 * pi, __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=100 * pi, __overrides = __sub_speed_overrides))
   # Subcomponent cylinders of type VehicleComponents.Powertrain.Engine.Air.CylinderAirflow
-  cylinders_overrides = __pop_subcomponent_overrides!(__overrides, "cylinders")
-  push!(__systems, @named cylinders = VehicleComponents.Powertrain.Engine.Air.CylinderAirflow(; __overrides = cylinders_overrides))
+  __sub_cylinders_overrides = __pop_subcomponent_overrides!(__overrides, "cylinders")
+  push!(__systems, @named cylinders = VehicleComponents.Powertrain.Engine.Air.CylinderAirflow(; __overrides = __sub_cylinders_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

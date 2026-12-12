@@ -85,41 +85,41 @@ over 5 N m both charge gates are 1.
 
   ### Components
   # Subcomponent demand of type BlockComponents.Sources.Constant
-  demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=Float64(50.0), __overrides = demand_overrides))
+  __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
+  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=Float64(50.0), __overrides = __sub_demand_overrides))
   # Subcomponent shaft of type BlockComponents.Sources.Constant
-  shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
-  push!(__systems, @named shaft = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = shaft_overrides))
+  __sub_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
+  push!(__systems, @named shaft = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = __sub_shaft_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(15.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(15.0), __overrides = __sub_speed_overrides))
   # Subcomponent soc of type BlockComponents.Sources.Constant
-  soc_overrides = __pop_subcomponent_overrides!(__overrides, "soc")
-  push!(__systems, @named soc = BlockComponents.Sources.Constant(; k=0.6, __overrides = soc_overrides))
+  __sub_soc_overrides = __pop_subcomponent_overrides!(__overrides, "soc")
+  push!(__systems, @named soc = BlockComponents.Sources.Constant(; k=0.6, __overrides = __sub_soc_overrides))
   # Subcomponent engine_speed of type BlockComponents.Sources.Constant
-  engine_speed_overrides = __pop_subcomponent_overrides!(__overrides, "engine_speed")
-  push!(__systems, @named engine_speed = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = engine_speed_overrides))
+  __sub_engine_speed_overrides = __pop_subcomponent_overrides!(__overrides, "engine_speed")
+  push!(__systems, @named engine_speed = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = __sub_engine_speed_overrides))
   # Subcomponent envelope of type BlockComponents.Sources.Constant
-  envelope_overrides = __pop_subcomponent_overrides!(__overrides, "envelope")
-  push!(__systems, @named envelope = BlockComponents.Sources.Constant(; k=Float64(205.0), __overrides = envelope_overrides))
+  __sub_envelope_overrides = __pop_subcomponent_overrides!(__overrides, "envelope")
+  push!(__systems, @named envelope = BlockComponents.Sources.Constant(; k=Float64(205.0), __overrides = __sub_envelope_overrides))
   # Subcomponent full_load of type BlockComponents.Sources.Constant
-  full_load_overrides = __pop_subcomponent_overrides!(__overrides, "full_load")
-  push!(__systems, @named full_load = BlockComponents.Sources.Constant(; k=Float64(140.0), __overrides = full_load_overrides))
+  __sub_full_load_overrides = __pop_subcomponent_overrides!(__overrides, "full_load")
+  push!(__systems, @named full_load = BlockComponents.Sources.Constant(; k=Float64(140.0), __overrides = __sub_full_load_overrides))
   # Subcomponent engine_latch of type BlockComponents.Sources.Constant
-  engine_latch_overrides = __pop_subcomponent_overrides!(__overrides, "engine_latch")
-  push!(__systems, @named engine_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = engine_latch_overrides))
+  __sub_engine_latch_overrides = __pop_subcomponent_overrides!(__overrides, "engine_latch")
+  push!(__systems, @named engine_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_engine_latch_overrides))
   # Subcomponent boost_latch of type BlockComponents.Sources.Constant
-  boost_latch_overrides = __pop_subcomponent_overrides!(__overrides, "boost_latch")
-  push!(__systems, @named boost_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = boost_latch_overrides))
+  __sub_boost_latch_overrides = __pop_subcomponent_overrides!(__overrides, "boost_latch")
+  push!(__systems, @named boost_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_boost_latch_overrides))
   # Subcomponent charge_latch of type BlockComponents.Sources.Constant
-  charge_latch_overrides = __pop_subcomponent_overrides!(__overrides, "charge_latch")
-  push!(__systems, @named charge_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = charge_latch_overrides))
+  __sub_charge_latch_overrides = __pop_subcomponent_overrides!(__overrides, "charge_latch")
+  push!(__systems, @named charge_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_charge_latch_overrides))
   # Subcomponent discharge_latch of type BlockComponents.Sources.Constant
-  discharge_latch_overrides = __pop_subcomponent_overrides!(__overrides, "discharge_latch")
-  push!(__systems, @named discharge_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = discharge_latch_overrides))
+  __sub_discharge_latch_overrides = __pop_subcomponent_overrides!(__overrides, "discharge_latch")
+  push!(__systems, @named discharge_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_discharge_latch_overrides))
   # Subcomponent split of type VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit
-  split_overrides = __pop_subcomponent_overrides!(__overrides, "split")
-  push!(__systems, @named split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(; __overrides = split_overrides))
+  __sub_split_overrides = __pop_subcomponent_overrides!(__overrides, "split")
+  push!(__systems, @named split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(; __overrides = __sub_split_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

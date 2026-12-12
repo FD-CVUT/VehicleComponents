@@ -63,17 +63,17 @@ R_in/(525 + R_wiper + R_in): V1 = 1.5 · 1e5/100725 = 1.489203 V through the wor
 
   ### Components
   # Subcomponent position of type RotationalComponents.Components.Fixed
-  position_overrides = __pop_subcomponent_overrides!(__overrides, "position")
-  push!(__systems, @named position = RotationalComponents.Components.Fixed(; phi0=0.36215575, __overrides = position_overrides))
+  __sub_position_overrides = __pop_subcomponent_overrides!(__overrides, "position")
+  push!(__systems, @named position = RotationalComponents.Components.Fixed(; phi0=0.36215575, __overrides = __sub_position_overrides))
   # Subcomponent tps of type VehicleComponents.Powertrain.Engine.Throttle.PositionSensor
-  tps_overrides = __pop_subcomponent_overrides!(__overrides, "tps")
-  push!(__systems, @named tps = VehicleComponents.Powertrain.Engine.Throttle.PositionSensor(; R_wiper1=Float64(200.0), __overrides = tps_overrides))
+  __sub_tps_overrides = __pop_subcomponent_overrides!(__overrides, "tps")
+  push!(__systems, @named tps = VehicleComponents.Powertrain.Engine.Throttle.PositionSensor(; R_wiper1=Float64(200.0), __overrides = __sub_tps_overrides))
   # Subcomponent no_drive of type BlockComponents.Sources.Constant
-  no_drive_overrides = __pop_subcomponent_overrides!(__overrides, "no_drive")
-  push!(__systems, @named no_drive = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = no_drive_overrides))
+  __sub_no_drive_overrides = __pop_subcomponent_overrides!(__overrides, "no_drive")
+  push!(__systems, @named no_drive = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_no_drive_overrides))
   # Subcomponent driver of type VehicleComponents.Powertrain.Engine.Throttle.Driver
-  driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
-  push!(__systems, @named driver = VehicleComponents.Powertrain.Engine.Throttle.Driver(; __overrides = driver_overrides))
+  __sub_driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
+  push!(__systems, @named driver = VehicleComponents.Powertrain.Engine.Throttle.Driver(; __overrides = __sub_driver_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

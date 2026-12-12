@@ -65,11 +65,11 @@ per case. With c(x) = -x³/2 + 3x/2:
 
   ### Components
   # Subcomponent slip of type BlockComponents.Sources.Constant
-  slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
-  push!(__systems, @named slip = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = slip_overrides))
+  __sub_slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
+  push!(__systems, @named slip = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_slip_overrides))
   # Subcomponent curve of type VehicleComponents.Chassis.Wheel.Helpers.TireFrictionCurve
-  curve_overrides = __pop_subcomponent_overrides!(__overrides, "curve")
-  push!(__systems, @named curve = VehicleComponents.Chassis.Wheel.Helpers.TireFrictionCurve(; __overrides = curve_overrides))
+  __sub_curve_overrides = __pop_subcomponent_overrides!(__overrides, "curve")
+  push!(__systems, @named curve = VehicleComponents.Chassis.Wheel.Helpers.TireFrictionCurve(; __overrides = __sub_curve_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

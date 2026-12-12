@@ -61,14 +61,14 @@ One default `Helpers.TorqueToPedal` at 2000 rpm and a constant torque request pe
 
   ### Components
   # Subcomponent request of type BlockComponents.Sources.Constant
-  request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
-  push!(__systems, @named request = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = request_overrides))
+  __sub_request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
+  push!(__systems, @named request = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = __sub_request_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=2000 * pi / 30, __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=2000 * pi / 30, __overrides = __sub_speed_overrides))
   # Subcomponent inverse of type VehicleComponents.Powertrain.Engine.Helpers.TorqueToPedal
-  inverse_overrides = __pop_subcomponent_overrides!(__overrides, "inverse")
-  push!(__systems, @named inverse = VehicleComponents.Powertrain.Engine.Helpers.TorqueToPedal(; __overrides = inverse_overrides))
+  __sub_inverse_overrides = __pop_subcomponent_overrides!(__overrides, "inverse")
+  push!(__systems, @named inverse = VehicleComponents.Powertrain.Engine.Helpers.TorqueToPedal(; __overrides = __sub_inverse_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

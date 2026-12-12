@@ -114,14 +114,14 @@ charge limit (Panasonic NCR18650B, assumed for the Leaf); `I_cut` C/50 of the Le
 
   ### Components
   # Subcomponent voltage_limit of type VehicleComponents.Electrical.Battery.Helpers.CCCVVoltageCurrent
-  voltage_limit_overrides = __pop_subcomponent_overrides!(__overrides, "voltage_limit")
-  push!(__systems, @named voltage_limit = VehicleComponents.Electrical.Battery.Helpers.CCCVVoltageCurrent(; I_cc=I_cc, V_max=V_max, R_reg=R_reg, __overrides = voltage_limit_overrides))
+  __sub_voltage_limit_overrides = __pop_subcomponent_overrides!(__overrides, "voltage_limit")
+  push!(__systems, @named voltage_limit = VehicleComponents.Electrical.Battery.Helpers.CCCVVoltageCurrent(; I_cc=I_cc, V_max=V_max, R_reg=R_reg, __overrides = __sub_voltage_limit_overrides))
   # Subcomponent power_limit of type VehicleComponents.Electrical.Battery.Helpers.CCCVPowerCurrent
-  power_limit_overrides = __pop_subcomponent_overrides!(__overrides, "power_limit")
-  push!(__systems, @named power_limit = VehicleComponents.Electrical.Battery.Helpers.CCCVPowerCurrent(; I_cc=I_cc, __overrides = power_limit_overrides))
+  __sub_power_limit_overrides = __pop_subcomponent_overrides!(__overrides, "power_limit")
+  push!(__systems, @named power_limit = VehicleComponents.Electrical.Battery.Helpers.CCCVPowerCurrent(; I_cc=I_cc, __overrides = __sub_power_limit_overrides))
   # Subcomponent ceiling of type BlockComponents.Math.Min
-  ceiling_overrides = __pop_subcomponent_overrides!(__overrides, "ceiling")
-  push!(__systems, @named ceiling = BlockComponents.Math.Min(; __overrides = ceiling_overrides))
+  __sub_ceiling_overrides = __pop_subcomponent_overrides!(__overrides, "ceiling")
+  push!(__systems, @named ceiling = BlockComponents.Math.Min(; __overrides = __sub_ceiling_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

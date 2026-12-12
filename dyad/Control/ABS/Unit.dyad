@@ -136,7 +136,7 @@ component Unit
       }
     }
   }
-  structural parameter dt::Time(min = eps(Float64)) = 0.005
+  structural parameter dt::Time(min = eps(1.0)) = 0.005
   "Enable sampled anti-lock modulation instead of the continuous bypass"
   structural parameter abs_on::Boolean = true
   structural parameter select_low::Boolean = true

@@ -97,14 +97,14 @@ sample. These cases check (ramp at B, flag at B as 0 or 1, reply at A) away from
 
   ### Components
   # Subcomponent a of type VehicleComponents.CanBus.Tests.NodeToNodeEcuA
-  a_overrides = __pop_subcomponent_overrides!(__overrides, "a")
-  push!(__systems, @named a = VehicleComponents.CanBus.Tests.NodeToNodeEcuA(; __overrides = a_overrides))
+  __sub_a_overrides = __pop_subcomponent_overrides!(__overrides, "a")
+  push!(__systems, @named a = VehicleComponents.CanBus.Tests.NodeToNodeEcuA(; __overrides = __sub_a_overrides))
   # Subcomponent b of type VehicleComponents.CanBus.Tests.NodeToNodeEcuB
-  b_overrides = __pop_subcomponent_overrides!(__overrides, "b")
-  push!(__systems, @named b = VehicleComponents.CanBus.Tests.NodeToNodeEcuB(; __overrides = b_overrides))
+  __sub_b_overrides = __pop_subcomponent_overrides!(__overrides, "b")
+  push!(__systems, @named b = VehicleComponents.CanBus.Tests.NodeToNodeEcuB(; __overrides = __sub_b_overrides))
   # Subcomponent termination of type VehicleComponents.CanBus.Termination
-  termination_overrides = __pop_subcomponent_overrides!(__overrides, "termination")
-  push!(__systems, @named termination = VehicleComponents.CanBus.Termination(; n=4, __overrides = termination_overrides))
+  __sub_termination_overrides = __pop_subcomponent_overrides!(__overrides, "termination")
+  push!(__systems, @named termination = VehicleComponents.CanBus.Termination(; n=4, __overrides = __sub_termination_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

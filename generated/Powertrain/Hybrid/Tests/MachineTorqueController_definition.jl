@@ -63,26 +63,26 @@ The machine torque command at constant inputs per case, with the default 205 N m
 
   ### Components
   # Subcomponent request of type BlockComponents.Sources.Constant
-  request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
-  push!(__systems, @named request = BlockComponents.Sources.Constant(; k=Float64(50.0), __overrides = request_overrides))
+  __sub_request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
+  push!(__systems, @named request = BlockComponents.Sources.Constant(; k=Float64(50.0), __overrides = __sub_request_overrides))
   # Subcomponent target of type BlockComponents.Sources.Constant
-  target_overrides = __pop_subcomponent_overrides!(__overrides, "target")
-  push!(__systems, @named target = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = target_overrides))
+  __sub_target_overrides = __pop_subcomponent_overrides!(__overrides, "target")
+  push!(__systems, @named target = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = __sub_target_overrides))
   # Subcomponent measured of type BlockComponents.Sources.Constant
-  measured_overrides = __pop_subcomponent_overrides!(__overrides, "measured")
-  push!(__systems, @named measured = BlockComponents.Sources.Constant(; k=-10.0, __overrides = measured_overrides))
+  __sub_measured_overrides = __pop_subcomponent_overrides!(__overrides, "measured")
+  push!(__systems, @named measured = BlockComponents.Sources.Constant(; k=-10.0, __overrides = __sub_measured_overrides))
   # Subcomponent gate of type BlockComponents.Sources.Constant
-  gate_overrides = __pop_subcomponent_overrides!(__overrides, "gate")
-  push!(__systems, @named gate = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = gate_overrides))
+  __sub_gate_overrides = __pop_subcomponent_overrides!(__overrides, "gate")
+  push!(__systems, @named gate = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_gate_overrides))
   # Subcomponent ratio of type BlockComponents.Sources.Constant
-  ratio_overrides = __pop_subcomponent_overrides!(__overrides, "ratio")
-  push!(__systems, @named ratio = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = ratio_overrides))
+  __sub_ratio_overrides = __pop_subcomponent_overrides!(__overrides, "ratio")
+  push!(__systems, @named ratio = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_ratio_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = __sub_speed_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Hybrid.MachineTorqueController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.MachineTorqueController(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.MachineTorqueController(; __overrides = __sub_controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -64,11 +64,11 @@ half a cycle, sin(pi + 0.7) = -0.644218, instead of 0.644218. The sum is
 
   ### Components
   # Subcomponent carrier of type BlockComponents.Sources.Constant
-  carrier_overrides = __pop_subcomponent_overrides!(__overrides, "carrier")
-  push!(__systems, @named carrier = BlockComponents.Sources.Constant(; k=Float64(90.0), __overrides = carrier_overrides))
+  __sub_carrier_overrides = __pop_subcomponent_overrides!(__overrides, "carrier")
+  push!(__systems, @named carrier = BlockComponents.Sources.Constant(; k=Float64(90.0), __overrides = __sub_carrier_overrides))
   # Subcomponent noise of type VehicleComponents.Sensors.Noise
-  noise_overrides = __pop_subcomponent_overrides!(__overrides, "noise")
-  push!(__systems, @named noise = VehicleComponents.Sensors.Noise(; __overrides = noise_overrides))
+  __sub_noise_overrides = __pop_subcomponent_overrides!(__overrides, "noise")
+  push!(__systems, @named noise = VehicleComponents.Sensors.Noise(; __overrides = __sub_noise_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

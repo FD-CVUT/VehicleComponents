@@ -106,26 +106,26 @@ transient. No sampling or wheel-slip estimation is modeled.
 
   ### Components
   # Subcomponent predictor of type VehicleComponents.Control.Helpers.SlipPredictor
-  predictor_overrides = __pop_subcomponent_overrides!(__overrides, "predictor")
-  push!(__systems, @named predictor = VehicleComponents.Control.Helpers.SlipPredictor(; T_p=T_p, T_f=T_f, __overrides = predictor_overrides))
+  __sub_predictor_overrides = __pop_subcomponent_overrides!(__overrides, "predictor")
+  push!(__systems, @named predictor = VehicleComponents.Control.Helpers.SlipPredictor(; T_p=T_p, T_f=T_f, __overrides = __sub_predictor_overrides))
   # Subcomponent excessive_slip of type BlockComponents.Logical.GreaterThreshold
-  excessive_slip_overrides = __pop_subcomponent_overrides!(__overrides, "excessive_slip")
-  push!(__systems, @named excessive_slip = BlockComponents.Logical.GreaterThreshold(; threshold=lambda_target, __overrides = excessive_slip_overrides))
+  __sub_excessive_slip_overrides = __pop_subcomponent_overrides!(__overrides, "excessive_slip")
+  push!(__systems, @named excessive_slip = BlockComponents.Logical.GreaterThreshold(; threshold=lambda_target, __overrides = __sub_excessive_slip_overrides))
   # Subcomponent build_rate of type BlockComponents.Sources.Constant
-  build_rate_overrides = __pop_subcomponent_overrides!(__overrides, "build_rate")
-  push!(__systems, @named build_rate = BlockComponents.Sources.Constant(; k=k_inc, __overrides = build_rate_overrides))
+  __sub_build_rate_overrides = __pop_subcomponent_overrides!(__overrides, "build_rate")
+  push!(__systems, @named build_rate = BlockComponents.Sources.Constant(; k=k_inc, __overrides = __sub_build_rate_overrides))
   # Subcomponent dump_rate of type BlockComponents.Sources.Constant
-  dump_rate_overrides = __pop_subcomponent_overrides!(__overrides, "dump_rate")
-  push!(__systems, @named dump_rate = BlockComponents.Sources.Constant(; k=-k_dec, __overrides = dump_rate_overrides))
+  __sub_dump_rate_overrides = __pop_subcomponent_overrides!(__overrides, "dump_rate")
+  push!(__systems, @named dump_rate = BlockComponents.Sources.Constant(; k=-k_dec, __overrides = __sub_dump_rate_overrides))
   # Subcomponent rate of type BlockComponents.Logical.Switch
-  rate_overrides = __pop_subcomponent_overrides!(__overrides, "rate")
-  push!(__systems, @named rate = BlockComponents.Logical.Switch(; __overrides = rate_overrides))
+  __sub_rate_overrides = __pop_subcomponent_overrides!(__overrides, "rate")
+  push!(__systems, @named rate = BlockComponents.Logical.Switch(; __overrides = __sub_rate_overrides))
   # Subcomponent enabled of type BlockComponents.Sources.BooleanConstant
-  enabled_overrides = __pop_subcomponent_overrides!(__overrides, "enabled")
-  push!(__systems, @named enabled = BlockComponents.Sources.BooleanConstant(; k=true, __overrides = enabled_overrides))
+  __sub_enabled_overrides = __pop_subcomponent_overrides!(__overrides, "enabled")
+  push!(__systems, @named enabled = BlockComponents.Sources.BooleanConstant(; k=true, __overrides = __sub_enabled_overrides))
   # Subcomponent pressure of type VehicleComponents.Control.Helpers.ClippedRateIntegrator
-  pressure_overrides = __pop_subcomponent_overrides!(__overrides, "pressure")
-  push!(__systems, @named pressure = VehicleComponents.Control.Helpers.ClippedRateIntegrator(; T_track=T_track, __overrides = pressure_overrides))
+  __sub_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "pressure")
+  push!(__systems, @named pressure = VehicleComponents.Control.Helpers.ClippedRateIntegrator(; T_track=T_track, __overrides = __sub_pressure_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

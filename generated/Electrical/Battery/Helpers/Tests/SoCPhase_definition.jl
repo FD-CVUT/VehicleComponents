@@ -55,11 +55,11 @@ is 1 s into the third.
 
   ### Components
   # Subcomponent elapsed of type BlockComponents.Sources.Constant
-  elapsed_overrides = __pop_subcomponent_overrides!(__overrides, "elapsed")
-  push!(__systems, @named elapsed = BlockComponents.Sources.Constant(; k=0.5, __overrides = elapsed_overrides))
+  __sub_elapsed_overrides = __pop_subcomponent_overrides!(__overrides, "elapsed")
+  push!(__systems, @named elapsed = BlockComponents.Sources.Constant(; k=0.5, __overrides = __sub_elapsed_overrides))
   # Subcomponent phase of type VehicleComponents.Electrical.Battery.Helpers.SoCPhase
-  phase_overrides = __pop_subcomponent_overrides!(__overrides, "phase")
-  push!(__systems, @named phase = VehicleComponents.Electrical.Battery.Helpers.SoCPhase(; period=Float64(2.0), __overrides = phase_overrides))
+  __sub_phase_overrides = __pop_subcomponent_overrides!(__overrides, "phase")
+  push!(__systems, @named phase = VehicleComponents.Electrical.Battery.Helpers.SoCPhase(; period=Float64(2.0), __overrides = __sub_phase_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

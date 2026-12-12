@@ -56,20 +56,20 @@ half duty it draws 0.5 x 4 / 14.2308 = 0.1405405 A; a duty of 1.5 is clamped to 
 
   ### Components
   # Subcomponent duty of type BlockComponents.Sources.Constant
-  duty_overrides = __pop_subcomponent_overrides!(__overrides, "duty")
-  push!(__systems, @named duty = BlockComponents.Sources.Constant(; k=0.5, __overrides = duty_overrides))
+  __sub_duty_overrides = __pop_subcomponent_overrides!(__overrides, "duty")
+  push!(__systems, @named duty = BlockComponents.Sources.Constant(; k=0.5, __overrides = __sub_duty_overrides))
   # Subcomponent bleed of type VehicleComponents.Electrical.Battery.BleedResistor
-  bleed_overrides = __pop_subcomponent_overrides!(__overrides, "bleed")
-  push!(__systems, @named bleed = VehicleComponents.Electrical.Battery.BleedResistor(; __overrides = bleed_overrides))
+  __sub_bleed_overrides = __pop_subcomponent_overrides!(__overrides, "bleed")
+  push!(__systems, @named bleed = VehicleComponents.Electrical.Battery.BleedResistor(; __overrides = __sub_bleed_overrides))
   # Subcomponent cell_voltage of type BlockComponents.Sources.Constant
-  cell_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "cell_voltage")
-  push!(__systems, @named cell_voltage = BlockComponents.Sources.Constant(; k=Float64(4.0), __overrides = cell_voltage_overrides))
+  __sub_cell_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "cell_voltage")
+  push!(__systems, @named cell_voltage = BlockComponents.Sources.Constant(; k=Float64(4.0), __overrides = __sub_cell_voltage_overrides))
   # Subcomponent cell of type ElectricalComponents.Analog.Sources.VoltageSource
-  cell_overrides = __pop_subcomponent_overrides!(__overrides, "cell")
-  push!(__systems, @named cell = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = cell_overrides))
+  __sub_cell_overrides = __pop_subcomponent_overrides!(__overrides, "cell")
+  push!(__systems, @named cell = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = __sub_cell_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

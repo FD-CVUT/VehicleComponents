@@ -55,17 +55,17 @@ Two switches fed the same two constants, one with `on` and one without: the firs
 
   ### Components
   # Subcomponent first of type BlockComponents.Sources.Constant
-  first_overrides = __pop_subcomponent_overrides!(__overrides, "first")
-  push!(__systems, @named first = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = first_overrides))
+  __sub_first_overrides = __pop_subcomponent_overrides!(__overrides, "first")
+  push!(__systems, @named first = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_first_overrides))
   # Subcomponent second of type BlockComponents.Sources.Constant
-  second_overrides = __pop_subcomponent_overrides!(__overrides, "second")
-  push!(__systems, @named second = BlockComponents.Sources.Constant(; k=Float64(2.0), __overrides = second_overrides))
+  __sub_second_overrides = __pop_subcomponent_overrides!(__overrides, "second")
+  push!(__systems, @named second = BlockComponents.Sources.Constant(; k=Float64(2.0), __overrides = __sub_second_overrides))
   # Subcomponent on of type VehicleComponents.Blocks.ParameterSwitch
-  on_overrides = __pop_subcomponent_overrides!(__overrides, "on")
-  push!(__systems, @named on = VehicleComponents.Blocks.ParameterSwitch(; on=true, __overrides = on_overrides))
+  __sub_on_overrides = __pop_subcomponent_overrides!(__overrides, "on")
+  push!(__systems, @named on = VehicleComponents.Blocks.ParameterSwitch(; on=true, __overrides = __sub_on_overrides))
   # Subcomponent off of type VehicleComponents.Blocks.ParameterSwitch
-  off_overrides = __pop_subcomponent_overrides!(__overrides, "off")
-  push!(__systems, @named off = VehicleComponents.Blocks.ParameterSwitch(; on=false, __overrides = off_overrides))
+  __sub_off_overrides = __pop_subcomponent_overrides!(__overrides, "off")
+  push!(__systems, @named off = VehicleComponents.Blocks.ParameterSwitch(; on=false, __overrides = __sub_off_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

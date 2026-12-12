@@ -61,20 +61,20 @@ hold lambda 1, HC 0.00867908 g/s, CO 0.0617631 g/s and NOx 0.00967126 g/s.
 
   ### Components
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=100 * pi, __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=100 * pi, __overrides = __sub_speed_overrides))
   # Subcomponent pressure of type BlockComponents.Sources.Constant
-  pressure_overrides = __pop_subcomponent_overrides!(__overrides, "pressure")
-  push!(__systems, @named pressure = BlockComponents.Sources.Constant(; k=Float64(50000.0), __overrides = pressure_overrides))
+  __sub_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "pressure")
+  push!(__systems, @named pressure = BlockComponents.Sources.Constant(; k=Float64(50000.0), __overrides = __sub_pressure_overrides))
   # Subcomponent fired of type BlockComponents.Sources.Constant
-  fired_overrides = __pop_subcomponent_overrides!(__overrides, "fired")
-  push!(__systems, @named fired = BlockComponents.Sources.Constant(; k=0.5, __overrides = fired_overrides))
+  __sub_fired_overrides = __pop_subcomponent_overrides!(__overrides, "fired")
+  push!(__systems, @named fired = BlockComponents.Sources.Constant(; k=0.5, __overrides = __sub_fired_overrides))
   # Subcomponent fuel of type BlockComponents.Sources.Constant
-  fuel_overrides = __pop_subcomponent_overrides!(__overrides, "fuel")
-  push!(__systems, @named fuel = BlockComponents.Sources.Constant(; k=0.01, __overrides = fuel_overrides))
+  __sub_fuel_overrides = __pop_subcomponent_overrides!(__overrides, "fuel")
+  push!(__systems, @named fuel = BlockComponents.Sources.Constant(; k=0.01, __overrides = __sub_fuel_overrides))
   # Subcomponent emissions of type VehicleComponents.Powertrain.Engine.Helpers.Emissions
-  emissions_overrides = __pop_subcomponent_overrides!(__overrides, "emissions")
-  push!(__systems, @named emissions = VehicleComponents.Powertrain.Engine.Helpers.Emissions(; __overrides = emissions_overrides))
+  __sub_emissions_overrides = __pop_subcomponent_overrides!(__overrides, "emissions")
+  push!(__systems, @named emissions = VehicleComponents.Powertrain.Engine.Helpers.Emissions(; __overrides = __sub_emissions_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

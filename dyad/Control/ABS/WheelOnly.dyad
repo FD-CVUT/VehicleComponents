@@ -72,7 +72,7 @@ component WheelOnly@[input clk extends Discrete]
   modulator = VehicleComponents.Control.ABS.Modulator(dt = dt, T_p = T_p, lambda_1 = lambda_1, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
     "Dyad": {"placement": {"diagram": {"x1": 625, "x2": 875, "y1": 325, "y2": 575}}}
   }
-  structural parameter dt::Time(min = eps(Float64)) = SampleTime()
+  structural parameter dt::Time(min = eps(1.0)) = SampleTime()
   parameter radius::Length = 0.31
   parameter a_ref::Acceleration = 10.0
   parameter omega0::AngularVelocity = 0.0

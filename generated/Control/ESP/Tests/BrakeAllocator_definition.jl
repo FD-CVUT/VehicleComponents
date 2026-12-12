@@ -76,14 +76,14 @@ which catches nonzero torque before any build or release.
 
   ### Components
   # Subcomponent moment of type BlockComponents.Sources.Constant
-  moment_overrides = __pop_subcomponent_overrides!(__overrides, "moment")
-  push!(__systems, @named moment = BlockComponents.Sources.Constant(; k=-2800.0, __overrides = moment_overrides))
+  __sub_moment_overrides = __pop_subcomponent_overrides!(__overrides, "moment")
+  push!(__systems, @named moment = BlockComponents.Sources.Constant(; k=-2800.0, __overrides = __sub_moment_overrides))
   # Subcomponent mode of type BlockComponents.Sources.BooleanConstant
-  mode_overrides = __pop_subcomponent_overrides!(__overrides, "mode")
-  push!(__systems, @named mode = BlockComponents.Sources.BooleanConstant(; k=true, __overrides = mode_overrides))
+  __sub_mode_overrides = __pop_subcomponent_overrides!(__overrides, "mode")
+  push!(__systems, @named mode = BlockComponents.Sources.BooleanConstant(; k=true, __overrides = __sub_mode_overrides))
   # Subcomponent allocator of type VehicleComponents.Control.ESP.BrakeAllocator
-  allocator_overrides = __pop_subcomponent_overrides!(__overrides, "allocator")
-  push!(__systems, @named allocator = VehicleComponents.Control.ESP.BrakeAllocator(; __overrides = allocator_overrides))
+  __sub_allocator_overrides = __pop_subcomponent_overrides!(__overrides, "allocator")
+  push!(__systems, @named allocator = VehicleComponents.Control.ESP.BrakeAllocator(; __overrides = __sub_allocator_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -92,21 +92,21 @@ part, `HydraulicBraked(caliper_r(K = 25e-5))`.
   push!(__systems, @named front = HydraulicComponents.Interfaces.Port())
   push!(__systems, @named rear = HydraulicComponents.Interfaces.Port())
   # Subcomponent inertia of type RotationalComponents.Components.Inertia
-  inertia_overrides = __pop_subcomponent_overrides!(__overrides, "inertia")
-  inertia_dict = Dict{String, Any}()
-  inertia_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  inertia_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(inertia_dict, inertia_overrides)
-  push!(__systems, @named inertia = RotationalComponents.Components.Inertia(; J=Float64(4.0), __overrides = inertia_dict))
+  __sub_inertia_overrides = __pop_subcomponent_overrides!(__overrides, "inertia")
+  __sub_inertia_dict = Dict{String, Any}()
+  __sub_inertia_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_inertia_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_inertia_dict, __sub_inertia_overrides)
+  push!(__systems, @named inertia = RotationalComponents.Components.Inertia(; J=Float64(4.0), __overrides = __sub_inertia_dict))
   # Subcomponent caliper_f of type VehicleComponents.Chassis.Brakes.Caliper
-  caliper_f_overrides = __pop_subcomponent_overrides!(__overrides, "caliper_f")
-  push!(__systems, @named caliper_f = VehicleComponents.Chassis.Brakes.Caliper(; continuity__graph0=continuity__graph0, __overrides = caliper_f_overrides))
+  __sub_caliper_f_overrides = __pop_subcomponent_overrides!(__overrides, "caliper_f")
+  push!(__systems, @named caliper_f = VehicleComponents.Chassis.Brakes.Caliper(; continuity__graph0=continuity__graph0, __overrides = __sub_caliper_f_overrides))
   # Subcomponent caliper_r of type VehicleComponents.Chassis.Brakes.Caliper
-  caliper_r_overrides = __pop_subcomponent_overrides!(__overrides, "caliper_r")
-  push!(__systems, @named caliper_r = VehicleComponents.Chassis.Brakes.Caliper(; K=0.000199, V0=3e-7, K1=Float64(2500000000000.0), K3=Float64(7.5e+24), continuity__graph0=continuity__graph1, __overrides = caliper_r_overrides))
+  __sub_caliper_r_overrides = __pop_subcomponent_overrides!(__overrides, "caliper_r")
+  push!(__systems, @named caliper_r = VehicleComponents.Chassis.Brakes.Caliper(; K=0.000199, V0=3e-7, K1=Float64(2500000000000.0), K3=Float64(7.5e+24), continuity__graph0=continuity__graph1, __overrides = __sub_caliper_r_overrides))
   # Subcomponent tire of type VehicleComponents.Chassis.Wheel.Slip
-  tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
-  push!(__systems, @named tire = VehicleComponents.Chassis.Wheel.Slip(; F_z=13729.31, __overrides = tire_overrides))
+  __sub_tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
+  push!(__systems, @named tire = VehicleComponents.Chassis.Wheel.Slip(; F_z=13729.31, __overrides = __sub_tire_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

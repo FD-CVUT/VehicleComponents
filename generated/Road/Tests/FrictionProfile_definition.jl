@@ -57,8 +57,8 @@ grip is back to 1. With `low = 0.5` the grip on the patch at t = 0.75 s is 0.5.
 
   ### Components
   # Subcomponent profile of type VehicleComponents.Road.FrictionProfile
-  profile_overrides = __pop_subcomponent_overrides!(__overrides, "profile")
-  push!(__systems, @named profile = VehicleComponents.Road.FrictionProfile(; low=0.2, start_time=0.5, duration=0.5, __overrides = profile_overrides))
+  __sub_profile_overrides = __pop_subcomponent_overrides!(__overrides, "profile")
+  push!(__systems, @named profile = VehicleComponents.Road.FrictionProfile(; low=0.2, start_time=0.5, duration=0.5, __overrides = __sub_profile_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -67,41 +67,41 @@ holds the fuel and asks for cranking, and above 700 rpm it lets the engine fire.
 
   ### Components
   # Subcomponent engine_on of type BlockComponents.Sources.Constant
-  engine_on_overrides = __pop_subcomponent_overrides!(__overrides, "engine_on")
-  push!(__systems, @named engine_on = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = engine_on_overrides))
+  __sub_engine_on_overrides = __pop_subcomponent_overrides!(__overrides, "engine_on")
+  push!(__systems, @named engine_on = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_engine_on_overrides))
   # Subcomponent pedal of type BlockComponents.Sources.Constant
-  pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
-  push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=0.1, __overrides = pedal_overrides))
+  __sub_pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
+  push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=0.1, __overrides = __sub_pedal_overrides))
   # Subcomponent engage of type BlockComponents.Sources.Constant
-  engage_overrides = __pop_subcomponent_overrides!(__overrides, "engage")
-  push!(__systems, @named engage = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = engage_overrides))
+  __sub_engage_overrides = __pop_subcomponent_overrides!(__overrides, "engage")
+  push!(__systems, @named engage = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_engage_overrides))
   # Subcomponent actuator of type BlockComponents.Continuous.FirstOrder
-  actuator_overrides = __pop_subcomponent_overrides!(__overrides, "actuator")
-  actuator_dict = Dict{String, Any}()
-  actuator_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(actuator_dict, actuator_overrides)
-  push!(__systems, @named actuator = BlockComponents.Continuous.FirstOrder(; T=0.15, __overrides = actuator_dict))
+  __sub_actuator_overrides = __pop_subcomponent_overrides!(__overrides, "actuator")
+  __sub_actuator_dict = Dict{String, Any}()
+  __sub_actuator_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_actuator_dict, __sub_actuator_overrides)
+  push!(__systems, @named actuator = BlockComponents.Continuous.FirstOrder(; T=0.15, __overrides = __sub_actuator_dict))
   # Subcomponent atmosphere of type VehicleComponents.Gas.Atmosphere
-  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
-  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = atmosphere_overrides))
+  __sub_atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = __sub_atmosphere_overrides))
   # Subcomponent engine of type VehicleComponents.Powertrain.Engine.Mapped
-  engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
-  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Mapped(; __overrides = engine_overrides))
+  __sub_engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
+  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Mapped(; __overrides = __sub_engine_overrides))
   # Subcomponent k0 of type VehicleComponents.Powertrain.Transmission.DisconnectClutch
-  k0_overrides = __pop_subcomponent_overrides!(__overrides, "k0")
-  push!(__systems, @named k0 = VehicleComponents.Powertrain.Transmission.DisconnectClutch(; __overrides = k0_overrides))
+  __sub_k0_overrides = __pop_subcomponent_overrides!(__overrides, "k0")
+  push!(__systems, @named k0 = VehicleComponents.Powertrain.Transmission.DisconnectClutch(; __overrides = __sub_k0_overrides))
   # Subcomponent shaft of type RotationalComponents.Sources.ConstantVelocity
-  shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
-  shaft_dict = Dict{String, Any}()
-  shaft_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(shaft_dict, shaft_overrides)
-  push!(__systems, @named shaft = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(150.0), __overrides = shaft_dict))
+  __sub_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
+  __sub_shaft_dict = Dict{String, Any}()
+  __sub_shaft_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_shaft_dict, __sub_shaft_overrides)
+  push!(__systems, @named shaft = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(150.0), __overrides = __sub_shaft_dict))
   # Subcomponent mounts of type RotationalComponents.Components.Fixed
-  mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
-  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = mounts_overrides))
+  __sub_mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
+  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = __sub_mounts_overrides))
   # Subcomponent starter of type VehicleComponents.Powertrain.Hybrid.StartController
-  starter_overrides = __pop_subcomponent_overrides!(__overrides, "starter")
-  push!(__systems, @named starter = VehicleComponents.Powertrain.Hybrid.StartController(; __overrides = starter_overrides))
+  __sub_starter_overrides = __pop_subcomponent_overrides!(__overrides, "starter")
+  push!(__systems, @named starter = VehicleComponents.Powertrain.Hybrid.StartController(; __overrides = __sub_starter_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -89,18 +89,18 @@ on the part, `Braked(tire(F_z = 6864.655))`.
   push!(__systems, @named support = __Dyad__Spline())
   push!(__systems, @named flange = __Dyad__Flange())
   # Subcomponent inertia of type RotationalComponents.Components.Inertia
-  inertia_overrides = __pop_subcomponent_overrides!(__overrides, "inertia")
-  inertia_dict = Dict{String, Any}()
-  inertia_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  inertia_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(inertia_dict, inertia_overrides)
-  push!(__systems, @named inertia = RotationalComponents.Components.Inertia(; J=Float64(4.0), __overrides = inertia_dict))
+  __sub_inertia_overrides = __pop_subcomponent_overrides!(__overrides, "inertia")
+  __sub_inertia_dict = Dict{String, Any}()
+  __sub_inertia_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_inertia_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_inertia_dict, __sub_inertia_overrides)
+  push!(__systems, @named inertia = RotationalComponents.Components.Inertia(; J=Float64(4.0), __overrides = __sub_inertia_dict))
   # Subcomponent brake of type VehicleComponents.Chassis.Wheel.BrakeActuator
-  brake_overrides = __pop_subcomponent_overrides!(__overrides, "brake")
-  push!(__systems, @named brake = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=Float64(6000.0), w0=0.2, __overrides = brake_overrides))
+  __sub_brake_overrides = __pop_subcomponent_overrides!(__overrides, "brake")
+  push!(__systems, @named brake = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=Float64(6000.0), w0=0.2, __overrides = __sub_brake_overrides))
   # Subcomponent tire of type VehicleComponents.Chassis.Wheel.Slip
-  tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
-  push!(__systems, @named tire = VehicleComponents.Chassis.Wheel.Slip(; F_z=13729.31, __overrides = tire_overrides))
+  __sub_tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
+  push!(__systems, @named tire = VehicleComponents.Chassis.Wheel.Slip(; F_z=13729.31, __overrides = __sub_tire_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

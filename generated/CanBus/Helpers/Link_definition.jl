@@ -97,27 +97,27 @@ No arbitration or bus load is simulated.
 
   ### Components
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent sampler of type DiscreteComponents.Sampler
-  sampler_overrides = __pop_subcomponent_overrides!(__overrides, "sampler")
-  push!(__systems, @named sampler = DiscreteComponents.Sampler(; __overrides = sampler_overrides))
+  __sub_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "sampler")
+  push!(__systems, @named sampler = DiscreteComponents.Sampler(; __overrides = __sub_sampler_overrides))
   # Subcomponent pack of type VehicleComponents.CanBus.Helpers.Pack
-  pack_overrides = __pop_subcomponent_overrides!(__overrides, "pack")
-  push!(__systems, @named pack = VehicleComponents.CanBus.Helpers.Pack(; scale=scale, offset=offset, raw_min=raw_min, raw_max=raw_max, __overrides = pack_overrides))
+  __sub_pack_overrides = __pop_subcomponent_overrides!(__overrides, "pack")
+  push!(__systems, @named pack = VehicleComponents.CanBus.Helpers.Pack(; scale=scale, offset=offset, raw_min=raw_min, raw_max=raw_max, __overrides = __sub_pack_overrides))
   __dyad_bind_final!(__bindings, pack, Symbol[], :scale, scale)
   __dyad_bind_final!(__bindings, pack, Symbol[], :offset, offset)
   __dyad_bind_final!(__bindings, pack, Symbol[], :raw_min, raw_min)
   __dyad_bind_final!(__bindings, pack, Symbol[], :raw_max, raw_max)
   # Subcomponent delay of type DiscreteComponents.UnitDelay
-  delay_overrides = __pop_subcomponent_overrides!(__overrides, "delay")
-  push!(__systems, @named delay = DiscreteComponents.UnitDelay(; __overrides = delay_overrides))
+  __sub_delay_overrides = __pop_subcomponent_overrides!(__overrides, "delay")
+  push!(__systems, @named delay = DiscreteComponents.UnitDelay(; __overrides = __sub_delay_overrides))
   # Subcomponent hold of type DiscreteComponents.ZeroOrderHold
-  hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
-  push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; __overrides = hold_overrides))
+  __sub_hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
+  push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_overrides))
   # Subcomponent select of type VehicleComponents.Blocks.ParameterSwitch
-  select_overrides = __pop_subcomponent_overrides!(__overrides, "select")
-  push!(__systems, @named select = VehicleComponents.Blocks.ParameterSwitch(; on=ideal, __overrides = select_overrides))
+  __sub_select_overrides = __pop_subcomponent_overrides!(__overrides, "select")
+  push!(__systems, @named select = VehicleComponents.Blocks.ParameterSwitch(; on=ideal, __overrides = __sub_select_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

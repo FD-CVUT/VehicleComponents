@@ -78,50 +78,50 @@ drain with a time constant of about (V_f0 + V_r0)/(R T C_vm) = 2.83e-3/(287.05 Â
 
   ### Components
   # Subcomponent m_manifold_pressure of type BlockComponents.Sources.Constant
-  m_manifold_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "m_manifold_pressure")
-  push!(__systems, @named m_manifold_pressure = BlockComponents.Sources.Constant(; k=Float64(30000.0), __overrides = m_manifold_pressure_overrides))
+  __sub_m_manifold_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "m_manifold_pressure")
+  push!(__systems, @named m_manifold_pressure = BlockComponents.Sources.Constant(; k=Float64(30000.0), __overrides = __sub_m_manifold_pressure_overrides))
   # Subcomponent m_manifold of type VehicleComponents.Gas.PressureSource
-  m_manifold_overrides = __pop_subcomponent_overrides!(__overrides, "m_manifold")
-  push!(__systems, @named m_manifold = VehicleComponents.Gas.PressureSource(; __overrides = m_manifold_overrides))
+  __sub_m_manifold_overrides = __pop_subcomponent_overrides!(__overrides, "m_manifold")
+  push!(__systems, @named m_manifold = VehicleComponents.Gas.PressureSource(; __overrides = __sub_m_manifold_overrides))
   # Subcomponent m_pump_pressure of type BlockComponents.Sources.Constant
-  m_pump_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "m_pump_pressure")
-  push!(__systems, @named m_pump_pressure = BlockComponents.Sources.Constant(; k=Float64(20000.0), __overrides = m_pump_pressure_overrides))
+  __sub_m_pump_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "m_pump_pressure")
+  push!(__systems, @named m_pump_pressure = BlockComponents.Sources.Constant(; k=Float64(20000.0), __overrides = __sub_m_pump_pressure_overrides))
   # Subcomponent m_pump of type VehicleComponents.Gas.PressureSource
-  m_pump_overrides = __pop_subcomponent_overrides!(__overrides, "m_pump")
-  push!(__systems, @named m_pump = VehicleComponents.Gas.PressureSource(; __overrides = m_pump_overrides))
+  __sub_m_pump_overrides = __pop_subcomponent_overrides!(__overrides, "m_pump")
+  push!(__systems, @named m_pump = VehicleComponents.Gas.PressureSource(; __overrides = __sub_m_pump_overrides))
   # Subcomponent m_selector of type VehicleComponents.Chassis.Brakes.VacuumSourceSelector
-  m_selector_overrides = __pop_subcomponent_overrides!(__overrides, "m_selector")
-  push!(__systems, @named m_selector = VehicleComponents.Chassis.Brakes.VacuumSourceSelector(; use_pump=false, __overrides = m_selector_overrides))
+  __sub_m_selector_overrides = __pop_subcomponent_overrides!(__overrides, "m_selector")
+  push!(__systems, @named m_selector = VehicleComponents.Chassis.Brakes.VacuumSourceSelector(; use_pump=false, __overrides = __sub_m_selector_overrides))
   # Subcomponent atmosphere of type VehicleComponents.Gas.Atmosphere
-  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
-  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = atmosphere_overrides))
+  __sub_atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = __sub_atmosphere_overrides))
   # Subcomponent m_booster of type VehicleComponents.Chassis.Brakes.VacuumBooster
-  m_booster_overrides = __pop_subcomponent_overrides!(__overrides, "m_booster")
-  push!(__systems, @named m_booster = VehicleComponents.Chassis.Brakes.VacuumBooster(; __overrides = m_booster_overrides))
+  __sub_m_booster_overrides = __pop_subcomponent_overrides!(__overrides, "m_booster")
+  push!(__systems, @named m_booster = VehicleComponents.Chassis.Brakes.VacuumBooster(; __overrides = __sub_m_booster_overrides))
   # Subcomponent m_rod of type TranslationalComponents.Components.Fixed
-  m_rod_overrides = __pop_subcomponent_overrides!(__overrides, "m_rod")
-  push!(__systems, @named m_rod = TranslationalComponents.Components.Fixed(; __overrides = m_rod_overrides))
+  __sub_m_rod_overrides = __pop_subcomponent_overrides!(__overrides, "m_rod")
+  push!(__systems, @named m_rod = TranslationalComponents.Components.Fixed(; __overrides = __sub_m_rod_overrides))
   # Subcomponent m_housing of type TranslationalComponents.Components.Fixed
-  m_housing_overrides = __pop_subcomponent_overrides!(__overrides, "m_housing")
-  push!(__systems, @named m_housing = TranslationalComponents.Components.Fixed(; __overrides = m_housing_overrides))
+  __sub_m_housing_overrides = __pop_subcomponent_overrides!(__overrides, "m_housing")
+  push!(__systems, @named m_housing = TranslationalComponents.Components.Fixed(; __overrides = __sub_m_housing_overrides))
   # Subcomponent p_pump_pressure of type BlockComponents.Sources.Constant
-  p_pump_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "p_pump_pressure")
-  push!(__systems, @named p_pump_pressure = BlockComponents.Sources.Constant(; k=Float64(20000.0), __overrides = p_pump_pressure_overrides))
+  __sub_p_pump_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "p_pump_pressure")
+  push!(__systems, @named p_pump_pressure = BlockComponents.Sources.Constant(; k=Float64(20000.0), __overrides = __sub_p_pump_pressure_overrides))
   # Subcomponent p_pump of type VehicleComponents.Gas.PressureSource
-  p_pump_overrides = __pop_subcomponent_overrides!(__overrides, "p_pump")
-  push!(__systems, @named p_pump = VehicleComponents.Gas.PressureSource(; __overrides = p_pump_overrides))
+  __sub_p_pump_overrides = __pop_subcomponent_overrides!(__overrides, "p_pump")
+  push!(__systems, @named p_pump = VehicleComponents.Gas.PressureSource(; __overrides = __sub_p_pump_overrides))
   # Subcomponent p_selector of type VehicleComponents.Chassis.Brakes.VacuumSourceSelector
-  p_selector_overrides = __pop_subcomponent_overrides!(__overrides, "p_selector")
-  push!(__systems, @named p_selector = VehicleComponents.Chassis.Brakes.VacuumSourceSelector(; use_pump=true, __overrides = p_selector_overrides))
+  __sub_p_selector_overrides = __pop_subcomponent_overrides!(__overrides, "p_selector")
+  push!(__systems, @named p_selector = VehicleComponents.Chassis.Brakes.VacuumSourceSelector(; use_pump=true, __overrides = __sub_p_selector_overrides))
   # Subcomponent p_booster of type VehicleComponents.Chassis.Brakes.VacuumBooster
-  p_booster_overrides = __pop_subcomponent_overrides!(__overrides, "p_booster")
-  push!(__systems, @named p_booster = VehicleComponents.Chassis.Brakes.VacuumBooster(; __overrides = p_booster_overrides))
+  __sub_p_booster_overrides = __pop_subcomponent_overrides!(__overrides, "p_booster")
+  push!(__systems, @named p_booster = VehicleComponents.Chassis.Brakes.VacuumBooster(; __overrides = __sub_p_booster_overrides))
   # Subcomponent p_rod of type TranslationalComponents.Components.Fixed
-  p_rod_overrides = __pop_subcomponent_overrides!(__overrides, "p_rod")
-  push!(__systems, @named p_rod = TranslationalComponents.Components.Fixed(; __overrides = p_rod_overrides))
+  __sub_p_rod_overrides = __pop_subcomponent_overrides!(__overrides, "p_rod")
+  push!(__systems, @named p_rod = TranslationalComponents.Components.Fixed(; __overrides = __sub_p_rod_overrides))
   # Subcomponent p_housing of type TranslationalComponents.Components.Fixed
-  p_housing_overrides = __pop_subcomponent_overrides!(__overrides, "p_housing")
-  push!(__systems, @named p_housing = TranslationalComponents.Components.Fixed(; __overrides = p_housing_overrides))
+  __sub_p_housing_overrides = __pop_subcomponent_overrides!(__overrides, "p_housing")
+  push!(__systems, @named p_housing = TranslationalComponents.Components.Fixed(; __overrides = __sub_p_housing_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

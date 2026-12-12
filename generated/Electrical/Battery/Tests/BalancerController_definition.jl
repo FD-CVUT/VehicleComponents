@@ -62,17 +62,17 @@ above it but below the 4.04 V top-of-charge reset (4.05 - 0.010): it never bleed
 
   ### Components
   # Subcomponent voltage of type BlockComponents.Sources.Ramp
-  voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
-  push!(__systems, @named voltage = BlockComponents.Sources.Ramp(; offset=4.12, height=-0.012, duration=Float64(10.0), start_time=Float64(0.0), __overrides = voltage_overrides))
+  __sub_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
+  push!(__systems, @named voltage = BlockComponents.Sources.Ramp(; offset=4.12, height=-0.012, duration=Float64(10.0), start_time=Float64(0.0), __overrides = __sub_voltage_overrides))
   # Subcomponent minimum of type BlockComponents.Sources.Constant
-  minimum_overrides = __pop_subcomponent_overrides!(__overrides, "minimum")
-  push!(__systems, @named minimum = BlockComponents.Sources.Constant(; k=4.1, __overrides = minimum_overrides))
+  __sub_minimum_overrides = __pop_subcomponent_overrides!(__overrides, "minimum")
+  push!(__systems, @named minimum = BlockComponents.Sources.Constant(; k=4.1, __overrides = __sub_minimum_overrides))
   # Subcomponent permission of type BlockComponents.Sources.Constant
-  permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
-  push!(__systems, @named permission = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = permission_overrides))
+  __sub_permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
+  push!(__systems, @named permission = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_permission_overrides))
   # Subcomponent balancer of type VehicleComponents.Electrical.Battery.BalancerController
-  balancer_overrides = __pop_subcomponent_overrides!(__overrides, "balancer")
-  push!(__systems, @named balancer = VehicleComponents.Electrical.Battery.BalancerController(; __overrides = balancer_overrides))
+  __sub_balancer_overrides = __pop_subcomponent_overrides!(__overrides, "balancer")
+  push!(__systems, @named balancer = VehicleComponents.Electrical.Battery.BalancerController(; __overrides = __sub_balancer_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

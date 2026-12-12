@@ -76,26 +76,26 @@ left.
 
   ### Components
   # Subcomponent forward of type BlockComponents.Sources.Constant
-  forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
-  push!(__systems, @named forward = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = forward_overrides))
+  __sub_forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
+  push!(__systems, @named forward = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = __sub_forward_overrides))
   # Subcomponent sideways of type BlockComponents.Sources.Constant
-  sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
-  push!(__systems, @named sideways = BlockComponents.Sources.Constant(; k=vy, __overrides = sideways_overrides))
+  __sub_sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
+  push!(__systems, @named sideways = BlockComponents.Sources.Constant(; k=vy, __overrides = __sub_sideways_overrides))
   # Subcomponent motion of type MultibodyComponents.PlanarMechanics.PrescribedVelocity
-  motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
-  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; __overrides = motion_overrides))
+  __sub_motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
+  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; __overrides = __sub_motion_overrides))
   # Subcomponent spin of type RotationalComponents.Sources.ConstantVelocity
-  spin_overrides = __pop_subcomponent_overrides!(__overrides, "spin")
-  spin_dict = Dict{String, Any}()
-  spin_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(spin_dict, spin_overrides)
-  push!(__systems, @named spin = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(80.0), __overrides = spin_dict))
+  __sub_spin_overrides = __pop_subcomponent_overrides!(__overrides, "spin")
+  __sub_spin_dict = Dict{String, Any}()
+  __sub_spin_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_spin_dict, __sub_spin_overrides)
+  push!(__systems, @named spin = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(80.0), __overrides = __sub_spin_dict))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
   # Subcomponent sensor of type VehicleComponents.Sensors.WheelSlip
-  sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
-  push!(__systems, @named sensor = VehicleComponents.Sensors.WheelSlip(; radius=0.25, __overrides = sensor_overrides))
+  __sub_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
+  push!(__systems, @named sensor = VehicleComponents.Sensors.WheelSlip(; radius=0.25, __overrides = __sub_sensor_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

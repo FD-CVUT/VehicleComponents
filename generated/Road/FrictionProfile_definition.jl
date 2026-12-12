@@ -86,8 +86,8 @@ road. The output is 1 until `start_time`, `low` for `duration` after it, and 1 a
 
   ### Components
   # Subcomponent pulse of type BlockComponents.Sources.Pulse
-  pulse_overrides = __pop_subcomponent_overrides!(__overrides, "pulse")
-  push!(__systems, @named pulse = BlockComponents.Sources.Pulse(; amplitude=low, offset=Float64(1.0), start_time=start_time, duty_cycle=Float64(1.0), period=duration, __overrides = pulse_overrides))
+  __sub_pulse_overrides = __pop_subcomponent_overrides!(__overrides, "pulse")
+  push!(__systems, @named pulse = BlockComponents.Sources.Pulse(; amplitude=low, offset=Float64(1.0), start_time=start_time, duty_cycle=Float64(1.0), period=duration, __overrides = __sub_pulse_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

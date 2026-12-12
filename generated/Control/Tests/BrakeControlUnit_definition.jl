@@ -114,29 +114,29 @@ These checks catch nonzero initial commands or a spurious initial activity flag.
 
   ### Components
   # Subcomponent demand of type BlockComponents.Sources.Step
-  demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Sources.Step(; height=Float64(300.0), start_time=0.0025, __overrides = demand_overrides))
+  __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
+  push!(__systems, @named demand = BlockComponents.Sources.Step(; height=Float64(300.0), start_time=0.0025, __overrides = __sub_demand_overrides))
   # Subcomponent steer of type BlockComponents.Sources.Constant
-  steer_overrides = __pop_subcomponent_overrides!(__overrides, "steer")
-  push!(__systems, @named steer = BlockComponents.Sources.Constant(; k=0.5624768, __overrides = steer_overrides))
+  __sub_steer_overrides = __pop_subcomponent_overrides!(__overrides, "steer")
+  push!(__systems, @named steer = BlockComponents.Sources.Constant(; k=0.5624768, __overrides = __sub_steer_overrides))
   # Subcomponent measured of type BlockComponents.Sources.Constant
-  measured_overrides = __pop_subcomponent_overrides!(__overrides, "measured")
-  push!(__systems, @named measured = BlockComponents.Sources.Constant(; k=0.3, __overrides = measured_overrides))
+  __sub_measured_overrides = __pop_subcomponent_overrides!(__overrides, "measured")
+  push!(__systems, @named measured = BlockComponents.Sources.Constant(; k=0.3, __overrides = __sub_measured_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = __sub_speed_overrides))
   # Subcomponent zero_slip of type BlockComponents.Sources.Constant
-  zero_slip_overrides = __pop_subcomponent_overrides!(__overrides, "zero_slip")
-  push!(__systems, @named zero_slip = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_slip_overrides))
+  __sub_zero_slip_overrides = __pop_subcomponent_overrides!(__overrides, "zero_slip")
+  push!(__systems, @named zero_slip = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_zero_slip_overrides))
   # Subcomponent slip_fr of type BlockComponents.Sources.Step
-  slip_fr_overrides = __pop_subcomponent_overrides!(__overrides, "slip_fr")
-  push!(__systems, @named slip_fr = BlockComponents.Sources.Step(; height=-0.25, start_time=0.031, __overrides = slip_fr_overrides))
+  __sub_slip_fr_overrides = __pop_subcomponent_overrides!(__overrides, "slip_fr")
+  push!(__systems, @named slip_fr = BlockComponents.Sources.Step(; height=-0.25, start_time=0.031, __overrides = __sub_slip_fr_overrides))
   # Subcomponent slip_rl of type BlockComponents.Sources.Step
-  slip_rl_overrides = __pop_subcomponent_overrides!(__overrides, "slip_rl")
-  push!(__systems, @named slip_rl = BlockComponents.Sources.Step(; height=Float64(0.0), start_time=0.031, __overrides = slip_rl_overrides))
+  __sub_slip_rl_overrides = __pop_subcomponent_overrides!(__overrides, "slip_rl")
+  push!(__systems, @named slip_rl = BlockComponents.Sources.Step(; height=Float64(0.0), start_time=0.031, __overrides = __sub_slip_rl_overrides))
   # Subcomponent dut of type VehicleComponents.Control.BrakeControlUnit
-  dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.BrakeControlUnit(; dt=period, __overrides = dut_overrides))
+  __sub_dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
+  push!(__systems, @named dut = VehicleComponents.Control.BrakeControlUnit(; dt=period, __overrides = __sub_dut_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

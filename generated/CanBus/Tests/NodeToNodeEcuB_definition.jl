@@ -67,20 +67,20 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   ### Components
   push!(__systems, @named bus = VehicleComponents.CanBus.Bus(; n=4))
   # Subcomponent ramp_rx of type VehicleComponents.CanBus.RxReal
-  ramp_rx_overrides = __pop_subcomponent_overrides!(__overrides, "ramp_rx")
-  push!(__systems, @named ramp_rx = VehicleComponents.CanBus.RxReal(; n=4, slot=1, id=611, __overrides = ramp_rx_overrides))
+  __sub_ramp_rx_overrides = __pop_subcomponent_overrides!(__overrides, "ramp_rx")
+  push!(__systems, @named ramp_rx = VehicleComponents.CanBus.RxReal(; n=4, slot=1, id=611, __overrides = __sub_ramp_rx_overrides))
   # Subcomponent flag_rx of type VehicleComponents.CanBus.RxBoolean
-  flag_rx_overrides = __pop_subcomponent_overrides!(__overrides, "flag_rx")
-  push!(__systems, @named flag_rx = VehicleComponents.CanBus.RxBoolean(; n=4, slot=2, id=703, __overrides = flag_rx_overrides))
+  __sub_flag_rx_overrides = __pop_subcomponent_overrides!(__overrides, "flag_rx")
+  push!(__systems, @named flag_rx = VehicleComponents.CanBus.RxBoolean(; n=4, slot=2, id=703, __overrides = __sub_flag_rx_overrides))
   # Subcomponent flag of type BlockComponents.Math.BooleanToReal
-  flag_overrides = __pop_subcomponent_overrides!(__overrides, "flag")
-  push!(__systems, @named flag = BlockComponents.Math.BooleanToReal(; __overrides = flag_overrides))
+  __sub_flag_overrides = __pop_subcomponent_overrides!(__overrides, "flag")
+  push!(__systems, @named flag = BlockComponents.Math.BooleanToReal(; __overrides = __sub_flag_overrides))
   # Subcomponent compute_reply of type BlockComponents.Math.Add
-  compute_reply_overrides = __pop_subcomponent_overrides!(__overrides, "compute_reply")
-  push!(__systems, @named compute_reply = BlockComponents.Math.Add(; k1=Float64(2.0), k2=Float64(5.0), __overrides = compute_reply_overrides))
+  __sub_compute_reply_overrides = __pop_subcomponent_overrides!(__overrides, "compute_reply")
+  push!(__systems, @named compute_reply = BlockComponents.Math.Add(; k1=Float64(2.0), k2=Float64(5.0), __overrides = __sub_compute_reply_overrides))
   # Subcomponent reply_tx of type VehicleComponents.CanBus.TxReal
-  reply_tx_overrides = __pop_subcomponent_overrides!(__overrides, "reply_tx")
-  push!(__systems, @named reply_tx = VehicleComponents.CanBus.TxReal(; n=4, slot=3, id=805, period=0.035, scale=0.1, __overrides = reply_tx_overrides))
+  __sub_reply_tx_overrides = __pop_subcomponent_overrides!(__overrides, "reply_tx")
+  push!(__systems, @named reply_tx = VehicleComponents.CanBus.TxReal(; n=4, slot=3, id=805, period=0.035, scale=0.1, __overrides = __sub_reply_tx_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

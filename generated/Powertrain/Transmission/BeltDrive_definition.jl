@@ -156,7 +156,7 @@ law's slope in tau_a vanishes.
   push!(__eqs, w_a ~ ModelingToolkit.D_nounits(spline_a.phi) - ModelingToolkit.D_nounits(phi_support))
   push!(__eqs, w_b ~ ModelingToolkit.D_nounits(spline_b.phi) - ModelingToolkit.D_nounits(phi_support))
   push!(__eqs, P_a ~ spline_a.tau * w_a)
-  push!(__eqs, spline_b.tau ~ -ratio * spline_a.tau * eta ^ tanh(P_a / P_reg))
+  push!(__eqs, spline_b.tau ~ -(ratio * spline_a.tau * eta ^ tanh(P_a / P_reg)))
   push!(__eqs, P_loss ~ P_a + spline_b.tau * w_b)
 
   # Return completely constructed System

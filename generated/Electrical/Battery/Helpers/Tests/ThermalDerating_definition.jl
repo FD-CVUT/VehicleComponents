@@ -55,11 +55,11 @@ the midpoint, 316.65 K, half of it, 25000 W; at 330 K, past the stop, nothing.
 
   ### Components
   # Subcomponent temperature of type BlockComponents.Sources.Constant
-  temperature_overrides = __pop_subcomponent_overrides!(__overrides, "temperature")
-  push!(__systems, @named temperature = BlockComponents.Sources.Constant(; k=Float64(300.0), __overrides = temperature_overrides))
+  __sub_temperature_overrides = __pop_subcomponent_overrides!(__overrides, "temperature")
+  push!(__systems, @named temperature = BlockComponents.Sources.Constant(; k=Float64(300.0), __overrides = __sub_temperature_overrides))
   # Subcomponent derating of type VehicleComponents.Electrical.Battery.Helpers.ThermalDerating
-  derating_overrides = __pop_subcomponent_overrides!(__overrides, "derating")
-  push!(__systems, @named derating = VehicleComponents.Electrical.Battery.Helpers.ThermalDerating(; __overrides = derating_overrides))
+  __sub_derating_overrides = __pop_subcomponent_overrides!(__overrides, "derating")
+  push!(__systems, @named derating = VehicleComponents.Electrical.Battery.Helpers.ThermalDerating(; __overrides = __sub_derating_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

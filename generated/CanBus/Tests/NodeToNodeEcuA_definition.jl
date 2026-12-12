@@ -67,26 +67,26 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   ### Components
   push!(__systems, @named bus = VehicleComponents.CanBus.Bus(; n=4))
   # Subcomponent ramp of type BlockComponents.Sources.Ramp
-  ramp_overrides = __pop_subcomponent_overrides!(__overrides, "ramp")
-  push!(__systems, @named ramp = BlockComponents.Sources.Ramp(; offset=Float64(0.0), height=1.31, duration=0.1, start_time=Float64(0.0), __overrides = ramp_overrides))
+  __sub_ramp_overrides = __pop_subcomponent_overrides!(__overrides, "ramp")
+  push!(__systems, @named ramp = BlockComponents.Sources.Ramp(; offset=Float64(0.0), height=1.31, duration=0.1, start_time=Float64(0.0), __overrides = __sub_ramp_overrides))
   # Subcomponent flag of type BlockComponents.Sources.BooleanStep
-  flag_overrides = __pop_subcomponent_overrides!(__overrides, "flag")
-  push!(__systems, @named flag = BlockComponents.Sources.BooleanStep(; startTime=0.041, startValue=false, __overrides = flag_overrides))
+  __sub_flag_overrides = __pop_subcomponent_overrides!(__overrides, "flag")
+  push!(__systems, @named flag = BlockComponents.Sources.BooleanStep(; startTime=0.041, startValue=false, __overrides = __sub_flag_overrides))
   # Subcomponent ramp_tx of type VehicleComponents.CanBus.TxReal
-  ramp_tx_overrides = __pop_subcomponent_overrides!(__overrides, "ramp_tx")
-  push!(__systems, @named ramp_tx = VehicleComponents.CanBus.TxReal(; n=4, slot=1, id=611, period=0.02, scale=0.2, __overrides = ramp_tx_overrides))
+  __sub_ramp_tx_overrides = __pop_subcomponent_overrides!(__overrides, "ramp_tx")
+  push!(__systems, @named ramp_tx = VehicleComponents.CanBus.TxReal(; n=4, slot=1, id=611, period=0.02, scale=0.2, __overrides = __sub_ramp_tx_overrides))
   # Subcomponent flag_tx of type VehicleComponents.CanBus.TxBoolean
-  flag_tx_overrides = __pop_subcomponent_overrides!(__overrides, "flag_tx")
-  push!(__systems, @named flag_tx = VehicleComponents.CanBus.TxBoolean(; n=4, slot=2, id=703, period=0.03, __overrides = flag_tx_overrides))
+  __sub_flag_tx_overrides = __pop_subcomponent_overrides!(__overrides, "flag_tx")
+  push!(__systems, @named flag_tx = VehicleComponents.CanBus.TxBoolean(; n=4, slot=2, id=703, period=0.03, __overrides = __sub_flag_tx_overrides))
   # Subcomponent reply_rx of type VehicleComponents.CanBus.RxReal
-  reply_rx_overrides = __pop_subcomponent_overrides!(__overrides, "reply_rx")
-  push!(__systems, @named reply_rx = VehicleComponents.CanBus.RxReal(; n=4, slot=3, id=805, __overrides = reply_rx_overrides))
+  __sub_reply_rx_overrides = __pop_subcomponent_overrides!(__overrides, "reply_rx")
+  push!(__systems, @named reply_rx = VehicleComponents.CanBus.RxReal(; n=4, slot=3, id=805, __overrides = __sub_reply_rx_overrides))
   # Subcomponent response of type BlockComponents.Continuous.FirstOrder
-  response_overrides = __pop_subcomponent_overrides!(__overrides, "response")
-  response_dict = Dict{String, Any}()
-  response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(response_dict, response_overrides)
-  push!(__systems, @named response = BlockComponents.Continuous.FirstOrder(; T=0.01, __overrides = response_dict))
+  __sub_response_overrides = __pop_subcomponent_overrides!(__overrides, "response")
+  __sub_response_dict = Dict{String, Any}()
+  __sub_response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_response_dict, __sub_response_overrides)
+  push!(__systems, @named response = BlockComponents.Continuous.FirstOrder(; T=0.01, __overrides = __sub_response_dict))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -54,11 +54,11 @@ A fraction of 0.5 is 50 %.
 
   ### Components
   # Subcomponent source of type BlockComponents.Sources.Constant
-  source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
-  push!(__systems, @named source = BlockComponents.Sources.Constant(; k=0.5, __overrides = source_overrides))
+  __sub_source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
+  push!(__systems, @named source = BlockComponents.Sources.Constant(; k=0.5, __overrides = __sub_source_overrides))
   # Subcomponent conversion of type VehicleComponents.Blocks.ToPercent
-  conversion_overrides = __pop_subcomponent_overrides!(__overrides, "conversion")
-  push!(__systems, @named conversion = VehicleComponents.Blocks.ToPercent(; __overrides = conversion_overrides))
+  __sub_conversion_overrides = __pop_subcomponent_overrides!(__overrides, "conversion")
+  push!(__systems, @named conversion = VehicleComponents.Blocks.ToPercent(; __overrides = __sub_conversion_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

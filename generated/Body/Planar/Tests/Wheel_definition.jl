@@ -101,65 +101,65 @@ The tire's own law at other slips, its heading and a lifted tire are `SlipWheelJ
 
   ### Components
   # Subcomponent forward of type BlockComponents.Sources.Constant
-  forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
-  push!(__systems, @named forward = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = forward_overrides))
+  __sub_forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
+  push!(__systems, @named forward = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = __sub_forward_overrides))
   # Subcomponent sideways of type BlockComponents.Sources.Constant
-  sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
-  push!(__systems, @named sideways = BlockComponents.Sources.Constant(; k=vy, __overrides = sideways_overrides))
+  __sub_sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
+  push!(__systems, @named sideways = BlockComponents.Sources.Constant(; k=vy, __overrides = __sub_sideways_overrides))
   # Subcomponent motion of type MultibodyComponents.PlanarMechanics.PrescribedVelocity
-  motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
-  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; __overrides = motion_overrides))
+  __sub_motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
+  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; __overrides = __sub_motion_overrides))
   # Subcomponent load of type TranslationalComponents.Sources.ConstantForce
-  load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
-  push!(__systems, @named load = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(4000.0), __overrides = load_overrides))
+  __sub_load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
+  push!(__systems, @named load = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(4000.0), __overrides = __sub_load_overrides))
   # Subcomponent ground of type TranslationalComponents.Components.Fixed
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = __sub_ground_overrides))
   # Subcomponent command of type BlockComponents.Sources.Constant
-  command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=tau, __overrides = command_overrides))
+  __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
+  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=tau, __overrides = __sub_command_overrides))
   # Subcomponent wheel of type VehicleComponents.Body.Planar.Wheel
-  wheel_overrides = __pop_subcomponent_overrides!(__overrides, "wheel")
-  wheel_dict = Dict{String, Any}()
-  wheel_dict["inertia.w.initial"] = ModelingToolkit.default_to_parentscope(20.01 / 0.31)
-  merge!(wheel_dict, wheel_overrides)
-  push!(__systems, @named wheel = VehicleComponents.Body.Planar.Wheel(; J=Float64(1.0), __overrides = wheel_dict))
+  __sub_wheel_overrides = __pop_subcomponent_overrides!(__overrides, "wheel")
+  __sub_wheel_dict = Dict{String, Any}()
+  __sub_wheel_dict["inertia.w.initial"] = ModelingToolkit.default_to_parentscope(20.01 / 0.31)
+  merge!(__sub_wheel_dict, __sub_wheel_overrides)
+  push!(__systems, @named wheel = VehicleComponents.Body.Planar.Wheel(; J=Float64(1.0), __overrides = __sub_wheel_dict))
   # Subcomponent icy_forward of type BlockComponents.Sources.Constant
-  icy_forward_overrides = __pop_subcomponent_overrides!(__overrides, "icy_forward")
-  push!(__systems, @named icy_forward = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = icy_forward_overrides))
+  __sub_icy_forward_overrides = __pop_subcomponent_overrides!(__overrides, "icy_forward")
+  push!(__systems, @named icy_forward = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = __sub_icy_forward_overrides))
   # Subcomponent icy_sideways of type BlockComponents.Sources.Constant
-  icy_sideways_overrides = __pop_subcomponent_overrides!(__overrides, "icy_sideways")
-  push!(__systems, @named icy_sideways = BlockComponents.Sources.Constant(; k=vy, __overrides = icy_sideways_overrides))
+  __sub_icy_sideways_overrides = __pop_subcomponent_overrides!(__overrides, "icy_sideways")
+  push!(__systems, @named icy_sideways = BlockComponents.Sources.Constant(; k=vy, __overrides = __sub_icy_sideways_overrides))
   # Subcomponent icy_motion of type MultibodyComponents.PlanarMechanics.PrescribedVelocity
-  icy_motion_overrides = __pop_subcomponent_overrides!(__overrides, "icy_motion")
-  push!(__systems, @named icy_motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; __overrides = icy_motion_overrides))
+  __sub_icy_motion_overrides = __pop_subcomponent_overrides!(__overrides, "icy_motion")
+  push!(__systems, @named icy_motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; __overrides = __sub_icy_motion_overrides))
   # Subcomponent icy_load of type TranslationalComponents.Sources.ConstantForce
-  icy_load_overrides = __pop_subcomponent_overrides!(__overrides, "icy_load")
-  push!(__systems, @named icy_load = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(4000.0), __overrides = icy_load_overrides))
+  __sub_icy_load_overrides = __pop_subcomponent_overrides!(__overrides, "icy_load")
+  push!(__systems, @named icy_load = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(4000.0), __overrides = __sub_icy_load_overrides))
   # Subcomponent icy_ground of type TranslationalComponents.Components.Fixed
-  icy_ground_overrides = __pop_subcomponent_overrides!(__overrides, "icy_ground")
-  push!(__systems, @named icy_ground = TranslationalComponents.Components.Fixed(; __overrides = icy_ground_overrides))
+  __sub_icy_ground_overrides = __pop_subcomponent_overrides!(__overrides, "icy_ground")
+  push!(__systems, @named icy_ground = TranslationalComponents.Components.Fixed(; __overrides = __sub_icy_ground_overrides))
   # Subcomponent icy_command of type BlockComponents.Sources.Constant
-  icy_command_overrides = __pop_subcomponent_overrides!(__overrides, "icy_command")
-  push!(__systems, @named icy_command = BlockComponents.Sources.Constant(; k=tau, __overrides = icy_command_overrides))
+  __sub_icy_command_overrides = __pop_subcomponent_overrides!(__overrides, "icy_command")
+  push!(__systems, @named icy_command = BlockComponents.Sources.Constant(; k=tau, __overrides = __sub_icy_command_overrides))
   # Subcomponent icy of type VehicleComponents.Body.Planar.Wheel
-  icy_overrides = __pop_subcomponent_overrides!(__overrides, "icy")
-  icy_dict = Dict{String, Any}()
-  icy_dict["inertia.w.initial"] = ModelingToolkit.default_to_parentscope(20.01 / 0.31)
-  merge!(icy_dict, icy_overrides)
-  push!(__systems, @named icy = VehicleComponents.Body.Planar.Wheel(; grip=VehicleComponents.Road.grip("dyad://VehicleComponents/data/roads/uniform_low_mu.crg"), J=Float64(1.0), __overrides = icy_dict))
+  __sub_icy_overrides = __pop_subcomponent_overrides!(__overrides, "icy")
+  __sub_icy_dict = Dict{String, Any}()
+  __sub_icy_dict["inertia.w.initial"] = ModelingToolkit.default_to_parentscope(20.01 / 0.31)
+  merge!(__sub_icy_dict, __sub_icy_overrides)
+  push!(__systems, @named icy = VehicleComponents.Body.Planar.Wheel(; grip=VehicleComponents.Road.grip("dyad://VehicleComponents/data/roads/uniform_low_mu.crg"), J=Float64(1.0), __overrides = __sub_icy_dict))
   # Subcomponent brake of type VehicleComponents.Chassis.Wheel.BrakeActuator
-  brake_overrides = __pop_subcomponent_overrides!(__overrides, "brake")
-  push!(__systems, @named brake = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=Float64(10000.0), __overrides = brake_overrides))
+  __sub_brake_overrides = __pop_subcomponent_overrides!(__overrides, "brake")
+  push!(__systems, @named brake = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=Float64(10000.0), __overrides = __sub_brake_overrides))
   # Subcomponent mount of type RotationalComponents.Components.Fixed
-  mount_overrides = __pop_subcomponent_overrides!(__overrides, "mount")
-  push!(__systems, @named mount = RotationalComponents.Components.Fixed(; __overrides = mount_overrides))
+  __sub_mount_overrides = __pop_subcomponent_overrides!(__overrides, "mount")
+  push!(__systems, @named mount = RotationalComponents.Components.Fixed(; __overrides = __sub_mount_overrides))
   # Subcomponent icy_brake of type VehicleComponents.Chassis.Wheel.BrakeActuator
-  icy_brake_overrides = __pop_subcomponent_overrides!(__overrides, "icy_brake")
-  push!(__systems, @named icy_brake = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=Float64(10000.0), __overrides = icy_brake_overrides))
+  __sub_icy_brake_overrides = __pop_subcomponent_overrides!(__overrides, "icy_brake")
+  push!(__systems, @named icy_brake = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=Float64(10000.0), __overrides = __sub_icy_brake_overrides))
   # Subcomponent icy_mount of type RotationalComponents.Components.Fixed
-  icy_mount_overrides = __pop_subcomponent_overrides!(__overrides, "icy_mount")
-  push!(__systems, @named icy_mount = RotationalComponents.Components.Fixed(; __overrides = icy_mount_overrides))
+  __sub_icy_mount_overrides = __pop_subcomponent_overrides!(__overrides, "icy_mount")
+  push!(__systems, @named icy_mount = RotationalComponents.Components.Fixed(; __overrides = __sub_icy_mount_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

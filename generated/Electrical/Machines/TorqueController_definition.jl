@@ -95,17 +95,17 @@ Assumptions: the field is positive. The command starts at 0.
 
   ### Components
   # Subcomponent torque_per_amp of type BlockComponents.Math.Gain
-  torque_per_amp_overrides = __pop_subcomponent_overrides!(__overrides, "torque_per_amp")
-  push!(__systems, @named torque_per_amp = BlockComponents.Math.Gain(; k=k, __overrides = torque_per_amp_overrides))
+  __sub_torque_per_amp_overrides = __pop_subcomponent_overrides!(__overrides, "torque_per_amp")
+  push!(__systems, @named torque_per_amp = BlockComponents.Math.Gain(; k=k, __overrides = __sub_torque_per_amp_overrides))
   # Subcomponent current_command of type BlockComponents.Math.Division
-  current_command_overrides = __pop_subcomponent_overrides!(__overrides, "current_command")
-  push!(__systems, @named current_command = BlockComponents.Math.Division(; __overrides = current_command_overrides))
+  __sub_current_command_overrides = __pop_subcomponent_overrides!(__overrides, "current_command")
+  push!(__systems, @named current_command = BlockComponents.Math.Division(; __overrides = __sub_current_command_overrides))
   # Subcomponent lag of type BlockComponents.Continuous.FirstOrder
-  lag_overrides = __pop_subcomponent_overrides!(__overrides, "lag")
-  lag_dict = Dict{String, Any}()
-  lag_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(lag_dict, lag_overrides)
-  push!(__systems, @named lag = BlockComponents.Continuous.FirstOrder(; T=T_i, __overrides = lag_dict))
+  __sub_lag_overrides = __pop_subcomponent_overrides!(__overrides, "lag")
+  __sub_lag_dict = Dict{String, Any}()
+  __sub_lag_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_lag_dict, __sub_lag_overrides)
+  push!(__systems, @named lag = BlockComponents.Continuous.FirstOrder(; T=T_i, __overrides = __sub_lag_dict))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

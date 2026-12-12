@@ -185,8 +185,8 @@ All variables are resolved in the planar world frame. ([`Frame2D`](@ref))
   push!(__systems, @named rl = __Dyad__Flange())
   push!(__systems, @named rr = __Dyad__Flange())
   # Subcomponent acc of type MultibodyComponents.PlanarMechanics.AbsoluteAcceleration
-  acc_overrides = __pop_subcomponent_overrides!(__overrides, "acc")
-  push!(__systems, @named acc = MultibodyComponents.PlanarMechanics.AbsoluteAcceleration(; __overrides = acc_overrides))
+  __sub_acc_overrides = __pop_subcomponent_overrides!(__overrides, "acc")
+  push!(__systems, @named acc = MultibodyComponents.PlanarMechanics.AbsoluteAcceleration(; __overrides = __sub_acc_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

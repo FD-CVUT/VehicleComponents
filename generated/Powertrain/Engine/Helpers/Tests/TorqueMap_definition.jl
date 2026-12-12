@@ -71,17 +71,17 @@ case.
 
   ### Components
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=2000 * pi / 30, __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=2000 * pi / 30, __overrides = __sub_speed_overrides))
   # Subcomponent pressure of type BlockComponents.Sources.Constant
-  pressure_overrides = __pop_subcomponent_overrides!(__overrides, "pressure")
-  push!(__systems, @named pressure = BlockComponents.Sources.Constant(; k=Float64(50000.0), __overrides = pressure_overrides))
+  __sub_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "pressure")
+  push!(__systems, @named pressure = BlockComponents.Sources.Constant(; k=Float64(50000.0), __overrides = __sub_pressure_overrides))
   # Subcomponent cut of type BlockComponents.Sources.Constant
-  cut_overrides = __pop_subcomponent_overrides!(__overrides, "cut")
-  push!(__systems, @named cut = BlockComponents.Sources.Constant(; k=0.5, __overrides = cut_overrides))
+  __sub_cut_overrides = __pop_subcomponent_overrides!(__overrides, "cut")
+  push!(__systems, @named cut = BlockComponents.Sources.Constant(; k=0.5, __overrides = __sub_cut_overrides))
   # Subcomponent map of type VehicleComponents.Powertrain.Engine.Helpers.TorqueMap
-  map_overrides = __pop_subcomponent_overrides!(__overrides, "map")
-  push!(__systems, @named map = VehicleComponents.Powertrain.Engine.Helpers.TorqueMap(; __overrides = map_overrides))
+  __sub_map_overrides = __pop_subcomponent_overrides!(__overrides, "map")
+  push!(__systems, @named map = VehicleComponents.Powertrain.Engine.Helpers.TorqueMap(; __overrides = __sub_map_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

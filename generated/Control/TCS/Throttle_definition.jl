@@ -96,32 +96,32 @@ starting slip causes a transient. No sampling or engine response is modeled.
 
   ### Components
   # Subcomponent predictor of type VehicleComponents.Control.Helpers.SlipPredictor
-  predictor_overrides = __pop_subcomponent_overrides!(__overrides, "predictor")
-  push!(__systems, @named predictor = VehicleComponents.Control.Helpers.SlipPredictor(; T_p=T_p, T_f=T_f, __overrides = predictor_overrides))
+  __sub_predictor_overrides = __pop_subcomponent_overrides!(__overrides, "predictor")
+  push!(__systems, @named predictor = VehicleComponents.Control.Helpers.SlipPredictor(; T_p=T_p, T_f=T_f, __overrides = __sub_predictor_overrides))
   # Subcomponent excessive_slip of type BlockComponents.Logical.GreaterThreshold
-  excessive_slip_overrides = __pop_subcomponent_overrides!(__overrides, "excessive_slip")
-  push!(__systems, @named excessive_slip = BlockComponents.Logical.GreaterThreshold(; threshold=lambda_target, __overrides = excessive_slip_overrides))
+  __sub_excessive_slip_overrides = __pop_subcomponent_overrides!(__overrides, "excessive_slip")
+  push!(__systems, @named excessive_slip = BlockComponents.Logical.GreaterThreshold(; threshold=lambda_target, __overrides = __sub_excessive_slip_overrides))
   # Subcomponent reduction_rate of type BlockComponents.Sources.Constant
-  reduction_rate_overrides = __pop_subcomponent_overrides!(__overrides, "reduction_rate")
-  push!(__systems, @named reduction_rate = BlockComponents.Sources.Constant(; k=k_dec, __overrides = reduction_rate_overrides))
+  __sub_reduction_rate_overrides = __pop_subcomponent_overrides!(__overrides, "reduction_rate")
+  push!(__systems, @named reduction_rate = BlockComponents.Sources.Constant(; k=k_dec, __overrides = __sub_reduction_rate_overrides))
   # Subcomponent recovery_rate of type BlockComponents.Sources.Constant
-  recovery_rate_overrides = __pop_subcomponent_overrides!(__overrides, "recovery_rate")
-  push!(__systems, @named recovery_rate = BlockComponents.Sources.Constant(; k=-k_inc, __overrides = recovery_rate_overrides))
+  __sub_recovery_rate_overrides = __pop_subcomponent_overrides!(__overrides, "recovery_rate")
+  push!(__systems, @named recovery_rate = BlockComponents.Sources.Constant(; k=-k_inc, __overrides = __sub_recovery_rate_overrides))
   # Subcomponent rate of type BlockComponents.Logical.Switch
-  rate_overrides = __pop_subcomponent_overrides!(__overrides, "rate")
-  push!(__systems, @named rate = BlockComponents.Logical.Switch(; __overrides = rate_overrides))
+  __sub_rate_overrides = __pop_subcomponent_overrides!(__overrides, "rate")
+  push!(__systems, @named rate = BlockComponents.Logical.Switch(; __overrides = __sub_rate_overrides))
   # Subcomponent enabled of type BlockComponents.Sources.BooleanConstant
-  enabled_overrides = __pop_subcomponent_overrides!(__overrides, "enabled")
-  push!(__systems, @named enabled = BlockComponents.Sources.BooleanConstant(; k=true, __overrides = enabled_overrides))
+  __sub_enabled_overrides = __pop_subcomponent_overrides!(__overrides, "enabled")
+  push!(__systems, @named enabled = BlockComponents.Sources.BooleanConstant(; k=true, __overrides = __sub_enabled_overrides))
   # Subcomponent reduction of type VehicleComponents.Control.Helpers.ClippedRateIntegrator
-  reduction_overrides = __pop_subcomponent_overrides!(__overrides, "reduction")
-  push!(__systems, @named reduction = VehicleComponents.Control.Helpers.ClippedRateIntegrator(; __overrides = reduction_overrides))
+  __sub_reduction_overrides = __pop_subcomponent_overrides!(__overrides, "reduction")
+  push!(__systems, @named reduction = VehicleComponents.Control.Helpers.ClippedRateIntegrator(; __overrides = __sub_reduction_overrides))
   # Subcomponent full_limit of type BlockComponents.Sources.Constant
-  full_limit_overrides = __pop_subcomponent_overrides!(__overrides, "full_limit")
-  push!(__systems, @named full_limit = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = full_limit_overrides))
+  __sub_full_limit_overrides = __pop_subcomponent_overrides!(__overrides, "full_limit")
+  push!(__systems, @named full_limit = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_full_limit_overrides))
   # Subcomponent subtract of type BlockComponents.Math.Add
-  subtract_overrides = __pop_subcomponent_overrides!(__overrides, "subtract")
-  push!(__systems, @named subtract = BlockComponents.Math.Add(; k2=-1.0, __overrides = subtract_overrides))
+  __sub_subtract_overrides = __pop_subcomponent_overrides!(__overrides, "subtract")
+  push!(__systems, @named subtract = BlockComponents.Math.Add(; k2=-1.0, __overrides = __sub_subtract_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

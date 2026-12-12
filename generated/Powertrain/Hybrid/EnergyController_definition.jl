@@ -256,23 +256,23 @@ crossings.
 
   ### Components
   # Subcomponent requests of type VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests
-  requests_overrides = __pop_subcomponent_overrides!(__overrides, "requests")
-  push!(__systems, @named requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(; electric_drive=electric_drive, P_on=P_on, P_off=P_off, tau_coupled_on=tau_coupled_on, tau_coupled_off=tau_coupled_off, P_line_max=P_line_max, dP_boost=dP_boost, SoC_on=SoC_on, SoC_off=SoC_off, SoC_dis_on=SoC_dis_on, SoC_dis_off=SoC_dis_off, P_rated=P_rated, omega_power_floor=omega_power_floor, w_on=w_on, w_off=w_off, dtau=dtau, __overrides = requests_overrides))
+  __sub_requests_overrides = __pop_subcomponent_overrides!(__overrides, "requests")
+  push!(__systems, @named requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(; electric_drive=electric_drive, P_on=P_on, P_off=P_off, tau_coupled_on=tau_coupled_on, tau_coupled_off=tau_coupled_off, P_line_max=P_line_max, dP_boost=dP_boost, SoC_on=SoC_on, SoC_off=SoC_off, SoC_dis_on=SoC_dis_on, SoC_dis_off=SoC_dis_off, P_rated=P_rated, omega_power_floor=omega_power_floor, w_on=w_on, w_off=w_off, dtau=dtau, __overrides = __sub_requests_overrides))
   # Subcomponent engine of type VehicleComponents.Blocks.HysteresisLatch
-  engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
-  push!(__systems, @named engine = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = engine_overrides))
+  __sub_engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
+  push!(__systems, @named engine = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = __sub_engine_overrides))
   # Subcomponent boost of type VehicleComponents.Blocks.HysteresisLatch
-  boost_overrides = __pop_subcomponent_overrides!(__overrides, "boost")
-  push!(__systems, @named boost = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = boost_overrides))
+  __sub_boost_overrides = __pop_subcomponent_overrides!(__overrides, "boost")
+  push!(__systems, @named boost = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = __sub_boost_overrides))
   # Subcomponent charge of type VehicleComponents.Blocks.HysteresisLatch
-  charge_overrides = __pop_subcomponent_overrides!(__overrides, "charge")
-  push!(__systems, @named charge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = charge_overrides))
+  __sub_charge_overrides = __pop_subcomponent_overrides!(__overrides, "charge")
+  push!(__systems, @named charge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = __sub_charge_overrides))
   # Subcomponent discharge of type VehicleComponents.Blocks.HysteresisLatch
-  discharge_overrides = __pop_subcomponent_overrides!(__overrides, "discharge")
-  push!(__systems, @named discharge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = discharge_overrides))
+  __sub_discharge_overrides = __pop_subcomponent_overrides!(__overrides, "discharge")
+  push!(__systems, @named discharge = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = __sub_discharge_overrides))
   # Subcomponent split of type VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit
-  split_overrides = __pop_subcomponent_overrides!(__overrides, "split")
-  push!(__systems, @named split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(; electric_drive=electric_drive, P_line_max=P_line_max, P_peak=P_peak, P_chg=P_chg, P_dis=P_dis, SoC_on=SoC_on, SoC_full=SoC_full, dSoC_full=dSoC_full, dSoC_boost=dSoC_boost, P_rated=P_rated, omega_power_floor=omega_power_floor, P_regen=P_regen, v_fade=v_fade, w_idle=w_idle, w_on=w_on, w_off=w_off, tau_traction=tau_traction, __overrides = split_overrides))
+  __sub_split_overrides = __pop_subcomponent_overrides!(__overrides, "split")
+  push!(__systems, @named split = VehicleComponents.Powertrain.Hybrid.Helpers.TorqueSplit(; electric_drive=electric_drive, P_line_max=P_line_max, P_peak=P_peak, P_chg=P_chg, P_dis=P_dis, SoC_on=SoC_on, SoC_full=SoC_full, dSoC_full=dSoC_full, dSoC_boost=dSoC_boost, P_rated=P_rated, omega_power_floor=omega_power_floor, P_regen=P_regen, v_fade=v_fade, w_idle=w_idle, w_on=w_on, w_off=w_off, tau_traction=tau_traction, __overrides = __sub_split_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -398,18 +398,6 @@ function __dyad_apply_convert(val, entry::NamedTuple)
   return v
 end
 
-function __dyad_apply_kwargs(d::AbstractDict, names::NTuple{N,Symbol}, schema::AbstractDict) where {N}
-  pairs = Pair{Symbol,Any}[]
-  for n in names
-    if haskey(d, String(n))
-      entry = schema[String(n)]
-      entry.final && continue
-      push!(pairs, n => __dyad_apply_convert(d[String(n)], entry))
-    end
-  end
-  return NamedTuple(pairs)
-end
-
 function __dyad_flatten(d::AbstractDict, prefix::String, out::Dict{String,Any})
   for (k, v) in d
     key = isempty(prefix) ? String(k) : string(prefix, ".", String(k))
@@ -466,7 +454,7 @@ function __dyad_apply_typeerror(val, base::AbstractString, dims)
   # is what rejects cross-parent raggedness at rank >= 3 — an N-d array has
   # one extent per axis, and reduce(vcat, ...) in the value conversion would
   # otherwise throw a raw DimensionMismatch on blocks the per-parent check
-  # accepted (mirrors validateAxis in instantiate/apply.ts).
+  # accepted (mirrors validateAxis in language/apply/check.ts).
   extents = Union{Int,Nothing}[d for d in dims]
   return __dyad_apply_shapeerror(val, base, dims, extents, 1)
 end
@@ -539,12 +527,12 @@ function __dyad_check_apply(flat::AbstractDict, schema::AbstractDict, uri::Abstr
       @warn "apply: '$(target)' is final; its declared value is used and the applied value is ignored" uri
       continue
     end
-    # A nested structural parameter has no delivery channel (the constructor
-    # splat is top-level-only and the overlays exclude every structural path):
-    # warn — mirroring the compile-time apply-structural-ignored — and fall
-    # through to the type checks, matching the compile side.
-    if entry.structural && occursin('.', target)
-      @warn "apply: '$(target)' is a nested structural parameter; the applied value cannot be delivered and is ignored" uri
+    # An apply file may not set a structural parameter, and the overlays
+    # exclude every structural path: warn — mirroring the compile-time
+    # apply-structural-ignored — and fall through to the type checks, matching
+    # the compile side.
+    if entry.structural
+      @warn "apply: '$(target)' is a structural parameter, which an apply file cannot set: the file's value is ignored and '$(target)' keeps its modification or declared default. To change it, write it as a modification where the component is declared" uri
     end
     # A member's governing entry is always the opaque ancestor, so this one
     # test covers both an opaque field and any member of it.

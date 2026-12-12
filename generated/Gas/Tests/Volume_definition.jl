@@ -59,14 +59,14 @@ p_atm = 101325 Pa with the time constant tau = V/(R T C_leak) = 1e-3/(287.05 · 
 
   ### Components
   # Subcomponent leak of type VehicleComponents.Gas.Tests.Leak
-  leak_overrides = __pop_subcomponent_overrides!(__overrides, "leak")
-  push!(__systems, @named leak = VehicleComponents.Gas.Tests.Leak(; C_leak=2e-8, __overrides = leak_overrides))
+  __sub_leak_overrides = __pop_subcomponent_overrides!(__overrides, "leak")
+  push!(__systems, @named leak = VehicleComponents.Gas.Tests.Leak(; C_leak=2e-8, __overrides = __sub_leak_overrides))
   # Subcomponent volume of type VehicleComponents.Gas.Volume
-  volume_overrides = __pop_subcomponent_overrides!(__overrides, "volume")
-  volume_dict = Dict{String, Any}()
-  volume_dict["p.initial"] = ModelingToolkit.default_to_parentscope(30000.0)
-  merge!(volume_dict, volume_overrides)
-  push!(__systems, @named volume = VehicleComponents.Gas.Volume(; __overrides = volume_dict))
+  __sub_volume_overrides = __pop_subcomponent_overrides!(__overrides, "volume")
+  __sub_volume_dict = Dict{String, Any}()
+  __sub_volume_dict["p.initial"] = ModelingToolkit.default_to_parentscope(30000.0)
+  merge!(__sub_volume_dict, __sub_volume_overrides)
+  push!(__systems, @named volume = VehicleComponents.Gas.Volume(; __overrides = __sub_volume_dict))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

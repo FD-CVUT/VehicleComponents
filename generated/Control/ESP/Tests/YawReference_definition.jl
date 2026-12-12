@@ -67,14 +67,14 @@ holds at startup; this catches a delayed or incorrect initial reference.
 
   ### Components
   # Subcomponent steer of type BlockComponents.Sources.Constant
-  steer_overrides = __pop_subcomponent_overrides!(__overrides, "steer")
-  push!(__systems, @named steer = BlockComponents.Sources.Constant(; k=0.32, __overrides = steer_overrides))
+  __sub_steer_overrides = __pop_subcomponent_overrides!(__overrides, "steer")
+  push!(__systems, @named steer = BlockComponents.Sources.Constant(; k=0.32, __overrides = __sub_steer_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=22.222, __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=22.222, __overrides = __sub_speed_overrides))
   # Subcomponent reference of type VehicleComponents.Control.ESP.YawReference
-  reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
-  push!(__systems, @named reference = VehicleComponents.Control.ESP.YawReference(; __overrides = reference_overrides))
+  __sub_reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
+  push!(__systems, @named reference = VehicleComponents.Control.ESP.YawReference(; __overrides = __sub_reference_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

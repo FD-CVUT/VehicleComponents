@@ -86,62 +86,62 @@ flows on after a leg ends, about 66 A x 10 ms = 0.66 C, moves both by about 2e-6
 
   ### Components
   # Subcomponent air of type ThermalComponents.Sources.FixedTemperature
-  air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
-  push!(__systems, @named air = ThermalComponents.Sources.FixedTemperature(; T=298.15, __overrides = air_overrides))
+  __sub_air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
+  push!(__systems, @named air = ThermalComponents.Sources.FixedTemperature(; T=298.15, __overrides = __sub_air_overrides))
   # Subcomponent pack of type VehicleComponents.Electrical.Battery.PackThermal
-  pack_overrides = __pop_subcomponent_overrides!(__overrides, "pack")
-  push!(__systems, @named pack = VehicleComponents.Electrical.Battery.PackThermal(; __overrides = pack_overrides))
+  __sub_pack_overrides = __pop_subcomponent_overrides!(__overrides, "pack")
+  push!(__systems, @named pack = VehicleComponents.Electrical.Battery.PackThermal(; __overrides = __sub_pack_overrides))
   # Subcomponent temperature of type ThermalComponents.Sensors.TemperatureSensor
-  temperature_overrides = __pop_subcomponent_overrides!(__overrides, "temperature")
-  push!(__systems, @named temperature = ThermalComponents.Sensors.TemperatureSensor(; __overrides = temperature_overrides))
+  __sub_temperature_overrides = __pop_subcomponent_overrides!(__overrides, "temperature")
+  push!(__systems, @named temperature = ThermalComponents.Sensors.TemperatureSensor(; __overrides = __sub_temperature_overrides))
   # Subcomponent derating of type VehicleComponents.Electrical.Battery.Helpers.ThermalDerating
-  derating_overrides = __pop_subcomponent_overrides!(__overrides, "derating")
-  push!(__systems, @named derating = VehicleComponents.Electrical.Battery.Helpers.ThermalDerating(; __overrides = derating_overrides))
+  __sub_derating_overrides = __pop_subcomponent_overrides!(__overrides, "derating")
+  push!(__systems, @named derating = VehicleComponents.Electrical.Battery.Helpers.ThermalDerating(; __overrides = __sub_derating_overrides))
   # Subcomponent current_sensor of type ElectricalComponents.Analog.Sensors.CurrentSensor
-  current_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "current_sensor")
-  push!(__systems, @named current_sensor = ElectricalComponents.Analog.Sensors.CurrentSensor(; __overrides = current_sensor_overrides))
+  __sub_current_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "current_sensor")
+  push!(__systems, @named current_sensor = ElectricalComponents.Analog.Sensors.CurrentSensor(; __overrides = __sub_current_sensor_overrides))
   # Subcomponent battery of type VehicleComponents.Electrical.Battery.ThermalThevenin
-  battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  battery_dict = Dict{String, Any}()
-  battery_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.1)
-  merge!(battery_dict, battery_overrides)
-  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.ThermalThevenin(; __overrides = battery_dict))
+  __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
+  __sub_battery_dict = Dict{String, Any}()
+  __sub_battery_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.1)
+  merge!(__sub_battery_dict, __sub_battery_overrides)
+  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.ThermalThevenin(; __overrides = __sub_battery_dict))
   # Subcomponent sensor of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
-  push!(__systems, @named sensor = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sensor_overrides))
+  __sub_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
+  push!(__systems, @named sensor = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = __sub_sensor_overrides))
   # Subcomponent controller of type VehicleComponents.Electrical.Battery.CCCVController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Electrical.Battery.CCCVController(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Electrical.Battery.CCCVController(; __overrides = __sub_controller_overrides))
   # Subcomponent source of type ElectricalComponents.Analog.Sources.CurrentSource
-  source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
-  push!(__systems, @named source = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = source_overrides))
+  __sub_source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
+  push!(__systems, @named source = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = __sub_source_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
   # Subcomponent magnitude of type BlockComponents.Math.Abs
-  magnitude_overrides = __pop_subcomponent_overrides!(__overrides, "magnitude")
-  push!(__systems, @named magnitude = BlockComponents.Math.Abs(; __overrides = magnitude_overrides))
+  __sub_magnitude_overrides = __pop_subcomponent_overrides!(__overrides, "magnitude")
+  push!(__systems, @named magnitude = BlockComponents.Math.Abs(; __overrides = __sub_magnitude_overrides))
   # Subcomponent throughput of type BlockComponents.Continuous.Integrator
-  throughput_overrides = __pop_subcomponent_overrides!(__overrides, "throughput")
-  push!(__systems, @named throughput = BlockComponents.Continuous.Integrator(; k=1.0 / battery.Q_nom, __overrides = throughput_overrides))
+  __sub_throughput_overrides = __pop_subcomponent_overrides!(__overrides, "throughput")
+  push!(__systems, @named throughput = BlockComponents.Continuous.Integrator(; k=1.0 / battery.Q_nom, __overrides = __sub_throughput_overrides))
   # Subcomponent charge_schedule of type BlockComponents.Tables.Interpolation
-  charge_schedule_overrides = __pop_subcomponent_overrides!(__overrides, "charge_schedule")
-  push!(__systems, @named charge_schedule = BlockComponents.Tables.Interpolation(; dataset=DyadData.DyadTimeseries(hcat(leg_ends, charging); dependent_vars=["charging"], independent_var="throughput"), interpolation_type=BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = charge_schedule_overrides))
+  __sub_charge_schedule_overrides = __pop_subcomponent_overrides!(__overrides, "charge_schedule")
+  push!(__systems, @named charge_schedule = BlockComponents.Tables.Interpolation(; dataset=DyadData.DyadTimeseries(hcat(leg_ends, charging); dependent_vars=["charging"], independent_var="throughput"), interpolation_type=BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = __sub_charge_schedule_overrides))
   # Subcomponent drive_schedule of type BlockComponents.Tables.Interpolation
-  drive_schedule_overrides = __pop_subcomponent_overrides!(__overrides, "drive_schedule")
-  push!(__systems, @named drive_schedule = BlockComponents.Tables.Interpolation(; dataset=DyadData.DyadTimeseries(hcat(leg_ends, driving); dependent_vars=["driving"], independent_var="throughput"), interpolation_type=BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = drive_schedule_overrides))
+  __sub_drive_schedule_overrides = __pop_subcomponent_overrides!(__overrides, "drive_schedule")
+  push!(__systems, @named drive_schedule = BlockComponents.Tables.Interpolation(; dataset=DyadData.DyadTimeseries(hcat(leg_ends, driving); dependent_vars=["driving"], independent_var="throughput"), interpolation_type=BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = __sub_drive_schedule_overrides))
   # Subcomponent charge_power of type BlockComponents.Math.Product
-  charge_power_overrides = __pop_subcomponent_overrides!(__overrides, "charge_power")
-  push!(__systems, @named charge_power = BlockComponents.Math.Product(; __overrides = charge_power_overrides))
+  __sub_charge_power_overrides = __pop_subcomponent_overrides!(__overrides, "charge_power")
+  push!(__systems, @named charge_power = BlockComponents.Math.Product(; __overrides = __sub_charge_power_overrides))
   # Subcomponent ramp of type BlockComponents.Continuous.FirstOrder
-  ramp_overrides = __pop_subcomponent_overrides!(__overrides, "ramp")
-  push!(__systems, @named ramp = BlockComponents.Continuous.FirstOrder(; T=0.01, __overrides = ramp_overrides))
+  __sub_ramp_overrides = __pop_subcomponent_overrides!(__overrides, "ramp")
+  push!(__systems, @named ramp = BlockComponents.Continuous.FirstOrder(; T=0.01, __overrides = __sub_ramp_overrides))
   # Subcomponent drive_power of type BlockComponents.Math.Gain
-  drive_power_overrides = __pop_subcomponent_overrides!(__overrides, "drive_power")
-  push!(__systems, @named drive_power = BlockComponents.Math.Gain(; k=Float64(20000.0), __overrides = drive_power_overrides))
+  __sub_drive_power_overrides = __pop_subcomponent_overrides!(__overrides, "drive_power")
+  push!(__systems, @named drive_power = BlockComponents.Math.Gain(; k=Float64(20000.0), __overrides = __sub_drive_power_overrides))
   # Subcomponent load of type VehicleComponents.Electrical.PowerElectronics.VariablePowerLoad
-  load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
-  push!(__systems, @named load = VehicleComponents.Electrical.PowerElectronics.VariablePowerLoad(; __overrides = load_overrides))
+  __sub_load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
+  push!(__systems, @named load = VehicleComponents.Electrical.PowerElectronics.VariablePowerLoad(; __overrides = __sub_load_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
