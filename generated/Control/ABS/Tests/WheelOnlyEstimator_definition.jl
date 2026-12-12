@@ -66,26 +66,26 @@ from 20 m/s by 0.12 m/s for a_ref = 20 (clamped to 12), or by 0.01 m/s for a_ref
 
   ### Components
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent omega of type BlockComponents.Sources.Step
-  omega_overrides = __pop_subcomponent_overrides!(__overrides, "omega")
-  push!(__systems, @named omega = BlockComponents.Sources.Step(; offset=Float64(80.0), height=-8.0, start_time=0.015, __overrides = omega_overrides))
+  __sub_omega_overrides = __pop_subcomponent_overrides!(__overrides, "omega")
+  push!(__systems, @named omega = BlockComponents.Sources.Step(; offset=Float64(80.0), height=-8.0, start_time=0.015, __overrides = __sub_omega_overrides))
   # Subcomponent sample_omega of type DiscreteComponents.Sampler
-  sample_omega_overrides = __pop_subcomponent_overrides!(__overrides, "sample_omega")
-  push!(__systems, @named sample_omega = DiscreteComponents.Sampler(; __overrides = sample_omega_overrides))
+  __sub_sample_omega_overrides = __pop_subcomponent_overrides!(__overrides, "sample_omega")
+  push!(__systems, @named sample_omega = DiscreteComponents.Sampler(; __overrides = __sub_sample_omega_overrides))
   # Subcomponent dut of type VehicleComponents.Control.ABS.WheelOnlyEstimator
-  dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=period, radius=0.25, v_ref0=Float64(20.0), __overrides = dut_overrides))
+  __sub_dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
+  push!(__systems, @named dut = VehicleComponents.Control.ABS.WheelOnlyEstimator(; dt=period, radius=0.25, v_ref0=Float64(20.0), __overrides = __sub_dut_overrides))
   # Subcomponent slip of type DiscreteComponents.ZeroOrderHold
-  slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
-  push!(__systems, @named slip = DiscreteComponents.ZeroOrderHold(; __overrides = slip_overrides))
+  __sub_slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
+  push!(__systems, @named slip = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_slip_overrides))
   # Subcomponent reference of type DiscreteComponents.ZeroOrderHold
-  reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
-  push!(__systems, @named reference = DiscreteComponents.ZeroOrderHold(; __overrides = reference_overrides))
+  __sub_reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
+  push!(__systems, @named reference = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_reference_overrides))
   # Subcomponent acceleration of type DiscreteComponents.ZeroOrderHold
-  acceleration_overrides = __pop_subcomponent_overrides!(__overrides, "acceleration")
-  push!(__systems, @named acceleration = DiscreteComponents.ZeroOrderHold(; __overrides = acceleration_overrides))
+  __sub_acceleration_overrides = __pop_subcomponent_overrides!(__overrides, "acceleration")
+  push!(__systems, @named acceleration = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_acceleration_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

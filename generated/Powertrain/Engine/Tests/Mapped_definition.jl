@@ -72,26 +72,26 @@ manifold at the atmosphere, and settles within the 3 s run.
 
   ### Components
   # Subcomponent pedal of type BlockComponents.Sources.Constant
-  pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
-  push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = pedal_overrides))
+  __sub_pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
+  push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_pedal_overrides))
   # Subcomponent enable of type BlockComponents.Sources.Constant
-  enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
-  push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = enable_overrides))
+  __sub_enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
+  push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_enable_overrides))
   # Subcomponent atmosphere of type VehicleComponents.Gas.Atmosphere
-  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
-  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = atmosphere_overrides))
+  __sub_atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = __sub_atmosphere_overrides))
   # Subcomponent engine of type VehicleComponents.Powertrain.Engine.Mapped
-  engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
-  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Mapped(; __overrides = engine_overrides))
+  __sub_engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
+  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Mapped(; __overrides = __sub_engine_overrides))
   # Subcomponent dyno_speed of type BlockComponents.Sources.Constant
-  dyno_speed_overrides = __pop_subcomponent_overrides!(__overrides, "dyno_speed")
-  push!(__systems, @named dyno_speed = BlockComponents.Sources.Constant(; k=100 * pi, __overrides = dyno_speed_overrides))
+  __sub_dyno_speed_overrides = __pop_subcomponent_overrides!(__overrides, "dyno_speed")
+  push!(__systems, @named dyno_speed = BlockComponents.Sources.Constant(; k=100 * pi, __overrides = __sub_dyno_speed_overrides))
   # Subcomponent dyno of type RotationalComponents.Sources.VelocitySource
-  dyno_overrides = __pop_subcomponent_overrides!(__overrides, "dyno")
-  push!(__systems, @named dyno = RotationalComponents.Sources.VelocitySource(; ref_type=RotationalComponents.Sources.ReferenceType.Exact(), __overrides = dyno_overrides))
+  __sub_dyno_overrides = __pop_subcomponent_overrides!(__overrides, "dyno")
+  push!(__systems, @named dyno = RotationalComponents.Sources.VelocitySource(; ref_type=RotationalComponents.Sources.ReferenceType.Exact(), __overrides = __sub_dyno_overrides))
   # Subcomponent mounts of type RotationalComponents.Components.Fixed
-  mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
-  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = mounts_overrides))
+  __sub_mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
+  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = __sub_mounts_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

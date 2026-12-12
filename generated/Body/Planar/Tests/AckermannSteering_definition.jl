@@ -87,26 +87,26 @@ With full Ackermann, k = t_k/(2 L) = 1.55/5.4 = 0.287037.
 
   ### Components
   # Subcomponent command of type BlockComponents.Sources.Constant
-  command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=delta_in, __overrides = command_overrides))
+  __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
+  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=delta_in, __overrides = __sub_command_overrides))
   # Subcomponent source of type RotationalComponents.Sources.Position
-  source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
-  push!(__systems, @named source = RotationalComponents.Sources.Position(; ref_type=RotationalComponents.Sources.ReferenceType.Exact(), __overrides = source_overrides))
+  __sub_source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
+  push!(__systems, @named source = RotationalComponents.Sources.Position(; ref_type=RotationalComponents.Sources.ReferenceType.Exact(), __overrides = __sub_source_overrides))
   # Subcomponent torque_sensor of type RotationalComponents.Sensors.TorqueSensor
-  torque_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "torque_sensor")
-  push!(__systems, @named torque_sensor = RotationalComponents.Sensors.TorqueSensor(; __overrides = torque_sensor_overrides))
+  __sub_torque_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "torque_sensor")
+  push!(__systems, @named torque_sensor = RotationalComponents.Sensors.TorqueSensor(; __overrides = __sub_torque_sensor_overrides))
   # Subcomponent linkage of type VehicleComponents.Body.Planar.AckermannSteering
-  linkage_overrides = __pop_subcomponent_overrides!(__overrides, "linkage")
-  push!(__systems, @named linkage = VehicleComponents.Body.Planar.AckermannSteering(; __overrides = linkage_overrides))
+  __sub_linkage_overrides = __pop_subcomponent_overrides!(__overrides, "linkage")
+  push!(__systems, @named linkage = VehicleComponents.Body.Planar.AckermannSteering(; __overrides = __sub_linkage_overrides))
   # Subcomponent load_left of type RotationalComponents.Sources.ConstantTorque
-  load_left_overrides = __pop_subcomponent_overrides!(__overrides, "load_left")
-  push!(__systems, @named load_left = RotationalComponents.Sources.ConstantTorque(; tau_constant=tau_load, __overrides = load_left_overrides))
+  __sub_load_left_overrides = __pop_subcomponent_overrides!(__overrides, "load_left")
+  push!(__systems, @named load_left = RotationalComponents.Sources.ConstantTorque(; tau_constant=tau_load, __overrides = __sub_load_left_overrides))
   # Subcomponent load_right of type RotationalComponents.Sources.ConstantTorque
-  load_right_overrides = __pop_subcomponent_overrides!(__overrides, "load_right")
-  push!(__systems, @named load_right = RotationalComponents.Sources.ConstantTorque(; tau_constant=tau_load, __overrides = load_right_overrides))
+  __sub_load_right_overrides = __pop_subcomponent_overrides!(__overrides, "load_right")
+  push!(__systems, @named load_right = RotationalComponents.Sources.ConstantTorque(; tau_constant=tau_load, __overrides = __sub_load_right_overrides))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

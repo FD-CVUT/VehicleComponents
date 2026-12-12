@@ -130,14 +130,14 @@ atmosphere. ([`Port`](@ref))
   push!(__systems, @named intake = VehicleComponents.Gas.Port())
   push!(__systems, @named vacuum = VehicleComponents.Gas.Port())
   # Subcomponent throttle of type VehicleComponents.Powertrain.Engine.Air.ThrottleValve
-  throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
-  push!(__systems, @named throttle = VehicleComponents.Powertrain.Engine.Air.ThrottleValve(; T_a=T_m, __overrides = throttle_overrides))
+  __sub_throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
+  push!(__systems, @named throttle = VehicleComponents.Powertrain.Engine.Air.ThrottleValve(; T_a=T_m, __overrides = __sub_throttle_overrides))
   # Subcomponent manifold of type VehicleComponents.Powertrain.Engine.Air.IntakeManifold
-  manifold_overrides = __pop_subcomponent_overrides!(__overrides, "manifold")
-  push!(__systems, @named manifold = VehicleComponents.Powertrain.Engine.Air.IntakeManifold(; T_m=T_m, __overrides = manifold_overrides))
+  __sub_manifold_overrides = __pop_subcomponent_overrides!(__overrides, "manifold")
+  push!(__systems, @named manifold = VehicleComponents.Powertrain.Engine.Air.IntakeManifold(; T_m=T_m, __overrides = __sub_manifold_overrides))
   # Subcomponent cylinders of type VehicleComponents.Powertrain.Engine.Air.CylinderAirflow
-  cylinders_overrides = __pop_subcomponent_overrides!(__overrides, "cylinders")
-  push!(__systems, @named cylinders = VehicleComponents.Powertrain.Engine.Air.CylinderAirflow(; T_m=T_m, __overrides = cylinders_overrides))
+  __sub_cylinders_overrides = __pop_subcomponent_overrides!(__overrides, "cylinders")
+  push!(__systems, @named cylinders = VehicleComponents.Powertrain.Engine.Air.CylinderAirflow(; T_m=T_m, __overrides = __sub_cylinders_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

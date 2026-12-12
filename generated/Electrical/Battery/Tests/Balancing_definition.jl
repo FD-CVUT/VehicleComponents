@@ -85,44 +85,44 @@ open-circuit voltage down by 0.55 x 0.2847 x 20 / 119160 = 0.03 mV: I = 0.284699
 
   ### Components
   # Subcomponent cell_b of type VehicleComponents.Electrical.Battery.Thevenin
-  cell_b_overrides = __pop_subcomponent_overrides!(__overrides, "cell_b")
-  cell_b_dict = Dict{String, Any}()
-  cell_b_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.8)
-  merge!(cell_b_dict, cell_b_overrides)
-  push!(__systems, @named cell_b = VehicleComponents.Electrical.Battery.Thevenin(; Ns=Float64(1.0), Q_nom=33.1 * 3600.0, R0=0.0016, R1=0.00134, tau1=25.7, __overrides = cell_b_dict))
+  __sub_cell_b_overrides = __pop_subcomponent_overrides!(__overrides, "cell_b")
+  __sub_cell_b_dict = Dict{String, Any}()
+  __sub_cell_b_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.8)
+  merge!(__sub_cell_b_dict, __sub_cell_b_overrides)
+  push!(__systems, @named cell_b = VehicleComponents.Electrical.Battery.Thevenin(; Ns=Float64(1.0), Q_nom=33.1 * 3600.0, R0=0.0016, R1=0.00134, tau1=25.7, __overrides = __sub_cell_b_dict))
   # Subcomponent cell_a of type VehicleComponents.Electrical.Battery.Thevenin
-  cell_a_overrides = __pop_subcomponent_overrides!(__overrides, "cell_a")
-  cell_a_dict = Dict{String, Any}()
-  cell_a_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.85)
-  merge!(cell_a_dict, cell_a_overrides)
-  push!(__systems, @named cell_a = VehicleComponents.Electrical.Battery.Thevenin(; Ns=Float64(1.0), Q_nom=33.1 * 3600.0, R0=0.0016, R1=0.00134, tau1=25.7, __overrides = cell_a_dict))
+  __sub_cell_a_overrides = __pop_subcomponent_overrides!(__overrides, "cell_a")
+  __sub_cell_a_dict = Dict{String, Any}()
+  __sub_cell_a_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.85)
+  merge!(__sub_cell_a_dict, __sub_cell_a_overrides)
+  push!(__systems, @named cell_a = VehicleComponents.Electrical.Battery.Thevenin(; Ns=Float64(1.0), Q_nom=33.1 * 3600.0, R0=0.0016, R1=0.00134, tau1=25.7, __overrides = __sub_cell_a_dict))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
   # Subcomponent bleed_b of type VehicleComponents.Electrical.Battery.BleedResistor
-  bleed_b_overrides = __pop_subcomponent_overrides!(__overrides, "bleed_b")
-  push!(__systems, @named bleed_b = VehicleComponents.Electrical.Battery.BleedResistor(; __overrides = bleed_b_overrides))
+  __sub_bleed_b_overrides = __pop_subcomponent_overrides!(__overrides, "bleed_b")
+  push!(__systems, @named bleed_b = VehicleComponents.Electrical.Battery.BleedResistor(; __overrides = __sub_bleed_b_overrides))
   # Subcomponent bleed_a of type VehicleComponents.Electrical.Battery.BleedResistor
-  bleed_a_overrides = __pop_subcomponent_overrides!(__overrides, "bleed_a")
-  push!(__systems, @named bleed_a = VehicleComponents.Electrical.Battery.BleedResistor(; __overrides = bleed_a_overrides))
+  __sub_bleed_a_overrides = __pop_subcomponent_overrides!(__overrides, "bleed_a")
+  push!(__systems, @named bleed_a = VehicleComponents.Electrical.Battery.BleedResistor(; __overrides = __sub_bleed_a_overrides))
   # Subcomponent sensor_b of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sensor_b_overrides = __pop_subcomponent_overrides!(__overrides, "sensor_b")
-  push!(__systems, @named sensor_b = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sensor_b_overrides))
+  __sub_sensor_b_overrides = __pop_subcomponent_overrides!(__overrides, "sensor_b")
+  push!(__systems, @named sensor_b = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = __sub_sensor_b_overrides))
   # Subcomponent sensor_a of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sensor_a_overrides = __pop_subcomponent_overrides!(__overrides, "sensor_a")
-  push!(__systems, @named sensor_a = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sensor_a_overrides))
+  __sub_sensor_a_overrides = __pop_subcomponent_overrides!(__overrides, "sensor_a")
+  push!(__systems, @named sensor_a = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = __sub_sensor_a_overrides))
   # Subcomponent minimum of type BlockComponents.Math.Min
-  minimum_overrides = __pop_subcomponent_overrides!(__overrides, "minimum")
-  push!(__systems, @named minimum = BlockComponents.Math.Min(; __overrides = minimum_overrides))
+  __sub_minimum_overrides = __pop_subcomponent_overrides!(__overrides, "minimum")
+  push!(__systems, @named minimum = BlockComponents.Math.Min(; __overrides = __sub_minimum_overrides))
   # Subcomponent permission of type BlockComponents.Sources.Constant
-  permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
-  push!(__systems, @named permission = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = permission_overrides))
+  __sub_permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
+  push!(__systems, @named permission = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_permission_overrides))
   # Subcomponent channel_b of type VehicleComponents.Electrical.Battery.BalancerController
-  channel_b_overrides = __pop_subcomponent_overrides!(__overrides, "channel_b")
-  push!(__systems, @named channel_b = VehicleComponents.Electrical.Battery.BalancerController(; __overrides = channel_b_overrides))
+  __sub_channel_b_overrides = __pop_subcomponent_overrides!(__overrides, "channel_b")
+  push!(__systems, @named channel_b = VehicleComponents.Electrical.Battery.BalancerController(; __overrides = __sub_channel_b_overrides))
   # Subcomponent channel_a of type VehicleComponents.Electrical.Battery.BalancerController
-  channel_a_overrides = __pop_subcomponent_overrides!(__overrides, "channel_a")
-  push!(__systems, @named channel_a = VehicleComponents.Electrical.Battery.BalancerController(; __overrides = channel_a_overrides))
+  __sub_channel_a_overrides = __pop_subcomponent_overrides!(__overrides, "channel_a")
+  push!(__systems, @named channel_a = VehicleComponents.Electrical.Battery.BalancerController(; __overrides = __sub_channel_a_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

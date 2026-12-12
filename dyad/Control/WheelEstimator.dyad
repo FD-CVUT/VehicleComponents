@@ -81,7 +81,7 @@ component WheelEstimator
       }
     }
   }
-  structural parameter dt::Time(min = eps(Float64)) = 0.005
+  structural parameter dt::Time(min = eps(1.0)) = 0.005
   parameter radius::Length = 0.31
   clock = DiscreteComponents.PeriodicClock(dt = dt) {
     "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 750, "y1": 2400, "y2": 2550}}}

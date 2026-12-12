@@ -193,7 +193,7 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   push!(__eqs, p.i + n.i ~ 0)
   push!(__eqs, i ~ n.i)
   push!(__eqs, v ~ ocv - R_s * i - v1)
-  push!(__eqs, ModelingToolkit.D_nounits(soc) ~ -i / Q_nom)
+  push!(__eqs, ModelingToolkit.D_nounits(soc) ~ -(i / Q_nom))
   push!(__eqs, SoC ~ soc)
   push!(__eqs, ocv ~ Ns * ocv_cell(soc))
   push!(__eqs, ModelingToolkit.D_nounits(q1) ~ i - q1 / tau1)

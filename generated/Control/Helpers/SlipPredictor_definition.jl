@@ -81,11 +81,11 @@ a nonzero starting slip produces a transient. `T_f` must be positive.
 
   ### Components
   # Subcomponent derivative of type BlockComponents.Continuous.Derivative
-  derivative_overrides = __pop_subcomponent_overrides!(__overrides, "derivative")
-  push!(__systems, @named derivative = BlockComponents.Continuous.Derivative(; k=T_p, T=T_f, x0=Float64(0.0), __overrides = derivative_overrides))
+  __sub_derivative_overrides = __pop_subcomponent_overrides!(__overrides, "derivative")
+  push!(__systems, @named derivative = BlockComponents.Continuous.Derivative(; k=T_p, T=T_f, x0=Float64(0.0), __overrides = __sub_derivative_overrides))
   # Subcomponent sum_slip of type BlockComponents.Math.Add
-  sum_slip_overrides = __pop_subcomponent_overrides!(__overrides, "sum_slip")
-  push!(__systems, @named sum_slip = BlockComponents.Math.Add(; __overrides = sum_slip_overrides))
+  __sub_sum_slip_overrides = __pop_subcomponent_overrides!(__overrides, "sum_slip")
+  push!(__systems, @named sum_slip = BlockComponents.Math.Add(; __overrides = __sub_sum_slip_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

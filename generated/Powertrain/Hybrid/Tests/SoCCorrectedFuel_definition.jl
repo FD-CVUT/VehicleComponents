@@ -65,32 +65,32 @@ the stored power taken from a default `Battery.Rint` (350 V) carrying a current 
 
   ### Components
   # Subcomponent fuel of type BlockComponents.Sources.Constant
-  fuel_overrides = __pop_subcomponent_overrides!(__overrides, "fuel")
-  push!(__systems, @named fuel = BlockComponents.Sources.Constant(; k=0.001, __overrides = fuel_overrides))
+  __sub_fuel_overrides = __pop_subcomponent_overrides!(__overrides, "fuel")
+  push!(__systems, @named fuel = BlockComponents.Sources.Constant(; k=0.001, __overrides = __sub_fuel_overrides))
   # Subcomponent motion of type BlockComponents.Sources.Constant
-  motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
-  push!(__systems, @named motion = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = motion_overrides))
+  __sub_motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
+  push!(__systems, @named motion = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = __sub_motion_overrides))
   # Subcomponent wave of type BlockComponents.Sources.Sine
-  wave_overrides = __pop_subcomponent_overrides!(__overrides, "wave")
-  push!(__systems, @named wave = BlockComponents.Sources.Sine(; amplitude=Float64(100.0), frequency=0.01, offset=Float64(0.0), __overrides = wave_overrides))
+  __sub_wave_overrides = __pop_subcomponent_overrides!(__overrides, "wave")
+  push!(__systems, @named wave = BlockComponents.Sources.Sine(; amplitude=Float64(100.0), frequency=0.01, offset=Float64(0.0), __overrides = __sub_wave_overrides))
   # Subcomponent load of type ElectricalComponents.Analog.Sources.CurrentSource
-  load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
-  push!(__systems, @named load = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = load_overrides))
+  __sub_load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
+  push!(__systems, @named load = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = __sub_load_overrides))
   # Subcomponent battery of type VehicleComponents.Electrical.Battery.Rint
-  battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Rint(; __overrides = battery_overrides))
+  __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
+  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Rint(; __overrides = __sub_battery_overrides))
   # Subcomponent sensor of type ElectricalComponents.Analog.Sensors.CurrentSensor
-  sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
-  push!(__systems, @named sensor = ElectricalComponents.Analog.Sensors.CurrentSensor(; __overrides = sensor_overrides))
+  __sub_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
+  push!(__systems, @named sensor = ElectricalComponents.Analog.Sensors.CurrentSensor(; __overrides = __sub_sensor_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
   # Subcomponent stored_power of type BlockComponents.Math.Product
-  stored_power_overrides = __pop_subcomponent_overrides!(__overrides, "stored_power")
-  push!(__systems, @named stored_power = BlockComponents.Math.Product(; __overrides = stored_power_overrides))
+  __sub_stored_power_overrides = __pop_subcomponent_overrides!(__overrides, "stored_power")
+  push!(__systems, @named stored_power = BlockComponents.Math.Product(; __overrides = __sub_stored_power_overrides))
   # Subcomponent meter of type VehicleComponents.Powertrain.Hybrid.SoCCorrectedFuel
-  meter_overrides = __pop_subcomponent_overrides!(__overrides, "meter")
-  push!(__systems, @named meter = VehicleComponents.Powertrain.Hybrid.SoCCorrectedFuel(; __overrides = meter_overrides))
+  __sub_meter_overrides = __pop_subcomponent_overrides!(__overrides, "meter")
+  push!(__systems, @named meter = VehicleComponents.Powertrain.Hybrid.SoCCorrectedFuel(; __overrides = __sub_meter_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

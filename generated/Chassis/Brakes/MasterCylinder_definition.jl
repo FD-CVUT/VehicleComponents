@@ -172,7 +172,7 @@ piston gives. The cylinder starts with nothing displaced. Defaults: a 25 mm bore
   push!(__eqs, front.p ~ p_amb + p_mc)
   push!(__eqs, rear.p ~ p_amb + p_mc)
   push!(__eqs, rho_ref ~ HydraulicComponents.density(front__medium, p_amb))
-  push!(__eqs, ModelingToolkit.D_nounits(V_disp) ~ ifelse(V_disp > 0.0, -(front.m_flow + rear.m_flow) / rho_ref, max(-(front.m_flow + rear.m_flow) / rho_ref, 0.0)))
+  push!(__eqs, ModelingToolkit.D_nounits(V_disp) ~ ifelse(V_disp > 0.0, -((front.m_flow + rear.m_flow) / rho_ref), max(-((front.m_flow + rear.m_flow) / rho_ref), 0.0)))
   push!(__eqs, x_rod ~ s_dead + V_disp / A_mc)
 
   # Return completely constructed System

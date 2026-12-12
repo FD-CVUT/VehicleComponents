@@ -67,38 +67,38 @@ A -1300 N m cut floors the command at zero.
 
   ### Components
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent demand of type BlockComponents.Sources.Step
-  demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Sources.Step(; height=Float64(1000.0), start_time=0.005, __overrides = demand_overrides))
+  __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
+  push!(__systems, @named demand = BlockComponents.Sources.Step(; height=Float64(1000.0), start_time=0.005, __overrides = __sub_demand_overrides))
   # Subcomponent sample_demand of type DiscreteComponents.Sampler
-  sample_demand_overrides = __pop_subcomponent_overrides!(__overrides, "sample_demand")
-  push!(__systems, @named sample_demand = DiscreteComponents.Sampler(; __overrides = sample_demand_overrides))
+  __sub_sample_demand_overrides = __pop_subcomponent_overrides!(__overrides, "sample_demand")
+  push!(__systems, @named sample_demand = DiscreteComponents.Sampler(; __overrides = __sub_sample_demand_overrides))
   # Subcomponent correction of type BlockComponents.Sources.Step
-  correction_overrides = __pop_subcomponent_overrides!(__overrides, "correction")
-  push!(__systems, @named correction = BlockComponents.Sources.Step(; height=Float64(150.0), start_time=0.005, __overrides = correction_overrides))
+  __sub_correction_overrides = __pop_subcomponent_overrides!(__overrides, "correction")
+  push!(__systems, @named correction = BlockComponents.Sources.Step(; height=Float64(150.0), start_time=0.005, __overrides = __sub_correction_overrides))
   # Subcomponent sample_correction of type DiscreteComponents.Sampler
-  sample_correction_overrides = __pop_subcomponent_overrides!(__overrides, "sample_correction")
-  push!(__systems, @named sample_correction = DiscreteComponents.Sampler(; __overrides = sample_correction_overrides))
+  __sub_sample_correction_overrides = __pop_subcomponent_overrides!(__overrides, "sample_correction")
+  push!(__systems, @named sample_correction = DiscreteComponents.Sampler(; __overrides = __sub_sample_correction_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = __sub_speed_overrides))
   # Subcomponent sample_speed of type DiscreteComponents.Sampler
-  sample_speed_overrides = __pop_subcomponent_overrides!(__overrides, "sample_speed")
-  push!(__systems, @named sample_speed = DiscreteComponents.Sampler(; __overrides = sample_speed_overrides))
+  __sub_sample_speed_overrides = __pop_subcomponent_overrides!(__overrides, "sample_speed")
+  push!(__systems, @named sample_speed = DiscreteComponents.Sampler(; __overrides = __sub_sample_speed_overrides))
   # Subcomponent slip of type BlockComponents.Sources.Constant
-  slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
-  push!(__systems, @named slip = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = slip_overrides))
+  __sub_slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
+  push!(__systems, @named slip = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_slip_overrides))
   # Subcomponent sample_slip of type DiscreteComponents.Sampler
-  sample_slip_overrides = __pop_subcomponent_overrides!(__overrides, "sample_slip")
-  push!(__systems, @named sample_slip = DiscreteComponents.Sampler(; __overrides = sample_slip_overrides))
+  __sub_sample_slip_overrides = __pop_subcomponent_overrides!(__overrides, "sample_slip")
+  push!(__systems, @named sample_slip = DiscreteComponents.Sampler(; __overrides = __sub_sample_slip_overrides))
   # Subcomponent dut of type VehicleComponents.Control.ABS.BrakeChannel
-  dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.ABS.BrakeChannel(; dt=period, __overrides = dut_overrides))
+  __sub_dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
+  push!(__systems, @named dut = VehicleComponents.Control.ABS.BrakeChannel(; dt=period, __overrides = __sub_dut_overrides))
   # Subcomponent command of type DiscreteComponents.ZeroOrderHold
-  command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = DiscreteComponents.ZeroOrderHold(; __overrides = command_overrides))
+  __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
+  push!(__systems, @named command = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_command_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -139,7 +139,7 @@ component FourChannel@[input clk extends Discrete]
   rr = VehicleComponents.Control.ABS.BrakeChannel(dt = dt, T_p = T_p, lambda_1 = lambda_1_r, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {
     "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 700, "y1": 2050, "y2": 2300}}}
   }
-  structural parameter dt::Time(min = eps(Float64)) = SampleTime()
+  structural parameter dt::Time(min = eps(1.0)) = SampleTime()
   "Prediction includes hydraulic lag and sampled release/reapply delay (derived)"
   parameter T_p::Time(min = 0.0) = 0.08
   "Predicted release just beyond the front tire's 0.12 peak slip (derived)"

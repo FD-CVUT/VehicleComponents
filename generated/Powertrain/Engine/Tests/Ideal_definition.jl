@@ -62,20 +62,20 @@ small pre-delay ringing, which the end values cannot show.
 
   ### Components
   # Subcomponent command of type BlockComponents.Sources.Step
-  command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Step(; height=Float64(200.0), start_time=0.5, __overrides = command_overrides))
+  __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
+  push!(__systems, @named command = BlockComponents.Sources.Step(; height=Float64(200.0), start_time=0.5, __overrides = __sub_command_overrides))
   # Subcomponent engine of type VehicleComponents.Powertrain.Engine.Ideal
-  engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
-  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Ideal(; __overrides = engine_overrides))
+  __sub_engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
+  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Ideal(; __overrides = __sub_engine_overrides))
   # Subcomponent sensor of type RotationalComponents.Sensors.TorqueSensor
-  sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
-  push!(__systems, @named sensor = RotationalComponents.Sensors.TorqueSensor(; __overrides = sensor_overrides))
+  __sub_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
+  push!(__systems, @named sensor = RotationalComponents.Sensors.TorqueSensor(; __overrides = __sub_sensor_overrides))
   # Subcomponent shaft of type RotationalComponents.Components.Fixed
-  shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
-  push!(__systems, @named shaft = RotationalComponents.Components.Fixed(; __overrides = shaft_overrides))
+  __sub_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
+  push!(__systems, @named shaft = RotationalComponents.Components.Fixed(; __overrides = __sub_shaft_overrides))
   # Subcomponent mounts of type RotationalComponents.Components.Fixed
-  mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
-  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = mounts_overrides))
+  __sub_mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
+  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = __sub_mounts_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

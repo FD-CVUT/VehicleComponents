@@ -1,7 +1,9 @@
 name = "VehicleComponents"
 uuid = "8c616c4b-ea35-4d9d-a47e-f6124bcac953"
 version = "0.1.0"
-authors = ["Dmitrij Rozdestvensky <dmitrij.rozdestvensky@juliahub.com>"]
+authors = [
+  "Dmitrij Rozdestvensky <dmitrij.rozdestvensky@juliahub.com>"
+]
 
 [deps]
 BlockComponents = "1ef5d832-be8e-447f-9f2c-8b5d17d15fd3"
@@ -26,24 +28,24 @@ ThermalComponents = "084a29d9-4f48-4925-95b4-b7d4c79725f4"
 TranslationalComponents = "42acc370-819b-4877-bdd6-eb3294461f5d"
 
 [compat]
-BlockComponents = "5.0.0"
+BlockComponents = "=5.1.0"
 DiscreteComponents = "0.7.0"
 DyadData = "2.3.0"
-ElectricalComponents = "3.0.0"
+ElectricalComponents = "=3.0.1"
 ForwardDiff = "1.4.6"
-HydraulicComponents = "3.0.0"
+HydraulicComponents = "=3.0.1"
 JSON = "0.21, 1"
 LinearAlgebra = "1"
 Markdown = "1"
-MultibodyComponents = "0.3.0"
+MultibodyComponents = "=0.3.1"
 OpenCRG = "0.1.0"
 RotationalComponents = "3.0.0"
 TOML = "1"
 ThermalComponents = "3.0.0"
-TranslationalComponents = "3.0.0"
+TranslationalComponents = "=3.0.1"
 
 [dyad]
-kernel = "3.5.0"
+kernel = "3.6.0"
 
 [extras]
 CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
@@ -55,4 +57,12 @@ Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["DyadEcosystemDependencies", "CSV", "DataFrames", "DataInterpolationsND", "Plots", "Random", "Test"]
+test = [
+  "DyadEcosystemDependencies",
+  "CSV",
+  "DataFrames",
+  "DataInterpolationsND",
+  "Plots",
+  "Random",
+  "Test"
+]

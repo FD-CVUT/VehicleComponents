@@ -98,32 +98,32 @@ moves.
 
   ### Components
   # Subcomponent driver of type VehicleComponents.Driver.HardStop
-  driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
-  push!(__systems, @named driver = VehicleComponents.Driver.HardStop(; __overrides = driver_overrides))
+  __sub_driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
+  push!(__systems, @named driver = VehicleComponents.Driver.HardStop(; __overrides = __sub_driver_overrides))
   # Subcomponent pedals of type BlockComponents.Math.Add
-  pedals_overrides = __pop_subcomponent_overrides!(__overrides, "pedals")
-  push!(__systems, @named pedals = BlockComponents.Math.Add(; k1=F_drive, k2=-F_brake, __overrides = pedals_overrides))
+  __sub_pedals_overrides = __pop_subcomponent_overrides!(__overrides, "pedals")
+  push!(__systems, @named pedals = BlockComponents.Math.Add(; k1=F_drive, k2=-F_brake, __overrides = __sub_pedals_overrides))
   # Subcomponent motor of type TranslationalComponents.Sources.Force
-  motor_overrides = __pop_subcomponent_overrides!(__overrides, "motor")
-  push!(__systems, @named motor = TranslationalComponents.Sources.Force(; __overrides = motor_overrides))
+  __sub_motor_overrides = __pop_subcomponent_overrides!(__overrides, "motor")
+  push!(__systems, @named motor = TranslationalComponents.Sources.Force(; __overrides = __sub_motor_overrides))
   # Subcomponent fixed of type TranslationalComponents.Components.Fixed
-  fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
-  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = fixed_overrides))
+  __sub_fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
+  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = __sub_fixed_overrides))
   # Subcomponent body of type VehicleComponents.Body.Longitudinal.Vehicle
-  body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
-  push!(__systems, @named body = VehicleComponents.Body.Longitudinal.Vehicle(; m=Float64(1500.0), __overrides = body_overrides))
+  __sub_body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
+  push!(__systems, @named body = VehicleComponents.Body.Longitudinal.Vehicle(; m=Float64(1500.0), __overrides = __sub_body_overrides))
   # Subcomponent level of type BlockComponents.Sources.Constant
-  level_overrides = __pop_subcomponent_overrides!(__overrides, "level")
-  push!(__systems, @named level = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = level_overrides))
+  __sub_level_overrides = __pop_subcomponent_overrides!(__overrides, "level")
+  push!(__systems, @named level = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_level_overrides))
   # Subcomponent tire of type BlockComponents.Sources.Constant
-  tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
-  push!(__systems, @named tire = BlockComponents.Sources.Constant(; k=0.012, __overrides = tire_overrides))
+  __sub_tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
+  push!(__systems, @named tire = BlockComponents.Sources.Constant(; k=0.012, __overrides = __sub_tire_overrides))
   # Subcomponent speedometer of type TranslationalComponents.Sensors.VelocitySensor
-  speedometer_overrides = __pop_subcomponent_overrides!(__overrides, "speedometer")
-  push!(__systems, @named speedometer = TranslationalComponents.Sensors.VelocitySensor(; __overrides = speedometer_overrides))
+  __sub_speedometer_overrides = __pop_subcomponent_overrides!(__overrides, "speedometer")
+  push!(__systems, @named speedometer = TranslationalComponents.Sensors.VelocitySensor(; __overrides = __sub_speedometer_overrides))
   # Subcomponent accelerometer of type TranslationalComponents.Sensors.AccelerationSensor
-  accelerometer_overrides = __pop_subcomponent_overrides!(__overrides, "accelerometer")
-  push!(__systems, @named accelerometer = TranslationalComponents.Sensors.AccelerationSensor(; __overrides = accelerometer_overrides))
+  __sub_accelerometer_overrides = __pop_subcomponent_overrides!(__overrides, "accelerometer")
+  push!(__systems, @named accelerometer = TranslationalComponents.Sensors.AccelerationSensor(; __overrides = __sub_accelerometer_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

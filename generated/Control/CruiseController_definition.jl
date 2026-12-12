@@ -124,38 +124,38 @@ stdlib `LimPID`'s back-calculation does not offer, and has no `wp` or feed-forwa
 
   ### Components
   # Subcomponent error of type BlockComponents.Math.Feedback
-  error_overrides = __pop_subcomponent_overrides!(__overrides, "error")
-  push!(__systems, @named error = BlockComponents.Math.Feedback(; __overrides = error_overrides))
+  __sub_error_overrides = __pop_subcomponent_overrides!(__overrides, "error")
+  push!(__systems, @named error = BlockComponents.Math.Feedback(; __overrides = __sub_error_overrides))
   # Subcomponent add_d of type BlockComponents.Math.Add
-  add_d_overrides = __pop_subcomponent_overrides!(__overrides, "add_d")
-  push!(__systems, @named add_d = BlockComponents.Math.Add(; k1=wd, k2=-1.0, __overrides = add_d_overrides))
+  __sub_add_d_overrides = __pop_subcomponent_overrides!(__overrides, "add_d")
+  push!(__systems, @named add_d = BlockComponents.Math.Add(; k1=wd, k2=-1.0, __overrides = __sub_add_d_overrides))
   # Subcomponent derivative of type BlockComponents.Continuous.Derivative
-  derivative_overrides = __pop_subcomponent_overrides!(__overrides, "derivative")
-  push!(__systems, @named derivative = BlockComponents.Continuous.Derivative(; k=Td, T=ifelse(with_D, Td / Nd, 1.0), __overrides = derivative_overrides))
+  __sub_derivative_overrides = __pop_subcomponent_overrides!(__overrides, "derivative")
+  push!(__systems, @named derivative = BlockComponents.Continuous.Derivative(; k=Td, T=ifelse(with_D, Td / Nd, 1.0), __overrides = __sub_derivative_overrides))
   # Subcomponent d_switch of type VehicleComponents.Blocks.ParameterSwitch
-  d_switch_overrides = __pop_subcomponent_overrides!(__overrides, "d_switch")
-  push!(__systems, @named d_switch = VehicleComponents.Blocks.ParameterSwitch(; on=with_D, __overrides = d_switch_overrides))
+  __sub_d_switch_overrides = __pop_subcomponent_overrides!(__overrides, "d_switch")
+  push!(__systems, @named d_switch = VehicleComponents.Blocks.ParameterSwitch(; on=with_D, __overrides = __sub_d_switch_overrides))
   # Subcomponent clamp of type VehicleComponents.Control.Helpers.ClampingGate
-  clamp_overrides = __pop_subcomponent_overrides!(__overrides, "clamp")
-  push!(__systems, @named clamp = VehicleComponents.Control.Helpers.ClampingGate(; y_max=y_max, y_min=y_min, on=with_I, __overrides = clamp_overrides))
+  __sub_clamp_overrides = __pop_subcomponent_overrides!(__overrides, "clamp")
+  push!(__systems, @named clamp = VehicleComponents.Control.Helpers.ClampingGate(; y_max=y_max, y_min=y_min, on=with_I, __overrides = __sub_clamp_overrides))
   # Subcomponent integrator of type BlockComponents.Continuous.Integrator
-  integrator_overrides = __pop_subcomponent_overrides!(__overrides, "integrator")
-  push!(__systems, @named integrator = BlockComponents.Continuous.Integrator(; k=1.0 / Ti, __overrides = integrator_overrides))
+  __sub_integrator_overrides = __pop_subcomponent_overrides!(__overrides, "integrator")
+  push!(__systems, @named integrator = BlockComponents.Continuous.Integrator(; k=1.0 / Ti, __overrides = __sub_integrator_overrides))
   # Subcomponent i_switch of type VehicleComponents.Blocks.ParameterSwitch
-  i_switch_overrides = __pop_subcomponent_overrides!(__overrides, "i_switch")
-  push!(__systems, @named i_switch = VehicleComponents.Blocks.ParameterSwitch(; on=with_I, __overrides = i_switch_overrides))
+  __sub_i_switch_overrides = __pop_subcomponent_overrides!(__overrides, "i_switch")
+  push!(__systems, @named i_switch = VehicleComponents.Blocks.ParameterSwitch(; on=with_I, __overrides = __sub_i_switch_overrides))
   # Subcomponent zero_signal of type BlockComponents.Sources.Constant
-  zero_signal_overrides = __pop_subcomponent_overrides!(__overrides, "zero_signal")
-  push!(__systems, @named zero_signal = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_signal_overrides))
+  __sub_zero_signal_overrides = __pop_subcomponent_overrides!(__overrides, "zero_signal")
+  push!(__systems, @named zero_signal = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_zero_signal_overrides))
   # Subcomponent add_pid of type BlockComponents.Math.Add3
-  add_pid_overrides = __pop_subcomponent_overrides!(__overrides, "add_pid")
-  push!(__systems, @named add_pid = BlockComponents.Math.Add3(; __overrides = add_pid_overrides))
+  __sub_add_pid_overrides = __pop_subcomponent_overrides!(__overrides, "add_pid")
+  push!(__systems, @named add_pid = BlockComponents.Math.Add3(; __overrides = __sub_add_pid_overrides))
   # Subcomponent gain of type BlockComponents.Math.Gain
-  gain_overrides = __pop_subcomponent_overrides!(__overrides, "gain")
-  push!(__systems, @named gain = BlockComponents.Math.Gain(; k=k, __overrides = gain_overrides))
+  __sub_gain_overrides = __pop_subcomponent_overrides!(__overrides, "gain")
+  push!(__systems, @named gain = BlockComponents.Math.Gain(; k=k, __overrides = __sub_gain_overrides))
   # Subcomponent limiter of type BlockComponents.Nonlinear.Limiter
-  limiter_overrides = __pop_subcomponent_overrides!(__overrides, "limiter")
-  push!(__systems, @named limiter = BlockComponents.Nonlinear.Limiter(; y_max=y_max, y_min=y_min, __overrides = limiter_overrides))
+  __sub_limiter_overrides = __pop_subcomponent_overrides!(__overrides, "limiter")
+  push!(__systems, @named limiter = BlockComponents.Nonlinear.Limiter(; y_max=y_max, y_min=y_min, __overrides = __sub_limiter_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

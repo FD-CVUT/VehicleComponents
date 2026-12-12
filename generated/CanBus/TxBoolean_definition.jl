@@ -110,11 +110,11 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   ### Components
   push!(__systems, @named bus = VehicleComponents.CanBus.Bus(; n=n))
   # Subcomponent converter of type BlockComponents.Math.BooleanToReal
-  converter_overrides = __pop_subcomponent_overrides!(__overrides, "converter")
-  push!(__systems, @named converter = BlockComponents.Math.BooleanToReal(; __overrides = converter_overrides))
+  __sub_converter_overrides = __pop_subcomponent_overrides!(__overrides, "converter")
+  push!(__systems, @named converter = BlockComponents.Math.BooleanToReal(; __overrides = __sub_converter_overrides))
   # Subcomponent link of type VehicleComponents.CanBus.Helpers.Link
-  link_overrides = __pop_subcomponent_overrides!(__overrides, "link")
-  push!(__systems, @named link = VehicleComponents.CanBus.Helpers.Link(; ideal=ideal, period=period, scale=Float64(1), offset=Float64(0), raw_min=Float64(0), raw_max=Float64(1), __overrides = link_overrides))
+  __sub_link_overrides = __pop_subcomponent_overrides!(__overrides, "link")
+  push!(__systems, @named link = VehicleComponents.CanBus.Helpers.Link(; ideal=ideal, period=period, scale=Float64(1), offset=Float64(0), raw_min=Float64(0), raw_max=Float64(1), __overrides = __sub_link_overrides))
   __dyad_bind_final!(__bindings, link, Symbol[], :scale, Float64(1))
   __dyad_bind_final!(__bindings, link, Symbol[], :offset, Float64(0))
   __dyad_bind_final!(__bindings, link, Symbol[], :raw_min, Float64(0))

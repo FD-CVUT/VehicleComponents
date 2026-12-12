@@ -65,23 +65,23 @@ At 30 m/s the rolling resistance's standstill regularization is fully saturated.
 
   ### Components
   # Subcomponent speed of type TranslationalComponents.Sources.ConstantVelocity
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  speed_dict = Dict{String, Any}()
-  speed_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(speed_dict, speed_overrides)
-  push!(__systems, @named speed = TranslationalComponents.Sources.ConstantVelocity(; v_fixed=Float64(30.0), __overrides = speed_dict))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  __sub_speed_dict = Dict{String, Any}()
+  __sub_speed_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_speed_dict, __sub_speed_overrides)
+  push!(__systems, @named speed = TranslationalComponents.Sources.ConstantVelocity(; v_fixed=Float64(30.0), __overrides = __sub_speed_dict))
   # Subcomponent grade of type BlockComponents.Sources.Constant
-  grade_overrides = __pop_subcomponent_overrides!(__overrides, "grade")
-  push!(__systems, @named grade = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = grade_overrides))
+  __sub_grade_overrides = __pop_subcomponent_overrides!(__overrides, "grade")
+  push!(__systems, @named grade = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_grade_overrides))
   # Subcomponent tire of type BlockComponents.Sources.Constant
-  tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
-  push!(__systems, @named tire = BlockComponents.Sources.Constant(; k=0.012, __overrides = tire_overrides))
+  __sub_tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
+  push!(__systems, @named tire = BlockComponents.Sources.Constant(; k=0.012, __overrides = __sub_tire_overrides))
   # Subcomponent load of type VehicleComponents.Body.Longitudinal.RoadLoad
-  load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
-  push!(__systems, @named load = VehicleComponents.Body.Longitudinal.RoadLoad(; __overrides = load_overrides))
+  __sub_load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
+  push!(__systems, @named load = VehicleComponents.Body.Longitudinal.RoadLoad(; __overrides = __sub_load_overrides))
   # Subcomponent fixed of type TranslationalComponents.Components.Fixed
-  fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
-  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = fixed_overrides))
+  __sub_fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
+  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = __sub_fixed_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

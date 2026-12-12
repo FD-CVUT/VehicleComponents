@@ -166,8 +166,8 @@ assumed.
   push!(__eqs, flange.f ~ 0)
   push!(__eqs, T_pitch * ModelingToolkit.D_nounits(a_pitch) ~ a - a_pitch)
   push!(__eqs, F_z ~ max(share * (m * g + downforce.f) + m * a_pitch * h_over_L, 0.0))
-  push!(__eqs, load_left.f ~ -F_z / 2)
-  push!(__eqs, load_right.f ~ -F_z / 2)
+  push!(__eqs, load_left.f ~ -(F_z / 2))
+  push!(__eqs, load_right.f ~ -(F_z / 2))
   push!(__eqs, downforce.s ~ (load_left.s + load_right.s) / 2)
 
   # Return completely constructed System

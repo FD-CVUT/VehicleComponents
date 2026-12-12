@@ -87,6 +87,7 @@ the 1 s sample period are assumed.
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
+  dt < eps(1.0) && throw(ArgumentError(string("structural parameter dt = ", dt, " is below its minimum ", eps(1.0))))
   inverse_data = DyadData.DyadTimeseries(hcat(ocv_data, soc_axis); dependent_vars=["soc"], independent_var="ocv")
 
   ### Path Parameters (functions)
@@ -133,32 +134,32 @@ the 1 s sample period are assumed.
 
   ### Components
   # Subcomponent offset of type BlockComponents.Sources.Constant
-  offset_overrides = __pop_subcomponent_overrides!(__overrides, "offset")
-  push!(__systems, @named offset = BlockComponents.Sources.Constant(; k=I_offset, __overrides = offset_overrides))
+  __sub_offset_overrides = __pop_subcomponent_overrides!(__overrides, "offset")
+  push!(__systems, @named offset = BlockComponents.Sources.Constant(; k=I_offset, __overrides = __sub_offset_overrides))
   # Subcomponent measured of type BlockComponents.Math.Add
-  measured_overrides = __pop_subcomponent_overrides!(__overrides, "measured")
-  push!(__systems, @named measured = BlockComponents.Math.Add(; __overrides = measured_overrides))
+  __sub_measured_overrides = __pop_subcomponent_overrides!(__overrides, "measured")
+  push!(__systems, @named measured = BlockComponents.Math.Add(; __overrides = __sub_measured_overrides))
   # Subcomponent current of type DiscreteComponents.Sampler
-  current_overrides = __pop_subcomponent_overrides!(__overrides, "current")
-  push!(__systems, @named current = DiscreteComponents.Sampler(; __overrides = current_overrides))
+  __sub_current_overrides = __pop_subcomponent_overrides!(__overrides, "current")
+  push!(__systems, @named current = DiscreteComponents.Sampler(; __overrides = __sub_current_overrides))
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=dt, __symbol_overrides(clock_overrides)...))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=dt, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent per_cell of type BlockComponents.Math.Gain
-  per_cell_overrides = __pop_subcomponent_overrides!(__overrides, "per_cell")
-  push!(__systems, @named per_cell = BlockComponents.Math.Gain(; k=1 / Ns, __overrides = per_cell_overrides))
+  __sub_per_cell_overrides = __pop_subcomponent_overrides!(__overrides, "per_cell")
+  push!(__systems, @named per_cell = BlockComponents.Math.Gain(; k=1 / Ns, __overrides = __sub_per_cell_overrides))
   # Subcomponent inverse of type BlockComponents.Tables.Interpolation
-  inverse_overrides = __pop_subcomponent_overrides!(__overrides, "inverse")
-  push!(__systems, @named inverse = BlockComponents.Tables.Interpolation(; dataset=inverse_data, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = inverse_overrides))
+  __sub_inverse_overrides = __pop_subcomponent_overrides!(__overrides, "inverse")
+  push!(__systems, @named inverse = BlockComponents.Tables.Interpolation(; dataset=inverse_data, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = __sub_inverse_overrides))
   # Subcomponent voltage_soc of type DiscreteComponents.Sampler
-  voltage_soc_overrides = __pop_subcomponent_overrides!(__overrides, "voltage_soc")
-  push!(__systems, @named voltage_soc = DiscreteComponents.Sampler(; __overrides = voltage_soc_overrides))
+  __sub_voltage_soc_overrides = __pop_subcomponent_overrides!(__overrides, "voltage_soc")
+  push!(__systems, @named voltage_soc = DiscreteComponents.Sampler(; __overrides = __sub_voltage_soc_overrides))
   # Subcomponent counter of type VehicleComponents.Electrical.Battery.Helpers.SoCCounter
-  counter_overrides = __pop_subcomponent_overrides!(__overrides, "counter")
-  push!(__systems, @named counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(; dt=dt, t_rest=t_rest, I_rest=I_rest, Q_nom=Q_nom, SoC0=SoC0, __overrides = counter_overrides))
+  __sub_counter_overrides = __pop_subcomponent_overrides!(__overrides, "counter")
+  push!(__systems, @named counter = VehicleComponents.Electrical.Battery.Helpers.SoCCounter(; dt=dt, t_rest=t_rest, I_rest=I_rest, Q_nom=Q_nom, SoC0=SoC0, __overrides = __sub_counter_overrides))
   # Subcomponent hold of type DiscreteComponents.ZeroOrderHold
-  hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
-  push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; initial_condition=SoC0, __overrides = hold_overrides))
+  __sub_hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
+  push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; initial_condition=SoC0, __overrides = __sub_hold_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

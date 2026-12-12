@@ -93,14 +93,14 @@ smooth through them.
 
   ### Components
   # Subcomponent to_kW of type BlockComponents.Math.Gain
-  to_kW_overrides = __pop_subcomponent_overrides!(__overrides, "to_kW")
-  push!(__systems, @named to_kW = BlockComponents.Math.Gain(; k=0.001, __overrides = to_kW_overrides))
+  __sub_to_kW_overrides = __pop_subcomponent_overrides!(__overrides, "to_kW")
+  push!(__systems, @named to_kW = BlockComponents.Math.Gain(; k=0.001, __overrides = __sub_to_kW_overrides))
   # Subcomponent line of type BlockComponents.Tables.Interpolation
-  line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
-  push!(__systems, @named line = BlockComponents.Tables.Interpolation(; dataset=dataset, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = line_overrides))
+  __sub_line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
+  push!(__systems, @named line = BlockComponents.Tables.Interpolation(; dataset=dataset, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = __sub_line_overrides))
   # Subcomponent to_omega of type BlockComponents.Math.Gain
-  to_omega_overrides = __pop_subcomponent_overrides!(__overrides, "to_omega")
-  push!(__systems, @named to_omega = BlockComponents.Math.Gain(; k=pi / 30, __overrides = to_omega_overrides))
+  __sub_to_omega_overrides = __pop_subcomponent_overrides!(__overrides, "to_omega")
+  push!(__systems, @named to_omega = BlockComponents.Math.Gain(; k=pi / 30, __overrides = __sub_to_omega_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

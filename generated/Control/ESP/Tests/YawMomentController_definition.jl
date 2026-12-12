@@ -74,17 +74,17 @@ error and moment are zero and the flag is false, catching a non-strict compariso
 
   ### Components
   # Subcomponent measured of type BlockComponents.Sources.Constant
-  measured_overrides = __pop_subcomponent_overrides!(__overrides, "measured")
-  push!(__systems, @named measured = BlockComponents.Sources.Constant(; k=0.3, __overrides = measured_overrides))
+  __sub_measured_overrides = __pop_subcomponent_overrides!(__overrides, "measured")
+  push!(__systems, @named measured = BlockComponents.Sources.Constant(; k=0.3, __overrides = __sub_measured_overrides))
   # Subcomponent reference of type BlockComponents.Sources.Constant
-  reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
-  push!(__systems, @named reference = BlockComponents.Sources.Constant(; k=0.2, __overrides = reference_overrides))
+  __sub_reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
+  push!(__systems, @named reference = BlockComponents.Sources.Constant(; k=0.2, __overrides = __sub_reference_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = __sub_speed_overrides))
   # Subcomponent control of type VehicleComponents.Control.ESP.YawMomentController
-  control_overrides = __pop_subcomponent_overrides!(__overrides, "control")
-  push!(__systems, @named control = VehicleComponents.Control.ESP.YawMomentController(; __overrides = control_overrides))
+  __sub_control_overrides = __pop_subcomponent_overrides!(__overrides, "control")
+  push!(__systems, @named control = VehicleComponents.Control.ESP.YawMomentController(; __overrides = __sub_control_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -64,35 +64,35 @@ before scaling, so at 100 rad/s it gives 76.74558421 N m of regen; friction supp
 
   ### Components
   # Subcomponent intervention of type BlockComponents.Sources.Step
-  intervention_overrides = __pop_subcomponent_overrides!(__overrides, "intervention")
-  push!(__systems, @named intervention = BlockComponents.Sources.Step(; offset=Float64(1.0), height=Float64(0.0), start_time=0.03, __overrides = intervention_overrides))
+  __sub_intervention_overrides = __pop_subcomponent_overrides!(__overrides, "intervention")
+  push!(__systems, @named intervention = BlockComponents.Sources.Step(; offset=Float64(1.0), height=Float64(0.0), start_time=0.03, __overrides = __sub_intervention_overrides))
   # Subcomponent withdrawal of type VehicleComponents.Control.RegenWithdrawal
-  withdrawal_overrides = __pop_subcomponent_overrides!(__overrides, "withdrawal")
-  push!(__systems, @named withdrawal = VehicleComponents.Control.RegenWithdrawal(; __overrides = withdrawal_overrides))
+  __sub_withdrawal_overrides = __pop_subcomponent_overrides!(__overrides, "withdrawal")
+  push!(__systems, @named withdrawal = VehicleComponents.Control.RegenWithdrawal(; __overrides = __sub_withdrawal_overrides))
   # Subcomponent generating_torque of type BlockComponents.Sources.Constant
-  generating_torque_overrides = __pop_subcomponent_overrides!(__overrides, "generating_torque")
-  push!(__systems, @named generating_torque = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = generating_torque_overrides))
+  __sub_generating_torque_overrides = __pop_subcomponent_overrides!(__overrides, "generating_torque")
+  push!(__systems, @named generating_torque = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = __sub_generating_torque_overrides))
   # Subcomponent charge_power of type BlockComponents.Sources.Constant
-  charge_power_overrides = __pop_subcomponent_overrides!(__overrides, "charge_power")
-  push!(__systems, @named charge_power = BlockComponents.Sources.Constant(; k=Float64(20000.0), __overrides = charge_power_overrides))
+  __sub_charge_power_overrides = __pop_subcomponent_overrides!(__overrides, "charge_power")
+  push!(__systems, @named charge_power = BlockComponents.Sources.Constant(; k=Float64(20000.0), __overrides = __sub_charge_power_overrides))
   # Subcomponent scaled_torque of type BlockComponents.Math.Product
-  scaled_torque_overrides = __pop_subcomponent_overrides!(__overrides, "scaled_torque")
-  push!(__systems, @named scaled_torque = BlockComponents.Math.Product(; __overrides = scaled_torque_overrides))
+  __sub_scaled_torque_overrides = __pop_subcomponent_overrides!(__overrides, "scaled_torque")
+  push!(__systems, @named scaled_torque = BlockComponents.Math.Product(; __overrides = __sub_scaled_torque_overrides))
   # Subcomponent scaled_power of type BlockComponents.Math.Product
-  scaled_power_overrides = __pop_subcomponent_overrides!(__overrides, "scaled_power")
-  push!(__systems, @named scaled_power = BlockComponents.Math.Product(; __overrides = scaled_power_overrides))
+  __sub_scaled_power_overrides = __pop_subcomponent_overrides!(__overrides, "scaled_power")
+  push!(__systems, @named scaled_power = BlockComponents.Math.Product(; __overrides = __sub_scaled_power_overrides))
   # Subcomponent demand of type BlockComponents.Sources.Constant
-  demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=-150.0, __overrides = demand_overrides))
+  __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
+  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=-150.0, __overrides = __sub_demand_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(10.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(10.0), __overrides = __sub_speed_overrides))
   # Subcomponent shaft_speed of type BlockComponents.Sources.Constant
-  shaft_speed_overrides = __pop_subcomponent_overrides!(__overrides, "shaft_speed")
-  push!(__systems, @named shaft_speed = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = shaft_speed_overrides))
+  __sub_shaft_speed_overrides = __pop_subcomponent_overrides!(__overrides, "shaft_speed")
+  push!(__systems, @named shaft_speed = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = __sub_shaft_speed_overrides))
   # Subcomponent blend of type VehicleComponents.Control.RegenBlendController
-  blend_overrides = __pop_subcomponent_overrides!(__overrides, "blend")
-  push!(__systems, @named blend = VehicleComponents.Control.RegenBlendController(; __overrides = blend_overrides))
+  __sub_blend_overrides = __pop_subcomponent_overrides!(__overrides, "blend")
+  push!(__systems, @named blend = VehicleComponents.Control.RegenBlendController(; __overrides = __sub_blend_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

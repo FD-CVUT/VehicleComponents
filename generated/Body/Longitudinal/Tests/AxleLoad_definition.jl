@@ -81,24 +81,24 @@ first-order lag of T_pitch = 0.1 s, F_z(t) = 7551.1205 + 476 (1 - e^(-t/0.1)):
 
   ### Components
   # Subcomponent traction of type TranslationalComponents.Sources.ConstantForce
-  traction_overrides = __pop_subcomponent_overrides!(__overrides, "traction")
-  push!(__systems, @named traction = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(2800.0), __overrides = traction_overrides))
+  __sub_traction_overrides = __pop_subcomponent_overrides!(__overrides, "traction")
+  push!(__systems, @named traction = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(2800.0), __overrides = __sub_traction_overrides))
   # Subcomponent mass of type TranslationalComponents.Components.Mass
-  mass_overrides = __pop_subcomponent_overrides!(__overrides, "mass")
-  mass_dict = Dict{String, Any}()
-  mass_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  mass_dict["v.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(mass_dict, mass_overrides)
-  push!(__systems, @named mass = TranslationalComponents.Components.Mass(; m=Float64(1400.0), __overrides = mass_dict))
+  __sub_mass_overrides = __pop_subcomponent_overrides!(__overrides, "mass")
+  __sub_mass_dict = Dict{String, Any}()
+  __sub_mass_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_mass_dict["v.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_mass_dict, __sub_mass_overrides)
+  push!(__systems, @named mass = TranslationalComponents.Components.Mass(; m=Float64(1400.0), __overrides = __sub_mass_dict))
   # Subcomponent fixed of type TranslationalComponents.Components.Fixed
-  fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
-  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = fixed_overrides))
+  __sub_fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
+  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = __sub_fixed_overrides))
   # Subcomponent axle of type VehicleComponents.Body.Longitudinal.AxleLoad
-  axle_overrides = __pop_subcomponent_overrides!(__overrides, "axle")
-  push!(__systems, @named axle = VehicleComponents.Body.Longitudinal.AxleLoad(; m=Float64(1400.0), __overrides = axle_overrides))
+  __sub_axle_overrides = __pop_subcomponent_overrides!(__overrides, "axle")
+  push!(__systems, @named axle = VehicleComponents.Body.Longitudinal.AxleLoad(; m=Float64(1400.0), __overrides = __sub_axle_overrides))
   # Subcomponent downforce of type TranslationalComponents.Sources.ConstantForce
-  downforce_overrides = __pop_subcomponent_overrides!(__overrides, "downforce")
-  push!(__systems, @named downforce = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(0.0), __overrides = downforce_overrides))
+  __sub_downforce_overrides = __pop_subcomponent_overrides!(__overrides, "downforce")
+  push!(__systems, @named downforce = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(0.0), __overrides = __sub_downforce_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

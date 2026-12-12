@@ -57,17 +57,17 @@ throughout, and SoC falls by 100 x 1800 / 411428.6 = 0.4375 to 0.4625. Charging 
 
   ### Components
   # Subcomponent current of type BlockComponents.Sources.Constant
-  current_overrides = __pop_subcomponent_overrides!(__overrides, "current")
-  push!(__systems, @named current = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = current_overrides))
+  __sub_current_overrides = __pop_subcomponent_overrides!(__overrides, "current")
+  push!(__systems, @named current = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = __sub_current_overrides))
   # Subcomponent load of type ElectricalComponents.Analog.Sources.CurrentSource
-  load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
-  push!(__systems, @named load = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = load_overrides))
+  __sub_load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
+  push!(__systems, @named load = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = __sub_load_overrides))
   # Subcomponent battery of type VehicleComponents.Electrical.Battery.Rint
-  battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Rint(; __overrides = battery_overrides))
+  __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
+  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Rint(; __overrides = __sub_battery_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

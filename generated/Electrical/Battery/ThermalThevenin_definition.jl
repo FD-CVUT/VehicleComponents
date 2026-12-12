@@ -211,7 +211,7 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   push!(__eqs, p.i + n.i ~ 0)
   push!(__eqs, i ~ n.i)
   push!(__eqs, v ~ ocv - R_s * i - v1)
-  push!(__eqs, ModelingToolkit.D_nounits(soc) ~ -i / Q_nom)
+  push!(__eqs, ModelingToolkit.D_nounits(soc) ~ -(i / Q_nom))
   push!(__eqs, SoC ~ soc)
   push!(__eqs, ocv ~ Ns * ocv_cell(soc))
   push!(__eqs, ModelingToolkit.D_nounits(q1) ~ i - q1 / tau1)

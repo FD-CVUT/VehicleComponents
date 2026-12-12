@@ -67,23 +67,23 @@ precision.
 
   ### Components
   # Subcomponent drive of type RotationalComponents.Sources.ConstantTorque
-  drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
-  drive_dict = Dict{String, Any}()
-  drive_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(drive_dict, drive_overrides)
-  push!(__systems, @named drive = RotationalComponents.Sources.ConstantTorque(; tau_constant=Float64(40.0), __overrides = drive_dict))
+  __sub_drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
+  __sub_drive_dict = Dict{String, Any}()
+  __sub_drive_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_drive_dict, __sub_drive_overrides)
+  push!(__systems, @named drive = RotationalComponents.Sources.ConstantTorque(; tau_constant=Float64(40.0), __overrides = __sub_drive_dict))
   # Subcomponent belt of type VehicleComponents.Powertrain.Transmission.BeltDrive
-  belt_overrides = __pop_subcomponent_overrides!(__overrides, "belt")
-  push!(__systems, @named belt = VehicleComponents.Powertrain.Transmission.BeltDrive(; __overrides = belt_overrides))
+  __sub_belt_overrides = __pop_subcomponent_overrides!(__overrides, "belt")
+  push!(__systems, @named belt = VehicleComponents.Powertrain.Transmission.BeltDrive(; __overrides = __sub_belt_overrides))
   # Subcomponent crank_torque of type RotationalComponents.Sensors.TorqueSensor
-  crank_torque_overrides = __pop_subcomponent_overrides!(__overrides, "crank_torque")
-  push!(__systems, @named crank_torque = RotationalComponents.Sensors.TorqueSensor(; __overrides = crank_torque_overrides))
+  __sub_crank_torque_overrides = __pop_subcomponent_overrides!(__overrides, "crank_torque")
+  push!(__systems, @named crank_torque = RotationalComponents.Sensors.TorqueSensor(; __overrides = __sub_crank_torque_overrides))
   # Subcomponent crank of type RotationalComponents.Sources.ConstantVelocity
-  crank_overrides = __pop_subcomponent_overrides!(__overrides, "crank")
-  push!(__systems, @named crank = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(40.0), __overrides = crank_overrides))
+  __sub_crank_overrides = __pop_subcomponent_overrides!(__overrides, "crank")
+  push!(__systems, @named crank = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(40.0), __overrides = __sub_crank_overrides))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

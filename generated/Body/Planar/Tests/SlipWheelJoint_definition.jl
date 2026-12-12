@@ -94,38 +94,38 @@ with mu_scale · mu · F_z:
 
   ### Components
   # Subcomponent forward of type BlockComponents.Sources.Constant
-  forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
-  push!(__systems, @named forward = BlockComponents.Sources.Constant(; k=20.0 * cos(h) - vy * sin(h), __overrides = forward_overrides))
+  __sub_forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
+  push!(__systems, @named forward = BlockComponents.Sources.Constant(; k=20.0 * cos(h) - vy * sin(h), __overrides = __sub_forward_overrides))
   # Subcomponent sideways of type BlockComponents.Sources.Constant
-  sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
-  push!(__systems, @named sideways = BlockComponents.Sources.Constant(; k=20.0 * sin(h) + vy * cos(h), __overrides = sideways_overrides))
+  __sub_sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
+  push!(__systems, @named sideways = BlockComponents.Sources.Constant(; k=20.0 * sin(h) + vy * cos(h), __overrides = __sub_sideways_overrides))
   # Subcomponent motion of type MultibodyComponents.PlanarMechanics.PrescribedVelocity
-  motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
-  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; __overrides = motion_overrides))
+  __sub_motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
+  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; __overrides = __sub_motion_overrides))
   # Subcomponent heading of type MultibodyComponents.PlanarMechanics.FixedRotation
-  heading_overrides = __pop_subcomponent_overrides!(__overrides, "heading")
-  push!(__systems, @named heading = MultibodyComponents.PlanarMechanics.FixedRotation(; alpha=h, render=false, __overrides = heading_overrides))
+  __sub_heading_overrides = __pop_subcomponent_overrides!(__overrides, "heading")
+  push!(__systems, @named heading = MultibodyComponents.PlanarMechanics.FixedRotation(; alpha=h, render=false, __overrides = __sub_heading_overrides))
   # Subcomponent spin of type RotationalComponents.Sources.ConstantVelocity
-  spin_overrides = __pop_subcomponent_overrides!(__overrides, "spin")
-  spin_dict = Dict{String, Any}()
-  spin_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(spin_dict, spin_overrides)
-  push!(__systems, @named spin = RotationalComponents.Sources.ConstantVelocity(; w_fixed=20.0 / 0.31, __overrides = spin_dict))
+  __sub_spin_overrides = __pop_subcomponent_overrides!(__overrides, "spin")
+  __sub_spin_dict = Dict{String, Any}()
+  __sub_spin_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_spin_dict, __sub_spin_overrides)
+  push!(__systems, @named spin = RotationalComponents.Sources.ConstantVelocity(; w_fixed=20.0 / 0.31, __overrides = __sub_spin_dict))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
   # Subcomponent load of type TranslationalComponents.Sources.ConstantForce
-  load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
-  push!(__systems, @named load = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(4000.0), __overrides = load_overrides))
+  __sub_load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
+  push!(__systems, @named load = TranslationalComponents.Sources.ConstantForce(; f_constant=Float64(4000.0), __overrides = __sub_load_overrides))
   # Subcomponent ground of type TranslationalComponents.Components.Fixed
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = __sub_ground_overrides))
   # Subcomponent grip of type BlockComponents.Sources.Constant
-  grip_overrides = __pop_subcomponent_overrides!(__overrides, "grip")
-  push!(__systems, @named grip = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = grip_overrides))
+  __sub_grip_overrides = __pop_subcomponent_overrides!(__overrides, "grip")
+  push!(__systems, @named grip = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_grip_overrides))
   # Subcomponent tire of type VehicleComponents.Body.Planar.SlipWheelJoint
-  tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
-  push!(__systems, @named tire = VehicleComponents.Body.Planar.SlipWheelJoint(; __overrides = tire_overrides))
+  __sub_tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
+  push!(__systems, @named tire = VehicleComponents.Body.Planar.SlipWheelJoint(; __overrides = __sub_tire_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

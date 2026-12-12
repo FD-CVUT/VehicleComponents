@@ -70,20 +70,20 @@ FL and RL remain at their previous-case values, -2.95/19.95 and -8.95/23.95.
 
   ### Components
   # Subcomponent wheel_fl of type BlockComponents.Sources.Step
-  wheel_fl_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_fl")
-  push!(__systems, @named wheel_fl = BlockComponents.Sources.Step(; offset=Float64(80.0), height=-12.0, start_time=0.011, __overrides = wheel_fl_overrides))
+  __sub_wheel_fl_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_fl")
+  push!(__systems, @named wheel_fl = BlockComponents.Sources.Step(; offset=Float64(80.0), height=-12.0, start_time=0.011, __overrides = __sub_wheel_fl_overrides))
   # Subcomponent wheel_fr of type BlockComponents.Sources.Step
-  wheel_fr_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_fr")
-  push!(__systems, @named wheel_fr = BlockComponents.Sources.Step(; offset=Float64(64.0), height=-16.0, start_time=0.011, __overrides = wheel_fr_overrides))
+  __sub_wheel_fr_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_fr")
+  push!(__systems, @named wheel_fr = BlockComponents.Sources.Step(; offset=Float64(64.0), height=-16.0, start_time=0.011, __overrides = __sub_wheel_fr_overrides))
   # Subcomponent wheel_rl of type BlockComponents.Sources.Step
-  wheel_rl_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_rl")
-  push!(__systems, @named wheel_rl = BlockComponents.Sources.Step(; offset=Float64(96.0), height=-36.0, start_time=0.011, __overrides = wheel_rl_overrides))
+  __sub_wheel_rl_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_rl")
+  push!(__systems, @named wheel_rl = BlockComponents.Sources.Step(; offset=Float64(96.0), height=-36.0, start_time=0.011, __overrides = __sub_wheel_rl_overrides))
   # Subcomponent wheel_rr of type BlockComponents.Sources.Step
-  wheel_rr_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_rr")
-  push!(__systems, @named wheel_rr = BlockComponents.Sources.Step(; offset=Float64(48.0), height=-8.0, start_time=0.011, __overrides = wheel_rr_overrides))
+  __sub_wheel_rr_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_rr")
+  push!(__systems, @named wheel_rr = BlockComponents.Sources.Step(; offset=Float64(48.0), height=-8.0, start_time=0.011, __overrides = __sub_wheel_rr_overrides))
   # Subcomponent dut of type VehicleComponents.Control.WheelEstimator
-  dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.WheelEstimator(; radius=0.25, __overrides = dut_overrides))
+  __sub_dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
+  push!(__systems, @named dut = VehicleComponents.Control.WheelEstimator(; radius=0.25, __overrides = __sub_dut_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

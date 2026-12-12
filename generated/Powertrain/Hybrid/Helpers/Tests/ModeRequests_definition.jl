@@ -77,23 +77,23 @@ machine envelope. A true request reads 1, a false one 0.
 
   ### Components
   # Subcomponent demand of type BlockComponents.Sources.Constant
-  demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = demand_overrides))
+  __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
+  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = __sub_demand_overrides))
   # Subcomponent shaft of type BlockComponents.Sources.Constant
-  shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
-  push!(__systems, @named shaft = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = shaft_overrides))
+  __sub_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
+  push!(__systems, @named shaft = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = __sub_shaft_overrides))
   # Subcomponent soc of type BlockComponents.Sources.Constant
-  soc_overrides = __pop_subcomponent_overrides!(__overrides, "soc")
-  push!(__systems, @named soc = BlockComponents.Sources.Constant(; k=0.6, __overrides = soc_overrides))
+  __sub_soc_overrides = __pop_subcomponent_overrides!(__overrides, "soc")
+  push!(__systems, @named soc = BlockComponents.Sources.Constant(; k=0.6, __overrides = __sub_soc_overrides))
   # Subcomponent envelope of type BlockComponents.Sources.Constant
-  envelope_overrides = __pop_subcomponent_overrides!(__overrides, "envelope")
-  push!(__systems, @named envelope = BlockComponents.Sources.Constant(; k=Float64(205.0), __overrides = envelope_overrides))
+  __sub_envelope_overrides = __pop_subcomponent_overrides!(__overrides, "envelope")
+  push!(__systems, @named envelope = BlockComponents.Sources.Constant(; k=Float64(205.0), __overrides = __sub_envelope_overrides))
   # Subcomponent charge_latch of type BlockComponents.Sources.Constant
-  charge_latch_overrides = __pop_subcomponent_overrides!(__overrides, "charge_latch")
-  push!(__systems, @named charge_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = charge_latch_overrides))
+  __sub_charge_latch_overrides = __pop_subcomponent_overrides!(__overrides, "charge_latch")
+  push!(__systems, @named charge_latch = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_charge_latch_overrides))
   # Subcomponent requests of type VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests
-  requests_overrides = __pop_subcomponent_overrides!(__overrides, "requests")
-  push!(__systems, @named requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(; __overrides = requests_overrides))
+  __sub_requests_overrides = __pop_subcomponent_overrides!(__overrides, "requests")
+  push!(__systems, @named requests = VehicleComponents.Powertrain.Hybrid.Helpers.ModeRequests(; __overrides = __sub_requests_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -169,29 +169,29 @@ four corrections or four zeros; this is a build-time choice, not a runtime enabl
 
   ### Components
   # Subcomponent reference of type VehicleComponents.Control.ESP.YawReference
-  reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
-  push!(__systems, @named reference = VehicleComponents.Control.ESP.YawReference(; L=L, K_us=K_us, i_s=i_s, mu_est=mu_est, g=g, k_lim=k_lim, v_floor=v_floor, __overrides = reference_overrides))
+  __sub_reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
+  push!(__systems, @named reference = VehicleComponents.Control.ESP.YawReference(; L=L, K_us=K_us, i_s=i_s, mu_est=mu_est, g=g, k_lim=k_lim, v_floor=v_floor, __overrides = __sub_reference_overrides))
   # Subcomponent yaw of type VehicleComponents.Control.ESP.YawMomentController
-  yaw_overrides = __pop_subcomponent_overrides!(__overrides, "yaw")
-  push!(__systems, @named yaw = VehicleComponents.Control.ESP.YawMomentController(; Kp=Kp, Ki=Ki, deadband=deadband, v_on=v_on, Mz_max=Mz_max, __overrides = yaw_overrides))
+  __sub_yaw_overrides = __pop_subcomponent_overrides!(__overrides, "yaw")
+  push!(__systems, @named yaw = VehicleComponents.Control.ESP.YawMomentController(; Kp=Kp, Ki=Ki, deadband=deadband, v_on=v_on, Mz_max=Mz_max, __overrides = __sub_yaw_overrides))
   # Subcomponent allocator of type VehicleComponents.Control.ESP.BrakeAllocator
-  allocator_overrides = __pop_subcomponent_overrides!(__overrides, "allocator")
-  push!(__systems, @named allocator = VehicleComponents.Control.ESP.BrakeAllocator(; tw=tw, radius=radius, T_max=T_max, T_build=T_build, R_build=R_build, __overrides = allocator_overrides))
+  __sub_allocator_overrides = __pop_subcomponent_overrides!(__overrides, "allocator")
+  push!(__systems, @named allocator = VehicleComponents.Control.ESP.BrakeAllocator(; tw=tw, radius=radius, T_max=T_max, T_build=T_build, R_build=R_build, __overrides = __sub_allocator_overrides))
   # Subcomponent enable_fl of type VehicleComponents.Blocks.ParameterSwitch
-  enable_fl_overrides = __pop_subcomponent_overrides!(__overrides, "enable_fl")
-  push!(__systems, @named enable_fl = VehicleComponents.Blocks.ParameterSwitch(; on=esp_on, __overrides = enable_fl_overrides))
+  __sub_enable_fl_overrides = __pop_subcomponent_overrides!(__overrides, "enable_fl")
+  push!(__systems, @named enable_fl = VehicleComponents.Blocks.ParameterSwitch(; on=esp_on, __overrides = __sub_enable_fl_overrides))
   # Subcomponent enable_fr of type VehicleComponents.Blocks.ParameterSwitch
-  enable_fr_overrides = __pop_subcomponent_overrides!(__overrides, "enable_fr")
-  push!(__systems, @named enable_fr = VehicleComponents.Blocks.ParameterSwitch(; on=esp_on, __overrides = enable_fr_overrides))
+  __sub_enable_fr_overrides = __pop_subcomponent_overrides!(__overrides, "enable_fr")
+  push!(__systems, @named enable_fr = VehicleComponents.Blocks.ParameterSwitch(; on=esp_on, __overrides = __sub_enable_fr_overrides))
   # Subcomponent enable_rl of type VehicleComponents.Blocks.ParameterSwitch
-  enable_rl_overrides = __pop_subcomponent_overrides!(__overrides, "enable_rl")
-  push!(__systems, @named enable_rl = VehicleComponents.Blocks.ParameterSwitch(; on=esp_on, __overrides = enable_rl_overrides))
+  __sub_enable_rl_overrides = __pop_subcomponent_overrides!(__overrides, "enable_rl")
+  push!(__systems, @named enable_rl = VehicleComponents.Blocks.ParameterSwitch(; on=esp_on, __overrides = __sub_enable_rl_overrides))
   # Subcomponent enable_rr of type VehicleComponents.Blocks.ParameterSwitch
-  enable_rr_overrides = __pop_subcomponent_overrides!(__overrides, "enable_rr")
-  push!(__systems, @named enable_rr = VehicleComponents.Blocks.ParameterSwitch(; on=esp_on, __overrides = enable_rr_overrides))
+  __sub_enable_rr_overrides = __pop_subcomponent_overrides!(__overrides, "enable_rr")
+  push!(__systems, @named enable_rr = VehicleComponents.Blocks.ParameterSwitch(; on=esp_on, __overrides = __sub_enable_rr_overrides))
   # Subcomponent zero_torque of type BlockComponents.Sources.Constant
-  zero_torque_overrides = __pop_subcomponent_overrides!(__overrides, "zero_torque")
-  push!(__systems, @named zero_torque = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_torque_overrides))
+  __sub_zero_torque_overrides = __pop_subcomponent_overrides!(__overrides, "zero_torque")
+  push!(__systems, @named zero_torque = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_zero_torque_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

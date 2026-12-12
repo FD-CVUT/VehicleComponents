@@ -106,17 +106,17 @@ carbon in the CO and HC flows.
 
   ### Components
   # Subcomponent lambda_map of type VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap
-  lambda_map_overrides = __pop_subcomponent_overrides!(__overrides, "lambda_map")
-  push!(__systems, @named lambda_map = VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/lambda.csv", quantity="lambda", __overrides = lambda_map_overrides))
+  __sub_lambda_map_overrides = __pop_subcomponent_overrides!(__overrides, "lambda_map")
+  push!(__systems, @named lambda_map = VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/lambda.csv", quantity="lambda", __overrides = __sub_lambda_map_overrides))
   # Subcomponent hc_map of type VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap
-  hc_map_overrides = __pop_subcomponent_overrides!(__overrides, "hc_map")
-  push!(__systems, @named hc_map = VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/hc_gps.csv", quantity="hc_gps", gain=0.001, __overrides = hc_map_overrides))
+  __sub_hc_map_overrides = __pop_subcomponent_overrides!(__overrides, "hc_map")
+  push!(__systems, @named hc_map = VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/hc_gps.csv", quantity="hc_gps", gain=0.001, __overrides = __sub_hc_map_overrides))
   # Subcomponent co_map of type VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap
-  co_map_overrides = __pop_subcomponent_overrides!(__overrides, "co_map")
-  push!(__systems, @named co_map = VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/co_gps.csv", quantity="co_gps", gain=0.001, __overrides = co_map_overrides))
+  __sub_co_map_overrides = __pop_subcomponent_overrides!(__overrides, "co_map")
+  push!(__systems, @named co_map = VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/co_gps.csv", quantity="co_gps", gain=0.001, __overrides = __sub_co_map_overrides))
   # Subcomponent nox_map of type VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap
-  nox_map_overrides = __pop_subcomponent_overrides!(__overrides, "nox_map")
-  push!(__systems, @named nox_map = VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/nox_gps.csv", quantity="nox_gps", gain=0.001, __overrides = nox_map_overrides))
+  __sub_nox_map_overrides = __pop_subcomponent_overrides!(__overrides, "nox_map")
+  push!(__systems, @named nox_map = VehicleComponents.Powertrain.Engine.Helpers.SpeedLoadMap(; file="dyad://VehicleComponents/data/engine/nox_gps.csv", quantity="nox_gps", gain=0.001, __overrides = __sub_nox_map_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

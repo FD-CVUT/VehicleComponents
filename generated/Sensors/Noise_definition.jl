@@ -147,8 +147,8 @@ course's speed measurement noise in km/h (assumed).
 
   ### Components
   # Subcomponent clock of type BlockComponents.Sources.ContinuousClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = BlockComponents.Sources.ContinuousClock(; __overrides = clock_overrides))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = BlockComponents.Sources.ContinuousClock(; __overrides = __sub_clock_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

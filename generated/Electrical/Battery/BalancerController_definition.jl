@@ -115,56 +115,56 @@ battery management; `bleed` the duty command for the cell's `BleedResistor`, 0 t
 
   ### Components
   # Subcomponent voltage_filter of type BlockComponents.Continuous.FirstOrder
-  voltage_filter_overrides = __pop_subcomponent_overrides!(__overrides, "voltage_filter")
-  voltage_filter_dict = Dict{String, Any}()
-  voltage_filter_dict["x.initial"] = ModelingToolkit.default_to_parentscope(voltage)
-  merge!(voltage_filter_dict, voltage_filter_overrides)
-  push!(__systems, @named voltage_filter = BlockComponents.Continuous.FirstOrder(; T=measurement_time, __overrides = voltage_filter_dict))
+  __sub_voltage_filter_overrides = __pop_subcomponent_overrides!(__overrides, "voltage_filter")
+  __sub_voltage_filter_dict = Dict{String, Any}()
+  __sub_voltage_filter_dict["x.initial"] = ModelingToolkit.default_to_parentscope(voltage)
+  merge!(__sub_voltage_filter_dict, __sub_voltage_filter_overrides)
+  push!(__systems, @named voltage_filter = BlockComponents.Continuous.FirstOrder(; T=measurement_time, __overrides = __sub_voltage_filter_dict))
   # Subcomponent delta of type BlockComponents.Math.Add
-  delta_overrides = __pop_subcomponent_overrides!(__overrides, "delta")
-  push!(__systems, @named delta = BlockComponents.Math.Add(; k2=-1.0, __overrides = delta_overrides))
+  __sub_delta_overrides = __pop_subcomponent_overrides!(__overrides, "delta")
+  push!(__systems, @named delta = BlockComponents.Math.Add(; k2=-1.0, __overrides = __sub_delta_overrides))
   # Subcomponent delta_filter of type BlockComponents.Continuous.FirstOrder
-  delta_filter_overrides = __pop_subcomponent_overrides!(__overrides, "delta_filter")
-  delta_filter_dict = Dict{String, Any}()
-  delta_filter_dict["x.initial"] = ModelingToolkit.default_to_parentscope(voltage - minimum_voltage)
-  merge!(delta_filter_dict, delta_filter_overrides)
-  push!(__systems, @named delta_filter = BlockComponents.Continuous.FirstOrder(; T=measurement_time, __overrides = delta_filter_dict))
+  __sub_delta_filter_overrides = __pop_subcomponent_overrides!(__overrides, "delta_filter")
+  __sub_delta_filter_dict = Dict{String, Any}()
+  __sub_delta_filter_dict["x.initial"] = ModelingToolkit.default_to_parentscope(voltage - minimum_voltage)
+  merge!(__sub_delta_filter_dict, __sub_delta_filter_overrides)
+  push!(__systems, @named delta_filter = BlockComponents.Continuous.FirstOrder(; T=measurement_time, __overrides = __sub_delta_filter_dict))
   # Subcomponent above_lowest of type BlockComponents.Logical.GreaterThreshold
-  above_lowest_overrides = __pop_subcomponent_overrides!(__overrides, "above_lowest")
-  push!(__systems, @named above_lowest = BlockComponents.Logical.GreaterThreshold(; threshold=delta_on, __overrides = above_lowest_overrides))
+  __sub_above_lowest_overrides = __pop_subcomponent_overrides!(__overrides, "above_lowest")
+  push!(__systems, @named above_lowest = BlockComponents.Logical.GreaterThreshold(; threshold=delta_on, __overrides = __sub_above_lowest_overrides))
   # Subcomponent near_lowest of type BlockComponents.Logical.LessThreshold
-  near_lowest_overrides = __pop_subcomponent_overrides!(__overrides, "near_lowest")
-  push!(__systems, @named near_lowest = BlockComponents.Logical.LessThreshold(; threshold=delta_off, __overrides = near_lowest_overrides))
+  __sub_near_lowest_overrides = __pop_subcomponent_overrides!(__overrides, "near_lowest")
+  push!(__systems, @named near_lowest = BlockComponents.Logical.LessThreshold(; threshold=delta_off, __overrides = __sub_near_lowest_overrides))
   # Subcomponent near_top of type BlockComponents.Logical.GreaterThreshold
-  near_top_overrides = __pop_subcomponent_overrides!(__overrides, "near_top")
-  push!(__systems, @named near_top = BlockComponents.Logical.GreaterThreshold(; threshold=V_active, __overrides = near_top_overrides))
+  __sub_near_top_overrides = __pop_subcomponent_overrides!(__overrides, "near_top")
+  push!(__systems, @named near_top = BlockComponents.Logical.GreaterThreshold(; threshold=V_active, __overrides = __sub_near_top_overrides))
   # Subcomponent off_top of type BlockComponents.Logical.LessThreshold
-  off_top_overrides = __pop_subcomponent_overrides!(__overrides, "off_top")
-  push!(__systems, @named off_top = BlockComponents.Logical.LessThreshold(; threshold=V_active - delta_on, __overrides = off_top_overrides))
+  __sub_off_top_overrides = __pop_subcomponent_overrides!(__overrides, "off_top")
+  push!(__systems, @named off_top = BlockComponents.Logical.LessThreshold(; threshold=V_active - delta_on, __overrides = __sub_off_top_overrides))
   # Subcomponent permission of type BlockComponents.Nonlinear.Limiter
-  permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
-  push!(__systems, @named permission = BlockComponents.Nonlinear.Limiter(; y_min=Float64(0.0), y_max=Float64(1.0), __overrides = permission_overrides))
+  __sub_permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
+  push!(__systems, @named permission = BlockComponents.Nonlinear.Limiter(; y_min=Float64(0.0), y_max=Float64(1.0), __overrides = __sub_permission_overrides))
   # Subcomponent withheld of type BlockComponents.Logical.LessEqualThreshold
-  withheld_overrides = __pop_subcomponent_overrides!(__overrides, "withheld")
-  push!(__systems, @named withheld = BlockComponents.Logical.LessEqualThreshold(; threshold=Float64(0.0), __overrides = withheld_overrides))
+  __sub_withheld_overrides = __pop_subcomponent_overrides!(__overrides, "withheld")
+  push!(__systems, @named withheld = BlockComponents.Logical.LessEqualThreshold(; threshold=Float64(0.0), __overrides = __sub_withheld_overrides))
   # Subcomponent set_request of type BlockComponents.Logical.And
-  set_request_overrides = __pop_subcomponent_overrides!(__overrides, "set_request")
-  push!(__systems, @named set_request = BlockComponents.Logical.And(; __overrides = set_request_overrides))
+  __sub_set_request_overrides = __pop_subcomponent_overrides!(__overrides, "set_request")
+  push!(__systems, @named set_request = BlockComponents.Logical.And(; __overrides = __sub_set_request_overrides))
   # Subcomponent balanced of type BlockComponents.Logical.Or
-  balanced_overrides = __pop_subcomponent_overrides!(__overrides, "balanced")
-  push!(__systems, @named balanced = BlockComponents.Logical.Or(; __overrides = balanced_overrides))
+  __sub_balanced_overrides = __pop_subcomponent_overrides!(__overrides, "balanced")
+  push!(__systems, @named balanced = BlockComponents.Logical.Or(; __overrides = __sub_balanced_overrides))
   # Subcomponent reset_request of type BlockComponents.Logical.Or
-  reset_request_overrides = __pop_subcomponent_overrides!(__overrides, "reset_request")
-  push!(__systems, @named reset_request = BlockComponents.Logical.Or(; __overrides = reset_request_overrides))
+  __sub_reset_request_overrides = __pop_subcomponent_overrides!(__overrides, "reset_request")
+  push!(__systems, @named reset_request = BlockComponents.Logical.Or(; __overrides = __sub_reset_request_overrides))
   # Subcomponent latch of type VehicleComponents.Blocks.HysteresisLatch
-  latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
-  latch_dict = Dict{String, Any}()
-  latch_dict["lag.x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(latch_dict, latch_overrides)
-  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = latch_dict))
+  __sub_latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
+  __sub_latch_dict = Dict{String, Any}()
+  __sub_latch_dict["lag.x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_latch_dict, __sub_latch_overrides)
+  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = __sub_latch_dict))
   # Subcomponent command of type BlockComponents.Math.Product
-  command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Math.Product(; __overrides = command_overrides))
+  __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
+  push!(__systems, @named command = BlockComponents.Math.Product(; __overrides = __sub_command_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

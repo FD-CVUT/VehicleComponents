@@ -65,20 +65,20 @@ from `port_a` to `port_b`. The law is linear and odd in the flow, so one directi
 
   ### Components
   # Subcomponent upstream of type BlockComponents.Sources.Constant
-  upstream_overrides = __pop_subcomponent_overrides!(__overrides, "upstream")
-  push!(__systems, @named upstream = BlockComponents.Sources.Constant(; k=Float64(200000.0), __overrides = upstream_overrides))
+  __sub_upstream_overrides = __pop_subcomponent_overrides!(__overrides, "upstream")
+  push!(__systems, @named upstream = BlockComponents.Sources.Constant(; k=Float64(200000.0), __overrides = __sub_upstream_overrides))
   # Subcomponent downstream of type BlockComponents.Sources.Constant
-  downstream_overrides = __pop_subcomponent_overrides!(__overrides, "downstream")
-  push!(__systems, @named downstream = BlockComponents.Sources.Constant(; k=Float64(100000.0), __overrides = downstream_overrides))
+  __sub_downstream_overrides = __pop_subcomponent_overrides!(__overrides, "downstream")
+  push!(__systems, @named downstream = BlockComponents.Sources.Constant(; k=Float64(100000.0), __overrides = __sub_downstream_overrides))
   # Subcomponent supply of type HydraulicComponents.Sources.BoundaryPressure
-  supply_overrides = __pop_subcomponent_overrides!(__overrides, "supply")
-  push!(__systems, @named supply = HydraulicComponents.Sources.BoundaryPressure(; continuity__graph0=medium, __overrides = supply_overrides))
+  __sub_supply_overrides = __pop_subcomponent_overrides!(__overrides, "supply")
+  push!(__systems, @named supply = HydraulicComponents.Sources.BoundaryPressure(; continuity__graph0=medium, __overrides = __sub_supply_overrides))
   # Subcomponent line of type VehicleComponents.Chassis.Brakes.Line
-  line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
-  push!(__systems, @named line = VehicleComponents.Chassis.Brakes.Line(; continuity__graph0=medium, __overrides = line_overrides))
+  __sub_line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
+  push!(__systems, @named line = VehicleComponents.Chassis.Brakes.Line(; continuity__graph0=medium, __overrides = __sub_line_overrides))
   # Subcomponent drain of type HydraulicComponents.Sources.BoundaryPressure
-  drain_overrides = __pop_subcomponent_overrides!(__overrides, "drain")
-  push!(__systems, @named drain = HydraulicComponents.Sources.BoundaryPressure(; continuity__graph0=medium, __overrides = drain_overrides))
+  __sub_drain_overrides = __pop_subcomponent_overrides!(__overrides, "drain")
+  push!(__systems, @named drain = HydraulicComponents.Sources.BoundaryPressure(; continuity__graph0=medium, __overrides = __sub_drain_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

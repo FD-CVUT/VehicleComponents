@@ -129,6 +129,7 @@ corrections independent.
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
+  dt < eps(1.0) && throw(ArgumentError(string("structural parameter dt = ", dt, " is below its minimum ", eps(1.0))))
 
   ### Path Parameters (functions)
 
@@ -253,11 +254,11 @@ corrections independent.
 
   ### Components
   # Subcomponent esp of type VehicleComponents.Control.ESP.Controller
-  esp_overrides = __pop_subcomponent_overrides!(__overrides, "esp")
-  push!(__systems, @named esp = VehicleComponents.Control.ESP.Controller(; esp_on=esp_on, L=L, K_us=K_us, i_s=i_s, mu_est=mu_est, g=g, k_lim=k_lim, v_floor=v_floor, Kp=Kp, Ki=Ki, deadband=deadband, v_on=v_on, Mz_max=Mz_max, tw=tw, radius=radius, T_max=T_max, T_build=T_build, R_build=R_build, __overrides = esp_overrides))
+  __sub_esp_overrides = __pop_subcomponent_overrides!(__overrides, "esp")
+  push!(__systems, @named esp = VehicleComponents.Control.ESP.Controller(; esp_on=esp_on, L=L, K_us=K_us, i_s=i_s, mu_est=mu_est, g=g, k_lim=k_lim, v_floor=v_floor, Kp=Kp, Ki=Ki, deadband=deadband, v_on=v_on, Mz_max=Mz_max, tw=tw, radius=radius, T_max=T_max, T_build=T_build, R_build=R_build, __overrides = __sub_esp_overrides))
   # Subcomponent abs_unit of type VehicleComponents.Control.ABS.Unit
-  abs_unit_overrides = __pop_subcomponent_overrides!(__overrides, "abs_unit")
-  push!(__systems, @named abs_unit = VehicleComponents.Control.ABS.Unit(; abs_on=abs_on, dt=dt, select_low=select_low, T_p=T_p, lambda_1_f=lambda_1_f, lambda_1_r=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = abs_unit_overrides))
+  __sub_abs_unit_overrides = __pop_subcomponent_overrides!(__overrides, "abs_unit")
+  push!(__systems, @named abs_unit = VehicleComponents.Control.ABS.Unit(; abs_on=abs_on, dt=dt, select_low=select_low, T_p=T_p, lambda_1_f=lambda_1_f, lambda_1_r=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = __sub_abs_unit_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

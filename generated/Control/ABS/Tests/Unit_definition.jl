@@ -63,26 +63,26 @@ N m and a zero flag already appear at 0.003 s, and stay there regardless of slip
 
   ### Components
   # Subcomponent demand of type BlockComponents.Sources.Step
-  demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Sources.Step(; height=Float64(300.0), start_time=0.0025, __overrides = demand_overrides))
+  __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
+  push!(__systems, @named demand = BlockComponents.Sources.Step(; height=Float64(300.0), start_time=0.0025, __overrides = __sub_demand_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = __sub_speed_overrides))
   # Subcomponent positive of type BlockComponents.Sources.Step
-  positive_overrides = __pop_subcomponent_overrides!(__overrides, "positive")
-  push!(__systems, @named positive = BlockComponents.Sources.Step(; height=Float64(100.0), start_time=0.0025, __overrides = positive_overrides))
+  __sub_positive_overrides = __pop_subcomponent_overrides!(__overrides, "positive")
+  push!(__systems, @named positive = BlockComponents.Sources.Step(; height=Float64(100.0), start_time=0.0025, __overrides = __sub_positive_overrides))
   # Subcomponent correction of type BlockComponents.Sources.Step
-  correction_overrides = __pop_subcomponent_overrides!(__overrides, "correction")
-  push!(__systems, @named correction = BlockComponents.Sources.Step(; height=-200.0, start_time=0.0025, __overrides = correction_overrides))
+  __sub_correction_overrides = __pop_subcomponent_overrides!(__overrides, "correction")
+  push!(__systems, @named correction = BlockComponents.Sources.Step(; height=-200.0, start_time=0.0025, __overrides = __sub_correction_overrides))
   # Subcomponent slip of type BlockComponents.Sources.Step
-  slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
-  push!(__systems, @named slip = BlockComponents.Sources.Step(; height=-0.25, start_time=0.031, __overrides = slip_overrides))
+  __sub_slip_overrides = __pop_subcomponent_overrides!(__overrides, "slip")
+  push!(__systems, @named slip = BlockComponents.Sources.Step(; height=-0.25, start_time=0.031, __overrides = __sub_slip_overrides))
   # Subcomponent zero of type BlockComponents.Sources.Constant
-  zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
-  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_overrides))
+  __sub_zero_overrides = __pop_subcomponent_overrides!(__overrides, "zero")
+  push!(__systems, @named zero = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_zero_overrides))
   # Subcomponent dut of type VehicleComponents.Control.ABS.Unit
-  dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.ABS.Unit(; __overrides = dut_overrides))
+  __sub_dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
+  push!(__systems, @named dut = VehicleComponents.Control.ABS.Unit(; __overrides = __sub_dut_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

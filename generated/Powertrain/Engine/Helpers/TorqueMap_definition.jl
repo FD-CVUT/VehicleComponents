@@ -148,14 +148,14 @@ theirs.
 
   ### Components
   # Subcomponent to_rpm of type VehicleComponents.Blocks.ToRPM
-  to_rpm_overrides = __pop_subcomponent_overrides!(__overrides, "to_rpm")
-  push!(__systems, @named to_rpm = VehicleComponents.Blocks.ToRPM(; __overrides = to_rpm_overrides))
+  __sub_to_rpm_overrides = __pop_subcomponent_overrides!(__overrides, "to_rpm")
+  push!(__systems, @named to_rpm = VehicleComponents.Blocks.ToRPM(; __overrides = __sub_to_rpm_overrides))
   # Subcomponent full_load of type BlockComponents.Tables.Interpolation
-  full_load_overrides = __pop_subcomponent_overrides!(__overrides, "full_load")
-  push!(__systems, @named full_load = BlockComponents.Tables.Interpolation(; dataset=full_load_data, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = full_load_overrides))
+  __sub_full_load_overrides = __pop_subcomponent_overrides!(__overrides, "full_load")
+  push!(__systems, @named full_load = BlockComponents.Tables.Interpolation(; dataset=full_load_data, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = __sub_full_load_overrides))
   # Subcomponent closed_throttle of type BlockComponents.Tables.Interpolation
-  closed_throttle_overrides = __pop_subcomponent_overrides!(__overrides, "closed_throttle")
-  push!(__systems, @named closed_throttle = BlockComponents.Tables.Interpolation(; dataset=closed_throttle_data, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = closed_throttle_overrides))
+  __sub_closed_throttle_overrides = __pop_subcomponent_overrides!(__overrides, "closed_throttle")
+  push!(__systems, @named closed_throttle = BlockComponents.Tables.Interpolation(; dataset=closed_throttle_data, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = __sub_closed_throttle_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

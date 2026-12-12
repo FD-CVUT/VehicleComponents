@@ -102,14 +102,14 @@ switches at the threshold crossing.
 
   ### Components
   # Subcomponent above of type BlockComponents.Logical.GreaterThreshold
-  above_overrides = __pop_subcomponent_overrides!(__overrides, "above")
-  push!(__systems, @named above = BlockComponents.Logical.GreaterThreshold(; threshold=p_on, __overrides = above_overrides))
+  __sub_above_overrides = __pop_subcomponent_overrides!(__overrides, "above")
+  push!(__systems, @named above = BlockComponents.Logical.GreaterThreshold(; threshold=p_on, __overrides = __sub_above_overrides))
   # Subcomponent below of type BlockComponents.Logical.LessThreshold
-  below_overrides = __pop_subcomponent_overrides!(__overrides, "below")
-  push!(__systems, @named below = BlockComponents.Logical.LessThreshold(; threshold=p_off, __overrides = below_overrides))
+  __sub_below_overrides = __pop_subcomponent_overrides!(__overrides, "below")
+  push!(__systems, @named below = BlockComponents.Logical.LessThreshold(; threshold=p_off, __overrides = __sub_below_overrides))
   # Subcomponent latch of type VehicleComponents.Blocks.HysteresisLatch
-  latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
-  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = latch_overrides))
+  __sub_latch_overrides = __pop_subcomponent_overrides!(__overrides, "latch")
+  push!(__systems, @named latch = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = __sub_latch_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -59,17 +59,17 @@ The input speed target at constant requests per case, on rows of `data/engine/bs
 
   ### Components
   # Subcomponent engine_power of type BlockComponents.Sources.Constant
-  engine_power_overrides = __pop_subcomponent_overrides!(__overrides, "engine_power")
-  push!(__systems, @named engine_power = BlockComponents.Sources.Constant(; k=Float64(32000.0), __overrides = engine_power_overrides))
+  __sub_engine_power_overrides = __pop_subcomponent_overrides!(__overrides, "engine_power")
+  push!(__systems, @named engine_power = BlockComponents.Sources.Constant(; k=Float64(32000.0), __overrides = __sub_engine_power_overrides))
   # Subcomponent drive_power of type BlockComponents.Sources.Constant
-  drive_power_overrides = __pop_subcomponent_overrides!(__overrides, "drive_power")
-  push!(__systems, @named drive_power = BlockComponents.Sources.Constant(; k=Float64(10000.0), __overrides = drive_power_overrides))
+  __sub_drive_power_overrides = __pop_subcomponent_overrides!(__overrides, "drive_power")
+  push!(__systems, @named drive_power = BlockComponents.Sources.Constant(; k=Float64(10000.0), __overrides = __sub_drive_power_overrides))
   # Subcomponent engine_on of type BlockComponents.Sources.Constant
-  engine_on_overrides = __pop_subcomponent_overrides!(__overrides, "engine_on")
-  push!(__systems, @named engine_on = BlockComponents.Sources.Constant(; k=0.25, __overrides = engine_on_overrides))
+  __sub_engine_on_overrides = __pop_subcomponent_overrides!(__overrides, "engine_on")
+  push!(__systems, @named engine_on = BlockComponents.Sources.Constant(; k=0.25, __overrides = __sub_engine_on_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Hybrid.LineSpeedController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.LineSpeedController(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.LineSpeedController(; __overrides = __sub_controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

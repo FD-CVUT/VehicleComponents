@@ -104,24 +104,24 @@ serves a planar car whose mass lives in its multibody body.
   ### Components
   push!(__systems, @named flange = __Dyad__Flange())
   # Subcomponent drag of type TranslationalComponents.Sources.QuadraticSpeedDependentForce
-  drag_overrides = __pop_subcomponent_overrides!(__overrides, "drag")
-  push!(__systems, @named drag = TranslationalComponents.Sources.QuadraticSpeedDependentForce(; ForceDirection=false, v_nominal=v_nominal, f_nominal=-0.5 * rho * CdA * v_nominal ^ 2, __overrides = drag_overrides))
+  __sub_drag_overrides = __pop_subcomponent_overrides!(__overrides, "drag")
+  push!(__systems, @named drag = TranslationalComponents.Sources.QuadraticSpeedDependentForce(; ForceDirection=false, v_nominal=v_nominal, f_nominal=-(0.5 * rho * CdA * v_nominal ^ 2), __overrides = __sub_drag_overrides))
   # Subcomponent rolling of type TranslationalComponents.Components.RollingResistance
-  rolling_overrides = __pop_subcomponent_overrides!(__overrides, "rolling")
-  push!(__systems, @named rolling = TranslationalComponents.Components.RollingResistance(; fWeight=m * g, __overrides = rolling_overrides))
+  __sub_rolling_overrides = __pop_subcomponent_overrides!(__overrides, "rolling")
+  push!(__systems, @named rolling = TranslationalComponents.Components.RollingResistance(; fWeight=m * g, __overrides = __sub_rolling_overrides))
   # Subcomponent gradeforce of type VehicleComponents.Body.Longitudinal.GradeForce
-  gradeforce_overrides = __pop_subcomponent_overrides!(__overrides, "gradeforce")
-  push!(__systems, @named gradeforce = VehicleComponents.Body.Longitudinal.GradeForce(; m=m, g=g, __overrides = gradeforce_overrides))
+  __sub_gradeforce_overrides = __pop_subcomponent_overrides!(__overrides, "gradeforce")
+  push!(__systems, @named gradeforce = VehicleComponents.Body.Longitudinal.GradeForce(; m=m, g=g, __overrides = __sub_gradeforce_overrides))
   # Subcomponent ground of type TranslationalComponents.Components.Fixed
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = TranslationalComponents.Components.Fixed(; __overrides = __sub_ground_overrides))
   # Subcomponent mass of type TranslationalComponents.Components.Mass
-  mass_overrides = __pop_subcomponent_overrides!(__overrides, "mass")
-  mass_dict = Dict{String, Any}()
-  mass_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  mass_dict["v.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(mass_dict, mass_overrides)
-  push!(__systems, @named mass = TranslationalComponents.Components.Mass(; m=m, __overrides = mass_dict))
+  __sub_mass_overrides = __pop_subcomponent_overrides!(__overrides, "mass")
+  __sub_mass_dict = Dict{String, Any}()
+  __sub_mass_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_mass_dict["v.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_mass_dict, __sub_mass_overrides)
+  push!(__systems, @named mass = TranslationalComponents.Components.Mass(; m=m, __overrides = __sub_mass_dict))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

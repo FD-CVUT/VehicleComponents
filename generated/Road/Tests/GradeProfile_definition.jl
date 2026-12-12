@@ -58,8 +58,8 @@ to 0 at t = 2 s.
 
   ### Components
   # Subcomponent profile of type VehicleComponents.Road.GradeProfile
-  profile_overrides = __pop_subcomponent_overrides!(__overrides, "profile")
-  push!(__systems, @named profile = VehicleComponents.Road.GradeProfile(; gradient=0.1, start_time=Float64(1.0), __overrides = profile_overrides))
+  __sub_profile_overrides = __pop_subcomponent_overrides!(__overrides, "profile")
+  push!(__systems, @named profile = VehicleComponents.Road.GradeProfile(; gradient=0.1, start_time=Float64(1.0), __overrides = __sub_profile_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

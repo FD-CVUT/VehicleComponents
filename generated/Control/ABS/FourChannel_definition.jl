@@ -95,6 +95,7 @@ ticks: build-up is `k_inc_fast * dt` per tick (200 N m at 5 ms).
   ### Structural Parameters (functions)
 
   ### Structural Parameters (Final)
+  dt < eps(1.0) && throw(ArgumentError(string("structural parameter dt = ", dt, " is below its minimum ", eps(1.0))))
 
   ### Path Parameters (functions)
 
@@ -170,26 +171,26 @@ ticks: build-up is `k_inc_fast * dt` per tick (200 N m at 5 ms).
 
   ### Components
   # Subcomponent fl of type VehicleComponents.Control.ABS.BrakeChannel
-  fl_overrides = __pop_subcomponent_overrides!(__overrides, "fl")
-  push!(__systems, @named fl = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_f, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = fl_overrides))
+  __sub_fl_overrides = __pop_subcomponent_overrides!(__overrides, "fl")
+  push!(__systems, @named fl = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_f, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = __sub_fl_overrides))
   # Subcomponent fr of type VehicleComponents.Control.ABS.BrakeChannel
-  fr_overrides = __pop_subcomponent_overrides!(__overrides, "fr")
-  push!(__systems, @named fr = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_f, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = fr_overrides))
+  __sub_fr_overrides = __pop_subcomponent_overrides!(__overrides, "fr")
+  push!(__systems, @named fr = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_f, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = __sub_fr_overrides))
   # Subcomponent rl of type VehicleComponents.Control.ABS.BrakeChannel
-  rl_overrides = __pop_subcomponent_overrides!(__overrides, "rl")
-  push!(__systems, @named rl = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = rl_overrides))
+  __sub_rl_overrides = __pop_subcomponent_overrides!(__overrides, "rl")
+  push!(__systems, @named rl = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = __sub_rl_overrides))
   # Subcomponent rr of type VehicleComponents.Control.ABS.BrakeChannel
-  rr_overrides = __pop_subcomponent_overrides!(__overrides, "rr")
-  push!(__systems, @named rr = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = rr_overrides))
+  __sub_rr_overrides = __pop_subcomponent_overrides!(__overrides, "rr")
+  push!(__systems, @named rr = VehicleComponents.Control.ABS.BrakeChannel(; dt=dt, T_p=T_p, lambda_1=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = __sub_rr_overrides))
   # Subcomponent rear_low of type BlockComponents.Math.Min
-  rear_low_overrides = __pop_subcomponent_overrides!(__overrides, "rear_low")
-  push!(__systems, @named rear_low = BlockComponents.Math.Min(; __overrides = rear_low_overrides))
+  __sub_rear_low_overrides = __pop_subcomponent_overrides!(__overrides, "rear_low")
+  push!(__systems, @named rear_low = BlockComponents.Math.Min(; __overrides = __sub_rear_low_overrides))
   # Subcomponent select_rl of type VehicleComponents.Blocks.ParameterSwitch
-  select_rl_overrides = __pop_subcomponent_overrides!(__overrides, "select_rl")
-  push!(__systems, @named select_rl = VehicleComponents.Blocks.ParameterSwitch(; on=select_low, __overrides = select_rl_overrides))
+  __sub_select_rl_overrides = __pop_subcomponent_overrides!(__overrides, "select_rl")
+  push!(__systems, @named select_rl = VehicleComponents.Blocks.ParameterSwitch(; on=select_low, __overrides = __sub_select_rl_overrides))
   # Subcomponent select_rr of type VehicleComponents.Blocks.ParameterSwitch
-  select_rr_overrides = __pop_subcomponent_overrides!(__overrides, "select_rr")
-  push!(__systems, @named select_rr = VehicleComponents.Blocks.ParameterSwitch(; on=select_low, __overrides = select_rr_overrides))
+  __sub_select_rr_overrides = __pop_subcomponent_overrides!(__overrides, "select_rr")
+  push!(__systems, @named select_rr = VehicleComponents.Blocks.ParameterSwitch(; on=select_low, __overrides = __sub_select_rr_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

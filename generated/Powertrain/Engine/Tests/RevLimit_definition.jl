@@ -93,33 +93,33 @@ the 4.4015 s left hold at most 36 cycles: 73 crossings and part of one more, bel
 
   ### Components
   # Subcomponent pedal of type BlockComponents.Sources.Constant
-  pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
-  push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = pedal_overrides))
+  __sub_pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
+  push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_pedal_overrides))
   # Subcomponent enable of type BlockComponents.Sources.Constant
-  enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
-  push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = enable_overrides))
+  __sub_enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
+  push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_enable_overrides))
   # Subcomponent atmosphere of type VehicleComponents.Gas.Atmosphere
-  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
-  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = atmosphere_overrides))
+  __sub_atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = __sub_atmosphere_overrides))
   # Subcomponent engine of type VehicleComponents.Powertrain.Engine.Mapped
-  engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
-  engine_dict = Dict{String, Any}()
-  engine_dict["core.crankshaft.w.initial"] = ModelingToolkit.default_to_parentscope(81.26)
-  engine_dict["core.air.manifold.receiver.p.initial"] = ModelingToolkit.default_to_parentscope(33593.0)
-  merge!(engine_dict, engine_overrides)
-  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Mapped(; __overrides = engine_dict))
+  __sub_engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
+  __sub_engine_dict = Dict{String, Any}()
+  __sub_engine_dict["core.crankshaft.w.initial"] = ModelingToolkit.default_to_parentscope(81.26)
+  __sub_engine_dict["core.air.manifold.receiver.p.initial"] = ModelingToolkit.default_to_parentscope(33593.0)
+  merge!(__sub_engine_dict, __sub_engine_overrides)
+  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Mapped(; __overrides = __sub_engine_dict))
   # Subcomponent mounts of type RotationalComponents.Components.Fixed
-  mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
-  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = mounts_overrides))
+  __sub_mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
+  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = __sub_mounts_overrides))
   # Subcomponent rpm of type VehicleComponents.Blocks.ToRPM
-  rpm_overrides = __pop_subcomponent_overrides!(__overrides, "rpm")
-  push!(__systems, @named rpm = VehicleComponents.Blocks.ToRPM(; __overrides = rpm_overrides))
+  __sub_rpm_overrides = __pop_subcomponent_overrides!(__overrides, "rpm")
+  push!(__systems, @named rpm = VehicleComponents.Blocks.ToRPM(; __overrides = __sub_rpm_overrides))
   # Subcomponent range of type VehicleComponents.Powertrain.Engine.Tests.SignalRange
-  range_overrides = __pop_subcomponent_overrides!(__overrides, "range")
-  push!(__systems, @named range = VehicleComponents.Powertrain.Engine.Tests.SignalRange(; arm=Float64(6400.0), __overrides = range_overrides))
+  __sub_range_overrides = __pop_subcomponent_overrides!(__overrides, "range")
+  push!(__systems, @named range = VehicleComponents.Powertrain.Engine.Tests.SignalRange(; arm=Float64(6400.0), __overrides = __sub_range_overrides))
   # Subcomponent crossings of type VehicleComponents.Powertrain.Engine.Tests.BandCrossings
-  crossings_overrides = __pop_subcomponent_overrides!(__overrides, "crossings")
-  push!(__systems, @named crossings = VehicleComponents.Powertrain.Engine.Tests.BandCrossings(; low=Float64(6300.0), high=Float64(6500.0), __overrides = crossings_overrides))
+  __sub_crossings_overrides = __pop_subcomponent_overrides!(__overrides, "crossings")
+  push!(__systems, @named crossings = VehicleComponents.Powertrain.Engine.Tests.BandCrossings(; low=Float64(6300.0), high=Float64(6500.0), __overrides = __sub_crossings_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -103,8 +103,8 @@ level road, it is 0.
 
   ### Components
   # Subcomponent position of type BlockComponents.Sources.Ramp
-  position_overrides = __pop_subcomponent_overrides!(__overrides, "position")
-  push!(__systems, @named position = BlockComponents.Sources.Ramp(; offset=Float64(420.0), height=Float64(55.0), duration=Float64(1.0), start_time=Float64(0.0), __overrides = position_overrides))
+  __sub_position_overrides = __pop_subcomponent_overrides!(__overrides, "position")
+  push!(__systems, @named position = BlockComponents.Sources.Ramp(; offset=Float64(420.0), height=Float64(55.0), duration=Float64(1.0), start_time=Float64(0.0), __overrides = __sub_position_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

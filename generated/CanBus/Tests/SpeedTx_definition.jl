@@ -125,8 +125,8 @@ Every connected bus needs exactly one `Termination`. No arbitration or bus load 
   ### Components
   push!(__systems, @named bus = VehicleComponents.CanBus.Bus(; n=n))
   # Subcomponent link of type VehicleComponents.CanBus.Helpers.Link
-  link_overrides = __pop_subcomponent_overrides!(__overrides, "link")
-  push!(__systems, @named link = VehicleComponents.CanBus.Helpers.Link(; ideal=ideal, period=period, scale=scale, offset=offset, raw_min=raw_min, raw_max=raw_max, __overrides = link_overrides))
+  __sub_link_overrides = __pop_subcomponent_overrides!(__overrides, "link")
+  push!(__systems, @named link = VehicleComponents.CanBus.Helpers.Link(; ideal=ideal, period=period, scale=scale, offset=offset, raw_min=raw_min, raw_max=raw_max, __overrides = __sub_link_overrides))
   __dyad_bind_final!(__bindings, link, Symbol[], :scale, scale)
   __dyad_bind_final!(__bindings, link, Symbol[], :offset, offset)
   __dyad_bind_final!(__bindings, link, Symbol[], :raw_min, raw_min)

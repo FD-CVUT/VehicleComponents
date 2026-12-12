@@ -83,17 +83,17 @@ Full throttle until 9 s, coast, then full braking from 19 s. Ports are those of 
 
   ### Components
   # Subcomponent clock of type BlockComponents.Sources.ContinuousClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = BlockComponents.Sources.ContinuousClock(; __overrides = clock_overrides))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = BlockComponents.Sources.ContinuousClock(; __overrides = __sub_clock_overrides))
   # Subcomponent throttle_table of type BlockComponents.Tables.Interpolation
-  throttle_table_overrides = __pop_subcomponent_overrides!(__overrides, "throttle_table")
-  push!(__systems, @named throttle_table = BlockComponents.Tables.Interpolation(; dataset=throttle_data, interpolation_type=BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = throttle_table_overrides))
+  __sub_throttle_table_overrides = __pop_subcomponent_overrides!(__overrides, "throttle_table")
+  push!(__systems, @named throttle_table = BlockComponents.Tables.Interpolation(; dataset=throttle_data, interpolation_type=BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = __sub_throttle_table_overrides))
   # Subcomponent brake_table of type BlockComponents.Tables.Interpolation
-  brake_table_overrides = __pop_subcomponent_overrides!(__overrides, "brake_table")
-  push!(__systems, @named brake_table = BlockComponents.Tables.Interpolation(; dataset=brake_data, interpolation_type=BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = brake_table_overrides))
+  __sub_brake_table_overrides = __pop_subcomponent_overrides!(__overrides, "brake_table")
+  push!(__systems, @named brake_table = BlockComponents.Tables.Interpolation(; dataset=brake_data, interpolation_type=BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = __sub_brake_table_overrides))
   # Subcomponent steer_table of type BlockComponents.Tables.Interpolation
-  steer_table_overrides = __pop_subcomponent_overrides!(__overrides, "steer_table")
-  push!(__systems, @named steer_table = BlockComponents.Tables.Interpolation(; dataset=steer_data, interpolation_type=BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = steer_table_overrides))
+  __sub_steer_table_overrides = __pop_subcomponent_overrides!(__overrides, "steer_table")
+  push!(__systems, @named steer_table = BlockComponents.Tables.Interpolation(; dataset=steer_data, interpolation_type=BlockComponents.Tables.InterpolationType.ConstantInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = __sub_steer_table_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

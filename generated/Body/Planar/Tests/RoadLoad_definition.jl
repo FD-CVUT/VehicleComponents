@@ -65,29 +65,29 @@ it does not turn.
 
   ### Components
   # Subcomponent world of type MultibodyComponents.PlanarMechanics.World
-  world_overrides = __pop_subcomponent_overrides!(__overrides, "world")
-  push!(__systems, @named world = MultibodyComponents.PlanarMechanics.World(; g=Float64(0.0), __symbol_overrides(world_overrides)...))
+  __sub_world_overrides = __pop_subcomponent_overrides!(__overrides, "world")
+  push!(__systems, @named world = MultibodyComponents.PlanarMechanics.World(; g=Float64(0.0), __symbol_overrides(__sub_world_overrides)...))
   # Subcomponent body of type MultibodyComponents.PlanarMechanics.Body
-  body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
-  body_dict = Dict{String, Any}()
-  body_dict["r.initial"] = ModelingToolkit.default_to_parentscope([0.0, 0.0])
-  body_dict["v.initial"] = ModelingToolkit.default_to_parentscope([30.0 * cos(0.5), 30.0 * sin(0.5)])
-  body_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.5)
-  body_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(body_dict, body_overrides)
-  push!(__systems, @named body = MultibodyComponents.PlanarMechanics.Body(; m=Float64(1500.0), I=Float64(2500.0), render=false, __overrides = body_dict))
+  __sub_body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
+  __sub_body_dict = Dict{String, Any}()
+  __sub_body_dict["r.initial"] = ModelingToolkit.default_to_parentscope([0.0, 0.0])
+  __sub_body_dict["v.initial"] = ModelingToolkit.default_to_parentscope([30.0 * cos(0.5), 30.0 * sin(0.5)])
+  __sub_body_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.5)
+  __sub_body_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_body_dict, __sub_body_overrides)
+  push!(__systems, @named body = MultibodyComponents.PlanarMechanics.Body(; m=Float64(1500.0), I=Float64(2500.0), render=false, __overrides = __sub_body_dict))
   # Subcomponent speed of type MultibodyComponents.PlanarMechanics.AbsoluteVelocity
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = MultibodyComponents.PlanarMechanics.AbsoluteVelocity(; __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = MultibodyComponents.PlanarMechanics.AbsoluteVelocity(; __overrides = __sub_speed_overrides))
   # Subcomponent roadload of type VehicleComponents.Body.Planar.RoadLoad
-  roadload_overrides = __pop_subcomponent_overrides!(__overrides, "roadload")
-  push!(__systems, @named roadload = VehicleComponents.Body.Planar.RoadLoad(; m=Float64(1500.0), __overrides = roadload_overrides))
+  __sub_roadload_overrides = __pop_subcomponent_overrides!(__overrides, "roadload")
+  push!(__systems, @named roadload = VehicleComponents.Body.Planar.RoadLoad(; m=Float64(1500.0), __overrides = __sub_roadload_overrides))
   # Subcomponent flat of type BlockComponents.Sources.Constant
-  flat_overrides = __pop_subcomponent_overrides!(__overrides, "flat")
-  push!(__systems, @named flat = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = flat_overrides))
+  __sub_flat_overrides = __pop_subcomponent_overrides!(__overrides, "flat")
+  push!(__systems, @named flat = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_flat_overrides))
   # Subcomponent tire of type BlockComponents.Sources.Constant
-  tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
-  push!(__systems, @named tire = BlockComponents.Sources.Constant(; k=0.012, __overrides = tire_overrides))
+  __sub_tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
+  push!(__systems, @named tire = BlockComponents.Sources.Constant(; k=0.012, __overrides = __sub_tire_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

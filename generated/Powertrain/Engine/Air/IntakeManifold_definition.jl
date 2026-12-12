@@ -143,8 +143,8 @@ atmosphere. ([`Port`](@ref))
   push!(__systems, @named runners = VehicleComponents.Gas.Port())
   push!(__systems, @named vacuum = VehicleComponents.Gas.Port())
   # Subcomponent receiver of type VehicleComponents.Gas.Volume
-  receiver_overrides = __pop_subcomponent_overrides!(__overrides, "receiver")
-  push!(__systems, @named receiver = VehicleComponents.Gas.Volume(; V=V_m, T=T_m, __overrides = receiver_overrides))
+  __sub_receiver_overrides = __pop_subcomponent_overrides!(__overrides, "receiver")
+  push!(__systems, @named receiver = VehicleComponents.Gas.Volume(; V=V_m, T=T_m, __overrides = __sub_receiver_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

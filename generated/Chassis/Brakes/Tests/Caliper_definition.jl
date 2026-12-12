@@ -81,27 +81,27 @@ above 100 - 97.5 = 2.5 rad/s, well above w0, and the full torque acts.
 
   ### Components
   # Subcomponent pressure of type BlockComponents.Sources.Constant
-  pressure_overrides = __pop_subcomponent_overrides!(__overrides, "pressure")
-  push!(__systems, @named pressure = BlockComponents.Sources.Constant(; k=Float64(10100325.0), __overrides = pressure_overrides))
+  __sub_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "pressure")
+  push!(__systems, @named pressure = BlockComponents.Sources.Constant(; k=Float64(10100325.0), __overrides = __sub_pressure_overrides))
   # Subcomponent supply of type HydraulicComponents.Sources.BoundaryPressure
-  supply_overrides = __pop_subcomponent_overrides!(__overrides, "supply")
-  push!(__systems, @named supply = HydraulicComponents.Sources.BoundaryPressure(; continuity__graph0=medium, __overrides = supply_overrides))
+  __sub_supply_overrides = __pop_subcomponent_overrides!(__overrides, "supply")
+  push!(__systems, @named supply = HydraulicComponents.Sources.BoundaryPressure(; continuity__graph0=medium, __overrides = __sub_supply_overrides))
   # Subcomponent line of type VehicleComponents.Chassis.Brakes.Line
-  line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
-  push!(__systems, @named line = VehicleComponents.Chassis.Brakes.Line(; continuity__graph0=medium, __overrides = line_overrides))
+  __sub_line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
+  push!(__systems, @named line = VehicleComponents.Chassis.Brakes.Line(; continuity__graph0=medium, __overrides = __sub_line_overrides))
   # Subcomponent caliper of type VehicleComponents.Chassis.Brakes.Caliper
-  caliper_overrides = __pop_subcomponent_overrides!(__overrides, "caliper")
-  push!(__systems, @named caliper = VehicleComponents.Chassis.Brakes.Caliper(; continuity__graph0=medium, __overrides = caliper_overrides))
+  __sub_caliper_overrides = __pop_subcomponent_overrides!(__overrides, "caliper")
+  push!(__systems, @named caliper = VehicleComponents.Chassis.Brakes.Caliper(; continuity__graph0=medium, __overrides = __sub_caliper_overrides))
   # Subcomponent disc of type RotationalComponents.Components.Inertia
-  disc_overrides = __pop_subcomponent_overrides!(__overrides, "disc")
-  disc_dict = Dict{String, Any}()
-  disc_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  disc_dict["w.initial"] = ModelingToolkit.default_to_parentscope(100.0)
-  merge!(disc_dict, disc_overrides)
-  push!(__systems, @named disc = RotationalComponents.Components.Inertia(; J=Float64(100.0), __overrides = disc_dict))
+  __sub_disc_overrides = __pop_subcomponent_overrides!(__overrides, "disc")
+  __sub_disc_dict = Dict{String, Any}()
+  __sub_disc_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_disc_dict["w.initial"] = ModelingToolkit.default_to_parentscope(100.0)
+  merge!(__sub_disc_dict, __sub_disc_overrides)
+  push!(__systems, @named disc = RotationalComponents.Components.Inertia(; J=Float64(100.0), __overrides = __sub_disc_dict))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

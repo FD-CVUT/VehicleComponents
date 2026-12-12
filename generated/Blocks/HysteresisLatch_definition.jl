@@ -99,14 +99,14 @@ set while neither request holds, set both the memory and the output:
 
   ### Components
   # Subcomponent memory of type VehicleComponents.Blocks.LatchMemory
-  memory_overrides = __pop_subcomponent_overrides!(__overrides, "memory")
-  push!(__systems, @named memory = VehicleComponents.Blocks.LatchMemory(; __symbol_overrides(memory_overrides)...))
+  __sub_memory_overrides = __pop_subcomponent_overrides!(__overrides, "memory")
+  push!(__systems, @named memory = VehicleComponents.Blocks.LatchMemory(; __symbol_overrides(__sub_memory_overrides)...))
   # Subcomponent lag of type BlockComponents.Continuous.FirstOrder
-  lag_overrides = __pop_subcomponent_overrides!(__overrides, "lag")
-  lag_dict = Dict{String, Any}()
-  lag_dict["x.initial"] = ModelingToolkit.default_to_parentscope(ifelse((set) & (!reset), 1.0, 0.0))
-  merge!(lag_dict, lag_overrides)
-  push!(__systems, @named lag = BlockComponents.Continuous.FirstOrder(; T=latch_time, __overrides = lag_dict))
+  __sub_lag_overrides = __pop_subcomponent_overrides!(__overrides, "lag")
+  __sub_lag_dict = Dict{String, Any}()
+  __sub_lag_dict["x.initial"] = ModelingToolkit.default_to_parentscope(ifelse((set) & (!reset), 1.0, 0.0))
+  merge!(__sub_lag_dict, __sub_lag_overrides)
+  push!(__systems, @named lag = BlockComponents.Continuous.FirstOrder(; T=latch_time, __overrides = __sub_lag_dict))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

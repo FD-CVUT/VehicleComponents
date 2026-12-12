@@ -74,29 +74,29 @@ sampled slot. The sampled slot starts at 0, and after the step arrives it reads
 
   ### Components
   # Subcomponent source of type BlockComponents.Sources.Step
-  source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
-  push!(__systems, @named source = BlockComponents.Sources.Step(; offset=Float64(0.0), height=3.33, start_time=0.1, __overrides = source_overrides))
+  __sub_source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
+  push!(__systems, @named source = BlockComponents.Sources.Step(; offset=Float64(0.0), height=3.33, start_time=0.1, __overrides = __sub_source_overrides))
   # Subcomponent tx of type VehicleComponents.CanBus.TxReal
-  tx_overrides = __pop_subcomponent_overrides!(__overrides, "tx")
-  push!(__systems, @named tx = VehicleComponents.CanBus.TxReal(; n=2, slot=1, id=101, period=0.02, scale=0.1, offset=Float64(0.0), raw_min=-20.0, raw_max=Float64(40.0), __overrides = tx_overrides))
+  __sub_tx_overrides = __pop_subcomponent_overrides!(__overrides, "tx")
+  push!(__systems, @named tx = VehicleComponents.CanBus.TxReal(; n=2, slot=1, id=101, period=0.02, scale=0.1, offset=Float64(0.0), raw_min=-20.0, raw_max=Float64(40.0), __overrides = __sub_tx_overrides))
   # Subcomponent rx of type VehicleComponents.CanBus.RxReal
-  rx_overrides = __pop_subcomponent_overrides!(__overrides, "rx")
-  push!(__systems, @named rx = VehicleComponents.CanBus.RxReal(; n=2, slot=1, id=101, __overrides = rx_overrides))
+  __sub_rx_overrides = __pop_subcomponent_overrides!(__overrides, "rx")
+  push!(__systems, @named rx = VehicleComponents.CanBus.RxReal(; n=2, slot=1, id=101, __overrides = __sub_rx_overrides))
   # Subcomponent ideal_tx of type VehicleComponents.CanBus.TxReal
-  ideal_tx_overrides = __pop_subcomponent_overrides!(__overrides, "ideal_tx")
-  push!(__systems, @named ideal_tx = VehicleComponents.CanBus.TxReal(; n=2, slot=2, id=203, period=0.02, ideal=true, scale=0.1, offset=Float64(0.0), raw_min=-20.0, raw_max=Float64(40.0), __overrides = ideal_tx_overrides))
+  __sub_ideal_tx_overrides = __pop_subcomponent_overrides!(__overrides, "ideal_tx")
+  push!(__systems, @named ideal_tx = VehicleComponents.CanBus.TxReal(; n=2, slot=2, id=203, period=0.02, ideal=true, scale=0.1, offset=Float64(0.0), raw_min=-20.0, raw_max=Float64(40.0), __overrides = __sub_ideal_tx_overrides))
   # Subcomponent ideal_rx of type VehicleComponents.CanBus.RxReal
-  ideal_rx_overrides = __pop_subcomponent_overrides!(__overrides, "ideal_rx")
-  push!(__systems, @named ideal_rx = VehicleComponents.CanBus.RxReal(; n=2, slot=2, id=203, __overrides = ideal_rx_overrides))
+  __sub_ideal_rx_overrides = __pop_subcomponent_overrides!(__overrides, "ideal_rx")
+  push!(__systems, @named ideal_rx = VehicleComponents.CanBus.RxReal(; n=2, slot=2, id=203, __overrides = __sub_ideal_rx_overrides))
   # Subcomponent termination of type VehicleComponents.CanBus.Termination
-  termination_overrides = __pop_subcomponent_overrides!(__overrides, "termination")
-  push!(__systems, @named termination = VehicleComponents.CanBus.Termination(; n=2, __overrides = termination_overrides))
+  __sub_termination_overrides = __pop_subcomponent_overrides!(__overrides, "termination")
+  push!(__systems, @named termination = VehicleComponents.CanBus.Termination(; n=2, __overrides = __sub_termination_overrides))
   # Subcomponent response of type BlockComponents.Continuous.FirstOrder
-  response_overrides = __pop_subcomponent_overrides!(__overrides, "response")
-  response_dict = Dict{String, Any}()
-  response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(response_dict, response_overrides)
-  push!(__systems, @named response = BlockComponents.Continuous.FirstOrder(; T=0.01, __overrides = response_dict))
+  __sub_response_overrides = __pop_subcomponent_overrides!(__overrides, "response")
+  __sub_response_dict = Dict{String, Any}()
+  __sub_response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_response_dict, __sub_response_overrides)
+  push!(__systems, @named response = BlockComponents.Continuous.FirstOrder(; T=0.01, __overrides = __sub_response_dict))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

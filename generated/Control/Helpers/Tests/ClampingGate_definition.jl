@@ -58,14 +58,14 @@ With the gate disabled at command 0 and error +2, y = 0 even though the command 
 
   ### Components
   # Subcomponent error of type BlockComponents.Sources.Constant
-  error_overrides = __pop_subcomponent_overrides!(__overrides, "error")
-  push!(__systems, @named error = BlockComponents.Sources.Constant(; k=Float64(2.0), __overrides = error_overrides))
+  __sub_error_overrides = __pop_subcomponent_overrides!(__overrides, "error")
+  push!(__systems, @named error = BlockComponents.Sources.Constant(; k=Float64(2.0), __overrides = __sub_error_overrides))
   # Subcomponent command of type BlockComponents.Sources.Constant
-  command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=Float64(5.0), __overrides = command_overrides))
+  __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
+  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=Float64(5.0), __overrides = __sub_command_overrides))
   # Subcomponent gate of type VehicleComponents.Control.Helpers.ClampingGate
-  gate_overrides = __pop_subcomponent_overrides!(__overrides, "gate")
-  push!(__systems, @named gate = VehicleComponents.Control.Helpers.ClampingGate(; y_min=-5.0, y_max=Float64(5.0), __overrides = gate_overrides))
+  __sub_gate_overrides = __pop_subcomponent_overrides!(__overrides, "gate")
+  push!(__systems, @named gate = VehicleComponents.Control.Helpers.ClampingGate(; y_min=-5.0, y_max=Float64(5.0), __overrides = __sub_gate_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

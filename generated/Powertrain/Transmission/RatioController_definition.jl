@@ -102,17 +102,17 @@ its ratio.
 
   ### Components
   # Subcomponent floor of type BlockComponents.Sources.Constant
-  floor_overrides = __pop_subcomponent_overrides!(__overrides, "floor")
-  push!(__systems, @named floor = BlockComponents.Sources.Constant(; k=w_floor, __overrides = floor_overrides))
+  __sub_floor_overrides = __pop_subcomponent_overrides!(__overrides, "floor")
+  push!(__systems, @named floor = BlockComponents.Sources.Constant(; k=w_floor, __overrides = __sub_floor_overrides))
   # Subcomponent floored of type BlockComponents.Math.Pythagoras
-  floored_overrides = __pop_subcomponent_overrides!(__overrides, "floored")
-  push!(__systems, @named floored = BlockComponents.Math.Pythagoras(; __overrides = floored_overrides))
+  __sub_floored_overrides = __pop_subcomponent_overrides!(__overrides, "floored")
+  push!(__systems, @named floored = BlockComponents.Math.Pythagoras(; __overrides = __sub_floored_overrides))
   # Subcomponent request of type BlockComponents.Math.Division
-  request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
-  push!(__systems, @named request = BlockComponents.Math.Division(; __overrides = request_overrides))
+  __sub_request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
+  push!(__systems, @named request = BlockComponents.Math.Division(; __overrides = __sub_request_overrides))
   # Subcomponent limit of type BlockComponents.Nonlinear.Limiter
-  limit_overrides = __pop_subcomponent_overrides!(__overrides, "limit")
-  push!(__systems, @named limit = BlockComponents.Nonlinear.Limiter(; y_max=i_launch, y_min=i_overdrive, __overrides = limit_overrides))
+  __sub_limit_overrides = __pop_subcomponent_overrides!(__overrides, "limit")
+  push!(__systems, @named limit = BlockComponents.Nonlinear.Limiter(; y_max=i_launch, y_min=i_overdrive, __overrides = __sub_limit_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

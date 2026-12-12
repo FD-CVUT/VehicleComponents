@@ -62,11 +62,11 @@ The best-BSFC line read at a constant power request per case, against the rows o
 
   ### Components
   # Subcomponent power of type BlockComponents.Sources.Constant
-  power_overrides = __pop_subcomponent_overrides!(__overrides, "power")
-  push!(__systems, @named power = BlockComponents.Sources.Constant(; k=Float64(29500.0), __overrides = power_overrides))
+  __sub_power_overrides = __pop_subcomponent_overrides!(__overrides, "power")
+  push!(__systems, @named power = BlockComponents.Sources.Constant(; k=Float64(29500.0), __overrides = __sub_power_overrides))
   # Subcomponent line of type VehicleComponents.Powertrain.Engine.Helpers.OperatingLine
-  line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
-  push!(__systems, @named line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine(; __overrides = line_overrides))
+  __sub_line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
+  push!(__systems, @named line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine(; __overrides = __sub_line_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

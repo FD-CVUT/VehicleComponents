@@ -136,29 +136,29 @@ for, `Throttle.PositionSensor`'s defaults; a sensor with other values reads off 
   push!(__systems, @named wiper1 = __Dyad__Pin())
   push!(__systems, @named wiper2 = __Dyad__Pin())
   # Subcomponent bridge of type ElectricalComponents.Analog.Sources.VoltageSource
-  bridge_overrides = __pop_subcomponent_overrides!(__overrides, "bridge")
-  push!(__systems, @named bridge = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = bridge_overrides))
+  __sub_bridge_overrides = __pop_subcomponent_overrides!(__overrides, "bridge")
+  push!(__systems, @named bridge = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = __sub_bridge_overrides))
   # Subcomponent reference_level of type BlockComponents.Sources.Constant
-  reference_level_overrides = __pop_subcomponent_overrides!(__overrides, "reference_level")
-  push!(__systems, @named reference_level = BlockComponents.Sources.Constant(; k=V_ref, __overrides = reference_level_overrides))
+  __sub_reference_level_overrides = __pop_subcomponent_overrides!(__overrides, "reference_level")
+  push!(__systems, @named reference_level = BlockComponents.Sources.Constant(; k=V_ref, __overrides = __sub_reference_level_overrides))
   # Subcomponent reference of type ElectricalComponents.Analog.Sources.VoltageSource
-  reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
-  push!(__systems, @named reference = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = reference_overrides))
+  __sub_reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
+  push!(__systems, @named reference = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = __sub_reference_overrides))
   # Subcomponent input1 of type ElectricalComponents.Analog.Basic.Resistor
-  input1_overrides = __pop_subcomponent_overrides!(__overrides, "input1")
-  push!(__systems, @named input1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_in, __overrides = input1_overrides))
+  __sub_input1_overrides = __pop_subcomponent_overrides!(__overrides, "input1")
+  push!(__systems, @named input1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_in, __overrides = __sub_input1_overrides))
   # Subcomponent input2 of type ElectricalComponents.Analog.Basic.Resistor
-  input2_overrides = __pop_subcomponent_overrides!(__overrides, "input2")
-  push!(__systems, @named input2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_in, __overrides = input2_overrides))
+  __sub_input2_overrides = __pop_subcomponent_overrides!(__overrides, "input2")
+  push!(__systems, @named input2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_in, __overrides = __sub_input2_overrides))
   # Subcomponent sense1 of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sense1_overrides = __pop_subcomponent_overrides!(__overrides, "sense1")
-  push!(__systems, @named sense1 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sense1_overrides))
+  __sub_sense1_overrides = __pop_subcomponent_overrides!(__overrides, "sense1")
+  push!(__systems, @named sense1 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = __sub_sense1_overrides))
   # Subcomponent sense2 of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sense2_overrides = __pop_subcomponent_overrides!(__overrides, "sense2")
-  push!(__systems, @named sense2 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sense2_overrides))
+  __sub_sense2_overrides = __pop_subcomponent_overrides!(__overrides, "sense2")
+  push!(__systems, @named sense2 = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = __sub_sense2_overrides))
   # Subcomponent ecu_ground of type ElectricalComponents.Analog.Basic.Ground
-  ecu_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ecu_ground")
-  push!(__systems, @named ecu_ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ecu_ground_overrides))
+  __sub_ecu_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ecu_ground")
+  push!(__systems, @named ecu_ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ecu_ground_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

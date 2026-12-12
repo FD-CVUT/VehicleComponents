@@ -65,14 +65,14 @@ The floored output speed is sqrt(omega² + 64π²), with 64π² = 631.65468, and
 
   ### Components
   # Subcomponent target of type BlockComponents.Sources.Constant
-  target_overrides = __pop_subcomponent_overrides!(__overrides, "target")
-  push!(__systems, @named target = BlockComponents.Sources.Constant(; k=3900 * π / 30, __overrides = target_overrides))
+  __sub_target_overrides = __pop_subcomponent_overrides!(__overrides, "target")
+  push!(__systems, @named target = BlockComponents.Sources.Constant(; k=3900 * π / 30, __overrides = __sub_target_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = __sub_speed_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Transmission.RatioController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Transmission.RatioController(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Transmission.RatioController(; __overrides = __sub_controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

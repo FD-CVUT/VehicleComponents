@@ -59,17 +59,17 @@ v = U_batt = 14 V.
 
   ### Components
   # Subcomponent command of type BlockComponents.Sources.Constant
-  command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
-  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=1.2, __overrides = command_overrides))
+  __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
+  push!(__systems, @named command = BlockComponents.Sources.Constant(; k=1.2, __overrides = __sub_command_overrides))
   # Subcomponent track1 of type BlockComponents.Sources.Constant
-  track1_overrides = __pop_subcomponent_overrides!(__overrides, "track1")
-  push!(__systems, @named track1 = BlockComponents.Sources.Constant(; k=0.3, __overrides = track1_overrides))
+  __sub_track1_overrides = __pop_subcomponent_overrides!(__overrides, "track1")
+  push!(__systems, @named track1 = BlockComponents.Sources.Constant(; k=0.3, __overrides = __sub_track1_overrides))
   # Subcomponent track2 of type BlockComponents.Sources.Constant
-  track2_overrides = __pop_subcomponent_overrides!(__overrides, "track2")
-  push!(__systems, @named track2 = BlockComponents.Sources.Constant(; k=0.55, __overrides = track2_overrides))
+  __sub_track2_overrides = __pop_subcomponent_overrides!(__overrides, "track2")
+  push!(__systems, @named track2 = BlockComponents.Sources.Constant(; k=0.55, __overrides = __sub_track2_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Engine.Throttle.Controller
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.Throttle.Controller(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.Throttle.Controller(; __overrides = __sub_controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

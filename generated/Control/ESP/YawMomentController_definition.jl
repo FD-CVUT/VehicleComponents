@@ -104,44 +104,44 @@ by default). Their sum is bounded symmetrically before the speed gate.
 
   ### Components
   # Subcomponent yaw_error of type BlockComponents.Math.Add
-  yaw_error_overrides = __pop_subcomponent_overrides!(__overrides, "yaw_error")
-  push!(__systems, @named yaw_error = BlockComponents.Math.Add(; k1=Float64(1), k2=Float64(-1), __overrides = yaw_error_overrides))
+  __sub_yaw_error_overrides = __pop_subcomponent_overrides!(__overrides, "yaw_error")
+  push!(__systems, @named yaw_error = BlockComponents.Math.Add(; k1=Float64(1), k2=Float64(-1), __overrides = __sub_yaw_error_overrides))
   # Subcomponent deadzone of type BlockComponents.Nonlinear.DeadZone
-  deadzone_overrides = __pop_subcomponent_overrides!(__overrides, "deadzone")
-  push!(__systems, @named deadzone = BlockComponents.Nonlinear.DeadZone(; uMax=deadband, __overrides = deadzone_overrides))
+  __sub_deadzone_overrides = __pop_subcomponent_overrides!(__overrides, "deadzone")
+  push!(__systems, @named deadzone = BlockComponents.Nonlinear.DeadZone(; uMax=deadband, __overrides = __sub_deadzone_overrides))
   # Subcomponent p_gain of type BlockComponents.Math.Gain
-  p_gain_overrides = __pop_subcomponent_overrides!(__overrides, "p_gain")
-  push!(__systems, @named p_gain = BlockComponents.Math.Gain(; k=-Kp, __overrides = p_gain_overrides))
+  __sub_p_gain_overrides = __pop_subcomponent_overrides!(__overrides, "p_gain")
+  push!(__systems, @named p_gain = BlockComponents.Math.Gain(; k=-Kp, __overrides = __sub_p_gain_overrides))
   # Subcomponent integrator of type BlockComponents.Continuous.Integrator
-  integrator_overrides = __pop_subcomponent_overrides!(__overrides, "integrator")
-  push!(__systems, @named integrator = BlockComponents.Continuous.Integrator(; x0=Float64(0.0), __overrides = integrator_overrides))
+  __sub_integrator_overrides = __pop_subcomponent_overrides!(__overrides, "integrator")
+  push!(__systems, @named integrator = BlockComponents.Continuous.Integrator(; x0=Float64(0.0), __overrides = __sub_integrator_overrides))
   # Subcomponent i_gain of type BlockComponents.Math.Gain
-  i_gain_overrides = __pop_subcomponent_overrides!(__overrides, "i_gain")
-  push!(__systems, @named i_gain = BlockComponents.Math.Gain(; k=-Ki, __overrides = i_gain_overrides))
+  __sub_i_gain_overrides = __pop_subcomponent_overrides!(__overrides, "i_gain")
+  push!(__systems, @named i_gain = BlockComponents.Math.Gain(; k=-Ki, __overrides = __sub_i_gain_overrides))
   # Subcomponent pi_sum of type BlockComponents.Math.Add
-  pi_sum_overrides = __pop_subcomponent_overrides!(__overrides, "pi_sum")
-  push!(__systems, @named pi_sum = BlockComponents.Math.Add(; __overrides = pi_sum_overrides))
+  __sub_pi_sum_overrides = __pop_subcomponent_overrides!(__overrides, "pi_sum")
+  push!(__systems, @named pi_sum = BlockComponents.Math.Add(; __overrides = __sub_pi_sum_overrides))
   # Subcomponent limiter of type BlockComponents.Nonlinear.Limiter
-  limiter_overrides = __pop_subcomponent_overrides!(__overrides, "limiter")
-  push!(__systems, @named limiter = BlockComponents.Nonlinear.Limiter(; y_max=Mz_max, __overrides = limiter_overrides))
+  __sub_limiter_overrides = __pop_subcomponent_overrides!(__overrides, "limiter")
+  push!(__systems, @named limiter = BlockComponents.Nonlinear.Limiter(; y_max=Mz_max, __overrides = __sub_limiter_overrides))
   # Subcomponent enable of type BlockComponents.Logical.GreaterThreshold
-  enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
-  push!(__systems, @named enable = BlockComponents.Logical.GreaterThreshold(; threshold=v_on, __overrides = enable_overrides))
+  __sub_enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
+  push!(__systems, @named enable = BlockComponents.Logical.GreaterThreshold(; threshold=v_on, __overrides = __sub_enable_overrides))
   # Subcomponent zero_moment of type BlockComponents.Sources.Constant
-  zero_moment_overrides = __pop_subcomponent_overrides!(__overrides, "zero_moment")
-  push!(__systems, @named zero_moment = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = zero_moment_overrides))
+  __sub_zero_moment_overrides = __pop_subcomponent_overrides!(__overrides, "zero_moment")
+  push!(__systems, @named zero_moment = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_zero_moment_overrides))
   # Subcomponent gate of type BlockComponents.Logical.Switch
-  gate_overrides = __pop_subcomponent_overrides!(__overrides, "gate")
-  push!(__systems, @named gate = BlockComponents.Logical.Switch(; __overrides = gate_overrides))
+  __sub_gate_overrides = __pop_subcomponent_overrides!(__overrides, "gate")
+  push!(__systems, @named gate = BlockComponents.Logical.Switch(; __overrides = __sub_gate_overrides))
   # Subcomponent abs_r of type BlockComponents.Math.Abs
-  abs_r_overrides = __pop_subcomponent_overrides!(__overrides, "abs_r")
-  push!(__systems, @named abs_r = BlockComponents.Math.Abs(; __overrides = abs_r_overrides))
+  __sub_abs_r_overrides = __pop_subcomponent_overrides!(__overrides, "abs_r")
+  push!(__systems, @named abs_r = BlockComponents.Math.Abs(; __overrides = __sub_abs_r_overrides))
   # Subcomponent abs_r_ref of type BlockComponents.Math.Abs
-  abs_r_ref_overrides = __pop_subcomponent_overrides!(__overrides, "abs_r_ref")
-  push!(__systems, @named abs_r_ref = BlockComponents.Math.Abs(; __overrides = abs_r_ref_overrides))
+  __sub_abs_r_ref_overrides = __pop_subcomponent_overrides!(__overrides, "abs_r_ref")
+  push!(__systems, @named abs_r_ref = BlockComponents.Math.Abs(; __overrides = __sub_abs_r_ref_overrides))
   # Subcomponent compare of type BlockComponents.Logical.Greater
-  compare_overrides = __pop_subcomponent_overrides!(__overrides, "compare")
-  push!(__systems, @named compare = BlockComponents.Logical.Greater(; __overrides = compare_overrides))
+  __sub_compare_overrides = __pop_subcomponent_overrides!(__overrides, "compare")
+  push!(__systems, @named compare = BlockComponents.Logical.Greater(; __overrides = __sub_compare_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

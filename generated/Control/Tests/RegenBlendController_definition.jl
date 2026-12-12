@@ -64,23 +64,23 @@ regen. At 4 m/s, fade is one; 10000 W / (100 rad/s) gives a power ceiling of 100
 
   ### Components
   # Subcomponent demand of type BlockComponents.Sources.Constant
-  demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=-100.0, __overrides = demand_overrides))
+  __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
+  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=-100.0, __overrides = __sub_demand_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(4.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(4.0), __overrides = __sub_speed_overrides))
   # Subcomponent shaft of type BlockComponents.Sources.Constant
-  shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
-  push!(__systems, @named shaft = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = shaft_overrides))
+  __sub_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
+  push!(__systems, @named shaft = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = __sub_shaft_overrides))
   # Subcomponent capacity of type BlockComponents.Sources.Constant
-  capacity_overrides = __pop_subcomponent_overrides!(__overrides, "capacity")
-  push!(__systems, @named capacity = BlockComponents.Sources.Constant(; k=Float64(60.0), __overrides = capacity_overrides))
+  __sub_capacity_overrides = __pop_subcomponent_overrides!(__overrides, "capacity")
+  push!(__systems, @named capacity = BlockComponents.Sources.Constant(; k=Float64(60.0), __overrides = __sub_capacity_overrides))
   # Subcomponent charge of type BlockComponents.Sources.Constant
-  charge_overrides = __pop_subcomponent_overrides!(__overrides, "charge")
-  push!(__systems, @named charge = BlockComponents.Sources.Constant(; k=Float64(10000.0), __overrides = charge_overrides))
+  __sub_charge_overrides = __pop_subcomponent_overrides!(__overrides, "charge")
+  push!(__systems, @named charge = BlockComponents.Sources.Constant(; k=Float64(10000.0), __overrides = __sub_charge_overrides))
   # Subcomponent blend of type VehicleComponents.Control.RegenBlendController
-  blend_overrides = __pop_subcomponent_overrides!(__overrides, "blend")
-  push!(__systems, @named blend = VehicleComponents.Control.RegenBlendController(; v_fade=Float64(2.0), __overrides = blend_overrides))
+  __sub_blend_overrides = __pop_subcomponent_overrides!(__overrides, "blend")
+  push!(__systems, @named blend = VehicleComponents.Control.RegenBlendController(; v_fade=Float64(2.0), __overrides = __sub_blend_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

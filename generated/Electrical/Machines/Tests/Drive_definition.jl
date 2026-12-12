@@ -99,49 +99,49 @@ sensor reads 149.0370 N m.
 
   ### Components
   # Subcomponent voltage of type BlockComponents.Sources.Constant
-  voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
-  push!(__systems, @named voltage = BlockComponents.Sources.Constant(; k=Float64(350.0), __overrides = voltage_overrides))
+  __sub_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
+  push!(__systems, @named voltage = BlockComponents.Sources.Constant(; k=Float64(350.0), __overrides = __sub_voltage_overrides))
   # Subcomponent bus of type ElectricalComponents.Analog.Sources.VoltageSource
-  bus_overrides = __pop_subcomponent_overrides!(__overrides, "bus")
-  push!(__systems, @named bus = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = bus_overrides))
+  __sub_bus_overrides = __pop_subcomponent_overrides!(__overrides, "bus")
+  push!(__systems, @named bus = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = __sub_bus_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
   # Subcomponent torque of type BlockComponents.Sources.Step
-  torque_overrides = __pop_subcomponent_overrides!(__overrides, "torque")
-  push!(__systems, @named torque = BlockComponents.Sources.Step(; height=Float64(0.0), offset=Float64(200.0), start_time=0.02, __overrides = torque_overrides))
+  __sub_torque_overrides = __pop_subcomponent_overrides!(__overrides, "torque")
+  push!(__systems, @named torque = BlockComponents.Sources.Step(; height=Float64(0.0), offset=Float64(200.0), start_time=0.02, __overrides = __sub_torque_overrides))
   # Subcomponent drive of type VehicleComponents.Electrical.Machines.Drive
-  drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
-  push!(__systems, @named drive = VehicleComponents.Electrical.Machines.Drive(; __overrides = drive_overrides))
+  __sub_drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
+  push!(__systems, @named drive = VehicleComponents.Electrical.Machines.Drive(; __overrides = __sub_drive_overrides))
   # Subcomponent reduction of type RotationalComponents.Components.IdealGear
-  reduction_overrides = __pop_subcomponent_overrides!(__overrides, "reduction")
-  push!(__systems, @named reduction = RotationalComponents.Components.IdealGear(; ratio=8.193, __overrides = reduction_overrides))
+  __sub_reduction_overrides = __pop_subcomponent_overrides!(__overrides, "reduction")
+  push!(__systems, @named reduction = RotationalComponents.Components.IdealGear(; ratio=8.193, __overrides = __sub_reduction_overrides))
   # Subcomponent sensor of type RotationalComponents.Sensors.TorqueSensor
-  sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
-  push!(__systems, @named sensor = RotationalComponents.Sensors.TorqueSensor(; __overrides = sensor_overrides))
+  __sub_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
+  push!(__systems, @named sensor = RotationalComponents.Sensors.TorqueSensor(; __overrides = __sub_sensor_overrides))
   # Subcomponent dyno of type RotationalComponents.Sources.ConstantVelocity
-  dyno_overrides = __pop_subcomponent_overrides!(__overrides, "dyno")
-  dyno_dict = Dict{String, Any}()
-  dyno_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(dyno_dict, dyno_overrides)
-  push!(__systems, @named dyno = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(30.0), __overrides = dyno_dict))
+  __sub_dyno_overrides = __pop_subcomponent_overrides!(__overrides, "dyno")
+  __sub_dyno_dict = Dict{String, Any}()
+  __sub_dyno_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_dyno_dict, __sub_dyno_overrides)
+  push!(__systems, @named dyno = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(30.0), __overrides = __sub_dyno_dict))
   # Subcomponent mounts of type RotationalComponents.Components.Fixed
-  mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
-  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = mounts_overrides))
+  __sub_mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
+  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = __sub_mounts_overrides))
   # Subcomponent voltage_p2 of type BlockComponents.Sources.Constant
-  voltage_p2_overrides = __pop_subcomponent_overrides!(__overrides, "voltage_p2")
-  push!(__systems, @named voltage_p2 = BlockComponents.Sources.Constant(; k=Float64(220.0), __overrides = voltage_p2_overrides))
+  __sub_voltage_p2_overrides = __pop_subcomponent_overrides!(__overrides, "voltage_p2")
+  push!(__systems, @named voltage_p2 = BlockComponents.Sources.Constant(; k=Float64(220.0), __overrides = __sub_voltage_p2_overrides))
   # Subcomponent bus_p2 of type ElectricalComponents.Analog.Sources.VoltageSource
-  bus_p2_overrides = __pop_subcomponent_overrides!(__overrides, "bus_p2")
-  push!(__systems, @named bus_p2 = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = bus_p2_overrides))
+  __sub_bus_p2_overrides = __pop_subcomponent_overrides!(__overrides, "bus_p2")
+  push!(__systems, @named bus_p2 = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = __sub_bus_p2_overrides))
   # Subcomponent ground_p2 of type ElectricalComponents.Analog.Basic.Ground
-  ground_p2_overrides = __pop_subcomponent_overrides!(__overrides, "ground_p2")
-  push!(__systems, @named ground_p2 = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_p2_overrides))
+  __sub_ground_p2_overrides = __pop_subcomponent_overrides!(__overrides, "ground_p2")
+  push!(__systems, @named ground_p2 = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_p2_overrides))
   # Subcomponent torque_p2 of type BlockComponents.Sources.Constant
-  torque_p2_overrides = __pop_subcomponent_overrides!(__overrides, "torque_p2")
-  push!(__systems, @named torque_p2 = BlockComponents.Sources.Constant(; k=Float64(150.0), __overrides = torque_p2_overrides))
+  __sub_torque_p2_overrides = __pop_subcomponent_overrides!(__overrides, "torque_p2")
+  push!(__systems, @named torque_p2 = BlockComponents.Sources.Constant(; k=Float64(150.0), __overrides = __sub_torque_p2_overrides))
   # Subcomponent drive_p2 of type VehicleComponents.Electrical.Machines.Drive
-  drive_p2_overrides = __pop_subcomponent_overrides!(__overrides, "drive_p2")
+  __sub_drive_p2_overrides = __pop_subcomponent_overrides!(__overrides, "drive_p2")
   __drive_p2_apply_exclude = Set{String}(["machine.friction.reg", "machine.iron.reg", "machine.windage.TorqueDirection", "machine.constant_loss.TorqueDirection"])
   __drive_p2_apply_schema = Dict{String,NamedTuple}(
     "T_max" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
@@ -254,22 +254,22 @@ sensor reads 149.0370 N m.
   __drive_p2_apply_1_flat = __dyad_flatten(__drive_p2_apply_1)
   __dyad_check_apply(__drive_p2_apply_1_flat, __drive_p2_apply_schema, "dyad://VehicleComponents/Electrical/Machines/Drive/P2Hybrid30kW.toml")
   __drive_p2_apply_1_ovr = __dyad_apply_overrides(__drive_p2_apply_1, __drive_p2_apply_1_flat, __drive_p2_apply_exclude, __drive_p2_apply_schema)
-  drive_p2_dict = Dict{String, Any}()
-  merge!(drive_p2_dict, __drive_p2_apply_1_ovr)
-  merge!(drive_p2_dict, drive_p2_overrides)
-  push!(__systems, @named drive_p2 = VehicleComponents.Electrical.Machines.Drive(; __overrides = drive_p2_dict))
+  __sub_drive_p2_dict = Dict{String, Any}()
+  merge!(__sub_drive_p2_dict, __drive_p2_apply_1_ovr)
+  merge!(__sub_drive_p2_dict, __sub_drive_p2_overrides)
+  push!(__systems, @named drive_p2 = VehicleComponents.Electrical.Machines.Drive(; __overrides = __sub_drive_p2_dict))
   # Subcomponent sensor_p2 of type RotationalComponents.Sensors.TorqueSensor
-  sensor_p2_overrides = __pop_subcomponent_overrides!(__overrides, "sensor_p2")
-  push!(__systems, @named sensor_p2 = RotationalComponents.Sensors.TorqueSensor(; __overrides = sensor_p2_overrides))
+  __sub_sensor_p2_overrides = __pop_subcomponent_overrides!(__overrides, "sensor_p2")
+  push!(__systems, @named sensor_p2 = RotationalComponents.Sensors.TorqueSensor(; __overrides = __sub_sensor_p2_overrides))
   # Subcomponent dyno_p2 of type RotationalComponents.Sources.ConstantVelocity
-  dyno_p2_overrides = __pop_subcomponent_overrides!(__overrides, "dyno_p2")
-  dyno_p2_dict = Dict{String, Any}()
-  dyno_p2_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(dyno_p2_dict, dyno_p2_overrides)
-  push!(__systems, @named dyno_p2 = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(100.0), __overrides = dyno_p2_dict))
+  __sub_dyno_p2_overrides = __pop_subcomponent_overrides!(__overrides, "dyno_p2")
+  __sub_dyno_p2_dict = Dict{String, Any}()
+  __sub_dyno_p2_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_dyno_p2_dict, __sub_dyno_p2_overrides)
+  push!(__systems, @named dyno_p2 = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(100.0), __overrides = __sub_dyno_p2_dict))
   # Subcomponent mounts_p2 of type RotationalComponents.Components.Fixed
-  mounts_p2_overrides = __pop_subcomponent_overrides!(__overrides, "mounts_p2")
-  push!(__systems, @named mounts_p2 = RotationalComponents.Components.Fixed(; __overrides = mounts_p2_overrides))
+  __sub_mounts_p2_overrides = __pop_subcomponent_overrides!(__overrides, "mounts_p2")
+  push!(__systems, @named mounts_p2 = RotationalComponents.Components.Fixed(; __overrides = __sub_mounts_p2_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -66,11 +66,11 @@ override in a case's `params` with `urn:mtkir:unrenderable-param-value`.
 
   ### Components
   # Subcomponent clocked of type VehicleComponents.Driver.ClockedScripted
-  clocked_overrides = __pop_subcomponent_overrides!(__overrides, "clocked")
-  push!(__systems, @named clocked = VehicleComponents.Driver.ClockedScripted(; table="dyad://VehicleComponents/data/drivers/tests/steer_step.csv", __overrides = clocked_overrides))
+  __sub_clocked_overrides = __pop_subcomponent_overrides!(__overrides, "clocked")
+  push!(__systems, @named clocked = VehicleComponents.Driver.ClockedScripted(; table="dyad://VehicleComponents/data/drivers/tests/steer_step.csv", __overrides = __sub_clocked_overrides))
   # Subcomponent on_tick of type VehicleComponents.Driver.ClockedScripted
-  on_tick_overrides = __pop_subcomponent_overrides!(__overrides, "on_tick")
-  push!(__systems, @named on_tick = VehicleComponents.Driver.ClockedScripted(; table="dyad://VehicleComponents/data/drivers/tests/steer_step.csv", period=0.0525, __overrides = on_tick_overrides))
+  __sub_on_tick_overrides = __pop_subcomponent_overrides!(__overrides, "on_tick")
+  push!(__systems, @named on_tick = VehicleComponents.Driver.ClockedScripted(; table="dyad://VehicleComponents/data/drivers/tests/steer_step.csv", period=0.0525, __overrides = __sub_on_tick_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

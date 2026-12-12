@@ -59,21 +59,21 @@ m g sin(atan(0.1)) = 13729.31 · 0.0995037 = 1366.1174 N, which decelerates the 
 
   ### Components
   # Subcomponent grade of type BlockComponents.Sources.Step
-  grade_overrides = __pop_subcomponent_overrides!(__overrides, "grade")
-  push!(__systems, @named grade = BlockComponents.Sources.Step(; height=0.1, offset=Float64(0.0), start_time=Float64(1.0), __overrides = grade_overrides))
+  __sub_grade_overrides = __pop_subcomponent_overrides!(__overrides, "grade")
+  push!(__systems, @named grade = BlockComponents.Sources.Step(; height=0.1, offset=Float64(0.0), start_time=Float64(1.0), __overrides = __sub_grade_overrides))
   # Subcomponent force of type VehicleComponents.Body.Longitudinal.GradeForce
-  force_overrides = __pop_subcomponent_overrides!(__overrides, "force")
-  push!(__systems, @named force = VehicleComponents.Body.Longitudinal.GradeForce(; m=Float64(1400.0), __overrides = force_overrides))
+  __sub_force_overrides = __pop_subcomponent_overrides!(__overrides, "force")
+  push!(__systems, @named force = VehicleComponents.Body.Longitudinal.GradeForce(; m=Float64(1400.0), __overrides = __sub_force_overrides))
   # Subcomponent mass of type TranslationalComponents.Components.Mass
-  mass_overrides = __pop_subcomponent_overrides!(__overrides, "mass")
-  mass_dict = Dict{String, Any}()
-  mass_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  mass_dict["v.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(mass_dict, mass_overrides)
-  push!(__systems, @named mass = TranslationalComponents.Components.Mass(; m=Float64(1400.0), __overrides = mass_dict))
+  __sub_mass_overrides = __pop_subcomponent_overrides!(__overrides, "mass")
+  __sub_mass_dict = Dict{String, Any}()
+  __sub_mass_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_mass_dict["v.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_mass_dict, __sub_mass_overrides)
+  push!(__systems, @named mass = TranslationalComponents.Components.Mass(; m=Float64(1400.0), __overrides = __sub_mass_dict))
   # Subcomponent fixed of type TranslationalComponents.Components.Fixed
-  fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
-  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = fixed_overrides))
+  __sub_fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
+  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = __sub_fixed_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

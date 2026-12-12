@@ -72,32 +72,32 @@ v = 10.0632121 m/s.
 
   ### Components
   # Subcomponent setpoint of type BlockComponents.Sources.Step
-  setpoint_overrides = __pop_subcomponent_overrides!(__overrides, "setpoint")
-  push!(__systems, @named setpoint = BlockComponents.Sources.Step(; offset=Float64(12.0), height=-2.25, start_time=Float64(1.0), __overrides = setpoint_overrides))
+  __sub_setpoint_overrides = __pop_subcomponent_overrides!(__overrides, "setpoint")
+  push!(__systems, @named setpoint = BlockComponents.Sources.Step(; offset=Float64(12.0), height=-2.25, start_time=Float64(1.0), __overrides = __sub_setpoint_overrides))
   # Subcomponent cruise of type VehicleComponents.Control.CruiseController
-  cruise_overrides = __pop_subcomponent_overrides!(__overrides, "cruise")
-  push!(__systems, @named cruise = VehicleComponents.Control.CruiseController(; k=Float64(2000.0), Ti=Float64(2.0), y_min=Float64(0.0), y_max=Float64(1000.0), __overrides = cruise_overrides))
+  __sub_cruise_overrides = __pop_subcomponent_overrides!(__overrides, "cruise")
+  push!(__systems, @named cruise = VehicleComponents.Control.CruiseController(; k=Float64(2000.0), Ti=Float64(2.0), y_min=Float64(0.0), y_max=Float64(1000.0), __overrides = __sub_cruise_overrides))
   # Subcomponent traction of type TranslationalComponents.Sources.Force
-  traction_overrides = __pop_subcomponent_overrides!(__overrides, "traction")
-  push!(__systems, @named traction = TranslationalComponents.Sources.Force(; __overrides = traction_overrides))
+  __sub_traction_overrides = __pop_subcomponent_overrides!(__overrides, "traction")
+  push!(__systems, @named traction = TranslationalComponents.Sources.Force(; __overrides = __sub_traction_overrides))
   # Subcomponent fixed of type TranslationalComponents.Components.Fixed
-  fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
-  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = fixed_overrides))
+  __sub_fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
+  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = __sub_fixed_overrides))
   # Subcomponent body of type VehicleComponents.Body.Longitudinal.Vehicle
-  body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
-  body_dict = Dict{String, Any}()
-  body_dict["mass.v.initial"] = ModelingToolkit.default_to_parentscope(10.0)
-  merge!(body_dict, body_overrides)
-  push!(__systems, @named body = VehicleComponents.Body.Longitudinal.Vehicle(; m=Float64(1000.0), CdA=Float64(0.0), g=Float64(10.0), __overrides = body_dict))
+  __sub_body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
+  __sub_body_dict = Dict{String, Any}()
+  __sub_body_dict["mass.v.initial"] = ModelingToolkit.default_to_parentscope(10.0)
+  merge!(__sub_body_dict, __sub_body_overrides)
+  push!(__systems, @named body = VehicleComponents.Body.Longitudinal.Vehicle(; m=Float64(1000.0), CdA=Float64(0.0), g=Float64(10.0), __overrides = __sub_body_dict))
   # Subcomponent grade of type BlockComponents.Sources.Constant
-  grade_overrides = __pop_subcomponent_overrides!(__overrides, "grade")
-  push!(__systems, @named grade = BlockComponents.Sources.Constant(; k=1.0 / sqrt(99.0), __overrides = grade_overrides))
+  __sub_grade_overrides = __pop_subcomponent_overrides!(__overrides, "grade")
+  push!(__systems, @named grade = BlockComponents.Sources.Constant(; k=1.0 / sqrt(99.0), __overrides = __sub_grade_overrides))
   # Subcomponent rolling of type BlockComponents.Sources.Constant
-  rolling_overrides = __pop_subcomponent_overrides!(__overrides, "rolling")
-  push!(__systems, @named rolling = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = rolling_overrides))
+  __sub_rolling_overrides = __pop_subcomponent_overrides!(__overrides, "rolling")
+  push!(__systems, @named rolling = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_rolling_overrides))
   # Subcomponent speed of type TranslationalComponents.Sensors.VelocitySensor
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = TranslationalComponents.Sensors.VelocitySensor(; __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = TranslationalComponents.Sensors.VelocitySensor(; __overrides = __sub_speed_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

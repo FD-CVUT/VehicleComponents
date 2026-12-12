@@ -61,17 +61,17 @@ is 1 - 0.7 = 0.3.
 
   ### Components
   # Subcomponent forward of type BlockComponents.Sources.Constant
-  forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
-  push!(__systems, @named forward = BlockComponents.Sources.Constant(; k=Float64(55.0), __overrides = forward_overrides))
+  __sub_forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
+  push!(__systems, @named forward = BlockComponents.Sources.Constant(; k=Float64(55.0), __overrides = __sub_forward_overrides))
   # Subcomponent sideways of type BlockComponents.Sources.Constant
-  sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
-  push!(__systems, @named sideways = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = sideways_overrides))
+  __sub_sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
+  push!(__systems, @named sideways = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_sideways_overrides))
   # Subcomponent motion of type MultibodyComponents.PlanarMechanics.PrescribedVelocity
-  motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
-  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; r_start=[Float64(420.0), Float64(0.0)], __overrides = motion_overrides))
+  __sub_motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
+  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; r_start=[Float64(420.0), Float64(0.0)], __overrides = __sub_motion_overrides))
   # Subcomponent sensor of type VehicleComponents.Body.Planar.RoadGrip
-  sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
-  push!(__systems, @named sensor = VehicleComponents.Body.Planar.RoadGrip(; road=VehicleComponents.Road.grip("dyad://VehicleComponents/data/roads/ice_patch_mu.crg"), __overrides = sensor_overrides))
+  __sub_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
+  push!(__systems, @named sensor = VehicleComponents.Body.Planar.RoadGrip(; road=VehicleComponents.Road.grip("dyad://VehicleComponents/data/roads/ice_patch_mu.crg"), __overrides = __sub_sensor_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

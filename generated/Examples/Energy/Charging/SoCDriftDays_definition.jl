@@ -78,44 +78,44 @@ tick 183600, 10800 ticks x 0.05 A x 1 s = 540 C, so the estimate reads 540 / 411
 
   ### Components
   # Subcomponent elapsed of type BlockComponents.Sources.ContinuousClock
-  elapsed_overrides = __pop_subcomponent_overrides!(__overrides, "elapsed")
-  push!(__systems, @named elapsed = BlockComponents.Sources.ContinuousClock(; __overrides = elapsed_overrides))
+  __sub_elapsed_overrides = __pop_subcomponent_overrides!(__overrides, "elapsed")
+  push!(__systems, @named elapsed = BlockComponents.Sources.ContinuousClock(; __overrides = __sub_elapsed_overrides))
   # Subcomponent phase of type VehicleComponents.Electrical.Battery.Helpers.SoCPhase
-  phase_overrides = __pop_subcomponent_overrides!(__overrides, "phase")
-  push!(__systems, @named phase = VehicleComponents.Electrical.Battery.Helpers.SoCPhase(; __overrides = phase_overrides))
+  __sub_phase_overrides = __pop_subcomponent_overrides!(__overrides, "phase")
+  push!(__systems, @named phase = VehicleComponents.Electrical.Battery.Helpers.SoCPhase(; __overrides = __sub_phase_overrides))
   # Subcomponent drive_gate of type BlockComponents.Logical.LessThreshold
-  drive_gate_overrides = __pop_subcomponent_overrides!(__overrides, "drive_gate")
-  push!(__systems, @named drive_gate = BlockComponents.Logical.LessThreshold(; threshold=Float64(7200.0), __overrides = drive_gate_overrides))
+  __sub_drive_gate_overrides = __pop_subcomponent_overrides!(__overrides, "drive_gate")
+  push!(__systems, @named drive_gate = BlockComponents.Logical.LessThreshold(; threshold=Float64(7200.0), __overrides = __sub_drive_gate_overrides))
   # Subcomponent drive of type BlockComponents.Sources.Constant
-  drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
-  push!(__systems, @named drive = BlockComponents.Sources.Constant(; k=Float64(5.0), __overrides = drive_overrides))
+  __sub_drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
+  push!(__systems, @named drive = BlockComponents.Sources.Constant(; k=Float64(5.0), __overrides = __sub_drive_overrides))
   # Subcomponent rest of type BlockComponents.Sources.Constant
-  rest_overrides = __pop_subcomponent_overrides!(__overrides, "rest")
-  push!(__systems, @named rest = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = rest_overrides))
+  __sub_rest_overrides = __pop_subcomponent_overrides!(__overrides, "rest")
+  push!(__systems, @named rest = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_rest_overrides))
   # Subcomponent current_command of type BlockComponents.Logical.Switch
-  current_command_overrides = __pop_subcomponent_overrides!(__overrides, "current_command")
-  push!(__systems, @named current_command = BlockComponents.Logical.Switch(; __overrides = current_command_overrides))
+  __sub_current_command_overrides = __pop_subcomponent_overrides!(__overrides, "current_command")
+  push!(__systems, @named current_command = BlockComponents.Logical.Switch(; __overrides = __sub_current_command_overrides))
   # Subcomponent load of type ElectricalComponents.Analog.Sources.CurrentSource
-  load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
-  push!(__systems, @named load = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = load_overrides))
+  __sub_load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
+  push!(__systems, @named load = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = __sub_load_overrides))
   # Subcomponent current_sensor of type ElectricalComponents.Analog.Sensors.CurrentSensor
-  current_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "current_sensor")
-  push!(__systems, @named current_sensor = ElectricalComponents.Analog.Sensors.CurrentSensor(; __overrides = current_sensor_overrides))
+  __sub_current_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "current_sensor")
+  push!(__systems, @named current_sensor = ElectricalComponents.Analog.Sensors.CurrentSensor(; __overrides = __sub_current_sensor_overrides))
   # Subcomponent terminal of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  terminal_overrides = __pop_subcomponent_overrides!(__overrides, "terminal")
-  push!(__systems, @named terminal = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = terminal_overrides))
+  __sub_terminal_overrides = __pop_subcomponent_overrides!(__overrides, "terminal")
+  push!(__systems, @named terminal = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = __sub_terminal_overrides))
   # Subcomponent battery of type VehicleComponents.Electrical.Battery.Thevenin
-  battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Thevenin(; __overrides = battery_overrides))
+  __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
+  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Thevenin(; __overrides = __sub_battery_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
   # Subcomponent estimator of type VehicleComponents.Electrical.Battery.SoCEstimator
-  estimator_overrides = __pop_subcomponent_overrides!(__overrides, "estimator")
-  push!(__systems, @named estimator = VehicleComponents.Electrical.Battery.SoCEstimator(; __overrides = estimator_overrides))
+  __sub_estimator_overrides = __pop_subcomponent_overrides!(__overrides, "estimator")
+  push!(__systems, @named estimator = VehicleComponents.Electrical.Battery.SoCEstimator(; __overrides = __sub_estimator_overrides))
   # Subcomponent difference of type BlockComponents.Math.Feedback
-  difference_overrides = __pop_subcomponent_overrides!(__overrides, "difference")
-  push!(__systems, @named difference = BlockComponents.Math.Feedback(; __overrides = difference_overrides))
+  __sub_difference_overrides = __pop_subcomponent_overrides!(__overrides, "difference")
+  push!(__systems, @named difference = BlockComponents.Math.Feedback(; __overrides = __sub_difference_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

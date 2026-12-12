@@ -74,26 +74,26 @@ The held wires are then exactly +0.5 and -0.5, rounding to 1 and 0 respectively.
 
   ### Components
   # Subcomponent source of type BlockComponents.Sources.IntegerStep
-  source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
-  push!(__systems, @named source = BlockComponents.Sources.IntegerStep(; offset=0, height=7, startTime=0.101, __overrides = source_overrides))
+  __sub_source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
+  push!(__systems, @named source = BlockComponents.Sources.IntegerStep(; offset=0, height=7, startTime=0.101, __overrides = __sub_source_overrides))
   # Subcomponent tx of type VehicleComponents.CanBus.TxInteger
-  tx_overrides = __pop_subcomponent_overrides!(__overrides, "tx")
-  push!(__systems, @named tx = VehicleComponents.CanBus.TxInteger(; n=1, slot=1, id=311, period=0.02, scale=3.7, offset=0.25, raw_min=-4.0, raw_max=Float64(3.0), __overrides = tx_overrides))
+  __sub_tx_overrides = __pop_subcomponent_overrides!(__overrides, "tx")
+  push!(__systems, @named tx = VehicleComponents.CanBus.TxInteger(; n=1, slot=1, id=311, period=0.02, scale=3.7, offset=0.25, raw_min=-4.0, raw_max=Float64(3.0), __overrides = __sub_tx_overrides))
   # Subcomponent rx of type VehicleComponents.CanBus.RxInteger
-  rx_overrides = __pop_subcomponent_overrides!(__overrides, "rx")
-  push!(__systems, @named rx = VehicleComponents.CanBus.RxInteger(; n=1, slot=1, id=311, __overrides = rx_overrides))
+  __sub_rx_overrides = __pop_subcomponent_overrides!(__overrides, "rx")
+  push!(__systems, @named rx = VehicleComponents.CanBus.RxInteger(; n=1, slot=1, id=311, __overrides = __sub_rx_overrides))
   # Subcomponent termination of type VehicleComponents.CanBus.Termination
-  termination_overrides = __pop_subcomponent_overrides!(__overrides, "termination")
-  push!(__systems, @named termination = VehicleComponents.CanBus.Termination(; n=1, __overrides = termination_overrides))
+  __sub_termination_overrides = __pop_subcomponent_overrides!(__overrides, "termination")
+  push!(__systems, @named termination = VehicleComponents.CanBus.Termination(; n=1, __overrides = __sub_termination_overrides))
   # Subcomponent received of type BlockComponents.Math.IntegerToReal
-  received_overrides = __pop_subcomponent_overrides!(__overrides, "received")
-  push!(__systems, @named received = BlockComponents.Math.IntegerToReal(; __overrides = received_overrides))
+  __sub_received_overrides = __pop_subcomponent_overrides!(__overrides, "received")
+  push!(__systems, @named received = BlockComponents.Math.IntegerToReal(; __overrides = __sub_received_overrides))
   # Subcomponent response of type BlockComponents.Continuous.FirstOrder
-  response_overrides = __pop_subcomponent_overrides!(__overrides, "response")
-  response_dict = Dict{String, Any}()
-  response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(response_dict, response_overrides)
-  push!(__systems, @named response = BlockComponents.Continuous.FirstOrder(; T=0.01, __overrides = response_dict))
+  __sub_response_overrides = __pop_subcomponent_overrides!(__overrides, "response")
+  __sub_response_dict = Dict{String, Any}()
+  __sub_response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_response_dict, __sub_response_overrides)
+  push!(__systems, @named response = BlockComponents.Continuous.FirstOrder(; T=0.01, __overrides = __sub_response_dict))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

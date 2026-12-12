@@ -80,26 +80,26 @@ and the booster where p_f = (C_vm p + C_leak p_atm)/(C_vm + C_leak).
 
   ### Components
   # Subcomponent plate_hold of type RotationalComponents.Components.Fixed
-  plate_hold_overrides = __pop_subcomponent_overrides!(__overrides, "plate_hold")
-  push!(__systems, @named plate_hold = RotationalComponents.Components.Fixed(; __overrides = plate_hold_overrides))
+  __sub_plate_hold_overrides = __pop_subcomponent_overrides!(__overrides, "plate_hold")
+  push!(__systems, @named plate_hold = RotationalComponents.Components.Fixed(; __overrides = __sub_plate_hold_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=800 * pi / 30, __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=800 * pi / 30, __overrides = __sub_speed_overrides))
   # Subcomponent atmosphere of type VehicleComponents.Gas.Atmosphere
-  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
-  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = atmosphere_overrides))
+  __sub_atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = __sub_atmosphere_overrides))
   # Subcomponent air of type VehicleComponents.Powertrain.Engine.Air.AirPath
-  air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
-  push!(__systems, @named air = VehicleComponents.Powertrain.Engine.Air.AirPath(; __overrides = air_overrides))
+  __sub_air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
+  push!(__systems, @named air = VehicleComponents.Powertrain.Engine.Air.AirPath(; __overrides = __sub_air_overrides))
   # Subcomponent booster of type VehicleComponents.Chassis.Brakes.VacuumBooster
-  booster_overrides = __pop_subcomponent_overrides!(__overrides, "booster")
-  push!(__systems, @named booster = VehicleComponents.Chassis.Brakes.VacuumBooster(; __overrides = booster_overrides))
+  __sub_booster_overrides = __pop_subcomponent_overrides!(__overrides, "booster")
+  push!(__systems, @named booster = VehicleComponents.Chassis.Brakes.VacuumBooster(; __overrides = __sub_booster_overrides))
   # Subcomponent rod of type TranslationalComponents.Components.Fixed
-  rod_overrides = __pop_subcomponent_overrides!(__overrides, "rod")
-  push!(__systems, @named rod = TranslationalComponents.Components.Fixed(; __overrides = rod_overrides))
+  __sub_rod_overrides = __pop_subcomponent_overrides!(__overrides, "rod")
+  push!(__systems, @named rod = TranslationalComponents.Components.Fixed(; __overrides = __sub_rod_overrides))
   # Subcomponent housing of type TranslationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = TranslationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = TranslationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

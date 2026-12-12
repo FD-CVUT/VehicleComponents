@@ -71,23 +71,23 @@ Psi(Pi_cr) = sqrt(7 (Pi_cr^(1/0.7) - Pi_cr^(2.4/1.4))) = 0.684731; at Pi_lin = 0
 
   ### Components
   # Subcomponent plate_hold of type RotationalComponents.Components.Fixed
-  plate_hold_overrides = __pop_subcomponent_overrides!(__overrides, "plate_hold")
-  push!(__systems, @named plate_hold = RotationalComponents.Components.Fixed(; phi0=Float64(0.0), __overrides = plate_hold_overrides))
+  __sub_plate_hold_overrides = __pop_subcomponent_overrides!(__overrides, "plate_hold")
+  push!(__systems, @named plate_hold = RotationalComponents.Components.Fixed(; phi0=Float64(0.0), __overrides = __sub_plate_hold_overrides))
   # Subcomponent atmosphere_pressure of type BlockComponents.Sources.Constant
-  atmosphere_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere_pressure")
-  push!(__systems, @named atmosphere_pressure = BlockComponents.Sources.Constant(; k=Float64(101325.0), __overrides = atmosphere_pressure_overrides))
+  __sub_atmosphere_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere_pressure")
+  push!(__systems, @named atmosphere_pressure = BlockComponents.Sources.Constant(; k=Float64(101325.0), __overrides = __sub_atmosphere_pressure_overrides))
   # Subcomponent atmosphere of type VehicleComponents.Gas.PressureSource
-  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
-  push!(__systems, @named atmosphere = VehicleComponents.Gas.PressureSource(; __overrides = atmosphere_overrides))
+  __sub_atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.PressureSource(; __overrides = __sub_atmosphere_overrides))
   # Subcomponent throttle of type VehicleComponents.Powertrain.Engine.Air.ThrottleValve
-  throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
-  push!(__systems, @named throttle = VehicleComponents.Powertrain.Engine.Air.ThrottleValve(; __overrides = throttle_overrides))
+  __sub_throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
+  push!(__systems, @named throttle = VehicleComponents.Powertrain.Engine.Air.ThrottleValve(; __overrides = __sub_throttle_overrides))
   # Subcomponent manifold_pressure of type BlockComponents.Sources.Constant
-  manifold_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "manifold_pressure")
-  push!(__systems, @named manifold_pressure = BlockComponents.Sources.Constant(; k=Float64(30000.0), __overrides = manifold_pressure_overrides))
+  __sub_manifold_pressure_overrides = __pop_subcomponent_overrides!(__overrides, "manifold_pressure")
+  push!(__systems, @named manifold_pressure = BlockComponents.Sources.Constant(; k=Float64(30000.0), __overrides = __sub_manifold_pressure_overrides))
   # Subcomponent manifold of type VehicleComponents.Gas.PressureSource
-  manifold_overrides = __pop_subcomponent_overrides!(__overrides, "manifold")
-  push!(__systems, @named manifold = VehicleComponents.Gas.PressureSource(; __overrides = manifold_overrides))
+  __sub_manifold_overrides = __pop_subcomponent_overrides!(__overrides, "manifold")
+  push!(__systems, @named manifold = VehicleComponents.Gas.PressureSource(; __overrides = __sub_manifold_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

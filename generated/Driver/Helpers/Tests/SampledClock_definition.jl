@@ -55,8 +55,8 @@ With ticks every 0.03 s, y starts at the first tick, 0 s, and the last tick befo
 
   ### Components
   # Subcomponent sampled of type VehicleComponents.Driver.Helpers.SampledClock
-  sampled_overrides = __pop_subcomponent_overrides!(__overrides, "sampled")
-  push!(__systems, @named sampled = VehicleComponents.Driver.Helpers.SampledClock(; period=0.03, __overrides = sampled_overrides))
+  __sub_sampled_overrides = __pop_subcomponent_overrides!(__overrides, "sampled")
+  push!(__systems, @named sampled = VehicleComponents.Driver.Helpers.SampledClock(; period=0.03, __overrides = __sub_sampled_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

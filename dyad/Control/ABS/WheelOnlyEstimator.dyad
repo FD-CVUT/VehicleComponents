@@ -16,7 +16,7 @@ component WheelOnlyEstimator@[input clk extends Discrete]
   lambda = RealOutput@[clk]() {^lambda}
   v_ref_out = RealOutput@[clk]() {^v_ref_out}
   a_w_out = RealOutput@[clk]() {^a_w_out}
-  structural parameter dt::Time(min = eps(Float64)) = SampleTime()
+  structural parameter dt::Time(min = eps(1.0)) = SampleTime()
   parameter radius::Length = 0.31
   parameter a_ref::Acceleration = 10.0
   parameter v_ref0::Velocity = 25.0

@@ -74,17 +74,17 @@ tick at or after its time.
 
   ### Components
   # Subcomponent time_source of type BlockComponents.Sources.ContinuousClock
-  time_source_overrides = __pop_subcomponent_overrides!(__overrides, "time_source")
-  push!(__systems, @named time_source = BlockComponents.Sources.ContinuousClock(; __overrides = time_source_overrides))
+  __sub_time_source_overrides = __pop_subcomponent_overrides!(__overrides, "time_source")
+  push!(__systems, @named time_source = BlockComponents.Sources.ContinuousClock(; __overrides = __sub_time_source_overrides))
   # Subcomponent sampler of type DiscreteComponents.Sampler
-  sampler_overrides = __pop_subcomponent_overrides!(__overrides, "sampler")
-  push!(__systems, @named sampler = DiscreteComponents.Sampler(; __overrides = sampler_overrides))
+  __sub_sampler_overrides = __pop_subcomponent_overrides!(__overrides, "sampler")
+  push!(__systems, @named sampler = DiscreteComponents.Sampler(; __overrides = __sub_sampler_overrides))
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent hold of type DiscreteComponents.ZeroOrderHold
-  hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
-  push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; __overrides = hold_overrides))
+  __sub_hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
+  push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

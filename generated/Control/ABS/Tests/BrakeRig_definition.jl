@@ -101,59 +101,59 @@ The final-slip band [-0.25, 0] catches a wheel locked at the end, not a transien
 
   ### Components
   # Subcomponent demand of type BlockComponents.Sources.Constant
-  demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=Float64(6000.0), __overrides = demand_overrides))
+  __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
+  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=Float64(6000.0), __overrides = __sub_demand_overrides))
   # Subcomponent road of type BlockComponents.Sources.Constant
-  road_overrides = __pop_subcomponent_overrides!(__overrides, "road")
-  push!(__systems, @named road = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = road_overrides))
+  __sub_road_overrides = __pop_subcomponent_overrides!(__overrides, "road")
+  push!(__systems, @named road = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_road_overrides))
   # Subcomponent flat of type BlockComponents.Sources.Constant
-  flat_overrides = __pop_subcomponent_overrides!(__overrides, "flat")
-  push!(__systems, @named flat = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = flat_overrides))
+  __sub_flat_overrides = __pop_subcomponent_overrides!(__overrides, "flat")
+  push!(__systems, @named flat = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_flat_overrides))
   # Subcomponent clock of type DiscreteComponents.PeriodicClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(clock_overrides)...))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=period, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent speed_sample of type DiscreteComponents.Sampler
-  speed_sample_overrides = __pop_subcomponent_overrides!(__overrides, "speed_sample")
-  push!(__systems, @named speed_sample = DiscreteComponents.Sampler(; __overrides = speed_sample_overrides))
+  __sub_speed_sample_overrides = __pop_subcomponent_overrides!(__overrides, "speed_sample")
+  push!(__systems, @named speed_sample = DiscreteComponents.Sampler(; __overrides = __sub_speed_sample_overrides))
   # Subcomponent demand_sample of type DiscreteComponents.Sampler
-  demand_sample_overrides = __pop_subcomponent_overrides!(__overrides, "demand_sample")
-  push!(__systems, @named demand_sample = DiscreteComponents.Sampler(; __overrides = demand_sample_overrides))
+  __sub_demand_sample_overrides = __pop_subcomponent_overrides!(__overrides, "demand_sample")
+  push!(__systems, @named demand_sample = DiscreteComponents.Sampler(; __overrides = __sub_demand_sample_overrides))
   # Subcomponent hold of type DiscreteComponents.ZeroOrderHold
-  hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
-  push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; __overrides = hold_overrides))
+  __sub_hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
+  push!(__systems, @named hold = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_overrides))
   # Subcomponent wheel_only of type VehicleComponents.Control.ABS.WheelOnly
-  wheel_only_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_only")
-  push!(__systems, @named wheel_only = VehicleComponents.Control.ABS.WheelOnly(; dt=period, omega0=25.0 / 0.31, v_ref0=Float64(25.0), a_ref=Float64(8.0), __overrides = wheel_only_overrides))
+  __sub_wheel_only_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_only")
+  push!(__systems, @named wheel_only = VehicleComponents.Control.ABS.WheelOnly(; dt=period, omega0=25.0 / 0.31, v_ref0=Float64(25.0), a_ref=Float64(8.0), __overrides = __sub_wheel_only_overrides))
   # Subcomponent ideal of type VehicleComponents.Control.ABS.Ideal
-  ideal_overrides = __pop_subcomponent_overrides!(__overrides, "ideal")
-  push!(__systems, @named ideal = VehicleComponents.Control.ABS.Ideal(; __overrides = ideal_overrides))
+  __sub_ideal_overrides = __pop_subcomponent_overrides!(__overrides, "ideal")
+  push!(__systems, @named ideal = VehicleComponents.Control.ABS.Ideal(; __overrides = __sub_ideal_overrides))
   # Subcomponent select_abs of type VehicleComponents.Blocks.ParameterSwitch
-  select_abs_overrides = __pop_subcomponent_overrides!(__overrides, "select_abs")
-  push!(__systems, @named select_abs = VehicleComponents.Blocks.ParameterSwitch(; on=sampled, __overrides = select_abs_overrides))
+  __sub_select_abs_overrides = __pop_subcomponent_overrides!(__overrides, "select_abs")
+  push!(__systems, @named select_abs = VehicleComponents.Blocks.ParameterSwitch(; on=sampled, __overrides = __sub_select_abs_overrides))
   # Subcomponent select_brake of type VehicleComponents.Blocks.ParameterSwitch
-  select_brake_overrides = __pop_subcomponent_overrides!(__overrides, "select_brake")
-  push!(__systems, @named select_brake = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = select_brake_overrides))
+  __sub_select_brake_overrides = __pop_subcomponent_overrides!(__overrides, "select_brake")
+  push!(__systems, @named select_brake = VehicleComponents.Blocks.ParameterSwitch(; on=abs_on, __overrides = __sub_select_brake_overrides))
   # Subcomponent wheel_speed of type RotationalComponents.Sensors.VelocitySensor
-  wheel_speed_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_speed")
-  push!(__systems, @named wheel_speed = RotationalComponents.Sensors.VelocitySensor(; __overrides = wheel_speed_overrides))
+  __sub_wheel_speed_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_speed")
+  push!(__systems, @named wheel_speed = RotationalComponents.Sensors.VelocitySensor(; __overrides = __sub_wheel_speed_overrides))
   # Subcomponent body_speed of type TranslationalComponents.Sensors.VelocitySensor
-  body_speed_overrides = __pop_subcomponent_overrides!(__overrides, "body_speed")
-  push!(__systems, @named body_speed = TranslationalComponents.Sensors.VelocitySensor(; __overrides = body_speed_overrides))
+  __sub_body_speed_overrides = __pop_subcomponent_overrides!(__overrides, "body_speed")
+  push!(__systems, @named body_speed = TranslationalComponents.Sensors.VelocitySensor(; __overrides = __sub_body_speed_overrides))
   # Subcomponent wheel of type VehicleComponents.Chassis.Wheel.Braked
-  wheel_overrides = __pop_subcomponent_overrides!(__overrides, "wheel")
-  wheel_dict = Dict{String, Any}()
-  wheel_dict["inertia.w.initial"] = ModelingToolkit.default_to_parentscope(25.0 / 0.31)
-  merge!(wheel_dict, wheel_overrides)
-  push!(__systems, @named wheel = VehicleComponents.Chassis.Wheel.Braked(; __overrides = wheel_dict))
+  __sub_wheel_overrides = __pop_subcomponent_overrides!(__overrides, "wheel")
+  __sub_wheel_dict = Dict{String, Any}()
+  __sub_wheel_dict["inertia.w.initial"] = ModelingToolkit.default_to_parentscope(25.0 / 0.31)
+  merge!(__sub_wheel_dict, __sub_wheel_overrides)
+  push!(__systems, @named wheel = VehicleComponents.Chassis.Wheel.Braked(; __overrides = __sub_wheel_dict))
   # Subcomponent body of type VehicleComponents.Body.Longitudinal.Vehicle
-  body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
-  body_dict = Dict{String, Any}()
-  body_dict["mass.v.initial"] = ModelingToolkit.default_to_parentscope(25.0)
-  merge!(body_dict, body_overrides)
-  push!(__systems, @named body = VehicleComponents.Body.Longitudinal.Vehicle(; CdA=Float64(0.0), __overrides = body_dict))
+  __sub_body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
+  __sub_body_dict = Dict{String, Any}()
+  __sub_body_dict["mass.v.initial"] = ModelingToolkit.default_to_parentscope(25.0)
+  merge!(__sub_body_dict, __sub_body_overrides)
+  push!(__systems, @named body = VehicleComponents.Body.Longitudinal.Vehicle(; CdA=Float64(0.0), __overrides = __sub_body_dict))
   # Subcomponent hub of type RotationalComponents.Components.Fixed
-  hub_overrides = __pop_subcomponent_overrides!(__overrides, "hub")
-  push!(__systems, @named hub = RotationalComponents.Components.Fixed(; __overrides = hub_overrides))
+  __sub_hub_overrides = __pop_subcomponent_overrides!(__overrides, "hub")
+  push!(__systems, @named hub = RotationalComponents.Components.Fixed(; __overrides = __sub_hub_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

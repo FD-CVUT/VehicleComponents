@@ -6,7 +6,7 @@
 module Tests
 
 using ..VehicleComponents
-using ..VehicleComponents: __dyad_sym_union, __pop_subcomponent_overrides!, __symbol_overrides, __dyad_override_enum_field, __dyad_isa_variant, __dyad_promoted_value_fits, __dyad_seed_parameter!, __dyad_bind_final!, @__dyad_switch, __dyad_load_parameters, __dyad_apply_kwargs, __dyad_flatten, __dyad_check_apply, __dyad_apply_overrides, __dyad_apply_symbolic_overrides, __dyad_apply_field
+using ..VehicleComponents: __dyad_sym_union, __pop_subcomponent_overrides!, __symbol_overrides, __dyad_override_enum_field, __dyad_isa_variant, __dyad_promoted_value_fits, __dyad_seed_parameter!, __dyad_bind_final!, @__dyad_switch, __dyad_load_parameters, __dyad_flatten, __dyad_check_apply, __dyad_apply_overrides, __dyad_apply_symbolic_overrides, __dyad_apply_field
 
 if isfile(joinpath((@__DIR__) |> Base.dirname |> Base.dirname |> Base.dirname |> Base.dirname, "dyad", "Electrical", "Machines", "Tests", "module.jl"))
   include(joinpath((@__DIR__) |> Base.dirname |> Base.dirname |> Base.dirname |> Base.dirname, "dyad", "Electrical", "Machines", "Tests", "module.jl"))

@@ -89,26 +89,26 @@ breakpoint.
 
   ### Components
   # Subcomponent sensor of type ElectricalComponents.Analog.Sensors.VoltageSensor
-  sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
-  push!(__systems, @named sensor = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = sensor_overrides))
+  __sub_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "sensor")
+  push!(__systems, @named sensor = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = __sub_sensor_overrides))
   # Subcomponent power of type BlockComponents.Sources.Constant
-  power_overrides = __pop_subcomponent_overrides!(__overrides, "power")
-  push!(__systems, @named power = BlockComponents.Sources.Constant(; k=Float64(1000000.0), __overrides = power_overrides))
+  __sub_power_overrides = __pop_subcomponent_overrides!(__overrides, "power")
+  push!(__systems, @named power = BlockComponents.Sources.Constant(; k=Float64(1000000.0), __overrides = __sub_power_overrides))
   # Subcomponent controller of type VehicleComponents.Electrical.Battery.CCCVController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Electrical.Battery.CCCVController(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Electrical.Battery.CCCVController(; __overrides = __sub_controller_overrides))
   # Subcomponent source of type ElectricalComponents.Analog.Sources.CurrentSource
-  source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
-  push!(__systems, @named source = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = source_overrides))
+  __sub_source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
+  push!(__systems, @named source = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = __sub_source_overrides))
   # Subcomponent battery of type VehicleComponents.Electrical.Battery.Thevenin
-  battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  battery_dict = Dict{String, Any}()
-  battery_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.1)
-  merge!(battery_dict, battery_overrides)
-  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Thevenin(; __overrides = battery_dict))
+  __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
+  __sub_battery_dict = Dict{String, Any}()
+  __sub_battery_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.1)
+  merge!(__sub_battery_dict, __sub_battery_overrides)
+  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Thevenin(; __overrides = __sub_battery_dict))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

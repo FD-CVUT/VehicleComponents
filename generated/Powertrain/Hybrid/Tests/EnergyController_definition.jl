@@ -81,53 +81,53 @@ same in every case; `on_line` checks it.
 
   ### Components
   # Subcomponent demand of type BlockComponents.Sources.Constant
-  demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = demand_overrides))
+  __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
+  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = __sub_demand_overrides))
   # Subcomponent shaft of type BlockComponents.Sources.Constant
-  shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
-  push!(__systems, @named shaft = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = shaft_overrides))
+  __sub_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "shaft")
+  push!(__systems, @named shaft = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = __sub_shaft_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(15.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(15.0), __overrides = __sub_speed_overrides))
   # Subcomponent soc of type BlockComponents.Sources.Constant
-  soc_overrides = __pop_subcomponent_overrides!(__overrides, "soc")
-  push!(__systems, @named soc = BlockComponents.Sources.Constant(; k=0.6, __overrides = soc_overrides))
+  __sub_soc_overrides = __pop_subcomponent_overrides!(__overrides, "soc")
+  push!(__systems, @named soc = BlockComponents.Sources.Constant(; k=0.6, __overrides = __sub_soc_overrides))
   # Subcomponent engine_speed of type BlockComponents.Sources.Constant
-  engine_speed_overrides = __pop_subcomponent_overrides!(__overrides, "engine_speed")
-  push!(__systems, @named engine_speed = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = engine_speed_overrides))
+  __sub_engine_speed_overrides = __pop_subcomponent_overrides!(__overrides, "engine_speed")
+  push!(__systems, @named engine_speed = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = __sub_engine_speed_overrides))
   # Subcomponent envelope of type BlockComponents.Sources.Constant
-  envelope_overrides = __pop_subcomponent_overrides!(__overrides, "envelope")
-  push!(__systems, @named envelope = BlockComponents.Sources.Constant(; k=Float64(205.0), __overrides = envelope_overrides))
+  __sub_envelope_overrides = __pop_subcomponent_overrides!(__overrides, "envelope")
+  push!(__systems, @named envelope = BlockComponents.Sources.Constant(; k=Float64(205.0), __overrides = __sub_envelope_overrides))
   # Subcomponent full_load of type BlockComponents.Sources.Constant
-  full_load_overrides = __pop_subcomponent_overrides!(__overrides, "full_load")
-  push!(__systems, @named full_load = BlockComponents.Sources.Constant(; k=Float64(140.0), __overrides = full_load_overrides))
+  __sub_full_load_overrides = __pop_subcomponent_overrides!(__overrides, "full_load")
+  push!(__systems, @named full_load = BlockComponents.Sources.Constant(; k=Float64(140.0), __overrides = __sub_full_load_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Hybrid.EnergyController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.EnergyController(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.EnergyController(; __overrides = __sub_controller_overrides))
   # Subcomponent coupled_demand of type BlockComponents.Sources.Constant
-  coupled_demand_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_demand")
-  push!(__systems, @named coupled_demand = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = coupled_demand_overrides))
+  __sub_coupled_demand_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_demand")
+  push!(__systems, @named coupled_demand = BlockComponents.Sources.Constant(; k=Float64(100.0), __overrides = __sub_coupled_demand_overrides))
   # Subcomponent coupled_shaft of type BlockComponents.Sources.Constant
-  coupled_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_shaft")
-  push!(__systems, @named coupled_shaft = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = coupled_shaft_overrides))
+  __sub_coupled_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_shaft")
+  push!(__systems, @named coupled_shaft = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = __sub_coupled_shaft_overrides))
   # Subcomponent coupled_speed of type BlockComponents.Sources.Constant
-  coupled_speed_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_speed")
-  push!(__systems, @named coupled_speed = BlockComponents.Sources.Constant(; k=Float64(15.0), __overrides = coupled_speed_overrides))
+  __sub_coupled_speed_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_speed")
+  push!(__systems, @named coupled_speed = BlockComponents.Sources.Constant(; k=Float64(15.0), __overrides = __sub_coupled_speed_overrides))
   # Subcomponent coupled_soc of type BlockComponents.Sources.Constant
-  coupled_soc_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_soc")
-  push!(__systems, @named coupled_soc = BlockComponents.Sources.Constant(; k=0.65, __overrides = coupled_soc_overrides))
+  __sub_coupled_soc_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_soc")
+  push!(__systems, @named coupled_soc = BlockComponents.Sources.Constant(; k=0.65, __overrides = __sub_coupled_soc_overrides))
   # Subcomponent coupled_engine_speed of type BlockComponents.Sources.Constant
-  coupled_engine_speed_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_engine_speed")
-  push!(__systems, @named coupled_engine_speed = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = coupled_engine_speed_overrides))
+  __sub_coupled_engine_speed_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_engine_speed")
+  push!(__systems, @named coupled_engine_speed = BlockComponents.Sources.Constant(; k=Float64(200.0), __overrides = __sub_coupled_engine_speed_overrides))
   # Subcomponent coupled_envelope of type BlockComponents.Sources.Constant
-  coupled_envelope_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_envelope")
-  push!(__systems, @named coupled_envelope = BlockComponents.Sources.Constant(; k=Float64(205.0), __overrides = coupled_envelope_overrides))
+  __sub_coupled_envelope_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_envelope")
+  push!(__systems, @named coupled_envelope = BlockComponents.Sources.Constant(; k=Float64(205.0), __overrides = __sub_coupled_envelope_overrides))
   # Subcomponent coupled_full_load of type BlockComponents.Sources.Constant
-  coupled_full_load_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_full_load")
-  push!(__systems, @named coupled_full_load = BlockComponents.Sources.Constant(; k=Float64(140.0), __overrides = coupled_full_load_overrides))
+  __sub_coupled_full_load_overrides = __pop_subcomponent_overrides!(__overrides, "coupled_full_load")
+  push!(__systems, @named coupled_full_load = BlockComponents.Sources.Constant(; k=Float64(140.0), __overrides = __sub_coupled_full_load_overrides))
   # Subcomponent coupled of type VehicleComponents.Powertrain.Hybrid.EnergyController
-  coupled_overrides = __pop_subcomponent_overrides!(__overrides, "coupled")
-  push!(__systems, @named coupled = VehicleComponents.Powertrain.Hybrid.EnergyController(; electric_drive=false, __overrides = coupled_overrides))
+  __sub_coupled_overrides = __pop_subcomponent_overrides!(__overrides, "coupled")
+  push!(__systems, @named coupled = VehicleComponents.Powertrain.Hybrid.EnergyController(; electric_drive=false, __overrides = __sub_coupled_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

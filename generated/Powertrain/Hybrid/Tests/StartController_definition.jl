@@ -62,14 +62,14 @@ The start controller at a constant engine request and engine speed per case, wit
 
   ### Components
   # Subcomponent request of type BlockComponents.Sources.Constant
-  request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
-  push!(__systems, @named request = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = request_overrides))
+  __sub_request_overrides = __pop_subcomponent_overrides!(__overrides, "request")
+  push!(__systems, @named request = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_request_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Constant
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_speed_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Hybrid.StartController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.StartController(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.StartController(; __overrides = __sub_controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

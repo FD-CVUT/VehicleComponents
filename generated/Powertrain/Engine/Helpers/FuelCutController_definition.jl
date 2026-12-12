@@ -120,56 +120,56 @@ Assumptions: the thresholds are assumed for a 1.5 L petrol engine.
 
   ### Components
   # Subcomponent pedal_released of type BlockComponents.Logical.LessEqualThreshold
-  pedal_released_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_released")
-  push!(__systems, @named pedal_released = BlockComponents.Logical.LessEqualThreshold(; threshold=pedal_closed, __overrides = pedal_released_overrides))
+  __sub_pedal_released_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_released")
+  push!(__systems, @named pedal_released = BlockComponents.Logical.LessEqualThreshold(; threshold=pedal_closed, __overrides = __sub_pedal_released_overrides))
   # Subcomponent pedal_pressed of type BlockComponents.Logical.Not
-  pedal_pressed_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_pressed")
-  push!(__systems, @named pedal_pressed = BlockComponents.Logical.Not(; __overrides = pedal_pressed_overrides))
+  __sub_pedal_pressed_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_pressed")
+  push!(__systems, @named pedal_pressed = BlockComponents.Logical.Not(; __overrides = __sub_pedal_pressed_overrides))
   # Subcomponent above_cut of type BlockComponents.Logical.GreaterThreshold
-  above_cut_overrides = __pop_subcomponent_overrides!(__overrides, "above_cut")
-  push!(__systems, @named above_cut = BlockComponents.Logical.GreaterThreshold(; threshold=fuel_cut_rpm * pi / 30, __overrides = above_cut_overrides))
+  __sub_above_cut_overrides = __pop_subcomponent_overrides!(__overrides, "above_cut")
+  push!(__systems, @named above_cut = BlockComponents.Logical.GreaterThreshold(; threshold=fuel_cut_rpm * pi / 30, __overrides = __sub_above_cut_overrides))
   # Subcomponent below_resume of type BlockComponents.Logical.LessThreshold
-  below_resume_overrides = __pop_subcomponent_overrides!(__overrides, "below_resume")
-  push!(__systems, @named below_resume = BlockComponents.Logical.LessThreshold(; threshold=fuel_resume_rpm * pi / 30, __overrides = below_resume_overrides))
+  __sub_below_resume_overrides = __pop_subcomponent_overrides!(__overrides, "below_resume")
+  push!(__systems, @named below_resume = BlockComponents.Logical.LessThreshold(; threshold=fuel_resume_rpm * pi / 30, __overrides = __sub_below_resume_overrides))
   # Subcomponent decel_set of type BlockComponents.Logical.And
-  decel_set_overrides = __pop_subcomponent_overrides!(__overrides, "decel_set")
-  push!(__systems, @named decel_set = BlockComponents.Logical.And(; __overrides = decel_set_overrides))
+  __sub_decel_set_overrides = __pop_subcomponent_overrides!(__overrides, "decel_set")
+  push!(__systems, @named decel_set = BlockComponents.Logical.And(; __overrides = __sub_decel_set_overrides))
   # Subcomponent decel_reset of type BlockComponents.Logical.Or
-  decel_reset_overrides = __pop_subcomponent_overrides!(__overrides, "decel_reset")
-  push!(__systems, @named decel_reset = BlockComponents.Logical.Or(; __overrides = decel_reset_overrides))
+  __sub_decel_reset_overrides = __pop_subcomponent_overrides!(__overrides, "decel_reset")
+  push!(__systems, @named decel_reset = BlockComponents.Logical.Or(; __overrides = __sub_decel_reset_overrides))
   # Subcomponent decel of type VehicleComponents.Blocks.HysteresisLatch
-  decel_overrides = __pop_subcomponent_overrides!(__overrides, "decel")
-  push!(__systems, @named decel = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = decel_overrides))
+  __sub_decel_overrides = __pop_subcomponent_overrides!(__overrides, "decel")
+  push!(__systems, @named decel = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = __sub_decel_overrides))
   # Subcomponent above_rev_cut of type BlockComponents.Logical.GreaterThreshold
-  above_rev_cut_overrides = __pop_subcomponent_overrides!(__overrides, "above_rev_cut")
-  push!(__systems, @named above_rev_cut = BlockComponents.Logical.GreaterThreshold(; threshold=rev_cut_rpm * pi / 30, __overrides = above_rev_cut_overrides))
+  __sub_above_rev_cut_overrides = __pop_subcomponent_overrides!(__overrides, "above_rev_cut")
+  push!(__systems, @named above_rev_cut = BlockComponents.Logical.GreaterThreshold(; threshold=rev_cut_rpm * pi / 30, __overrides = __sub_above_rev_cut_overrides))
   # Subcomponent below_rev_resume of type BlockComponents.Logical.LessThreshold
-  below_rev_resume_overrides = __pop_subcomponent_overrides!(__overrides, "below_rev_resume")
-  push!(__systems, @named below_rev_resume = BlockComponents.Logical.LessThreshold(; threshold=rev_resume_rpm * pi / 30, __overrides = below_rev_resume_overrides))
+  __sub_below_rev_resume_overrides = __pop_subcomponent_overrides!(__overrides, "below_rev_resume")
+  push!(__systems, @named below_rev_resume = BlockComponents.Logical.LessThreshold(; threshold=rev_resume_rpm * pi / 30, __overrides = __sub_below_rev_resume_overrides))
   # Subcomponent rev of type VehicleComponents.Blocks.HysteresisLatch
-  rev_overrides = __pop_subcomponent_overrides!(__overrides, "rev")
-  push!(__systems, @named rev = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = rev_overrides))
+  __sub_rev_overrides = __pop_subcomponent_overrides!(__overrides, "rev")
+  push!(__systems, @named rev = VehicleComponents.Blocks.HysteresisLatch(; latch_time=latch_time, __overrides = __sub_rev_overrides))
   # Subcomponent latched_sum of type BlockComponents.Math.Add
-  latched_sum_overrides = __pop_subcomponent_overrides!(__overrides, "latched_sum")
-  push!(__systems, @named latched_sum = BlockComponents.Math.Add(; __overrides = latched_sum_overrides))
+  __sub_latched_sum_overrides = __pop_subcomponent_overrides!(__overrides, "latched_sum")
+  push!(__systems, @named latched_sum = BlockComponents.Math.Add(; __overrides = __sub_latched_sum_overrides))
   # Subcomponent latched of type BlockComponents.Nonlinear.Limiter
-  latched_overrides = __pop_subcomponent_overrides!(__overrides, "latched")
-  push!(__systems, @named latched = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = latched_overrides))
+  __sub_latched_overrides = __pop_subcomponent_overrides!(__overrides, "latched")
+  push!(__systems, @named latched = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = __sub_latched_overrides))
   # Subcomponent permission of type BlockComponents.Nonlinear.Limiter
-  permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
-  push!(__systems, @named permission = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = permission_overrides))
+  __sub_permission_overrides = __pop_subcomponent_overrides!(__overrides, "permission")
+  push!(__systems, @named permission = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = __sub_permission_overrides))
   # Subcomponent one of type BlockComponents.Sources.Constant
-  one_overrides = __pop_subcomponent_overrides!(__overrides, "one")
-  push!(__systems, @named one = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = one_overrides))
+  __sub_one_overrides = __pop_subcomponent_overrides!(__overrides, "one")
+  push!(__systems, @named one = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_one_overrides))
   # Subcomponent unlatched of type BlockComponents.Math.Add
-  unlatched_overrides = __pop_subcomponent_overrides!(__overrides, "unlatched")
-  push!(__systems, @named unlatched = BlockComponents.Math.Add(; k1=-1.0, k2=Float64(1.0), __overrides = unlatched_overrides))
+  __sub_unlatched_overrides = __pop_subcomponent_overrides!(__overrides, "unlatched")
+  push!(__systems, @named unlatched = BlockComponents.Math.Add(; k1=-1.0, k2=Float64(1.0), __overrides = __sub_unlatched_overrides))
   # Subcomponent firing of type BlockComponents.Math.Product
-  firing_overrides = __pop_subcomponent_overrides!(__overrides, "firing")
-  push!(__systems, @named firing = BlockComponents.Math.Product(; __overrides = firing_overrides))
+  __sub_firing_overrides = __pop_subcomponent_overrides!(__overrides, "firing")
+  push!(__systems, @named firing = BlockComponents.Math.Product(; __overrides = __sub_firing_overrides))
   # Subcomponent cut_fraction of type BlockComponents.Math.Add
-  cut_fraction_overrides = __pop_subcomponent_overrides!(__overrides, "cut_fraction")
-  push!(__systems, @named cut_fraction = BlockComponents.Math.Add(; k1=-1.0, k2=Float64(1.0), __overrides = cut_fraction_overrides))
+  __sub_cut_fraction_overrides = __pop_subcomponent_overrides!(__overrides, "cut_fraction")
+  push!(__systems, @named cut_fraction = BlockComponents.Math.Add(; k1=-1.0, k2=Float64(1.0), __overrides = __sub_cut_fraction_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -121,41 +121,41 @@ throttle-body sensor.
   push!(__systems, @named wiper1 = __Dyad__Pin())
   push!(__systems, @named wiper2 = __Dyad__Pin())
   # Subcomponent angle of type RotationalComponents.Sensors.AngleSensor
-  angle_overrides = __pop_subcomponent_overrides!(__overrides, "angle")
-  push!(__systems, @named angle = RotationalComponents.Sensors.AngleSensor(; __overrides = angle_overrides))
+  __sub_angle_overrides = __pop_subcomponent_overrides!(__overrides, "angle")
+  push!(__systems, @named angle = RotationalComponents.Sensors.AngleSensor(; __overrides = __sub_angle_overrides))
   # Subcomponent opening of type BlockComponents.Math.Gain
-  opening_overrides = __pop_subcomponent_overrides!(__overrides, "opening")
-  push!(__systems, @named opening = BlockComponents.Math.Gain(; k=1 / phi_span, __overrides = opening_overrides))
+  __sub_opening_overrides = __pop_subcomponent_overrides!(__overrides, "opening")
+  push!(__systems, @named opening = BlockComponents.Math.Gain(; k=1 / phi_span, __overrides = __sub_opening_overrides))
   # Subcomponent track1 of type ElectricalComponents.Analog.Basic.Potentiometer
-  track1_overrides = __pop_subcomponent_overrides!(__overrides, "track1")
-  push!(__systems, @named track1 = ElectricalComponents.Analog.Basic.Potentiometer(; R=R_track, __overrides = track1_overrides))
+  __sub_track1_overrides = __pop_subcomponent_overrides!(__overrides, "track1")
+  push!(__systems, @named track1 = ElectricalComponents.Analog.Basic.Potentiometer(; R=R_track, __overrides = __sub_track1_overrides))
   # Subcomponent track2 of type ElectricalComponents.Analog.Basic.Potentiometer
-  track2_overrides = __pop_subcomponent_overrides!(__overrides, "track2")
-  push!(__systems, @named track2 = ElectricalComponents.Analog.Basic.Potentiometer(; R=R_track, __overrides = track2_overrides))
+  __sub_track2_overrides = __pop_subcomponent_overrides!(__overrides, "track2")
+  push!(__systems, @named track2 = ElectricalComponents.Analog.Basic.Potentiometer(; R=R_track, __overrides = __sub_track2_overrides))
   # Subcomponent top1 of type ElectricalComponents.Analog.Basic.Resistor
-  top1_overrides = __pop_subcomponent_overrides!(__overrides, "top1")
-  push!(__systems, @named top1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_end, __overrides = top1_overrides))
+  __sub_top1_overrides = __pop_subcomponent_overrides!(__overrides, "top1")
+  push!(__systems, @named top1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_end, __overrides = __sub_top1_overrides))
   # Subcomponent bottom1 of type ElectricalComponents.Analog.Basic.Resistor
-  bottom1_overrides = __pop_subcomponent_overrides!(__overrides, "bottom1")
-  push!(__systems, @named bottom1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_end, __overrides = bottom1_overrides))
+  __sub_bottom1_overrides = __pop_subcomponent_overrides!(__overrides, "bottom1")
+  push!(__systems, @named bottom1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_end, __overrides = __sub_bottom1_overrides))
   # Subcomponent top2 of type ElectricalComponents.Analog.Basic.Resistor
-  top2_overrides = __pop_subcomponent_overrides!(__overrides, "top2")
-  push!(__systems, @named top2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_end, __overrides = top2_overrides))
+  __sub_top2_overrides = __pop_subcomponent_overrides!(__overrides, "top2")
+  push!(__systems, @named top2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_end, __overrides = __sub_top2_overrides))
   # Subcomponent bottom2 of type ElectricalComponents.Analog.Basic.Resistor
-  bottom2_overrides = __pop_subcomponent_overrides!(__overrides, "bottom2")
-  push!(__systems, @named bottom2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_end, __overrides = bottom2_overrides))
+  __sub_bottom2_overrides = __pop_subcomponent_overrides!(__overrides, "bottom2")
+  push!(__systems, @named bottom2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_end, __overrides = __sub_bottom2_overrides))
   # Subcomponent contact1 of type ElectricalComponents.Analog.Basic.Resistor
-  contact1_overrides = __pop_subcomponent_overrides!(__overrides, "contact1")
-  push!(__systems, @named contact1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_wiper1, __overrides = contact1_overrides))
+  __sub_contact1_overrides = __pop_subcomponent_overrides!(__overrides, "contact1")
+  push!(__systems, @named contact1 = ElectricalComponents.Analog.Basic.Resistor(; R=R_wiper1, __overrides = __sub_contact1_overrides))
   # Subcomponent contact2 of type ElectricalComponents.Analog.Basic.Resistor
-  contact2_overrides = __pop_subcomponent_overrides!(__overrides, "contact2")
-  push!(__systems, @named contact2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_wiper2, __overrides = contact2_overrides))
+  __sub_contact2_overrides = __pop_subcomponent_overrides!(__overrides, "contact2")
+  push!(__systems, @named contact2 = ElectricalComponents.Analog.Basic.Resistor(; R=R_wiper2, __overrides = __sub_contact2_overrides))
   # Subcomponent ambient1 of type ThermalComponents.Sources.FixedTemperature
-  ambient1_overrides = __pop_subcomponent_overrides!(__overrides, "ambient1")
-  push!(__systems, @named ambient1 = ThermalComponents.Sources.FixedTemperature(; T=293.15, __overrides = ambient1_overrides))
+  __sub_ambient1_overrides = __pop_subcomponent_overrides!(__overrides, "ambient1")
+  push!(__systems, @named ambient1 = ThermalComponents.Sources.FixedTemperature(; T=293.15, __overrides = __sub_ambient1_overrides))
   # Subcomponent ambient2 of type ThermalComponents.Sources.FixedTemperature
-  ambient2_overrides = __pop_subcomponent_overrides!(__overrides, "ambient2")
-  push!(__systems, @named ambient2 = ThermalComponents.Sources.FixedTemperature(; T=293.15, __overrides = ambient2_overrides))
+  __sub_ambient2_overrides = __pop_subcomponent_overrides!(__overrides, "ambient2")
+  push!(__systems, @named ambient2 = ThermalComponents.Sources.FixedTemperature(; T=293.15, __overrides = __sub_ambient2_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

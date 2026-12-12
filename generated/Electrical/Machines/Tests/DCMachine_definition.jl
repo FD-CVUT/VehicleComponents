@@ -71,29 +71,29 @@ i = (350 - field k w) / R and the shaft gives tau = field k i - loss(w).
 
   ### Components
   # Subcomponent voltage of type BlockComponents.Sources.Constant
-  voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
-  push!(__systems, @named voltage = BlockComponents.Sources.Constant(; k=Float64(350.0), __overrides = voltage_overrides))
+  __sub_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
+  push!(__systems, @named voltage = BlockComponents.Sources.Constant(; k=Float64(350.0), __overrides = __sub_voltage_overrides))
   # Subcomponent supply of type ElectricalComponents.Analog.Sources.VoltageSource
-  supply_overrides = __pop_subcomponent_overrides!(__overrides, "supply")
-  push!(__systems, @named supply = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = supply_overrides))
+  __sub_supply_overrides = __pop_subcomponent_overrides!(__overrides, "supply")
+  push!(__systems, @named supply = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = __sub_supply_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
   # Subcomponent field of type BlockComponents.Sources.Constant
-  field_overrides = __pop_subcomponent_overrides!(__overrides, "field")
-  push!(__systems, @named field = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = field_overrides))
+  __sub_field_overrides = __pop_subcomponent_overrides!(__overrides, "field")
+  push!(__systems, @named field = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_field_overrides))
   # Subcomponent machine of type VehicleComponents.Electrical.Machines.DCMachine
-  machine_overrides = __pop_subcomponent_overrides!(__overrides, "machine")
-  push!(__systems, @named machine = VehicleComponents.Electrical.Machines.DCMachine(; __overrides = machine_overrides))
+  __sub_machine_overrides = __pop_subcomponent_overrides!(__overrides, "machine")
+  push!(__systems, @named machine = VehicleComponents.Electrical.Machines.DCMachine(; __overrides = __sub_machine_overrides))
   # Subcomponent dyno of type RotationalComponents.Sources.ConstantVelocity
-  dyno_overrides = __pop_subcomponent_overrides!(__overrides, "dyno")
-  dyno_dict = Dict{String, Any}()
-  dyno_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(dyno_dict, dyno_overrides)
-  push!(__systems, @named dyno = RotationalComponents.Sources.ConstantVelocity(; w_fixed=343.75, __overrides = dyno_dict))
+  __sub_dyno_overrides = __pop_subcomponent_overrides!(__overrides, "dyno")
+  __sub_dyno_dict = Dict{String, Any}()
+  __sub_dyno_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_dyno_dict, __sub_dyno_overrides)
+  push!(__systems, @named dyno = RotationalComponents.Sources.ConstantVelocity(; w_fixed=343.75, __overrides = __sub_dyno_dict))
   # Subcomponent mounts of type RotationalComponents.Components.Fixed
-  mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
-  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = mounts_overrides))
+  __sub_mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
+  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = __sub_mounts_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

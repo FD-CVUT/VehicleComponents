@@ -74,20 +74,20 @@ One default `MappedCore` with its throttle plate held at the closed stop by a `F
 
   ### Components
   # Subcomponent throttle of type RotationalComponents.Components.Fixed
-  throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
-  push!(__systems, @named throttle = RotationalComponents.Components.Fixed(; __overrides = throttle_overrides))
+  __sub_throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
+  push!(__systems, @named throttle = RotationalComponents.Components.Fixed(; __overrides = __sub_throttle_overrides))
   # Subcomponent cut of type BlockComponents.Sources.Constant
-  cut_overrides = __pop_subcomponent_overrides!(__overrides, "cut")
-  push!(__systems, @named cut = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = cut_overrides))
+  __sub_cut_overrides = __pop_subcomponent_overrides!(__overrides, "cut")
+  push!(__systems, @named cut = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_cut_overrides))
   # Subcomponent atmosphere of type VehicleComponents.Gas.Atmosphere
-  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
-  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = atmosphere_overrides))
+  __sub_atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = __sub_atmosphere_overrides))
   # Subcomponent engine of type VehicleComponents.Powertrain.Engine.MappedCore
-  engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
-  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.MappedCore(; __overrides = engine_overrides))
+  __sub_engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
+  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.MappedCore(; __overrides = __sub_engine_overrides))
   # Subcomponent mounts of type RotationalComponents.Components.Fixed
-  mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
-  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = mounts_overrides))
+  __sub_mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
+  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = __sub_mounts_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

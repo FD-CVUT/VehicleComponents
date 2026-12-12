@@ -60,20 +60,20 @@ Inactive, from zero, tracking gives 10(1 - exp(-1)) = 6.32120559 at one 10 ms ti
 
   ### Components
   # Subcomponent demand of type BlockComponents.Sources.Constant
-  demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
-  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=Float64(10.0), __overrides = demand_overrides))
+  __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
+  push!(__systems, @named demand = BlockComponents.Sources.Constant(; k=Float64(10.0), __overrides = __sub_demand_overrides))
   # Subcomponent rate of type BlockComponents.Sources.Step
-  rate_overrides = __pop_subcomponent_overrides!(__overrides, "rate")
-  push!(__systems, @named rate = BlockComponents.Sources.Step(; offset=Float64(20.0), height=Float64(0.0), start_time=0.25, __overrides = rate_overrides))
+  __sub_rate_overrides = __pop_subcomponent_overrides!(__overrides, "rate")
+  push!(__systems, @named rate = BlockComponents.Sources.Step(; offset=Float64(20.0), height=Float64(0.0), start_time=0.25, __overrides = __sub_rate_overrides))
   # Subcomponent enable of type BlockComponents.Sources.Constant
-  enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
-  push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = enable_overrides))
+  __sub_enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
+  push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_enable_overrides))
   # Subcomponent enabled of type BlockComponents.Logical.GreaterThreshold
-  enabled_overrides = __pop_subcomponent_overrides!(__overrides, "enabled")
-  push!(__systems, @named enabled = BlockComponents.Logical.GreaterThreshold(; threshold=0.5, __overrides = enabled_overrides))
+  __sub_enabled_overrides = __pop_subcomponent_overrides!(__overrides, "enabled")
+  push!(__systems, @named enabled = BlockComponents.Logical.GreaterThreshold(; threshold=0.5, __overrides = __sub_enabled_overrides))
   # Subcomponent dut of type VehicleComponents.Control.Helpers.ClippedRateIntegrator
-  dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.Helpers.ClippedRateIntegrator(; __overrides = dut_overrides))
+  __sub_dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
+  push!(__systems, @named dut = VehicleComponents.Control.Helpers.ClippedRateIntegrator(; __overrides = __sub_dut_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

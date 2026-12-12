@@ -206,14 +206,14 @@ choice.
   push!(__systems, @named spline = __Dyad__Spline())
   push!(__systems, @named support = __Dyad__Spline())
   # Subcomponent converter of type VehicleComponents.Electrical.PowerElectronics.Converter
-  converter_overrides = __pop_subcomponent_overrides!(__overrides, "converter")
-  push!(__systems, @named converter = VehicleComponents.Electrical.PowerElectronics.Converter(; I_max=I_max, __overrides = converter_overrides))
+  __sub_converter_overrides = __pop_subcomponent_overrides!(__overrides, "converter")
+  push!(__systems, @named converter = VehicleComponents.Electrical.PowerElectronics.Converter(; I_max=I_max, __overrides = __sub_converter_overrides))
   # Subcomponent machine of type VehicleComponents.Electrical.Machines.DCMachine
-  machine_overrides = __pop_subcomponent_overrides!(__overrides, "machine")
-  push!(__systems, @named machine = VehicleComponents.Electrical.Machines.DCMachine(; T_max=T_max, w_base=w_base, V_nom=V_design, R=R, L=L, J=J, T_f=T_f, K_i=K_i, k_w=k_w, C=C, tau_loss_base=tau_loss_base, k=k, __overrides = machine_overrides))
+  __sub_machine_overrides = __pop_subcomponent_overrides!(__overrides, "machine")
+  push!(__systems, @named machine = VehicleComponents.Electrical.Machines.DCMachine(; T_max=T_max, w_base=w_base, V_nom=V_design, R=R, L=L, J=J, T_f=T_f, K_i=K_i, k_w=k_w, C=C, tau_loss_base=tau_loss_base, k=k, __overrides = __sub_machine_overrides))
   # Subcomponent controller of type VehicleComponents.Electrical.Machines.TorqueController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Electrical.Machines.TorqueController(; k=k, __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Electrical.Machines.TorqueController(; k=k, __overrides = __sub_controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

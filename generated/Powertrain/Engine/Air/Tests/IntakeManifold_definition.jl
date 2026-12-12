@@ -62,17 +62,17 @@ feed the one receiver and that `p_m` reports it.
 
   ### Components
   # Subcomponent intake_leak of type VehicleComponents.Gas.Tests.Leak
-  intake_leak_overrides = __pop_subcomponent_overrides!(__overrides, "intake_leak")
-  push!(__systems, @named intake_leak = VehicleComponents.Gas.Tests.Leak(; C_leak=1e-8, __overrides = intake_leak_overrides))
+  __sub_intake_leak_overrides = __pop_subcomponent_overrides!(__overrides, "intake_leak")
+  push!(__systems, @named intake_leak = VehicleComponents.Gas.Tests.Leak(; C_leak=1e-8, __overrides = __sub_intake_leak_overrides))
   # Subcomponent booster_leak of type VehicleComponents.Gas.Tests.Leak
-  booster_leak_overrides = __pop_subcomponent_overrides!(__overrides, "booster_leak")
-  push!(__systems, @named booster_leak = VehicleComponents.Gas.Tests.Leak(; C_leak=1e-8, __overrides = booster_leak_overrides))
+  __sub_booster_leak_overrides = __pop_subcomponent_overrides!(__overrides, "booster_leak")
+  push!(__systems, @named booster_leak = VehicleComponents.Gas.Tests.Leak(; C_leak=1e-8, __overrides = __sub_booster_leak_overrides))
   # Subcomponent manifold of type VehicleComponents.Powertrain.Engine.Air.IntakeManifold
-  manifold_overrides = __pop_subcomponent_overrides!(__overrides, "manifold")
-  manifold_dict = Dict{String, Any}()
-  manifold_dict["receiver.p.initial"] = ModelingToolkit.default_to_parentscope(30000.0)
-  merge!(manifold_dict, manifold_overrides)
-  push!(__systems, @named manifold = VehicleComponents.Powertrain.Engine.Air.IntakeManifold(; __overrides = manifold_dict))
+  __sub_manifold_overrides = __pop_subcomponent_overrides!(__overrides, "manifold")
+  __sub_manifold_dict = Dict{String, Any}()
+  __sub_manifold_dict["receiver.p.initial"] = ModelingToolkit.default_to_parentscope(30000.0)
+  merge!(__sub_manifold_dict, __sub_manifold_overrides)
+  push!(__systems, @named manifold = VehicleComponents.Powertrain.Engine.Air.IntakeManifold(; __overrides = __sub_manifold_dict))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

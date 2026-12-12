@@ -151,33 +151,33 @@ atmosphere. ([`Port`](@ref))
   push!(__systems, @named spline = __Dyad__Spline())
   push!(__systems, @named support = __Dyad__Spline())
   # Subcomponent air of type VehicleComponents.Powertrain.Engine.Air.AirPath
-  air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
-  push!(__systems, @named air = VehicleComponents.Powertrain.Engine.Air.AirPath(; __overrides = air_overrides))
+  __sub_air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
+  push!(__systems, @named air = VehicleComponents.Powertrain.Engine.Air.AirPath(; __overrides = __sub_air_overrides))
   # Subcomponent torque_map of type VehicleComponents.Powertrain.Engine.Helpers.TorqueMap
-  torque_map_overrides = __pop_subcomponent_overrides!(__overrides, "torque_map")
-  push!(__systems, @named torque_map = VehicleComponents.Powertrain.Engine.Helpers.TorqueMap(; __overrides = torque_map_overrides))
+  __sub_torque_map_overrides = __pop_subcomponent_overrides!(__overrides, "torque_map")
+  push!(__systems, @named torque_map = VehicleComponents.Powertrain.Engine.Helpers.TorqueMap(; __overrides = __sub_torque_map_overrides))
   # Subcomponent torque_source of type RotationalComponents.Sources.TorqueSource
-  torque_source_overrides = __pop_subcomponent_overrides!(__overrides, "torque_source")
-  push!(__systems, @named torque_source = RotationalComponents.Sources.TorqueSource(; __overrides = torque_source_overrides))
+  __sub_torque_source_overrides = __pop_subcomponent_overrides!(__overrides, "torque_source")
+  push!(__systems, @named torque_source = RotationalComponents.Sources.TorqueSource(; __overrides = __sub_torque_source_overrides))
   # Subcomponent crankshaft of type RotationalComponents.Components.Inertia
-  crankshaft_overrides = __pop_subcomponent_overrides!(__overrides, "crankshaft")
-  crankshaft_dict = Dict{String, Any}()
-  crankshaft_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  crankshaft_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(crankshaft_dict, crankshaft_overrides)
-  push!(__systems, @named crankshaft = RotationalComponents.Components.Inertia(; J=J_e, __overrides = crankshaft_dict))
+  __sub_crankshaft_overrides = __pop_subcomponent_overrides!(__overrides, "crankshaft")
+  __sub_crankshaft_dict = Dict{String, Any}()
+  __sub_crankshaft_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_crankshaft_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_crankshaft_dict, __sub_crankshaft_overrides)
+  push!(__systems, @named crankshaft = RotationalComponents.Components.Inertia(; J=J_e, __overrides = __sub_crankshaft_dict))
   # Subcomponent speed of type RotationalComponents.Sensors.VelocitySensor
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = RotationalComponents.Sensors.VelocitySensor(; __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = RotationalComponents.Sensors.VelocitySensor(; __overrides = __sub_speed_overrides))
   # Subcomponent fuel_map of type VehicleComponents.Powertrain.Engine.Helpers.FuelMap
-  fuel_map_overrides = __pop_subcomponent_overrides!(__overrides, "fuel_map")
-  push!(__systems, @named fuel_map = VehicleComponents.Powertrain.Engine.Helpers.FuelMap(; __overrides = fuel_map_overrides))
+  __sub_fuel_map_overrides = __pop_subcomponent_overrides!(__overrides, "fuel_map")
+  push!(__systems, @named fuel_map = VehicleComponents.Powertrain.Engine.Helpers.FuelMap(; __overrides = __sub_fuel_map_overrides))
   # Subcomponent fuel of type BlockComponents.Math.Product
-  fuel_overrides = __pop_subcomponent_overrides!(__overrides, "fuel")
-  push!(__systems, @named fuel = BlockComponents.Math.Product(; __overrides = fuel_overrides))
+  __sub_fuel_overrides = __pop_subcomponent_overrides!(__overrides, "fuel")
+  push!(__systems, @named fuel = BlockComponents.Math.Product(; __overrides = __sub_fuel_overrides))
   # Subcomponent emissions of type VehicleComponents.Powertrain.Engine.Helpers.Emissions
-  emissions_overrides = __pop_subcomponent_overrides!(__overrides, "emissions")
-  push!(__systems, @named emissions = VehicleComponents.Powertrain.Engine.Helpers.Emissions(; __overrides = emissions_overrides))
+  __sub_emissions_overrides = __pop_subcomponent_overrides!(__overrides, "emissions")
+  push!(__systems, @named emissions = VehicleComponents.Powertrain.Engine.Helpers.Emissions(; __overrides = __sub_emissions_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

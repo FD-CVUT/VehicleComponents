@@ -68,27 +68,27 @@ passes all of C, so the load spins up at C / J.
 
   ### Components
   # Subcomponent position of type BlockComponents.Sources.Constant
-  position_overrides = __pop_subcomponent_overrides!(__overrides, "position")
-  push!(__systems, @named position = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = position_overrides))
+  __sub_position_overrides = __pop_subcomponent_overrides!(__overrides, "position")
+  push!(__systems, @named position = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_position_overrides))
   # Subcomponent drive of type RotationalComponents.Sources.ConstantVelocity
-  drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
-  drive_dict = Dict{String, Any}()
-  drive_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(drive_dict, drive_overrides)
-  push!(__systems, @named drive = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(100.0), __overrides = drive_dict))
+  __sub_drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
+  __sub_drive_dict = Dict{String, Any}()
+  __sub_drive_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_drive_dict, __sub_drive_overrides)
+  push!(__systems, @named drive = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(100.0), __overrides = __sub_drive_dict))
   # Subcomponent clutch of type VehicleComponents.Powertrain.Transmission.DisconnectClutch
-  clutch_overrides = __pop_subcomponent_overrides!(__overrides, "clutch")
-  push!(__systems, @named clutch = VehicleComponents.Powertrain.Transmission.DisconnectClutch(; __overrides = clutch_overrides))
+  __sub_clutch_overrides = __pop_subcomponent_overrides!(__overrides, "clutch")
+  push!(__systems, @named clutch = VehicleComponents.Powertrain.Transmission.DisconnectClutch(; __overrides = __sub_clutch_overrides))
   # Subcomponent load of type RotationalComponents.Components.Inertia
-  load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
-  load_dict = Dict{String, Any}()
-  load_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  load_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(load_dict, load_overrides)
-  push!(__systems, @named load = RotationalComponents.Components.Inertia(; J=1.5, __overrides = load_dict))
+  __sub_load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
+  __sub_load_dict = Dict{String, Any}()
+  __sub_load_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_load_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_load_dict, __sub_load_overrides)
+  push!(__systems, @named load = RotationalComponents.Components.Inertia(; J=1.5, __overrides = __sub_load_dict))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -70,26 +70,26 @@ Since dq1/dt = -q1 / tau1 and v1 = R_p q1 / tau1, v1(20 s) = 0.030 f exp(-20 / 2
 
   ### Components
   # Subcomponent current of type BlockComponents.Sources.Constant
-  current_overrides = __pop_subcomponent_overrides!(__overrides, "current")
-  push!(__systems, @named current = BlockComponents.Sources.Constant(; k=Float64(30.0), __overrides = current_overrides))
+  __sub_current_overrides = __pop_subcomponent_overrides!(__overrides, "current")
+  push!(__systems, @named current = BlockComponents.Sources.Constant(; k=Float64(30.0), __overrides = __sub_current_overrides))
   # Subcomponent load of type ElectricalComponents.Analog.Sources.CurrentSource
-  load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
-  push!(__systems, @named load = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = load_overrides))
+  __sub_load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
+  push!(__systems, @named load = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = __sub_load_overrides))
   # Subcomponent battery of type VehicleComponents.Electrical.Battery.ThermalThevenin
-  battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  battery_dict = Dict{String, Any}()
-  battery_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.6)
-  merge!(battery_dict, battery_overrides)
-  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.ThermalThevenin(; Ns=Float64(1.0), Q_nom=33.1 * 3600.0, R0=0.0016, R1=0.00134, tau1=25.7, __overrides = battery_dict))
+  __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
+  __sub_battery_dict = Dict{String, Any}()
+  __sub_battery_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.6)
+  merge!(__sub_battery_dict, __sub_battery_overrides)
+  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.ThermalThevenin(; Ns=Float64(1.0), Q_nom=33.1 * 3600.0, R0=0.0016, R1=0.00134, tau1=25.7, __overrides = __sub_battery_dict))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
   # Subcomponent temperature of type BlockComponents.Sources.Ramp
-  temperature_overrides = __pop_subcomponent_overrides!(__overrides, "temperature")
-  push!(__systems, @named temperature = BlockComponents.Sources.Ramp(; offset=273.15, height=Float64(0.0), duration=Float64(30.0), start_time=-1.0, __overrides = temperature_overrides))
+  __sub_temperature_overrides = __pop_subcomponent_overrides!(__overrides, "temperature")
+  push!(__systems, @named temperature = BlockComponents.Sources.Ramp(; offset=273.15, height=Float64(0.0), duration=Float64(30.0), start_time=-1.0, __overrides = __sub_temperature_overrides))
   # Subcomponent ambient of type ThermalComponents.Sources.PrescribedTemperature
-  ambient_overrides = __pop_subcomponent_overrides!(__overrides, "ambient")
-  push!(__systems, @named ambient = ThermalComponents.Sources.PrescribedTemperature(; __overrides = ambient_overrides))
+  __sub_ambient_overrides = __pop_subcomponent_overrides!(__overrides, "ambient")
+  push!(__systems, @named ambient = ThermalComponents.Sources.PrescribedTemperature(; __overrides = __sub_ambient_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

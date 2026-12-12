@@ -92,29 +92,29 @@ to e^-20:
 
   ### Components
   # Subcomponent forward of type BlockComponents.Sources.Ramp
-  forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
-  push!(__systems, @named forward = BlockComponents.Sources.Ramp(; offset=Float64(0.0), height=2 * ax, duration=Float64(2.0), start_time=Float64(0.0), __overrides = forward_overrides))
+  __sub_forward_overrides = __pop_subcomponent_overrides!(__overrides, "forward")
+  push!(__systems, @named forward = BlockComponents.Sources.Ramp(; offset=Float64(0.0), height=2 * ax, duration=Float64(2.0), start_time=Float64(0.0), __overrides = __sub_forward_overrides))
   # Subcomponent sideways of type BlockComponents.Sources.Ramp
-  sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
-  push!(__systems, @named sideways = BlockComponents.Sources.Ramp(; offset=Float64(0.0), height=2 * ay, duration=Float64(2.0), start_time=Float64(0.0), __overrides = sideways_overrides))
+  __sub_sideways_overrides = __pop_subcomponent_overrides!(__overrides, "sideways")
+  push!(__systems, @named sideways = BlockComponents.Sources.Ramp(; offset=Float64(0.0), height=2 * ay, duration=Float64(2.0), start_time=Float64(0.0), __overrides = __sub_sideways_overrides))
   # Subcomponent motion of type MultibodyComponents.PlanarMechanics.PrescribedVelocity
-  motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
-  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; __overrides = motion_overrides))
+  __sub_motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
+  push!(__systems, @named motion = MultibodyComponents.PlanarMechanics.PrescribedVelocity(; __overrides = __sub_motion_overrides))
   # Subcomponent loads of type VehicleComponents.Body.Planar.QuasiStaticLoads
-  loads_overrides = __pop_subcomponent_overrides!(__overrides, "loads")
-  push!(__systems, @named loads = VehicleComponents.Body.Planar.QuasiStaticLoads(; h=0.55, load_transfer=true, __overrides = loads_overrides))
+  __sub_loads_overrides = __pop_subcomponent_overrides!(__overrides, "loads")
+  push!(__systems, @named loads = VehicleComponents.Body.Planar.QuasiStaticLoads(; h=0.55, load_transfer=true, __overrides = __sub_loads_overrides))
   # Subcomponent fixed_fl of type TranslationalComponents.Components.Fixed
-  fixed_fl_overrides = __pop_subcomponent_overrides!(__overrides, "fixed_fl")
-  push!(__systems, @named fixed_fl = TranslationalComponents.Components.Fixed(; __overrides = fixed_fl_overrides))
+  __sub_fixed_fl_overrides = __pop_subcomponent_overrides!(__overrides, "fixed_fl")
+  push!(__systems, @named fixed_fl = TranslationalComponents.Components.Fixed(; __overrides = __sub_fixed_fl_overrides))
   # Subcomponent fixed_fr of type TranslationalComponents.Components.Fixed
-  fixed_fr_overrides = __pop_subcomponent_overrides!(__overrides, "fixed_fr")
-  push!(__systems, @named fixed_fr = TranslationalComponents.Components.Fixed(; __overrides = fixed_fr_overrides))
+  __sub_fixed_fr_overrides = __pop_subcomponent_overrides!(__overrides, "fixed_fr")
+  push!(__systems, @named fixed_fr = TranslationalComponents.Components.Fixed(; __overrides = __sub_fixed_fr_overrides))
   # Subcomponent fixed_rl of type TranslationalComponents.Components.Fixed
-  fixed_rl_overrides = __pop_subcomponent_overrides!(__overrides, "fixed_rl")
-  push!(__systems, @named fixed_rl = TranslationalComponents.Components.Fixed(; __overrides = fixed_rl_overrides))
+  __sub_fixed_rl_overrides = __pop_subcomponent_overrides!(__overrides, "fixed_rl")
+  push!(__systems, @named fixed_rl = TranslationalComponents.Components.Fixed(; __overrides = __sub_fixed_rl_overrides))
   # Subcomponent fixed_rr of type TranslationalComponents.Components.Fixed
-  fixed_rr_overrides = __pop_subcomponent_overrides!(__overrides, "fixed_rr")
-  push!(__systems, @named fixed_rr = TranslationalComponents.Components.Fixed(; __overrides = fixed_rr_overrides))
+  __sub_fixed_rr_overrides = __pop_subcomponent_overrides!(__overrides, "fixed_rr")
+  push!(__systems, @named fixed_rr = TranslationalComponents.Components.Fixed(; __overrides = __sub_fixed_rr_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

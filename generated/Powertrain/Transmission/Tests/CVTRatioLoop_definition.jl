@@ -66,57 +66,57 @@ clutch keeps the flywheel with the variator's input: slowing it takes at most
 
   ### Components
   # Subcomponent pedal of type BlockComponents.Sources.Constant
-  pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
-  push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=0.5, __overrides = pedal_overrides))
+  __sub_pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
+  push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=0.5, __overrides = __sub_pedal_overrides))
   # Subcomponent pedal_limit of type BlockComponents.Nonlinear.Limiter
-  pedal_limit_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_limit")
-  push!(__systems, @named pedal_limit = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = pedal_limit_overrides))
+  __sub_pedal_limit_overrides = __pop_subcomponent_overrides!(__overrides, "pedal_limit")
+  push!(__systems, @named pedal_limit = BlockComponents.Nonlinear.Limiter(; y_max=Float64(1.0), y_min=Float64(0.0), __overrides = __sub_pedal_limit_overrides))
   # Subcomponent idle_target of type BlockComponents.Sources.Constant
-  idle_target_overrides = __pop_subcomponent_overrides!(__overrides, "idle_target")
-  push!(__systems, @named idle_target = BlockComponents.Sources.Constant(; k=1800 * π / 30, __overrides = idle_target_overrides))
+  __sub_idle_target_overrides = __pop_subcomponent_overrides!(__overrides, "idle_target")
+  push!(__systems, @named idle_target = BlockComponents.Sources.Constant(; k=1800 * π / 30, __overrides = __sub_idle_target_overrides))
   # Subcomponent schedule of type BlockComponents.Math.Add
-  schedule_overrides = __pop_subcomponent_overrides!(__overrides, "schedule")
-  push!(__systems, @named schedule = BlockComponents.Math.Add(; k1=4200 * π / 30, k2=Float64(1.0), __overrides = schedule_overrides))
+  __sub_schedule_overrides = __pop_subcomponent_overrides!(__overrides, "schedule")
+  push!(__systems, @named schedule = BlockComponents.Math.Add(; k1=4200 * π / 30, k2=Float64(1.0), __overrides = __sub_schedule_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Transmission.RatioController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Transmission.RatioController(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Transmission.RatioController(; __overrides = __sub_controller_overrides))
   # Subcomponent actuator of type BlockComponents.Continuous.FirstOrder
-  actuator_overrides = __pop_subcomponent_overrides!(__overrides, "actuator")
-  actuator_dict = Dict{String, Any}()
-  actuator_dict["x.initial"] = ModelingToolkit.default_to_parentscope(2.5)
-  merge!(actuator_dict, actuator_overrides)
-  push!(__systems, @named actuator = BlockComponents.Continuous.FirstOrder(; T=0.5, __overrides = actuator_dict))
+  __sub_actuator_overrides = __pop_subcomponent_overrides!(__overrides, "actuator")
+  __sub_actuator_dict = Dict{String, Any}()
+  __sub_actuator_dict["x.initial"] = ModelingToolkit.default_to_parentscope(2.5)
+  merge!(__sub_actuator_dict, __sub_actuator_overrides)
+  push!(__systems, @named actuator = BlockComponents.Continuous.FirstOrder(; T=0.5, __overrides = __sub_actuator_dict))
   # Subcomponent engine of type RotationalComponents.Components.Inertia
-  engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
-  engine_dict = Dict{String, Any}()
-  engine_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  engine_dict["w.initial"] = ModelingToolkit.default_to_parentscope(480.0)
-  merge!(engine_dict, engine_overrides)
-  push!(__systems, @named engine = RotationalComponents.Components.Inertia(; J=0.15, __overrides = engine_dict))
+  __sub_engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
+  __sub_engine_dict = Dict{String, Any}()
+  __sub_engine_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_engine_dict["w.initial"] = ModelingToolkit.default_to_parentscope(480.0)
+  merge!(__sub_engine_dict, __sub_engine_overrides)
+  push!(__systems, @named engine = RotationalComponents.Components.Inertia(; J=0.15, __overrides = __sub_engine_dict))
   # Subcomponent clutch of type VehicleComponents.Powertrain.Transmission.CentrifugalClutch
-  clutch_overrides = __pop_subcomponent_overrides!(__overrides, "clutch")
-  push!(__systems, @named clutch = VehicleComponents.Powertrain.Transmission.CentrifugalClutch(; __overrides = clutch_overrides))
+  __sub_clutch_overrides = __pop_subcomponent_overrides!(__overrides, "clutch")
+  push!(__systems, @named clutch = VehicleComponents.Powertrain.Transmission.CentrifugalClutch(; __overrides = __sub_clutch_overrides))
   # Subcomponent shaft_start of type RotationalComponents.Components.PrescribeInitialPosition
-  shaft_start_overrides = __pop_subcomponent_overrides!(__overrides, "shaft_start")
-  push!(__systems, @named shaft_start = RotationalComponents.Components.PrescribeInitialPosition(; phi0=Float64(0.0), __overrides = shaft_start_overrides))
+  __sub_shaft_start_overrides = __pop_subcomponent_overrides!(__overrides, "shaft_start")
+  push!(__systems, @named shaft_start = RotationalComponents.Components.PrescribeInitialPosition(; phi0=Float64(0.0), __overrides = __sub_shaft_start_overrides))
   # Subcomponent variator of type VehicleComponents.Powertrain.Transmission.Variator
-  variator_overrides = __pop_subcomponent_overrides!(__overrides, "variator")
-  push!(__systems, @named variator = VehicleComponents.Powertrain.Transmission.Variator(; __overrides = variator_overrides))
+  __sub_variator_overrides = __pop_subcomponent_overrides!(__overrides, "variator")
+  push!(__systems, @named variator = VehicleComponents.Powertrain.Transmission.Variator(; __overrides = __sub_variator_overrides))
   # Subcomponent speed of type RotationalComponents.Sensors.VelocitySensor
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = RotationalComponents.Sensors.VelocitySensor(; __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = RotationalComponents.Sensors.VelocitySensor(; __overrides = __sub_speed_overrides))
   # Subcomponent final_drive of type RotationalComponents.Components.IdealGear
-  final_drive_overrides = __pop_subcomponent_overrides!(__overrides, "final_drive")
-  push!(__systems, @named final_drive = RotationalComponents.Components.IdealGear(; ratio=4.8, __overrides = final_drive_overrides))
+  __sub_final_drive_overrides = __pop_subcomponent_overrides!(__overrides, "final_drive")
+  push!(__systems, @named final_drive = RotationalComponents.Components.IdealGear(; ratio=4.8, __overrides = __sub_final_drive_overrides))
   # Subcomponent wheel_shaft of type RotationalComponents.Sources.ConstantVelocity
-  wheel_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_shaft")
-  wheel_shaft_dict = Dict{String, Any}()
-  wheel_shaft_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(wheel_shaft_dict, wheel_shaft_overrides)
-  push!(__systems, @named wheel_shaft = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(40.0), __overrides = wheel_shaft_dict))
+  __sub_wheel_shaft_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_shaft")
+  __sub_wheel_shaft_dict = Dict{String, Any}()
+  __sub_wheel_shaft_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_wheel_shaft_dict, __sub_wheel_shaft_overrides)
+  push!(__systems, @named wheel_shaft = RotationalComponents.Sources.ConstantVelocity(; w_fixed=Float64(40.0), __overrides = __sub_wheel_shaft_dict))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
-  housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
-  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = housing_overrides))
+  __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
+  push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

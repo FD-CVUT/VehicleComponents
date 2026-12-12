@@ -60,23 +60,23 @@ immediately unless a reset condition is also present.
 
   ### Components
   # Subcomponent rise of type BlockComponents.Sources.Ramp
-  rise_overrides = __pop_subcomponent_overrides!(__overrides, "rise")
-  push!(__systems, @named rise = BlockComponents.Sources.Ramp(; height=Float64(1.0), duration=0.01, start_time=Float64(0.0), __overrides = rise_overrides))
+  __sub_rise_overrides = __pop_subcomponent_overrides!(__overrides, "rise")
+  push!(__systems, @named rise = BlockComponents.Sources.Ramp(; height=Float64(1.0), duration=0.01, start_time=Float64(0.0), __overrides = __sub_rise_overrides))
   # Subcomponent fall of type BlockComponents.Sources.Ramp
-  fall_overrides = __pop_subcomponent_overrides!(__overrides, "fall")
-  push!(__systems, @named fall = BlockComponents.Sources.Ramp(; height=-1.0, duration=0.01, start_time=0.01, __overrides = fall_overrides))
+  __sub_fall_overrides = __pop_subcomponent_overrides!(__overrides, "fall")
+  push!(__systems, @named fall = BlockComponents.Sources.Ramp(; height=-1.0, duration=0.01, start_time=0.01, __overrides = __sub_fall_overrides))
   # Subcomponent intervention of type BlockComponents.Math.Add
-  intervention_overrides = __pop_subcomponent_overrides!(__overrides, "intervention")
-  push!(__systems, @named intervention = BlockComponents.Math.Add(; __overrides = intervention_overrides))
+  __sub_intervention_overrides = __pop_subcomponent_overrides!(__overrides, "intervention")
+  push!(__systems, @named intervention = BlockComponents.Math.Add(; __overrides = __sub_intervention_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Ramp
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Ramp(; offset=Float64(1.0), height=-1.0, duration=0.01, start_time=0.04, __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Ramp(; offset=Float64(1.0), height=-1.0, duration=0.01, start_time=0.04, __overrides = __sub_speed_overrides))
   # Subcomponent pedal of type BlockComponents.Sources.Ramp
-  pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
-  push!(__systems, @named pedal = BlockComponents.Sources.Ramp(; offset=0.2, height=Float64(0.0), duration=0.01, start_time=0.04, __overrides = pedal_overrides))
+  __sub_pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
+  push!(__systems, @named pedal = BlockComponents.Sources.Ramp(; offset=0.2, height=Float64(0.0), duration=0.01, start_time=0.04, __overrides = __sub_pedal_overrides))
   # Subcomponent controller of type VehicleComponents.Control.ABS.ControlHold
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Control.ABS.ControlHold(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Control.ABS.ControlHold(; __overrides = __sub_controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

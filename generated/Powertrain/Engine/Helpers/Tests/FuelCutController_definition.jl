@@ -67,17 +67,17 @@ by `speed.height`.
 
   ### Components
   # Subcomponent pedal of type BlockComponents.Sources.Constant
-  pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
-  push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = pedal_overrides))
+  __sub_pedal_overrides = __pop_subcomponent_overrides!(__overrides, "pedal")
+  push!(__systems, @named pedal = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_pedal_overrides))
   # Subcomponent speed of type BlockComponents.Sources.Ramp
-  speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
-  push!(__systems, @named speed = BlockComponents.Sources.Ramp(; offset=209.43951023932, height=-125.663706143592, duration=Float64(3.0), start_time=Float64(1.0), __overrides = speed_overrides))
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Ramp(; offset=209.43951023932, height=-125.663706143592, duration=Float64(3.0), start_time=Float64(1.0), __overrides = __sub_speed_overrides))
   # Subcomponent enable of type BlockComponents.Sources.Constant
-  enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
-  push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = enable_overrides))
+  __sub_enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
+  push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_enable_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Engine.Helpers.FuelCutController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Engine.Helpers.FuelCutController(; __overrides = __sub_controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

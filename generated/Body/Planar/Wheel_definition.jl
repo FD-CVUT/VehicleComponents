@@ -145,18 +145,18 @@ All variables are resolved in the planar world frame. ([`Frame2D`](@ref))
   push!(__systems, @named spin = __Dyad__Spline())
   push!(__systems, @named load = __Dyad__Flange())
   # Subcomponent tire of type VehicleComponents.Body.Planar.SlipWheelJoint
-  tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
-  push!(__systems, @named tire = VehicleComponents.Body.Planar.SlipWheelJoint(; radius=radius, mu_A=mu_A, mu_S=mu_S, sAdhesion=sAdhesion, sSlide=sSlide, __overrides = tire_overrides))
+  __sub_tire_overrides = __pop_subcomponent_overrides!(__overrides, "tire")
+  push!(__systems, @named tire = VehicleComponents.Body.Planar.SlipWheelJoint(; radius=radius, mu_A=mu_A, mu_S=mu_S, sAdhesion=sAdhesion, sSlide=sSlide, __overrides = __sub_tire_overrides))
   # Subcomponent road of type VehicleComponents.Body.Planar.RoadGrip
-  road_overrides = __pop_subcomponent_overrides!(__overrides, "road")
-  push!(__systems, @named road = VehicleComponents.Body.Planar.RoadGrip(; road=grip, __overrides = road_overrides))
+  __sub_road_overrides = __pop_subcomponent_overrides!(__overrides, "road")
+  push!(__systems, @named road = VehicleComponents.Body.Planar.RoadGrip(; road=grip, __overrides = __sub_road_overrides))
   # Subcomponent inertia of type RotationalComponents.Components.Inertia
-  inertia_overrides = __pop_subcomponent_overrides!(__overrides, "inertia")
-  inertia_dict = Dict{String, Any}()
-  inertia_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  inertia_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(inertia_dict, inertia_overrides)
-  push!(__systems, @named inertia = RotationalComponents.Components.Inertia(; J=J, __overrides = inertia_dict))
+  __sub_inertia_overrides = __pop_subcomponent_overrides!(__overrides, "inertia")
+  __sub_inertia_dict = Dict{String, Any}()
+  __sub_inertia_dict["phi.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_inertia_dict["w.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_inertia_dict, __sub_inertia_overrides)
+  push!(__systems, @named inertia = RotationalComponents.Components.Inertia(; J=J, __overrides = __sub_inertia_dict))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

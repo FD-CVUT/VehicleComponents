@@ -89,25 +89,25 @@ The generator stays inside its envelope, 112 N m against min(160, 60e3 / 374.3) 
 
   ### Components
   # Subcomponent power of type BlockComponents.Sources.Ramp
-  power_overrides = __pop_subcomponent_overrides!(__overrides, "power")
-  push!(__systems, @named power = BlockComponents.Sources.Ramp(; height=Float64(0.0), offset=Float64(30000.0), start_time=Float64(1.0), duration=Float64(2.0), __overrides = power_overrides))
+  __sub_power_overrides = __pop_subcomponent_overrides!(__overrides, "power")
+  push!(__systems, @named power = BlockComponents.Sources.Ramp(; height=Float64(0.0), offset=Float64(30000.0), start_time=Float64(1.0), duration=Float64(2.0), __overrides = __sub_power_overrides))
   # Subcomponent line of type VehicleComponents.Powertrain.Engine.Helpers.OperatingLine
-  line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
-  push!(__systems, @named line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine(; __overrides = line_overrides))
+  __sub_line_overrides = __pop_subcomponent_overrides!(__overrides, "line")
+  push!(__systems, @named line = VehicleComponents.Powertrain.Engine.Helpers.OperatingLine(; __overrides = __sub_line_overrides))
   # Subcomponent enable of type BlockComponents.Sources.Constant
-  enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
-  push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = enable_overrides))
+  __sub_enable_overrides = __pop_subcomponent_overrides!(__overrides, "enable")
+  push!(__systems, @named enable = BlockComponents.Sources.Constant(; k=Float64(1.0), __overrides = __sub_enable_overrides))
   # Subcomponent atmosphere of type VehicleComponents.Gas.Atmosphere
-  atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
-  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = atmosphere_overrides))
+  __sub_atmosphere_overrides = __pop_subcomponent_overrides!(__overrides, "atmosphere")
+  push!(__systems, @named atmosphere = VehicleComponents.Gas.Atmosphere(; __overrides = __sub_atmosphere_overrides))
   # Subcomponent engine of type VehicleComponents.Powertrain.Engine.Mapped
-  engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
-  engine_dict = Dict{String, Any}()
-  engine_dict["core.crankshaft.w.initial"] = ModelingToolkit.default_to_parentscope(ModelingToolkit.default_to_parentscope(ModelingToolkit.default_to_parentscope(100 * pi)))
-  merge!(engine_dict, engine_overrides)
-  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Mapped(; __overrides = engine_dict))
+  __sub_engine_overrides = __pop_subcomponent_overrides!(__overrides, "engine")
+  __sub_engine_dict = Dict{String, Any}()
+  __sub_engine_dict["core.crankshaft.w.initial"] = ModelingToolkit.default_to_parentscope(ModelingToolkit.default_to_parentscope(ModelingToolkit.default_to_parentscope(100 * pi)))
+  merge!(__sub_engine_dict, __sub_engine_overrides)
+  push!(__systems, @named engine = VehicleComponents.Powertrain.Engine.Mapped(; __overrides = __sub_engine_dict))
   # Subcomponent generator of type VehicleComponents.Electrical.Machines.Drive
-  generator_overrides = __pop_subcomponent_overrides!(__overrides, "generator")
+  __sub_generator_overrides = __pop_subcomponent_overrides!(__overrides, "generator")
   __generator_apply_exclude = Set{String}(["machine.friction.reg", "machine.iron.reg", "machine.windage.TorqueDirection", "machine.constant_loss.TorqueDirection"])
   __generator_apply_schema = Dict{String,NamedTuple}(
     "T_max" => (base="Real", dims=Int[], min=nothing, max=nothing, structural=false, final=false, initial=false, guess=false),
@@ -220,28 +220,28 @@ The generator stays inside its envelope, 112 N m against min(160, 60e3 / 374.3) 
   __generator_apply_1_flat = __dyad_flatten(__generator_apply_1)
   __dyad_check_apply(__generator_apply_1_flat, __generator_apply_schema, "dyad://VehicleComponents/Electrical/Machines/Drive/EngineGenerator60kW.toml")
   __generator_apply_1_ovr = __dyad_apply_overrides(__generator_apply_1, __generator_apply_1_flat, __generator_apply_exclude, __generator_apply_schema)
-  generator_dict = Dict{String, Any}()
-  merge!(generator_dict, __generator_apply_1_ovr)
-  merge!(generator_dict, generator_overrides)
-  push!(__systems, @named generator = VehicleComponents.Electrical.Machines.Drive(; __overrides = generator_dict))
+  __sub_generator_dict = Dict{String, Any}()
+  merge!(__sub_generator_dict, __generator_apply_1_ovr)
+  merge!(__sub_generator_dict, __sub_generator_overrides)
+  push!(__systems, @named generator = VehicleComponents.Electrical.Machines.Drive(; __overrides = __sub_generator_dict))
   # Subcomponent bus_power of type ElectricalComponents.Analog.Sensors.PowerSensor
-  bus_power_overrides = __pop_subcomponent_overrides!(__overrides, "bus_power")
-  push!(__systems, @named bus_power = ElectricalComponents.Analog.Sensors.PowerSensor(; __overrides = bus_power_overrides))
+  __sub_bus_power_overrides = __pop_subcomponent_overrides!(__overrides, "bus_power")
+  push!(__systems, @named bus_power = ElectricalComponents.Analog.Sensors.PowerSensor(; __overrides = __sub_bus_power_overrides))
   # Subcomponent battery of type VehicleComponents.Electrical.Battery.Rint
-  battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  battery_dict = Dict{String, Any}()
-  battery_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.5)
-  merge!(battery_dict, battery_overrides)
-  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Rint(; V_oc=Float64(270.0), R0=0.0462, Q_nom=10000.0 * 3600.0 / 270.0, __overrides = battery_dict))
+  __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
+  __sub_battery_dict = Dict{String, Any}()
+  __sub_battery_dict["soc.initial"] = ModelingToolkit.default_to_parentscope(0.5)
+  merge!(__sub_battery_dict, __sub_battery_overrides)
+  push!(__systems, @named battery = VehicleComponents.Electrical.Battery.Rint(; V_oc=Float64(270.0), R0=0.0462, Q_nom=10000.0 * 3600.0 / 270.0, __overrides = __sub_battery_dict))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
   # Subcomponent mounts of type RotationalComponents.Components.Fixed
-  mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
-  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = mounts_overrides))
+  __sub_mounts_overrides = __pop_subcomponent_overrides!(__overrides, "mounts")
+  push!(__systems, @named mounts = RotationalComponents.Components.Fixed(; __overrides = __sub_mounts_overrides))
   # Subcomponent controller of type VehicleComponents.Powertrain.Hybrid.GeneratorController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.GeneratorController(; __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Powertrain.Hybrid.GeneratorController(; __overrides = __sub_controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

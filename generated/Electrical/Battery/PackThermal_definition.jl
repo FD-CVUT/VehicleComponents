@@ -110,14 +110,14 @@ air, which reproduces INL's DC fast-charge cool-down of about seven hours (INL 2
   push!(__systems, @named ambient = __Dyad__HeatPort())
   push!(__systems, @named coolant = __Dyad__HeatPort())
   # Subcomponent capacity of type ThermalComponents.Components.HeatCapacitor
-  capacity_overrides = __pop_subcomponent_overrides!(__overrides, "capacity")
-  push!(__systems, @named capacity = ThermalComponents.Components.HeatCapacitor(; C=mass * cp, T0=298.15, __overrides = capacity_overrides))
+  __sub_capacity_overrides = __pop_subcomponent_overrides!(__overrides, "capacity")
+  push!(__systems, @named capacity = ThermalComponents.Components.HeatCapacitor(; C=mass * cp, T0=298.15, __overrides = __sub_capacity_overrides))
   # Subcomponent air of type ThermalComponents.Components.ThermalConductor
-  air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
-  push!(__systems, @named air = ThermalComponents.Components.ThermalConductor(; G=G_air, __overrides = air_overrides))
+  __sub_air_overrides = __pop_subcomponent_overrides!(__overrides, "air")
+  push!(__systems, @named air = ThermalComponents.Components.ThermalConductor(; G=G_air, __overrides = __sub_air_overrides))
   # Subcomponent loop of type ThermalComponents.Components.ThermalConductor
-  loop_overrides = __pop_subcomponent_overrides!(__overrides, "loop")
-  push!(__systems, @named loop = ThermalComponents.Components.ThermalConductor(; G=G_coolant, __overrides = loop_overrides))
+  __sub_loop_overrides = __pop_subcomponent_overrides!(__overrides, "loop")
+  push!(__systems, @named loop = ThermalComponents.Components.ThermalConductor(; G=G_coolant, __overrides = __sub_loop_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

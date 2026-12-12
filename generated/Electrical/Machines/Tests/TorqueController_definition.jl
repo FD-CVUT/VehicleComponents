@@ -58,14 +58,14 @@ follows with the 1 ms lag, i_ref = 20 (1 - exp(-t / 1 ms)), so after one time co
 
   ### Components
   # Subcomponent torque of type BlockComponents.Sources.Constant
-  torque_overrides = __pop_subcomponent_overrides!(__overrides, "torque")
-  push!(__systems, @named torque = BlockComponents.Sources.Constant(; k=Float64(10.0), __overrides = torque_overrides))
+  __sub_torque_overrides = __pop_subcomponent_overrides!(__overrides, "torque")
+  push!(__systems, @named torque = BlockComponents.Sources.Constant(; k=Float64(10.0), __overrides = __sub_torque_overrides))
   # Subcomponent field of type BlockComponents.Sources.Constant
-  field_overrides = __pop_subcomponent_overrides!(__overrides, "field")
-  push!(__systems, @named field = BlockComponents.Sources.Constant(; k=0.5, __overrides = field_overrides))
+  __sub_field_overrides = __pop_subcomponent_overrides!(__overrides, "field")
+  push!(__systems, @named field = BlockComponents.Sources.Constant(; k=0.5, __overrides = __sub_field_overrides))
   # Subcomponent controller of type VehicleComponents.Electrical.Machines.TorqueController
-  controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Electrical.Machines.TorqueController(; k=Float64(1.0), __overrides = controller_overrides))
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Electrical.Machines.TorqueController(; k=Float64(1.0), __overrides = __sub_controller_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

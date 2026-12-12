@@ -12,7 +12,8 @@ The path to the package is given as the argument, and the Dyad files are
 expected to be in the `./dyad` directory of that package. The generated Julia
 code is written into `./generated` of the same package. The entry file that
 `dyad create` writes, `./src/<Package>.jl`, includes it, so the package can be
-loaded with `using <Package>` once compilation succeeds.
+loaded with `using <Package>` once compilation succeeds. Everything in
+`./generated` that the compiler did not produce is deleted, folders included.
 
 Once the generated code is written, the command names each generated file on
 stdout with what happened to it: `wrote <file>` when it was new or its contents

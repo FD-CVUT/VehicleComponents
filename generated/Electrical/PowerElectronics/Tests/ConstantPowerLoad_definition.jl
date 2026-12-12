@@ -63,20 +63,20 @@ starting at rest; the source voltage is set per case. Each run lasts 0.2 s, 20 t
 
   ### Components
   # Subcomponent voltage of type BlockComponents.Sources.Constant
-  voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
-  push!(__systems, @named voltage = BlockComponents.Sources.Constant(; k=Float64(350.0), __overrides = voltage_overrides))
+  __sub_voltage_overrides = __pop_subcomponent_overrides!(__overrides, "voltage")
+  push!(__systems, @named voltage = BlockComponents.Sources.Constant(; k=Float64(350.0), __overrides = __sub_voltage_overrides))
   # Subcomponent source of type ElectricalComponents.Analog.Sources.VoltageSource
-  source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
-  push!(__systems, @named source = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = source_overrides))
+  __sub_source_overrides = __pop_subcomponent_overrides!(__overrides, "source")
+  push!(__systems, @named source = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = __sub_source_overrides))
   # Subcomponent resistance of type ElectricalComponents.Analog.Basic.Resistor
-  resistance_overrides = __pop_subcomponent_overrides!(__overrides, "resistance")
-  push!(__systems, @named resistance = ElectricalComponents.Analog.Basic.Resistor(; R=Float64(10.0), __overrides = resistance_overrides))
+  __sub_resistance_overrides = __pop_subcomponent_overrides!(__overrides, "resistance")
+  push!(__systems, @named resistance = ElectricalComponents.Analog.Basic.Resistor(; R=Float64(10.0), __overrides = __sub_resistance_overrides))
   # Subcomponent load of type VehicleComponents.Electrical.PowerElectronics.ConstantPowerLoad
-  load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
-  push!(__systems, @named load = VehicleComponents.Electrical.PowerElectronics.ConstantPowerLoad(; __overrides = load_overrides))
+  __sub_load_overrides = __pop_subcomponent_overrides!(__overrides, "load")
+  push!(__systems, @named load = VehicleComponents.Electrical.PowerElectronics.ConstantPowerLoad(; __overrides = __sub_load_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
-  ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
-  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = ground_overrides))
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

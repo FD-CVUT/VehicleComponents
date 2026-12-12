@@ -85,14 +85,14 @@ assertion rejects once a state depends on `y`; a model without one sees a consta
 
   ### Components
   # Subcomponent clock of type BlockComponents.Sources.ContinuousClock
-  clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = BlockComponents.Sources.ContinuousClock(; __overrides = clock_overrides))
+  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
+  push!(__systems, @named clock = BlockComponents.Sources.ContinuousClock(; __overrides = __sub_clock_overrides))
   # Subcomponent interpolation of type BlockComponents.Tables.Interpolation
-  interpolation_overrides = __pop_subcomponent_overrides!(__overrides, "interpolation")
-  push!(__systems, @named interpolation = BlockComponents.Tables.Interpolation(; dataset=dataset, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = interpolation_overrides))
+  __sub_interpolation_overrides = __pop_subcomponent_overrides!(__overrides, "interpolation")
+  push!(__systems, @named interpolation = BlockComponents.Tables.Interpolation(; dataset=dataset, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = __sub_interpolation_overrides))
   # Subcomponent conversion of type BlockComponents.Math.Gain
-  conversion_overrides = __pop_subcomponent_overrides!(__overrides, "conversion")
-  push!(__systems, @named conversion = BlockComponents.Math.Gain(; k=to_kmh, __overrides = conversion_overrides))
+  __sub_conversion_overrides = __pop_subcomponent_overrides!(__overrides, "conversion")
+  push!(__systems, @named conversion = BlockComponents.Math.Gain(; k=to_kmh, __overrides = __sub_conversion_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
