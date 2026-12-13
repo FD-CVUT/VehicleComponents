@@ -30,6 +30,6 @@
   </g>
   <g text-anchor="middle" font-family="DejaVu Sans, sans-serif">
     <text x="250" y="505" fill="#bf0000" font-size="48">ECU</text>
-    <text x="250" y="535" fill="#141414" font-size="32">BRAKE CONTROL</text>
+    <text x="250" y="535" fill="#141414" font-size="23">BRAKE CONTROL</text>
   </g>
 </svg>
