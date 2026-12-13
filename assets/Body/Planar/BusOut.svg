@@ -1,10 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
-  <path fill="#fff" d="M4 4h992v992H4z"/>
-  <path fill="#84bfed" d="M992 8v984H8V8zm8-8H0v1000h1000z"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M700 80 H1000 M700 120 H1000 M700 160 H1000 M700 200 H1000 M700 240 H1000 M700 280 H1000 M700 320 H1000 M700 360 H1000 M700 400 H1000 M700 440 H1000 M700 480 H1000 M700 520 H1000 M700 560 H1000 M700 600 H1000 M700 640 H1000 M700 680 H1000 M700 720 H1000 M700 760 H1000 M700 800 H1000 M700 840 H1000 M700 880 H1000 M700 920 H1000" stroke="#000" stroke-width="10"/>
-    <path d="M700 80 L360 470 M700 920 L360 530" stroke="#000" stroke-width="16"/>
-    <path d="M700 80 V920" stroke="#000" stroke-width="16"/>
-    <path d="M0 500 H360" stroke="#0277bd" stroke-width="60"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 1500" width="100%" height="100%" preserveAspectRatio="none">
+  <rect width="500" height="1500" fill="#fff" stroke="#84bfed" stroke-width="8"/>
+  <path d="M0 750.0 h38" stroke="#5757db" stroke-width="10"/>
+  <text x="50" y="763.0" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">bus</text>
+  <path d="M500 120.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="133.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">vx</text>
+  <path d="M500 180.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="193.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">vy</text>
+  <path d="M500 240.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="253.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">r</text>
+  <path d="M500 300.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="313.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">ax</text>
+  <path d="M500 360.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="373.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">ay</text>
+  <path d="M500 420.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="433.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">x</text>
+  <path d="M500 480.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="493.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">y</text>
+  <path d="M500 540.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="553.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">psi</text>
+  <path d="M500 600.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="613.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">beta</text>
+  <path d="M500 660.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="673.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">delta_sw</text>
+  <path d="M500 720.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="733.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">kappa_fl</text>
+  <path d="M500 780.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="793.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">kappa_fr</text>
+  <path d="M500 840.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="853.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">kappa_rl</text>
+  <path d="M500 900.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="913.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">kappa_rr</text>
+  <path d="M500 960.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="973.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">alpha_fl</text>
+  <path d="M500 1020.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="1033.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">alpha_fr</text>
+  <path d="M500 1080.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="1093.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">alpha_rl</text>
+  <path d="M500 1140.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="1153.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">alpha_rr</text>
+  <path d="M500 1200.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="1213.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">omega_fl</text>
+  <path d="M500 1260.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="1273.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">omega_fr</text>
+  <path d="M500 1320.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="1333.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">omega_rl</text>
+  <path d="M500 1380.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="450" y="1393.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#50545a">omega_rr</text>
+  <text x="250.0" y="90.0" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#bf0000">CAR BUS</text>
 </svg>

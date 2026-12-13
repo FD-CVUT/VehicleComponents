@@ -22,31 +22,31 @@ modeling conversion losses. To keep the course's slip-independent power limit, f
 component RegenBlendController
   "Signed torque demand at the machine shaft"
   tau_dem = RealInput(units = "N.m") {
-    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 100, "y2": 200}}}
+    "Dyad": {"placement": {"icon": {"x1": -35, "x2": 35, "y1": 115, "y2": 185}}}
   }
   "Forward road speed"
   v = RealInput(units = "m/s") {
-    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 275, "y2": 375}}}
+    "Dyad": {"placement": {"icon": {"x1": -35, "x2": 35, "y1": 290, "y2": 360}}}
   }
   "Measured machine shaft speed"
   omega = RealInput(units = "rad/s") {
-    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 450, "y2": 550}}}
+    "Dyad": {"placement": {"icon": {"x1": -35, "x2": 35, "y1": 465, "y2": 535}}}
   }
   "Available generating torque magnitude at the machine shaft"
   tau_available = RealInput(units = "N.m") {
-    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 625, "y2": 725}}}
+    "Dyad": {"placement": {"icon": {"x1": -35, "x2": 35, "y1": 640, "y2": 710}}}
   }
   "Available battery charge power"
   P_charge = RealInput(units = "W") {
-    "Dyad": {"placement": {"icon": {"x1": -50, "x2": 50, "y1": 800, "y2": 900}}}
+    "Dyad": {"placement": {"icon": {"x1": -35, "x2": 35, "y1": 815, "y2": 885}}}
   }
   "Signed machine torque command"
   tau_machine = RealOutput(units = "N.m") {
-    "Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350}}}
+    "Dyad": {"placement": {"icon": {"x1": 965, "x2": 1035, "y1": 265, "y2": 335}}}
   }
   "Total friction brake torque magnitude referred to the machine shaft"
   tau_friction = RealOutput(units = "N.m") {
-    "Dyad": {"placement": {"icon": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750}}}
+    "Dyad": {"placement": {"icon": {"x1": 965, "x2": 1035, "y1": 665, "y2": 735}}}
   }
   "Road speed at which the low-speed fade reaches one"
   parameter v_fade::Velocity(min = eps(Float64)) = 10.0 / 3.6

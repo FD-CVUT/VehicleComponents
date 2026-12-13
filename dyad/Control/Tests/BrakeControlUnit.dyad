@@ -80,7 +80,7 @@ test component BrakeControlUnit
     "Dyad": {"placement": {"diagram": {"x1": 400, "x2": 500, "y1": 1700, "y2": 1800}}}
   }
   dut = VehicleComponents.Control.BrakeControlUnit(dt = period) {
-    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 1200, "y1": 750, "y2": 1250}}}
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 950, "y1": 750, "y2": 1250}}}
   }
 relations
   connect(demand.y, dut.demand) {

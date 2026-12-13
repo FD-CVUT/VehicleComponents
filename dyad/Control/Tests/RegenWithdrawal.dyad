@@ -40,7 +40,7 @@ test component RegenWithdrawal
     "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 1600, "y2": 1700}}}
   }
   blend = VehicleComponents.Control.RegenBlendController() {
-    "Dyad": {"placement": {"diagram": {"x1": 1650, "x2": 1750, "y1": 900, "y2": 1000}}}
+    "Dyad": {"placement": {"diagram": {"x1": 1650, "x2": 1725, "y1": 900, "y2": 1000}}}
   }
 relations
   connect(intervention.y, withdrawal.abs_active) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}

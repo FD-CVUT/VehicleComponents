@@ -31,30 +31,30 @@ test component WheelEstimator
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 950, "y2": 1050}}}
   }
   dut = VehicleComponents.Control.WheelEstimator(radius = 0.25) {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 700, "y2": 800}}}
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 687.5, "y2": 812.5}}}
   }
 relations
   connect(wheel_fl.y, dut.omega_fl) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 720}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 250}, {"x": 400, "y": 712.5}], "E": 2}],
       "path": {}
     }
   }
   connect(wheel_fr.y, dut.omega_fr) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 350, "y": 500}, {"x": 350, "y": 740}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 350, "y": 500}, {"x": 350, "y": 737.5}], "E": 2}],
       "path": {}
     }
   }
   connect(wheel_rl.y, dut.omega_rl) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 760}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 750}, {"x": 400, "y": 762.5}], "E": 2}],
       "path": {}
     }
   }
   connect(wheel_rr.y, dut.omega_rr) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 400, "y": 1000}, {"x": 400, "y": 780}], "E": 2}],
+      "edges": [{"S": 1, "M": [{"x": 400, "y": 1000}, {"x": 400, "y": 787.5}], "E": 2}],
       "path": {}
     }
   }
