@@ -1,15 +1,20 @@
 """
 Front-drive planar battery-electric platform with friction braking, regenerative blending,
 and a level road by default. It has no ports.
-The wheel-only estimator supplies speed and slip for braking; the ABS hold keeps regen
-withdrawn until the driver releases the brake or estimated speed drops below 0.5 m/s.
+The wheel-only estimator supplies speed and slip for braking. The regen hold sets on front
+ABS intervention and resets below 0.01 N m of per-wheel friction demand or below 0.5 m/s
+of estimated speed.
 
 `driver` accepts any `Driver.Interface` (default `CoastDown`); `battery` accepts a
 `Electrical.Battery.PartialCell` (default `Rint`). In an example, set road grip with
 `car(grip = ...)`, road grade with `road(road = ...)`, and initial body speed with
 `car(chassis(body(v = initial [vx, 0.0])))`. For a rolling start also initialize each
 wheel speed consistently with the body speed. Signals use m/s; ESP and ABS are on by
-default. Use straight runs only until FD-CVUT/VehicleComponents#30 is resolved.
+default. Only straight runs are covered here; cornering is FD-CVUT/VehicleComponents#78.
+
+Steering uses `Position` with an `Exact()` reference. The 50 ms first-order actuator lag
+remains, but the course's second-order Bessel filter (`Filtered`, `f_crit = 50 Hz`,
+`initial wheel_pos.w = 0`) is gone.
 """
 partial component PlanarBEVEstimated
   "Single-speed reduction (Nissan)"

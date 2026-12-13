@@ -9,21 +9,23 @@
 
 Straight, level hard stop: full throttle to 9 s, coast to 19 s, then full braking.
 The chassis starts from rest (`motion.vx = 0`, catches a rolling start) and the pack starts at
-its specified charge (`battery.SoC = 0.9`, catches an incorrect initial charge).
+its specified charge (`battery.SoC = 0.9`, catches an incorrect initial charge). SoC
+checks use an absolute tolerance of 1e-6 with no relative allowance.
 
 Reflect the wheel and rotor inertias: 1500 + (4 + 0.05 * 8.193²) / 0.31² = 1577 kg.
 Use 320 * 8.193 / 0.31 = 8.46 kN, clipped to 8.17 kN front grip, then P/v above base
 speed (~13 m/s). Subtract 177 N rolling resistance and 0.378 v² N drag. Integrating gives
-31.4 m/s at 9 s for 110 kW and 29.32 m/s on Dyad 3.6.0 with the Rint pack. Near unit
+29.9 m/s at 9 s before throttle lag and tire slip (29.32 m/s on Dyad 3.6.0). Near unit
 converter duty, about 332 A plus converter and auxiliary draw gives 34 V sag across 0.1 ohm.
-At about 316 V, subtract 0.05 * 332² ≈ 5.5 kW copper loss, about 0.9 kW converter loss
-and about 1 kW of mechanical losses from 316 * 332 W: roughly 97 kW at the shaft. This
-puts the hand launch estimate at about 29.7 m/s, before throttle lag and tire slip.
+The converter output is already about 316 V * 332 A; subtract 0.05 * 332² ≈ 5.5 kW copper
+loss and about 1 kW mechanical loss for about 98.4 kW at the shaft.
 
 Coasting from 29.32 m/s with the same losses predicts 26.34 m/s at 19 s (26.26 m/s simulated).
 The four brakes request 4 * 2500 / 0.31 = 32.3 kN; peak grip is 14.7 kN. Braking near that
-peak gives about 2.7 s to stop plus torque buildup. The final speed must be 0 ± 0.02 m/s;
-regen alone, limited by 97 kW / 26.26 m/s at onset, cannot stop the car in 3 s. The speed
+peak gives about 2.7 s to stop plus torque buildup. The final speed must be 0 ± 0.02 m/s.
+Without friction brakes, the 80.5 kW charge limit gives about 3.07 kN at 26.26 m/s. Even
+when regen force rises as speed falls, the 8.17 kN front grip plus at most 438 N of coast
+losses bounds deceleration to less than 5.75 m/s², not enough to stop in 3 s. The speed
 snapshot detects a missing HardStop driver or a reversed torque command; SoC tracks the
 corresponding pack energy draw (0.893429 at 22 s).
 
