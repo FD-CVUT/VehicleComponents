@@ -7,31 +7,32 @@
 @doc Markdown.doc"""
    PlanarBEVEstimated(; name, ratio, radius, T_full, tau_max, T_actuator, __overrides)
 
-Straight, level hard stop, with full throttle until 9 s, coast until 19 s, then full brake.
-The inherited driver is redeclared as `Driver.HardStop`; the battery is redeclared as `Thevenin`.
-The body starts at rest (`motion.vx = 0`, catches a rolling body start). All four wheel
-references start at zero (`estimator.vx = 0`, catches a nonzero reference initial state).
-Both battery types start at `SoC = 0.9` (checks the pack initial condition, not its type).
+Straight, level hard stop: full throttle to 9 s, coast to 19 s, then full braking.
+The chassis and four wheel references start from rest (`motion.vx = estimator.vx = 0`,
+catch a rolling start or a nonzero reference). The charge integrator starts at `battery.SoC
+= 0.9`. Thevenin's `ocv_cell` interpolates the voltage table linearly, so at the 0.9 knot
+it returns 4.097 V exactly: `battery.ocv = 96 * 4.097 = 393.312 V`. The 0.01 V check rejects
+an ignored battery redeclaration (Rint would read 350 V at the same charge).
 
-A no-spin hand estimate reflects four 1 kg m² wheel inertias and the 0.05 kg m² rotor
-through the 8.193 reduction: effective mass 1577 kg. Up to base speed (~13 m/s), use
-F = 320 * 8.193 / 0.31 = 8.46 kN, clipped to the front axle's 8.17 kN static grip.
-Then use F = 110 kW / v. Subtract 177 N rolling resistance and 0.378 v² N drag;
-integrating m_eff dv/dt = F - 177 - 0.378 v² gives about 31 m/s at 9 s. The snapshot
-instead gives about 11.0 m/s, while the wheel-only estimate reads about 22 m/s: front
-wheel spin makes the shaft run faster than v * ratio / radius, reducing body power in
-field weakening. The estimate can rise with wheel spin and falls at a limited rate.
+The reflected mass is 1500 + (4 + 0.05 * 8.193²) / 0.31² = 1577 kg. Tractive force is
+320 * 8.193 / 0.31 = 8.46 kN up to base speed (~13 m/s), limited by 8.17 kN front grip,
+then P/v. Subtract 177 N rolling resistance and 0.378 v² N drag. At about 332 A the
+Thevenin pack loses 33–34 V in series resistance and up to 332 * 0.08375 * (1 - exp(-9/25.7))
+≈ 8 V in polarization during acceleration. Its loaded voltage remains near or above 350 V;
+after about 5.5 kW copper loss, 1 kW converter loss and 1 kW mechanical loss this supports
+roughly 109–110 kW. The no-spin estimate is 31.3–31.4 m/s at 9 s (30.86 m/s simulated
+on Dyad 3.6.0 with throttle lag and tire slip). The same coast law gives 27.69 m/s at 19 s
+from 30.86 m/s (27.61 m/s simulated).
 
-From the snapshot's revised launch bound (~11.1 m/s), integrating the flat-road coast
-law for 10 s gives about 9.7 m/s at brake onset (9.3 m/s in the snapshot). Even 0.8 g sliding grip is about
-11.8 kN, versus 32.3 kN requested at the tires. An average 4 m/s² after 0.2 s of
-brake buildup is sufficient to stop before 22 s; at rest the wheel reference decays to
-zero as well. The 0.02 m/s endpoint checks catch ineffective brakes and an estimator
-that keeps a stale positive reference. Replacing estimated speed at the ECU with true
-body speed need not fail either endpoint; only braking transients can distinguish it.
-The speed snapshot catches an ignored `HardStop` driver (no launch) or reversed brake
-pedal sign (drive torque instead of braking). SoC differs between pack models under
-load; the initial SoC alone cannot catch an ignored `Thevenin` redeclaration.
+Four brakes request 4 * 2500 / 0.31 = 32.3 kN, above the 14.7 kN limit. With the ABS
+cycling, an effective 0.8 g and 0.15 s for torque buildup predict 19 + 27.61 / (0.8 * 9.81)
++ 0.15 ≈ 22.7 s. Below 1.5 m/s estimated speed the ABS passes full demand. As the wheels
+stop, the sampled references run down at up to 10 m/s² (0.05 m/s per tick). At 23 s both
+speeds must be 0 ± 0.02 m/s, catching ineffective brakes or a stale reference.
+
+The launch-and-coast snapshot stops at brake onset: it checks driver redeclaration, torque
+direction and energy draw without pinning the phase of a sampled ABS cycle. The ECU traces
+the wheel estimate, rather than the body speed, while the driven wheels are slipping.
 
 ## Parameters:
 

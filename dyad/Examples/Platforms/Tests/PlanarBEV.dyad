@@ -1,30 +1,23 @@
 """
-Straight, level hard stop, with full throttle until 9 s, coast until 19 s, then full brake.
-The inherited driver is redeclared as `Driver.HardStop`.
-`motion.vx` starts at 0 because the chassis starts at rest; this catches a rolling start.
-`battery.SoC` starts at 0.9 by the pack's coulomb-counted initial condition; this checks
-initial charge, not which pack is installed.
+Straight, level hard stop: full throttle to 9 s, coast to 19 s, then full braking.
+The chassis starts from rest (`motion.vx = 0`, catches a rolling start) and the pack starts at
+its specified charge (`battery.SoC = 0.9`, catches an incorrect initial charge).
 
-The effective mass is 1500 + (4 * 1 + 0.05 * 8.193²) / 0.31² = 1577 kg. At full torque
-F = 320 * 8.193 / 0.31 = 8.46 kN, capped by 8.17 kN front-axle static grip. Base speed
-is (110 kW / 320 N m) * 0.31 / 8.193 = 13.0 m/s. Above that, use F = 110 kW / v.
-Subtract rolling resistance 0.012 * 1500 * 9.80665 = 177 N and drag 0.378 v² N.
-Integrating those two acceleration phases gives about 31 m/s at 9 s in the no-spin,
-nominal-voltage approximation; the first snapshot gives about 25.1 m/s. The Rint pack sags
-by about 34 V at the current ceiling, reducing shaft power to roughly 96 kW. A separate
-run of the same model gave 29.32 m/s, with equal front wheel speeds and negligible yaw;
-that is consistent with the sag-corrected 29 m/s estimate. The launch sits near the
-front tires' adhesion peak, where wheel spin can select a different traction trajectory.
+Reflect the wheel and rotor inertias: 1500 + (4 + 0.05 * 8.193²) / 0.31² = 1577 kg.
+Use 320 * 8.193 / 0.31 = 8.46 kN, clipped to 8.17 kN front grip, then P/v above base
+speed (~13 m/s). Subtract 177 N rolling resistance and 0.378 v² N drag. Integrating gives
+31.4 m/s at 9 s for 110 kW and 29.32 m/s on Dyad 3.6.0 with the Rint pack. Near unit
+converter duty, about 332 A plus converter and auxiliary draw gives 34 V sag across 0.1 ohm.
+At about 316 V, subtract 0.05 * 332² ≈ 5.5 kW copper loss, about 0.9 kW converter loss
+and about 1 kW of mechanical losses from 316 * 332 W: roughly 97 kW at the shaft. This
+puts the hand launch estimate at about 29.7 m/s, before throttle lag and tire slip.
 
-For the faster launch, 29.4 m/s including the throttle lag, the same flat-road coast
-law bounds speed at 19 s to about 26.4 m/s. Four brakes
-at 2500 N m request 32.3 kN, above the 14.7 kN tire peak; sliding grip alone is 11.8 kN.
-ABS regulates around adhesion. A mean deceleration of about 9.8 m/s² once
-the brakes build over the first 0.2 s gives roughly 2.7 s to stop, plus buildup. No friction brakes
-would leave the car moving: regen alone reaches at most 8.46 kN and less than 3.6 kN
-at brake onset. The final speed check (0 ± 0.02 m/s) detects that fault. The speed
-snapshot detects an ignored `HardStop` slot (no launch) or reversed brake pedal sign
-(drive torque instead of braking); SoC snapshots check the corresponding energy draw.
+Coasting from 29.32 m/s with the same losses predicts 26.34 m/s at 19 s (26.26 m/s simulated).
+The four brakes request 4 * 2500 / 0.31 = 32.3 kN; peak grip is 14.7 kN. Braking near that
+peak gives about 2.7 s to stop plus torque buildup. The final speed must be 0 ± 0.02 m/s;
+regen alone, limited by 97 kW / 26.26 m/s at onset, cannot stop the car in 3 s. The speed
+snapshot detects a missing HardStop driver or a reversed torque command; SoC tracks the
+corresponding pack energy draw (0.893429 at 22 s).
 """
 test component PlanarBEV
   extends VehicleComponents.Examples.Platforms.PlanarBEV(driver = VehicleComponents.Driver.HardStop())
