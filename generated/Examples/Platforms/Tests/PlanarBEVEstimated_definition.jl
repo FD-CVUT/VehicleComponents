@@ -20,11 +20,12 @@ The reflected mass is 1500 + (4 + 0.05 * 8.193²) / 0.31² = 1577 kg. Tractive f
 then P/v. Subtract 177 N rolling resistance and 0.378 v² N drag. At about 332 A the
 Thevenin pack loses 33–34 V in series resistance and up to 332 * 0.08375 * (1 - exp(-9/25.7))
 ≈ 8 V in polarization during acceleration. Near unit duty its loaded voltage is about
-350–352 V, so converter output is about 350–352 V times 332 A. Subtract 5.5 kW copper loss and 1 kW mechanical loss for 110–111 kW
-at the shaft. The no-spin estimate is 31.4 m/s at 9 s (30.86 m/s simulated on Dyad 3.6.0
-with throttle lag and tire slip). Integrating `1577 dv/dt = -177 - 0.378 v²` from that launch
-speed for 10 s gives 27.69 m/s at 19 s (27.61 m/s simulated). Use 27.69 ± 0.1 m/s
-for the endpoint, allowing the coast-law error while retaining the tighter speed snapshot.
+350–352 V, so converter output is about 350–352 V times 332 A. Subtract 5.5 kW copper loss
+and 1 kW mechanical loss for 110–111 kW at the shaft. The no-spin estimate is 31.4 m/s at
+9 s (30.86 m/s simulated on Dyad 3.6.0 with throttle lag and tire slip). Integrating
+`1577 dv/dt = -177 - 0.378 v²` from that launch speed for 10 s gives 27.69 m/s at 19 s
+(27.61 m/s simulated). Use 27.69 ± 0.1 m/s for the endpoint, allowing the coast-law error
+while retaining the tighter speed snapshot.
 
 Four brakes request 4 * 2500 / 0.31 = 32.3 kN, above the 14.7 kN limit. With the ABS
 cycling, an effective 0.8 g and 0.15 s for torque buildup predict 19 + 27.61 / (0.8 * 9.81)
@@ -36,6 +37,10 @@ The 23 s stop checks catch a fallback to CoastDown: the drivers give the same co
 before brake onset.
 The launch-and-coast snapshot checks torque direction and pack draw without pinning the
 phase of a sampled ABS cycle.
+The regen-onset case runs to 19.2 s, the first 0.2 s of braking, before the ABS phase matters.
+The blend sends the machine about -30 N m as the brake demand builds, until the hold withdraws
+regen, and SoC rises by about 1.75e-5 from 19.0 s to 19.2 s, over 17 times its 1e-6 tolerance.
+Lost regen leaves SoC falling under the 300 W aux load; a flipped regen sign drains it faster.
 The ECU snapshot checks that it uses the wheel estimate, not the measured body speed:
 they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
 

@@ -55,3 +55,20 @@ __dyad_run_test_case!(
     (m -> m.ecu.vx, "ecu.vx", 0.02, 1e-5),
   ],
 )
+__dyad_run_test_case!(
+  VehicleComponents.Examples.Platforms.Tests.PlanarBEVEstimated,
+  "regen_onset for VehicleComponents.Examples.Platforms.Tests.PlanarBEVEstimated";
+  case_name="regen_onset",
+  component_stem="PlanarBEVEstimated",
+  module_path=String["Examples", "Platforms", "Tests"],
+  start=0e+0,
+  stop=1.92e+1,
+  abstol=1e-6,
+  reltol=1e-6,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}(),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[],
+  expected_final=Tuple[],
+  signals=Tuple[(m -> m.battery.SoC, "battery.SoC", 0.000001, 0)],
+)
