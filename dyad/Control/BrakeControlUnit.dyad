@@ -15,7 +15,7 @@ component BrakeControlUnit
   demand = RealInput(units = "N.m") {
     "Dyad": {
       "placement": {
-        "icon": {"x1": -50, "x2": 50, "y1": 50, "y2": 150},
+        "icon": {"x1": -30, "x2": 30, "y1": 70, "y2": 130},
         "diagram": {"x1": -50, "x2": 50, "y1": 50, "y2": 150}
       }
     }
@@ -23,7 +23,7 @@ component BrakeControlUnit
   delta_sw = RealInput(units = "rad") {
     "Dyad": {
       "placement": {
-        "icon": {"x1": -50, "x2": 50, "y1": 165, "y2": 265},
+        "icon": {"x1": -30, "x2": 30, "y1": 185, "y2": 245},
         "diagram": {"x1": -50, "x2": 50, "y1": 175, "y2": 275}
       }
     }
@@ -31,7 +31,7 @@ component BrakeControlUnit
   r = RealInput(units = "rad/s") {
     "Dyad": {
       "placement": {
-        "icon": {"x1": -50, "x2": 50, "y1": 280, "y2": 380},
+        "icon": {"x1": -30, "x2": 30, "y1": 300, "y2": 360},
         "diagram": {"x1": -50, "x2": 50, "y1": 300, "y2": 400}
       }
     }
@@ -39,7 +39,7 @@ component BrakeControlUnit
   vx = RealInput(units = "m/s") {
     "Dyad": {
       "placement": {
-        "icon": {"x1": -50, "x2": 50, "y1": 395, "y2": 495},
+        "icon": {"x1": -30, "x2": 30, "y1": 415, "y2": 475},
         "diagram": {"x1": -50, "x2": 50, "y1": 425, "y2": 525}
       }
     }
@@ -47,7 +47,7 @@ component BrakeControlUnit
   kappa_fl = RealInput() {
     "Dyad": {
       "placement": {
-        "icon": {"x1": -50, "x2": 50, "y1": 510, "y2": 610},
+        "icon": {"x1": -30, "x2": 30, "y1": 530, "y2": 590},
         "diagram": {"x1": -50, "x2": 50, "y1": 550, "y2": 650}
       }
     }
@@ -55,7 +55,7 @@ component BrakeControlUnit
   kappa_fr = RealInput() {
     "Dyad": {
       "placement": {
-        "icon": {"x1": -50, "x2": 50, "y1": 625, "y2": 725},
+        "icon": {"x1": -30, "x2": 30, "y1": 645, "y2": 705},
         "diagram": {"x1": -50, "x2": 50, "y1": 675, "y2": 775}
       }
     }
@@ -63,7 +63,7 @@ component BrakeControlUnit
   kappa_rl = RealInput() {
     "Dyad": {
       "placement": {
-        "icon": {"x1": -50, "x2": 50, "y1": 740, "y2": 840},
+        "icon": {"x1": -30, "x2": 30, "y1": 760, "y2": 820},
         "diagram": {"x1": -50, "x2": 50, "y1": 800, "y2": 900}
       }
     }
@@ -71,7 +71,7 @@ component BrakeControlUnit
   kappa_rr = RealInput() {
     "Dyad": {
       "placement": {
-        "icon": {"x1": -50, "x2": 50, "y1": 855, "y2": 955},
+        "icon": {"x1": -30, "x2": 30, "y1": 875, "y2": 935},
         "diagram": {"x1": -50, "x2": 50, "y1": 925, "y2": 1025}
       }
     }
@@ -79,7 +79,7 @@ component BrakeControlUnit
   tau_fl = RealOutput(units = "N.m") {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 950, "x2": 1050, "y1": 50, "y2": 150},
+        "icon": {"x1": 970, "x2": 1030, "y1": 70, "y2": 130},
         "diagram": {"x1": 1700, "x2": 1800, "y1": 250, "y2": 350}
       }
     }
@@ -87,7 +87,7 @@ component BrakeControlUnit
   tau_fr = RealOutput(units = "N.m") {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 950, "x2": 1050, "y1": 250, "y2": 350},
+        "icon": {"x1": 970, "x2": 1030, "y1": 270, "y2": 330},
         "diagram": {"x1": 1700, "x2": 1800, "y1": 400, "y2": 500}
       }
     }
@@ -95,7 +95,7 @@ component BrakeControlUnit
   tau_rl = RealOutput(units = "N.m") {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 950, "x2": 1050, "y1": 450, "y2": 550},
+        "icon": {"x1": 970, "x2": 1030, "y1": 470, "y2": 530},
         "diagram": {"x1": 1700, "x2": 1800, "y1": 550, "y2": 650}
       }
     }
@@ -103,7 +103,7 @@ component BrakeControlUnit
   tau_rr = RealOutput(units = "N.m") {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 950, "x2": 1050, "y1": 650, "y2": 750},
+        "icon": {"x1": 970, "x2": 1030, "y1": 670, "y2": 730},
         "diagram": {"x1": 1700, "x2": 1800, "y1": 650, "y2": 750}
       }
     }
@@ -112,7 +112,7 @@ component BrakeControlUnit
   front_active = RealOutput() {
     "Dyad": {
       "placement": {
-        "icon": {"x1": 950, "x2": 1050, "y1": 850, "y2": 950},
+        "icon": {"x1": 970, "x2": 1030, "y1": 870, "y2": 930},
         "diagram": {"x1": 1700, "x2": 1800, "y1": 800, "y2": 900}
       }
     }

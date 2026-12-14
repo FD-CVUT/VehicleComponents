@@ -1,21 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
-  <path fill="#fff" stroke="#84bfed" stroke-width="8" d="M4 4h992v992H4z"/>
-  <path fill="none" stroke="#5757db" stroke-width="12"
-        d="M0 150 H170 M0 325 H170 M0 500 H170 M0 675 H170 M0 850 H170
-           M830 300 H1000 M830 700 H1000"/>
-  <rect x="170" y="110" width="660" height="780" rx="30" fill="#fff"
-        stroke="#141414" stroke-width="8"/>
-  <path fill="none" stroke="#bf0000" stroke-width="13"
-        d="M415 500 H505 L600 300 H830 M505 500 L600 700 H830"/>
-  <g fill="#50545a" font-family="DejaVu Sans, sans-serif" font-size="51">
-    <text x="198" y="170">τ_dem</text>
-    <text x="198" y="345">v</text>
-    <text x="198" y="520">ω</text>
-    <text x="198" y="695">τ_available</text>
-    <text x="198" y="865">P_charge</text>
-    <text x="800" y="280" text-anchor="end">τ_machine</text>
-    <text x="800" y="680" text-anchor="end">τ_friction</text>
-  </g>
-  <text x="610" y="815" font-family="DejaVu Sans, sans-serif" font-size="78"
-        text-anchor="middle">REGEN</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 1000" width="100%" height="100%" preserveAspectRatio="none">
+  <rect width="750" height="1000" fill="#fff" stroke="#84bfed" stroke-width="8"/>
+  <path d="M0 150.0 h38" stroke="#5757db" stroke-width="10"/>
+  <text x="50" y="166.0" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="48" fill="#50545a">tau_dem</text>
+  <path d="M0 325.0 h38" stroke="#5757db" stroke-width="10"/>
+  <text x="50" y="341.0" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="48" fill="#50545a">v</text>
+  <path d="M0 500.0 h38" stroke="#5757db" stroke-width="10"/>
+  <text x="50" y="516.0" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="48" fill="#50545a">omega</text>
+  <path d="M0 675.0 h38" stroke="#5757db" stroke-width="10"/>
+  <text x="50" y="691.0" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="48" fill="#50545a">tau_available</text>
+  <path d="M0 850.0 h38" stroke="#5757db" stroke-width="10"/>
+  <text x="50" y="866.0" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="48" fill="#50545a">P_charge</text>
+  <path d="M750 300.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="700" y="316.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="48" fill="#50545a">tau_machine</text>
+  <path d="M750 700.0 h-38" stroke="#5757db" stroke-width="10"/>
+  <text x="700" y="716.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="48" fill="#50545a">tau_friction</text>
+  <text x="375.0" y="60.0" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="53" fill="#bf0000">REGEN BLEND</text>
 </svg>
