@@ -3,6 +3,8 @@
 using Test, Random, VehicleComponents
 import DataInterpolationsND, ForwardDiff, OpenCRG
 
+using ModelingToolkit: Symbolics
+
 const R = VehicleComponents.Road
 const ROADS = "dyad://VehicleComponents/data/roads/"
 const OPENCRG = joinpath(@__DIR__, "data", "opencrg")
@@ -48,6 +50,25 @@ function node_error(road, path)
     replace!(data.phi, NaN => data.refline.start_phi)
     _, _, X, Y, z = OpenCRG.road_surface_grid(data)
     return maximum(abs(road(X[i,j], Y[i,j]) - z[i,j]) for i in axes(z,1), j in axes(z,2))
+end
+
+@testset "Road constants compare by value" begin
+    s1 = R.grip(ROADS * "uniform_mu.crg")
+    s2 = R.grip(ROADS * "uniform_mu.crg")
+    s3 = R.grip(ROADS * "uniform_low_mu.crg")
+    r1 = R.slope(ROADS * "flat_z.crg")
+    r2 = R.slope(ROADS * "flat_z.crg")
+    r3 = R.slope(ROADS * "ramp_z.crg")
+    for (a, b, c) in ((s1, s2, s3), (r1, r2, r3))
+        @test isequal(a, b)
+        @test hash(a) == hash(b)
+        @test !isequal(a, c)
+    end
+
+    # Rebuilding an equal road must not change its symbolic term's hash.
+    Symbolics.@variables x y psi
+    @test hash(R.lookup(s1, x, y)) == hash(R.lookup(s2, x, y))
+    @test hash(r1(x, y, psi)) == hash(r2(x, y, psi))
 end
 
 @testset "Grip: finite nodes and rejected unsupported geometry" begin

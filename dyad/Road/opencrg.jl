@@ -115,6 +115,13 @@ struct Surface <: Function
     blend::Float64
 end
 
+# Equal fitted roads must hash alike in symbolic equations; treat their arrays as read-only.
+surface_values(s::Surface) = (s.x0, s.y0, s.c, s.s, s.u0, s.u_breaks, s.v_breaks,
+    s.coefficients, s.center, s.heading, s.extent, s.default, s.blend)
+
+Base.hash(s::Surface, h::UInt) = hash(surface_values(s), hash(:Surface, h))
+Base.isequal(a::Surface, b::Surface) = isequal(surface_values(a), surface_values(b))
+
 (surface::Surface)(x, y) = lookup(surface, x, y)
 
 # Short form, so a symbolic `lookup(surface, x, y)` in an equation or an error prints one line.
@@ -295,6 +302,9 @@ differentiates, which [`mesh`](@ref) draws.
 struct SurfaceSlope <: Function
     height::Surface
 end
+
+Base.hash(road::SurfaceSlope, h::UInt) = hash(road.height, hash(:SurfaceSlope, h))
+Base.isequal(a::SurfaceSlope, b::SurfaceSlope) = isequal(a.height, b.height)
 
 (road::SurfaceSlope)(x, y, psi) = directional_slope(road.height, x, y, psi)
 

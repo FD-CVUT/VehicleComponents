@@ -75,6 +75,8 @@ whose variables carry default bindings, and each variant extends it and binds or
 (`Electrical.Battery.PartialCell`, `Rint`, `Thevenin`); a general variant may extend a simple one
 the same way (`ThermalThevenin extends Thevenin(R_s = missing, R_p = missing)`).
 
+**Parameters.** Do not mark a parameter that brings a Julia object such as an interpolator into an equation `final`: the inlined constant's identity hash can change generated code between builds.
+
 **Naming.** A name leaves out what its module path already says (`Chassis.Brakes.MasterCylinder`).
 Every public name is US English. Every rename of a course component gets its row in
 `MIGRATION.md`, the old-to-new name table.
