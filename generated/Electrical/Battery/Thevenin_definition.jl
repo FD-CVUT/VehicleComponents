@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   Thevenin(; name, soc_axis, ocv_data, R0, Q_nom, Ns, R1, tau1, __overrides)
+   Thevenin(; name, soc_axis, ocv_data, R0, Q_nom, Ns, R1, tau1, ocv_cell, __overrides)
 
 Battery cell or pack as a one-RC Thevenin equivalent circuit: an open-circuit voltage read from
 the state of charge, behind a series resistance and one RC polarization branch.
@@ -14,12 +14,13 @@ the state of charge, behind a series resistance and one RC polarization branch.
     dq1/dt = i - q1 / tau1,  v1 = R_p q1 / tau1
     dsoc/dt = -i / Q_nom
 
-`ocv_cell` interpolates `ocv_data` over `soc_axis` linearly and holds its end values outside
-them; the state of charge itself is not clamped. The RC branch is the resistance `R_p` (`R1` by
-default) in parallel with `C1 = tau1 / R_p`; `q1` is the charge on `C1` and `v1` the voltage
-across the branch. Written in charge, the branch stays right when an extension makes `R_p` vary,
-and with `R1 = 0` it holds `v1` at 0. The polarization starts relaxed (`q1` = 0); give another
-start at the declaration, `Thevenin(q1 = initial 500.0)`.
+By default, `ocv_cell` interpolates `ocv_data` over `soc_axis` linearly and holds its end values
+outside them; the state of charge itself is not clamped. Set `ocv_data` and `soc_axis` to change
+the curve, or override `ocv_cell` to supply a different interpolator. The RC branch is the
+resistance `R_p` (`R1` by default) in parallel with `C1 = tau1 / R_p`; `q1` is the charge on
+`C1` and `v1` the voltage across the branch. Written in charge, the branch stays right when an
+extension makes `R_p` vary, and with `R1 = 0` it holds `v1` at 0. The polarization starts
+relaxed (`q1` = 0); give another start at the declaration, `Thevenin(q1 = initial 500.0)`.
 
 `R0`, `R1` and `Q_nom` are the whole string's; `ocv_data` is one cell's, scaled by the `Ns`
 cells in series.
@@ -44,6 +45,7 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
 | `Ns`         | Cells in series                         | --  |   96.0 |
 | `R1`         | Polarization resistance at the reference state                         | Ω  |   0.1 * 1.34 / 1.60 |
 | `tau1`         | Polarization time constant                         | s  |   25.7 |
+| `ocv_cell`         |                          | --  |   BlockCompon...Constant()) |
 
 ## Connectors
 
@@ -64,7 +66,7 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
 | `R_p`         | Polarization resistance                         | Ω  |
 | `q1`         | Charge on the polarization capacitance                         | C  |
 """
-@component function Thevenin(; name = nothing, var"soc_axis"=[Float64(0.0), 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, Float64(1.0)], var"ocv_data"=[2.5, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.2], var"R0"=0.1, var"Q_nom"=40000.0 * 3600.0 / 350.0, var"Ns"=Float64(96.0), var"R1"=0.1 * 1.34 / 1.6, var"tau1"=25.7, __overrides = Dict{String, Any}())
+@component function Thevenin(; name = nothing, var"soc_axis"=[Float64(0.0), 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, Float64(1.0)], var"ocv_data"=[2.5, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.2], var"R0"=0.1, var"Q_nom"=40000.0 * 3600.0 / 350.0, var"Ns"=Float64(96.0), var"R1"=0.1 * 1.34 / 1.6, var"tau1"=25.7, var"ocv_cell"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -90,6 +92,10 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   haskey(__overrides, "Ns") && (Ns = pop!(__overrides, "Ns"))
   haskey(__overrides, "R1") && (R1 = pop!(__overrides, "R1"))
   haskey(__overrides, "tau1") && (tau1 = pop!(__overrides, "tau1"))
+  haskey(__overrides, "ocv_cell") && (ocv_cell = pop!(__overrides, "ocv_cell"))
+
+  ### Deferred keyword defaults (defaults referencing other keyword arguments)
+  isnothing(ocv_cell) && (ocv_cell = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationType.LinearInterpolation(), ocv_data, soc_axis, BlockComponents.Tables.ExtrapolationType.Constant()))
 
   ### Structural Parameters (functions)
 
@@ -100,7 +106,6 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
-  append!(__params, @parameters ocv_cell(::Real)::Real)
 
   ### Deferred assignment (default values that depend on final parameters)
 
@@ -120,9 +125,11 @@ chemistry (assumed). `R0` and `Q_nom` are `Rint`'s. `R1 / R0` = 1.34 / 1.60 and 
   __local__tau1 = tau1
   append!(__params, @parameters (tau1::Real), [description = "Polarization time constant", bounds = (1e-9, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, tau1, __local__tau1)
+  __local__ocv_cell = ocv_cell
+  append!(__params, @parameters ocv_cell(::Real)::Real)
+  __dyad_seed_parameter!(__initial_conditions, __bindings, ocv_cell, __local__ocv_cell)
 
   ### Final Parameters (assignments)
-  __bindings[ocv_cell] = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationType.LinearInterpolation(), ocv_data, soc_axis, BlockComponents.Tables.ExtrapolationType.Constant())
 
   ### Final Path Parameters
   append!(__vars, @variables (SoC(t)::Real), [output = true])

@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   ThermalThevenin(; name, soc_axis, ocv_data, R0, Q_nom, Ns, R1, tau1, Ea, Tref, __overrides)
+   ThermalThevenin(; name, soc_axis, ocv_data, R0, Q_nom, Ns, R1, tau1, ocv_cell, Ea, Tref, __overrides)
 
 `Thevenin` cell or pack whose resistances follow its temperature, with the heat they dissipate
 delivered to a heat port.
@@ -36,6 +36,7 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
 | `Ns`         | Cells in series                         | --  |   96.0 |
 | `R1`         | Polarization resistance at the reference state                         | Ω  |   0.1 * 1.34 / 1.60 |
 | `tau1`         | Polarization time constant                         | s  |   25.7 |
+| `ocv_cell`         |                          | --  |   BlockCompon...Constant()) |
 | `Ea`         | Activation energy of the resistances [J/mol]                         | --  |   12500.0 |
 | `Tref`         | Temperature at which the resistances are R0 and R1                         | K  |   298.15 |
 
@@ -61,7 +62,7 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
 | `f`         | Arrhenius factor of the resistances, 1 at Tref                         | --  |
 | `dissipated`         | Heat dissipated in the resistances                         | W  |
 """
-@component function ThermalThevenin(; name = nothing, var"soc_axis"=[Float64(0.0), 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, Float64(1.0)], var"ocv_data"=[2.5, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.2], var"R0"=0.1, var"Q_nom"=40000.0 * 3600.0 / 350.0, var"Ns"=Float64(96.0), var"R1"=0.1 * 1.34 / 1.6, var"tau1"=25.7, var"Ea"=Float64(12500.0), var"Tref"=298.15, __overrides = Dict{String, Any}())
+@component function ThermalThevenin(; name = nothing, var"soc_axis"=[Float64(0.0), 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, Float64(1.0)], var"ocv_data"=[2.5, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.2], var"R0"=0.1, var"Q_nom"=40000.0 * 3600.0 / 350.0, var"Ns"=Float64(96.0), var"R1"=0.1 * 1.34 / 1.6, var"tau1"=25.7, var"Ea"=Float64(12500.0), var"Tref"=298.15, var"ocv_cell"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -89,6 +90,10 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   haskey(__overrides, "tau1") && (tau1 = pop!(__overrides, "tau1"))
   haskey(__overrides, "Ea") && (Ea = pop!(__overrides, "Ea"))
   haskey(__overrides, "Tref") && (Tref = pop!(__overrides, "Tref"))
+  haskey(__overrides, "ocv_cell") && (ocv_cell = pop!(__overrides, "ocv_cell"))
+
+  ### Deferred keyword defaults (defaults referencing other keyword arguments)
+  isnothing(ocv_cell) && (ocv_cell = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationType.LinearInterpolation(), ocv_data, soc_axis, BlockComponents.Tables.ExtrapolationType.Constant()))
 
   ### Structural Parameters (functions)
 
@@ -99,7 +104,6 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
-  append!(__params, @parameters ocv_cell(::Real)::Real)
   append!(__params, @parameters (Rg::Real), [description = "Universal gas constant [J/(mol K)]", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
@@ -120,6 +124,9 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   __local__tau1 = tau1
   append!(__params, @parameters (tau1::Real), [description = "Polarization time constant", bounds = (1e-9, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, tau1, __local__tau1)
+  __local__ocv_cell = ocv_cell
+  append!(__params, @parameters ocv_cell(::Real)::Real)
+  __dyad_seed_parameter!(__initial_conditions, __bindings, ocv_cell, __local__ocv_cell)
   __local__Ea = Ea
   append!(__params, @parameters (Ea::Real), [description = "Activation energy of the resistances [J/mol]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Ea, __local__Ea)
@@ -128,7 +135,6 @@ Defaults are `Thevenin`'s. `Ea` = 12.5 kJ/mol and `Tref` = 25 C come with the OR
   __dyad_seed_parameter!(__initial_conditions, __bindings, Tref, __local__Tref)
 
   ### Final Parameters (assignments)
-  __bindings[ocv_cell] = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationType.LinearInterpolation(), ocv_data, soc_axis, BlockComponents.Tables.ExtrapolationType.Constant())
   __bindings[Rg] = 8.314
 
   ### Final Path Parameters

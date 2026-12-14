@@ -6,12 +6,13 @@ the state of charge, behind a series resistance and one RC polarization branch.
     dq1/dt = i - q1 / tau1,  v1 = R_p q1 / tau1
     dsoc/dt = -i / Q_nom
 
-`ocv_cell` interpolates `ocv_data` over `soc_axis` linearly and holds its end values outside
-them; the state of charge itself is not clamped. The RC branch is the resistance `R_p` (`R1` by
-default) in parallel with `C1 = tau1 / R_p`; `q1` is the charge on `C1` and `v1` the voltage
-across the branch. Written in charge, the branch stays right when an extension makes `R_p` vary,
-and with `R1 = 0` it holds `v1` at 0. The polarization starts relaxed (`q1` = 0); give another
-start at the declaration, `Thevenin(q1 = initial 500.0)`.
+By default, `ocv_cell` interpolates `ocv_data` over `soc_axis` linearly and holds its end values
+outside them; the state of charge itself is not clamped. Set `ocv_data` and `soc_axis` to change
+the curve, or override `ocv_cell` to supply a different interpolator. The RC branch is the
+resistance `R_p` (`R1` by default) in parallel with `C1 = tau1 / R_p`; `q1` is the charge on
+`C1` and `v1` the voltage across the branch. Written in charge, the branch stays right when an
+extension makes `R_p` vary, and with `R1 = 0` it holds `v1` at 0. The polarization starts
+relaxed (`q1` = 0); give another start at the declaration, `Thevenin(q1 = initial 500.0)`.
 
 `R0`, `R1` and `Q_nom` are the whole string's; `ocv_data` is one cell's, scaled by the `Ns`
 cells in series.
@@ -37,7 +38,7 @@ component Thevenin
   structural parameter soc_axis::Real[:] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
   "Cell open-circuit voltage at each breakpoint [V]"
   structural parameter ocv_data::Real[:] = [2.500, 3.296, 3.485, 3.581, 3.667, 3.751, 3.841, 3.948, 4.042, 4.097, 4.200]
-  final parameter ocv_cell::BlockComponents.Tables.Real2RealInterpolator = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationType.LinearInterpolation(), ocv_data, soc_axis, BlockComponents.Tables.ExtrapolationType.Constant())
+  parameter ocv_cell::BlockComponents.Tables.Real2RealInterpolator = BlockComponents.Tables.dataset_interpolation(BlockComponents.Tables.InterpolationType.LinearInterpolation(), ocv_data, soc_axis, BlockComponents.Tables.ExtrapolationType.Constant())
   "Polarization resistance"
   variable R_p::Resistance = R1
   "Charge on the polarization capacitance"
