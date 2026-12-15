@@ -1,0 +1,145 @@
+"""
+Compare the bus estimator against the scalar core when the front-left wheel locks and the other
+three decelerate by different amounts. Measured speed and slips do not describe the estimate.
+`err_bus_vx` detects a wrong estimate-bus speed; `err_scalar_vx` detects a wrong regen speed.
+Each `err_kappa_*` detects a cross-wired spin or slip signal for that wheel.
+"""
+test component WheelEstimator
+  measured = VehicleComponents.Body.Planar.CarBus()
+  wheel_fl = BlockComponents.Sources.Step(offset = 80.0, height = -80.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 100, "y2": 200}}}
+  }
+  wheel_fr = BlockComponents.Sources.Step(offset = 64.0, height = -16.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 350, "y2": 450}}}
+  }
+  wheel_rl = BlockComponents.Sources.Step(offset = 96.0, height = -36.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 600, "y2": 700}}}
+  }
+  wheel_rr = BlockComponents.Sources.Step(offset = 48.0, height = -8.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 850, "y2": 950}}}
+  }
+  reference = VehicleComponents.Control.WheelEstimator(radius = 0.25, dt = 0.004) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 600, "y2": 700}}}
+  }
+  dut = VehicleComponents.Control.Bus.WheelEstimator(radius = 0.25, dt = 0.004) {
+    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 900, "y2": 1000}}}
+  }
+  variable err_bus_vx::Real
+  variable err_scalar_vx::Real
+  variable err_kappa_fl::Real
+  variable err_kappa_fr::Real
+  variable err_kappa_rl::Real
+  variable err_kappa_rr::Real
+relations
+  connect(measured, dut.bus) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 500, "y": 850}, {"x": 450, "y": 850}, {"x": 450, "y": 950}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(wheel_fl.y, reference.omega_fl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 150}, {"x": 300, "y": 620}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_fr.y, reference.omega_fr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 250, "y": 400}, {"x": 250, "y": 640}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_rl.y, reference.omega_rl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 650}, {"x": 300, "y": 660}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_rr.y, reference.omega_rr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 900}, {"x": 300, "y": 680}], "E": 2}],
+      "path": {}
+    }
+  }
+  measured.vx = 7.0
+  measured.vy = 0.0
+  measured.r = 0.0
+  measured.ax = 0.0
+  measured.ay = 0.0
+  measured.x = 0.0
+  measured.y = 0.0
+  measured.psi = 0.0
+  measured.beta = 0.0
+  measured.delta_sw = 0.0
+  measured.kappa_fl = 0.02
+  measured.kappa_fr = 0.02
+  measured.kappa_rl = 0.02
+  measured.kappa_rr = 0.02
+  measured.alpha_fl = 0.0
+  measured.alpha_fr = 0.0
+  measured.alpha_rl = 0.0
+  measured.alpha_rr = 0.0
+  measured.omega_fl = wheel_fl.y
+  measured.omega_fr = wheel_fr.y
+  measured.omega_rl = wheel_rl.y
+  measured.omega_rr = wheel_rr.y
+  err_bus_vx = dut.estimate.vx - reference.vx
+  err_scalar_vx = dut.vx - reference.vx
+  err_kappa_fl = dut.estimate.kappa_fl - reference.kappa_fl
+  err_kappa_fr = dut.estimate.kappa_fr - reference.kappa_fr
+  err_kappa_rl = dut.estimate.kappa_rl - reference.kappa_rl
+  err_kappa_rr = dut.estimate.kappa_rr - reference.kappa_rr
+metadata {
+  "Dyad": {
+    "tests": {
+      "locking_wheel": {
+        "stop": 0.017,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {},
+        "atol": {
+          "err_bus_vx": 1.0e-8,
+          "err_scalar_vx": 1.0e-8,
+          "err_kappa_fl": 1.0e-8,
+          "err_kappa_fr": 1.0e-8,
+          "err_kappa_rl": 1.0e-8,
+          "err_kappa_rr": 1.0e-8
+        },
+        "rtol": {
+          "err_bus_vx": 0.0,
+          "err_scalar_vx": 0.0,
+          "err_kappa_fl": 0.0,
+          "err_kappa_fr": 0.0,
+          "err_kappa_rl": 0.0,
+          "err_kappa_rr": 0.0
+        },
+        "expect": {
+          "initial": {
+            "err_bus_vx": 0.0,
+            "err_scalar_vx": 0.0,
+            "err_kappa_fl": 0.0,
+            "err_kappa_fr": 0.0,
+            "err_kappa_rl": 0.0,
+            "err_kappa_rr": 0.0
+          },
+          "final": {
+            "err_bus_vx": 0.0,
+            "err_scalar_vx": 0.0,
+            "err_kappa_fl": 0.0,
+            "err_kappa_fr": 0.0,
+            "err_kappa_rl": 0.0,
+            "err_kappa_rr": 0.0
+          }
+        }
+      }
+    }
+  }
+}
+end

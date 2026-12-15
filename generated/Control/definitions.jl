@@ -205,6 +205,8 @@ end
 
 include("BrakeControlUnit_definition.jl")
 include("CruiseController_definition.jl")
+include("EstimateBusIn_definition.jl")
+include("EstimateBus_definition.jl")
 include("RegenBlendController_definition.jl")
 include("RegenWithdrawal_definition.jl")
 include("WheelEstimator_definition.jl")

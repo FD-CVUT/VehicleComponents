@@ -23,6 +23,7 @@ include("RegenWithdrawal_test.jl")
 include("WheelEstimator_test.jl")
 end
 include("ABS/tests.jl")
+include("Bus/tests.jl")
 include("ESP/tests.jl")
 include("Helpers/tests.jl")
 include("TCS/tests.jl")

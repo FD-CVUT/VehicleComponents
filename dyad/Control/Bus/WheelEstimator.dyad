@@ -1,0 +1,29 @@
+"""
+Bus interface to `Control.WheelEstimator`. It reads only the four measured wheel spin
+speeds on `CarBus` and sends estimated forward speed and slips on `EstimateBus`, not the
+measured speed or slips. The bus brake controller uses these estimates only in estimated
+mode. The scalar `vx` repeats the estimated forward speed for the regen blend, shaft-speed
+gain, and ABS regen hold in `Examples.Platforms.PlanarBEVEstimated`.
+"""
+component WheelEstimator
+  bus = VehicleComponents.Body.Planar.CarBusIn() {"Dyad": {"placement": {"icon": {"x1": -30, "x2": 30, "y1": 470, "y2": 530}, "diagram": {"x1": 30, "x2": 70, "y1": 280, "y2": 320}}}}
+  estimate = VehicleComponents.Control.EstimateBus() {"Dyad": {"placement": {"icon": {"x1": 970, "x2": 1030, "y1": 270, "y2": 330}, "diagram": {"x1": 630, "x2": 670, "y1": 200, "y2": 240}}}}
+  vx = RealOutput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": 970, "x2": 1030, "y1": 720, "y2": 780}, "diagram": {"x1": 630, "x2": 670, "y1": 440, "y2": 480}}}}
+  structural parameter dt::Time(min = eps(1.0)) = 0.005
+  parameter radius::Length = 0.31
+  core = VehicleComponents.Control.WheelEstimator(dt = dt, radius = radius) {"Dyad": {"placement": {"diagram": {"x1": 250, "x2": 570, "y1": 100, "y2": 500}}}}
+relations
+  core.omega_fl = bus.omega_fl
+  core.omega_fr = bus.omega_fr
+  core.omega_rl = bus.omega_rl
+  core.omega_rr = bus.omega_rr
+  estimate.vx = core.vx
+  estimate.kappa_fl = core.kappa_fl
+  estimate.kappa_fr = core.kappa_fr
+  estimate.kappa_rl = core.kappa_rl
+  estimate.kappa_rr = core.kappa_rr
+  connect(core.vx, vx) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Bus/WheelEstimator.svg"}}
+}
+end

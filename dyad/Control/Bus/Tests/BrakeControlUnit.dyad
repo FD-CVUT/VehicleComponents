@@ -1,0 +1,201 @@
+"""
+Compare the bus ECU with the scalar core during an ESP correction and a developing ABS release.
+The estimated case puts near-zero speed and non-braking slips on the measured bus: a wrong speed
+source disables ESP and ABS, and a wrong slip source suppresses wheel-specific intervention.
+Use a non-default clock and demand limit on both paths to exercise parameter forwarding.
+
+Each `err_tau_*` detects a wrong wheel torque (including a swapped command or slip channel).
+`err_front_active` detects lost or spurious front intervention, which would change regen withdrawal.
+"""
+test component BrakeControlUnit
+  structural parameter estimated::Boolean = false
+  measured = VehicleComponents.Body.Planar.CarBus() {"Dyad": {"placement": {"diagram": {"x1": 475, "x2": 525, "y1": 425, "y2": 475}}}}
+  estimates = VehicleComponents.Control.EstimateBus() if estimated {"Dyad": {"placement": {"diagram": {"x1": 475, "x2": 525, "y1": 455, "y2": 505}}}}
+  demand = BlockComponents.Sources.Step(height = 420.0, start_time = 0.0025) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 250, "y2": 350}}}
+  }
+  slip_fl = BlockComponents.Sources.Step(height = -0.65, start_time = 0.021) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 100, "y2": 200}}}
+  }
+  slip_fr = BlockComponents.Sources.Step(height = -0.30, start_time = 0.029) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 350, "y2": 450}}}
+  }
+  slip_rl = BlockComponents.Sources.Step(height = -0.42, start_time = 0.013) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 600, "y2": 700}}}
+  }
+  slip_rr = BlockComponents.Sources.Step(height = -0.15, start_time = 0.037) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 850, "y2": 950}}}
+  }
+  reference = VehicleComponents.Control.BrakeControlUnit(dt = 0.004, T_max = 600.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 100, "y2": 200}}}
+  }
+  dut = VehicleComponents.Control.Bus.BrakeControlUnit(estimated = estimated, dt = 0.004, T_max = 600.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 400, "y2": 500}}}
+  }
+  variable err_tau_fl::Real
+  variable err_tau_fr::Real
+  variable err_tau_rl::Real
+  variable err_tau_rr::Real
+  variable err_front_active::Real
+relations
+  connect(measured, dut.bus) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(demand.y, dut.demand) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 550, "y": 300}, {"x": 550, "y": 410}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(demand.y, reference.demand) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 550, "y": 300}, {"x": 550, "y": 110}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  reference.delta_sw = measured.delta_sw
+  reference.r = measured.r
+  if estimated
+    connect(estimates, dut.estimate) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+    estimates.vx = 20.0
+    measured.vx = 0.5
+    estimates.kappa_fl = slip_fl.y
+    estimates.kappa_fr = slip_fr.y
+    estimates.kappa_rl = slip_rl.y
+    estimates.kappa_rr = slip_rr.y
+    measured.kappa_fl = 0.02
+    measured.kappa_fr = 0.02
+    measured.kappa_rl = 0.02
+    measured.kappa_rr = 0.02
+    reference.vx = estimates.vx
+    reference.kappa_fl = estimates.kappa_fl
+    reference.kappa_fr = estimates.kappa_fr
+    reference.kappa_rl = estimates.kappa_rl
+    reference.kappa_rr = estimates.kappa_rr
+  else
+    measured.vx = 20.0
+    measured.kappa_fl = slip_fl.y
+    measured.kappa_fr = slip_fr.y
+    measured.kappa_rl = slip_rl.y
+    measured.kappa_rr = slip_rr.y
+    reference.vx = measured.vx
+    reference.kappa_fl = measured.kappa_fl
+    reference.kappa_fr = measured.kappa_fr
+    reference.kappa_rl = measured.kappa_rl
+    reference.kappa_rr = measured.kappa_rr
+  end
+  measured.vy = 0.0
+  measured.r = 0.30
+  measured.ax = 0.0
+  measured.ay = 0.0
+  measured.x = 0.0
+  measured.y = 0.0
+  measured.psi = 0.0
+  measured.beta = 0.0
+  measured.delta_sw = 0.5624768
+  measured.alpha_fl = 0.0
+  measured.alpha_fr = 0.0
+  measured.alpha_rl = 0.0
+  measured.alpha_rr = 0.0
+  measured.omega_fl = 0.0
+  measured.omega_fr = 0.0
+  measured.omega_rl = 0.0
+  measured.omega_rr = 0.0
+  err_tau_fl = dut.tau_fl - reference.tau_fl
+  err_tau_fr = dut.tau_fr - reference.tau_fr
+  err_tau_rl = dut.tau_rl - reference.tau_rl
+  err_tau_rr = dut.tau_rr - reference.tau_rr
+  err_front_active = dut.front_active - reference.front_active
+metadata {
+  "Dyad": {
+    "tests": {
+      "measured": {
+        "stop": 0.041,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {},
+        "atol": {
+          "err_tau_fl": 1.0e-6,
+          "err_tau_fr": 1.0e-6,
+          "err_tau_rl": 1.0e-6,
+          "err_tau_rr": 1.0e-6,
+          "err_front_active": 1.0e-6
+        },
+        "rtol": {
+          "err_tau_fl": 0.0,
+          "err_tau_fr": 0.0,
+          "err_tau_rl": 0.0,
+          "err_tau_rr": 0.0,
+          "err_front_active": 0.0
+        },
+        "expect": {
+          "initial": {
+            "err_tau_fl": 0.0,
+            "err_tau_fr": 0.0,
+            "err_tau_rl": 0.0,
+            "err_tau_rr": 0.0,
+            "err_front_active": 0.0
+          },
+          "final": {
+            "err_tau_fl": 0.0,
+            "err_tau_fr": 0.0,
+            "err_tau_rl": 0.0,
+            "err_tau_rr": 0.0,
+            "err_front_active": 0.0
+          },
+          "signals": ["err_tau_fl", "err_tau_fr", "err_tau_rl", "err_tau_rr", "err_front_active"]
+        }
+      },
+      "estimated": {
+        "stop": 0.041,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"estimated": true},
+        "atol": {
+          "err_tau_fl": 1.0e-6,
+          "err_tau_fr": 1.0e-6,
+          "err_tau_rl": 1.0e-6,
+          "err_tau_rr": 1.0e-6,
+          "err_front_active": 1.0e-6
+        },
+        "rtol": {
+          "err_tau_fl": 0.0,
+          "err_tau_fr": 0.0,
+          "err_tau_rl": 0.0,
+          "err_tau_rr": 0.0,
+          "err_front_active": 0.0
+        },
+        "expect": {
+          "initial": {
+            "err_tau_fl": 0.0,
+            "err_tau_fr": 0.0,
+            "err_tau_rl": 0.0,
+            "err_tau_rr": 0.0,
+            "err_front_active": 0.0
+          },
+          "final": {
+            "err_tau_fl": 0.0,
+            "err_tau_fr": 0.0,
+            "err_tau_rl": 0.0,
+            "err_tau_rr": 0.0,
+            "err_front_active": 0.0
+          },
+          "signals": ["err_tau_fl", "err_tau_fr", "err_tau_rl", "err_tau_rr", "err_front_active"]
+        }
+      }
+    }
+  }
+}
+end

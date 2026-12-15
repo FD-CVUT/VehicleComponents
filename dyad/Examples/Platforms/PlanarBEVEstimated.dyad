@@ -38,8 +38,7 @@ partial component PlanarBEVEstimated
   road = VehicleComponents.Body.Planar.RoadGrade() {^road}
   tire = BlockComponents.Sources.Constant(k = 0.012) {^tire}
   world = MultibodyComponents.PlanarMechanics.World(g = 0.0) {^world}
-  motion = VehicleComponents.Body.Planar.BusOut() {^motion}
-  estimator = VehicleComponents.Control.WheelEstimator(radius = radius) {^estimator}
+  estimator = VehicleComponents.Control.Bus.WheelEstimator(radius = radius) {^estimator}
   "Slip-independent shaft speed for the regen power limit"
   shaft_speed = BlockComponents.Math.Gain(k = ratio / radius) {^shaft_speed}
   blend = VehicleComponents.Control.RegenBlendController() {^blend}
@@ -49,7 +48,7 @@ partial component PlanarBEVEstimated
   "Battery charge-power limit (INL)"
   charge_limit = BlockComponents.Math.Gain(k = 80.5e3) {^charge_limit}
   per_wheel = BlockComponents.Math.Gain(k = ratio / 4.0) {^per_wheel}
-  ecu = VehicleComponents.Control.BrakeControlUnit(radius = radius, T_max = T_full) {^ecu}
+  ecu = VehicleComponents.Control.Bus.BrakeControlUnit(estimated = true, radius = radius, T_max = T_full) {^ecu}
   actuator_fl = VehicleComponents.Chassis.Wheel.BrakeActuator(tau_max = T_full) {^actuator_fl}
   mount_fl = RotationalComponents.Components.Fixed() {^mount_fl}
   actuator_fr = VehicleComponents.Chassis.Wheel.BrakeActuator(tau_max = T_full) {^actuator_fr}
@@ -78,12 +77,8 @@ relations
   connect(car.frame_cg, road.frame_a) {^w9}
   connect(road.grade, car.grade) {^w10}
   connect(tire.y, car.f_r) {^w11}
-  connect(car.bus, motion.bus) {^w12}
-  connect(motion.omega_fl, estimator.omega_fl) {^w13}
-  connect(motion.omega_fr, estimator.omega_fr) {^w14}
-  connect(motion.omega_rl, estimator.omega_rl) {^w15}
-  connect(motion.omega_rr, estimator.omega_rr) {^w16}
-  connect(estimator.vx, blend.v, shaft_speed.u, ecu.vx, hold.vx) {^w17}
+  connect(car.bus, estimator.bus, ecu.bus) {^w12}
+  connect(estimator.vx, blend.v, shaft_speed.u, hold.vx) {^w17}
   connect(shaft_speed.y, blend.omega) {^w18}
   connect(blend.tau_machine, drive.tau_ref) {^w19}
   connect(ecu.front_active, hold.active) {^w20}
@@ -93,21 +88,16 @@ relations
   connect(charge_limit.y, blend.P_charge) {^w24}
   connect(blend.tau_friction, per_wheel.u) {^w25}
   connect(per_wheel.y, ecu.demand, hold.demand) {^w26}
-  connect(motion.delta_sw, ecu.delta_sw) {^w27}
-  connect(motion.r, ecu.r) {^w28}
-  connect(estimator.kappa_fl, ecu.kappa_fl) {^w29}
+  connect(estimator.estimate, ecu.estimate) {^w29}
   connect(ecu.tau_fl, actuator_fl.tau_cmd) {^w30}
   connect(car.spin_fl, actuator_fl.spline_b, differential.flange_left) {^w31}
   connect(actuator_fl.support, mount_fl.spline) {^w32}
-  connect(estimator.kappa_fr, ecu.kappa_fr) {^w33}
   connect(ecu.tau_fr, actuator_fr.tau_cmd) {^w34}
   connect(car.spin_fr, actuator_fr.spline_a, differential.flange_right) {^w35}
   connect(actuator_fr.support, mount_fr.spline) {^w36}
-  connect(estimator.kappa_rl, ecu.kappa_rl) {^w37}
   connect(ecu.tau_rl, actuator_rl.tau_cmd) {^w38}
   connect(car.spin_rl, actuator_rl.spline_b) {^w39}
   connect(actuator_rl.support, mount_rl.spline) {^w40}
-  connect(estimator.kappa_rr, ecu.kappa_rr) {^w41}
   connect(ecu.tau_rr, actuator_rr.tau_cmd) {^w42}
   connect(car.spin_rr, actuator_rr.spline_a) {^w43}
   connect(actuator_rr.support, mount_rr.spline) {^w44}
@@ -128,8 +118,7 @@ metadata {
     "road": {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 975, "y1": 720, "y2": 795}}}},
     "tire": {"Dyad": {"placement": {"diagram": {"x1": 767, "x2": 822, "y1": 600, "y2": 655}}}},
     "world": {"Dyad": {"placement": {"diagram": {"x1": 1150, "x2": 1215, "y1": 613, "y2": 678}}}},
-    "motion": {"Dyad": {"placement": {"diagram": {"x1": 1440, "x2": 1360, "y1": 370, "y2": 610}}}},
-    "estimator": {"Dyad": {"placement": {"diagram": {"x1": 1240, "x2": 1124, "y1": 730, "y2": 875}}}},
+    "estimator": {"Dyad": {"placement": {"diagram": {"x1": 1156, "x2": 1040, "y1": 735, "y2": 880}}}},
     "shaft_speed": {"Dyad": {"placement": {"diagram": {"x1": 370, "x2": 425, "y1": 310, "y2": 365}}}},
     "blend": {"Dyad": {"placement": {"diagram": {"x1": 505, "x2": 632.5, "y1": 145, "y2": 315}}}},
     "hold": {"Dyad": {"placement": {"diagram": {"x1": 205, "x2": 305, "y1": 580, "y2": 680}}}},
@@ -164,12 +153,8 @@ metadata {
     "w9": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1020, "y": 705}, {"x": 880, "y": 705}, {"x": 880, "y": 757.5}], "E": 2}]}},
     "w10": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 991, "y": 757.5}, {"x": 991, "y": 687}, {"x": 878, "y": 687}, {"x": 878, "y": 477}], "E": 2}]}},
     "w11": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 893, "y": 627.5}, {"x": 893, "y": 453}], "E": 2}]}},
-    "w12": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1149, "y": 465}, {"x": 1149, "y": 483}, {"x": 1259, "y": 483}, {"x": 1259, "y": 620}, {"x": 1460, "y": 620}, {"x": 1460, "y": 490}], "E": 2}]}},
-    "w13": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1315, "y": 562}, {"x": 1315, "y": 759}], "E": 2}]}},
-    "w14": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1294, "y": 571.6}, {"x": 1294, "y": 788}], "E": 2}]}},
-    "w15": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1273, "y": 581.2}, {"x": 1273, "y": 817}], "E": 2}]}},
-    "w16": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1252, "y": 590.8}, {"x": 1252, "y": 846}], "E": 2}]}},
-    "w17": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1040, "y": 860.5}, {"x": 1040, "y": 945}], "E": -1}, {"S": -1, "M": [{"x": 445, "y": 610}, {"x": 465, "y": 610}, {"x": 465, "y": 459}], "E": 4}, {"S": -2, "M": [{"x": 250, "y": 229}, {"x": 469, "y": 229}, {"x": 469, "y": 200.25}], "E": 2}, {"S": -2, "M": [], "E": 3}, {"S": -1, "M": [{"x": 165, "y": 945}], "E": -3}, {"S": -3, "M": [{"x": 165, "y": 337.5}], "E": -2}, {"S": -3, "M": [], "E": 5}], "junctions": [{"x": 445, "y": 945}, {"x": 250, "y": 337.5}, {"x": 165, "y": 630}]}},
+    "w12": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1149, "y": 465}, {"x": 1149, "y": 483}, {"x": 1259, "y": 483}], "E": -1}, {"S": -1, "M": [{"x": 1259, "y": 807.5}], "E": 2}, {"S": -1, "M": [{"x": 868, "y": 605}, {"x": 868, "y": 670}, {"x": 630, "y": 670}, {"x": 630, "y": 470}], "E": 3}], "junctions": [{"x": 1259, "y": 605}]}},
+    "w17": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 995, "y": 843.75}, {"x": 995, "y": 910}, {"x": 165, "y": 910}], "E": -1}, {"S": -1, "M": [], "E": 4}, {"S": -1, "M": [{"x": 165, "y": 337.5}], "E": -2}, {"S": -2, "M": [{"x": 250, "y": 229}, {"x": 469, "y": 229}, {"x": 469, "y": 200.25}], "E": 2}, {"S": -2, "M": [], "E": 3}], "junctions": [{"x": 165, "y": 630}, {"x": 250, "y": 337.5}]}},
     "w18": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 455, "y": 337.5}, {"x": 455, "y": 230}], "E": 2}]}},
     "w19": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 650, "y": 196}, {"x": 650, "y": 333}, {"x": 480, "y": 333}, {"x": 480, "y": 654}, {"x": 540, "y": 654}], "E": 2}]}},
     "w20": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 756, "y": 550}, {"x": 756, "y": 575}, {"x": 190, "y": 575}, {"x": 190, "y": 595}], "E": 2}]}},
@@ -179,21 +164,16 @@ metadata {
     "w24": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 452, "y": 547.5}, {"x": 452, "y": 289.5}], "E": 2}]}},
     "w25": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 645, "y": 264}, {"x": 645, "y": 292.5}], "E": 2}]}},
     "w26": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 760, "y": 292.5}, {"x": 760, "y": 350}], "E": -1}, {"S": -1, "M": [{"x": 615, "y": 350}, {"x": 615, "y": 390}], "E": 2}, {"S": -1, "M": [{"x": 763, "y": 350}, {"x": 763, "y": 660}, {"x": 852, "y": 660}, {"x": 852, "y": 802}, {"x": 195, "y": 802}, {"x": 195, "y": 665}], "E": 3}], "junctions": [{"x": 760, "y": 350}]}},
-    "w27": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1285, "y": 475.6}, {"x": 1285, "y": 95}, {"x": 637, "y": 95}, {"x": 637, "y": 413}], "E": 2}]}},
-    "w28": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1290, "y": 408.4}, {"x": 1290, "y": 87}, {"x": 635, "y": 87}, {"x": 635, "y": 436}], "E": 2}]}},
-    "w29": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1030, "y": 744.5}, {"x": 1030, "y": 894}, {"x": 639, "y": 894}, {"x": 639, "y": 482}], "E": 2}]}},
+    "w29": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1005, "y": 778.5}, {"x": 1005, "y": 815}, {"x": 620, "y": 815}, {"x": 620, "y": 530}], "E": 2}]}},
     "w30": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 765, "y": 390}, {"x": 765, "y": 360}, {"x": 840, "y": 360}], "E": 2}]}},
     "w31": {"Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [], "E": 2}, {"S": 3, "M": [{"x": 885, "y": 260}], "E": -1}], "junctions": [{"x": 885, "y": 405}]}},
     "w32": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
-    "w33": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1020, "y": 773.5}, {"x": 1020, "y": 904}, {"x": 638, "y": 904}, {"x": 638, "y": 505}], "E": 2}]}},
     "w34": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 786, "y": 430}, {"x": 786, "y": 316}, {"x": 1200, "y": 316}], "E": 2}]}},
     "w35": {"Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [], "E": 2}, {"S": 3, "M": [{"x": 1152, "y": 260}], "E": -1}], "junctions": [{"x": 1152, "y": 405}]}},
     "w36": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
-    "w37": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1010, "y": 802.5}, {"x": 1010, "y": 914}, {"x": 637, "y": 914}, {"x": 637, "y": 528}], "E": 2}]}},
     "w38": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 785, "y": 470}, {"x": 785, "y": 485}, {"x": 840, "y": 485}], "E": 2}]}},
     "w39": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
     "w40": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
-    "w41": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1000, "y": 831.5}, {"x": 1000, "y": 924}, {"x": 636, "y": 924}, {"x": 636, "y": 551}], "E": 2}]}},
     "w42": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 796, "y": 510}, {"x": 796, "y": 308}, {"x": 1250, "y": 308}, {"x": 1250, "y": 484}, {"x": 1200, "y": 484}], "E": 2}]}},
     "w43": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
     "w44": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},

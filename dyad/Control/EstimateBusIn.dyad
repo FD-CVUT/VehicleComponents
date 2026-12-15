@@ -1,0 +1,22 @@
+"""
+The receiving end of `EstimateBus`. The bus brake controller uses it instead of the
+measured speed and slips when `estimated = true`.
+"""
+connector EstimateBusIn
+  "Estimated forward speed [m/s]"
+  input vx::Velocity
+  "Estimated braking-negative longitudinal slip of the front-left wheel"
+  input kappa_fl::Real
+  "Estimated braking-negative longitudinal slip of the front-right wheel"
+  input kappa_fr::Real
+  "Estimated braking-negative longitudinal slip of the rear-left wheel"
+  input kappa_rl::Real
+  "Estimated braking-negative longitudinal slip of the rear-right wheel"
+  input kappa_rr::Real
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Control/EstimateBusIn.svg"},
+    "path": {"stroke": "#7b1fa2"}
+  }
+}
+end

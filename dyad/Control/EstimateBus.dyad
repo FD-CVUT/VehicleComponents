@@ -1,0 +1,22 @@
+"""
+The wheel estimator's output bus: estimated forward speed and four estimated longitudinal
+slips. This signal bus connects to an `EstimateBusIn`; it carries no measured signals.
+"""
+connector EstimateBus
+  "Estimated forward speed [m/s]"
+  output vx::Velocity
+  "Estimated braking-negative longitudinal slip of the front-left wheel"
+  output kappa_fl::Real
+  "Estimated braking-negative longitudinal slip of the front-right wheel"
+  output kappa_fr::Real
+  "Estimated braking-negative longitudinal slip of the rear-left wheel"
+  output kappa_rl::Real
+  "Estimated braking-negative longitudinal slip of the rear-right wheel"
+  output kappa_rr::Real
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://VehicleComponents/Control/EstimateBus.svg"},
+    "path": {"stroke": "#7b1fa2"}
+  }
+}
+end
