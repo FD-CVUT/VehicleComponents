@@ -204,4 +204,6 @@ end
 
 
 include("BrakeControlUnit_definition.jl")
+include("CarBusPack_definition.jl")
+include("EstimatedBrakeControlUnit_definition.jl")
 include("WheelEstimator_definition.jl")

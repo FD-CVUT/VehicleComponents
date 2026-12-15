@@ -1,0 +1,52 @@
+"""
+Packs one scalar input per planar `CarBus` field into the `bus` output without delay or
+conversion. The rig supplies zeros for fields it does not exercise; this is not a vehicle model.
+"""
+component CarBusPack
+  delta_sw = RealInput(units = "rad") {"Dyad": {"placement": {"icon": {"x1": -25, "x2": 25, "y1": 75, "y2": 125}}}}
+  r = RealInput(units = "rad/s") {"Dyad": {"placement": {"icon": {"x1": -25, "x2": 25, "y1": 155, "y2": 205}}}}
+  vx = RealInput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": -25, "x2": 25, "y1": 235, "y2": 285}}}}
+  kappa_fl = RealInput() {"Dyad": {"placement": {"icon": {"x1": -25, "x2": 25, "y1": 315, "y2": 365}}}}
+  kappa_fr = RealInput() {"Dyad": {"placement": {"icon": {"x1": -25, "x2": 25, "y1": 395, "y2": 445}}}}
+  kappa_rl = RealInput() {"Dyad": {"placement": {"icon": {"x1": -25, "x2": 25, "y1": 475, "y2": 525}}}}
+  kappa_rr = RealInput() {"Dyad": {"placement": {"icon": {"x1": -25, "x2": 25, "y1": 555, "y2": 605}}}}
+  omega_fl = RealInput(units = "rad/s") {"Dyad": {"placement": {"icon": {"x1": -25, "x2": 25, "y1": 635, "y2": 685}}}}
+  omega_fr = RealInput(units = "rad/s") {"Dyad": {"placement": {"icon": {"x1": -25, "x2": 25, "y1": 715, "y2": 765}}}}
+  omega_rl = RealInput(units = "rad/s") {"Dyad": {"placement": {"icon": {"x1": -25, "x2": 25, "y1": 795, "y2": 845}}}}
+  omega_rr = RealInput(units = "rad/s") {"Dyad": {"placement": {"icon": {"x1": -25, "x2": 25, "y1": 875, "y2": 925}}}}
+  vy = RealInput() {"Dyad": {"placement": {"icon": {"x1": 80, "x2": 120, "y1": 980, "y2": 1020}}}}
+  ax = RealInput() {"Dyad": {"placement": {"icon": {"x1": 160, "x2": 200, "y1": 980, "y2": 1020}}}}
+  ay = RealInput() {"Dyad": {"placement": {"icon": {"x1": 240, "x2": 280, "y1": 980, "y2": 1020}}}}
+  x = RealInput() {"Dyad": {"placement": {"icon": {"x1": 320, "x2": 360, "y1": 980, "y2": 1020}}}}
+  y = RealInput() {"Dyad": {"placement": {"icon": {"x1": 400, "x2": 440, "y1": 980, "y2": 1020}}}}
+  psi = RealInput() {"Dyad": {"placement": {"icon": {"x1": 480, "x2": 520, "y1": 980, "y2": 1020}}}}
+  beta = RealInput() {"Dyad": {"placement": {"icon": {"x1": 560, "x2": 600, "y1": 980, "y2": 1020}}}}
+  alpha_fl = RealInput() {"Dyad": {"placement": {"icon": {"x1": 640, "x2": 680, "y1": 980, "y2": 1020}}}}
+  alpha_fr = RealInput() {"Dyad": {"placement": {"icon": {"x1": 720, "x2": 760, "y1": 980, "y2": 1020}}}}
+  alpha_rl = RealInput() {"Dyad": {"placement": {"icon": {"x1": 800, "x2": 840, "y1": 980, "y2": 1020}}}}
+  alpha_rr = RealInput() {"Dyad": {"placement": {"icon": {"x1": 880, "x2": 920, "y1": 980, "y2": 1020}}}}
+  bus = VehicleComponents.Body.Planar.CarBus() {"Dyad": {"placement": {"icon": {"x1": 960, "x2": 1040, "y1": 460, "y2": 540}}}}
+relations
+  bus.delta_sw = delta_sw
+  bus.r = r
+  bus.vx = vx
+  bus.kappa_fl = kappa_fl
+  bus.kappa_fr = kappa_fr
+  bus.kappa_rl = kappa_rl
+  bus.kappa_rr = kappa_rr
+  bus.omega_fl = omega_fl
+  bus.omega_fr = omega_fr
+  bus.omega_rl = omega_rl
+  bus.omega_rr = omega_rr
+  bus.vy = vy
+  bus.ax = ax
+  bus.ay = ay
+  bus.x = x
+  bus.y = y
+  bus.psi = psi
+  bus.beta = beta
+  bus.alpha_fl = alpha_fl
+  bus.alpha_fr = alpha_fr
+  bus.alpha_rl = alpha_rl
+  bus.alpha_rr = alpha_rr
+end

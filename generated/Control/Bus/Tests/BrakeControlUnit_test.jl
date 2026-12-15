@@ -39,38 +39,3 @@ __dyad_run_test_case!(
     (m -> m.err_front_active, "err_front_active", 0.000001, 0),
   ],
 )
-__dyad_run_test_case!(
-  VehicleComponents.Control.Bus.Tests.BrakeControlUnit,
-  "estimated for VehicleComponents.Control.Bus.Tests.BrakeControlUnit";
-  case_name="estimated",
-  component_stem="BrakeControlUnit",
-  module_path=String["Control", "Bus", "Tests"],
-  start=0e+0,
-  stop=4.1e-2,
-  abstol=1e-9,
-  reltol=1e-9,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("estimated" => true),
-  initial_conditions=Tuple[],
-  expected_initial=Tuple[
-    (m -> m.err_tau_fl, "err_tau_fl", 0, 0.000001, 0),
-    (m -> m.err_tau_fr, "err_tau_fr", 0, 0.000001, 0),
-    (m -> m.err_tau_rl, "err_tau_rl", 0, 0.000001, 0),
-    (m -> m.err_tau_rr, "err_tau_rr", 0, 0.000001, 0),
-    (m -> m.err_front_active, "err_front_active", 0, 0.000001, 0),
-  ],
-  expected_final=Tuple[
-    (m -> m.err_tau_fl, "err_tau_fl", 0, 0.000001, 0),
-    (m -> m.err_tau_fr, "err_tau_fr", 0, 0.000001, 0),
-    (m -> m.err_tau_rl, "err_tau_rl", 0, 0.000001, 0),
-    (m -> m.err_tau_rr, "err_tau_rr", 0, 0.000001, 0),
-    (m -> m.err_front_active, "err_front_active", 0, 0.000001, 0),
-  ],
-  signals=Tuple[
-    (m -> m.err_tau_fl, "err_tau_fl", 0.000001, 0),
-    (m -> m.err_tau_fr, "err_tau_fr", 0.000001, 0),
-    (m -> m.err_tau_rl, "err_tau_rl", 0.000001, 0),
-    (m -> m.err_tau_rr, "err_tau_rr", 0.000001, 0),
-    (m -> m.err_front_active, "err_front_active", 0.000001, 0),
-  ],
-)

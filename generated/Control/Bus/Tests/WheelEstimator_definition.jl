@@ -8,19 +8,15 @@
    WheelEstimator(; name, __overrides)
 
 Compare the bus estimator against the scalar core when the front-left wheel locks and the other
-three decelerate by different amounts. Measured speed and slips do not describe the estimate.
-`err_bus_vx` detects a wrong estimate-bus speed; `err_scalar_vx` detects a wrong regen speed.
-Each `err_kappa_*` detects a cross-wired spin or slip signal for that wheel.
+three decelerate by different amounts. Substituting measured `vx` for the bus estimate or the
+scalar regen speed fails `err_bus_vx` or `err_scalar_vx`, respectively. Swap two wheel spin inputs
+or estimate slip outputs, or pass through measured slip, to expose a per-wheel `err_kappa_*`.
+Dropping `radius = 0.25` changes the held speed; dropping `dt = 0.004` changes the number of
+post-step ticks at the endpoint (0.012 and 0.016 s rather than only 0.015 s).
 
-## Connectors
-
- * `measured` - The planar car's measurement bus, as the car sends it: every signal measured about the car, on
-one port, each field in its own unit (SI; the slip ratios dimensionless). It is a plain signal
-bus, not a model of a vehicle network.
-
-A `CarBus` connects to a `CarBusIn`, field by field, or passes out through the `CarBus` port of
-the component that holds it. Two `CarBus` ports side by side would both drive the same signals,
-and the compiler does not reject that wiring. ([`CarBus`](@ref))
+To check a mutation, change only the wrapper, run `mise run compile`, then run
+`mise run test example Control/Bus/Tests/WheelEstimator_test.jl`; expect the affected
+residual check to fail. Restore the wrapper and regenerate.
 
 ## Variables
 
@@ -101,7 +97,15 @@ and the compiler does not reject that wiring. ([`CarBus`](@ref))
   __constants = Any[]
 
   ### Components
-  push!(__systems, @named measured = VehicleComponents.Body.Planar.CarBus())
+  # Subcomponent zero_motion of type BlockComponents.Sources.Constant
+  __sub_zero_motion_overrides = __pop_subcomponent_overrides!(__overrides, "zero_motion")
+  push!(__systems, @named zero_motion = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_zero_motion_overrides))
+  # Subcomponent measured_speed of type BlockComponents.Sources.Constant
+  __sub_measured_speed_overrides = __pop_subcomponent_overrides!(__overrides, "measured_speed")
+  push!(__systems, @named measured_speed = BlockComponents.Sources.Constant(; k=Float64(7.0), __overrides = __sub_measured_speed_overrides))
+  # Subcomponent measured_slip of type BlockComponents.Sources.Constant
+  __sub_measured_slip_overrides = __pop_subcomponent_overrides!(__overrides, "measured_slip")
+  push!(__systems, @named measured_slip = BlockComponents.Sources.Constant(; k=0.02, __overrides = __sub_measured_slip_overrides))
   # Subcomponent wheel_fl of type BlockComponents.Sources.Step
   __sub_wheel_fl_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_fl")
   push!(__systems, @named wheel_fl = BlockComponents.Sources.Step(; offset=Float64(80.0), height=-80.0, start_time=0.011, __overrides = __sub_wheel_fl_overrides))
@@ -114,6 +118,9 @@ and the compiler does not reject that wiring. ([`CarBus`](@ref))
   # Subcomponent wheel_rr of type BlockComponents.Sources.Step
   __sub_wheel_rr_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_rr")
   push!(__systems, @named wheel_rr = BlockComponents.Sources.Step(; offset=Float64(48.0), height=-8.0, start_time=0.011, __overrides = __sub_wheel_rr_overrides))
+  # Subcomponent car_inputs of type VehicleComponents.Control.Bus.Tests.CarBusPack
+  __sub_car_inputs_overrides = __pop_subcomponent_overrides!(__overrides, "car_inputs")
+  push!(__systems, @named car_inputs = VehicleComponents.Control.Bus.Tests.CarBusPack(; __overrides = __sub_car_inputs_overrides))
   # Subcomponent reference of type VehicleComponents.Control.WheelEstimator
   __sub_reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
   push!(__systems, @named reference = VehicleComponents.Control.WheelEstimator(; radius=0.25, dt=0.004, __overrides = __sub_reference_overrides))
@@ -138,39 +145,20 @@ and the compiler does not reject that wiring. ([`CarBus`](@ref))
   __assertions = []
 
   ### Equations
-  push!(__eqs, measured.vx ~ 7.0)
-  push!(__eqs, measured.vy ~ 0.0)
-  push!(__eqs, measured.r ~ 0.0)
-  push!(__eqs, measured.ax ~ 0.0)
-  push!(__eqs, measured.ay ~ 0.0)
-  push!(__eqs, measured.x ~ 0.0)
-  push!(__eqs, measured.y ~ 0.0)
-  push!(__eqs, measured.psi ~ 0.0)
-  push!(__eqs, measured.beta ~ 0.0)
-  push!(__eqs, measured.delta_sw ~ 0.0)
-  push!(__eqs, measured.kappa_fl ~ 0.02)
-  push!(__eqs, measured.kappa_fr ~ 0.02)
-  push!(__eqs, measured.kappa_rl ~ 0.02)
-  push!(__eqs, measured.kappa_rr ~ 0.02)
-  push!(__eqs, measured.alpha_fl ~ 0.0)
-  push!(__eqs, measured.alpha_fr ~ 0.0)
-  push!(__eqs, measured.alpha_rl ~ 0.0)
-  push!(__eqs, measured.alpha_rr ~ 0.0)
-  push!(__eqs, measured.omega_fl ~ wheel_fl.y)
-  push!(__eqs, measured.omega_fr ~ wheel_fr.y)
-  push!(__eqs, measured.omega_rl ~ wheel_rl.y)
-  push!(__eqs, measured.omega_rr ~ wheel_rr.y)
   push!(__eqs, err_bus_vx ~ dut.estimate.vx - reference.vx)
   push!(__eqs, err_scalar_vx ~ dut.vx - reference.vx)
   push!(__eqs, err_kappa_fl ~ dut.estimate.kappa_fl - reference.kappa_fl)
   push!(__eqs, err_kappa_fr ~ dut.estimate.kappa_fr - reference.kappa_fr)
   push!(__eqs, err_kappa_rl ~ dut.estimate.kappa_rl - reference.kappa_rl)
   push!(__eqs, err_kappa_rr ~ dut.estimate.kappa_rr - reference.kappa_rr)
-  push!(__eqs, connect(measured, dut.bus))
-  push!(__eqs, connect(wheel_fl.y, reference.omega_fl))
-  push!(__eqs, connect(wheel_fr.y, reference.omega_fr))
-  push!(__eqs, connect(wheel_rl.y, reference.omega_rl))
-  push!(__eqs, connect(wheel_rr.y, reference.omega_rr))
+  push!(__eqs, connect(zero_motion.y, car_inputs.delta_sw, car_inputs.r, car_inputs.vy, car_inputs.ax, car_inputs.ay, car_inputs.x, car_inputs.y, car_inputs.psi, car_inputs.beta, car_inputs.alpha_fl, car_inputs.alpha_fr, car_inputs.alpha_rl, car_inputs.alpha_rr))
+  push!(__eqs, connect(measured_speed.y, car_inputs.vx))
+  push!(__eqs, connect(measured_slip.y, car_inputs.kappa_fl, car_inputs.kappa_fr, car_inputs.kappa_rl, car_inputs.kappa_rr))
+  push!(__eqs, connect(wheel_fl.y, car_inputs.omega_fl, reference.omega_fl))
+  push!(__eqs, connect(wheel_fr.y, car_inputs.omega_fr, reference.omega_fr))
+  push!(__eqs, connect(wheel_rl.y, car_inputs.omega_rl, reference.omega_rl))
+  push!(__eqs, connect(wheel_rr.y, car_inputs.omega_rr, reference.omega_rr))
+  push!(__eqs, connect(car_inputs.bus, dut.bus))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

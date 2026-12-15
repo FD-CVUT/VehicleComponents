@@ -8,10 +8,9 @@
    WheelEstimator(; name, dt, radius, __overrides)
 
 Bus interface to `Control.WheelEstimator`. It reads only the four measured wheel spin
-speeds on `CarBus` and sends estimated forward speed and slips on `EstimateBus`, not the
-measured speed or slips. The bus brake controller uses these estimates only in estimated
-mode. The scalar `vx` repeats the estimated forward speed for the regen blend, shaft-speed
-gain, and ABS regen hold in `Examples.Platforms.PlanarBEVEstimated`.
+speeds on `CarBus` and sends estimated forward speed and longitudinal slips on `EstimateBus`,
+not the measured speed or slips. The scalar `vx` repeats the estimated forward speed
+for consumers that do not use the bus.
 
 ## Parameters:
 
@@ -83,9 +82,15 @@ slips. This signal bus connects to an `EstimateBusIn`; it carries no measured si
   ### Components
   push!(__systems, @named bus = VehicleComponents.Body.Planar.CarBusIn())
   push!(__systems, @named estimate = VehicleComponents.Control.EstimateBus())
+  # Subcomponent car_signals of type VehicleComponents.Body.Planar.BusOut
+  __sub_car_signals_overrides = __pop_subcomponent_overrides!(__overrides, "car_signals")
+  push!(__systems, @named car_signals = VehicleComponents.Body.Planar.BusOut(; __overrides = __sub_car_signals_overrides))
   # Subcomponent core of type VehicleComponents.Control.WheelEstimator
   __sub_core_overrides = __pop_subcomponent_overrides!(__overrides, "core")
   push!(__systems, @named core = VehicleComponents.Control.WheelEstimator(; dt=dt, radius=radius, __overrides = __sub_core_overrides))
+  # Subcomponent pack of type VehicleComponents.Control.EstimateBusPack
+  __sub_pack_overrides = __pop_subcomponent_overrides!(__overrides, "pack")
+  push!(__systems, @named pack = VehicleComponents.Control.EstimateBusPack(; __overrides = __sub_pack_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -98,16 +103,17 @@ slips. This signal bus connects to an `EstimateBusIn`; it carries no measured si
   __assertions = []
 
   ### Equations
-  push!(__eqs, core.omega_fl ~ bus.omega_fl)
-  push!(__eqs, core.omega_fr ~ bus.omega_fr)
-  push!(__eqs, core.omega_rl ~ bus.omega_rl)
-  push!(__eqs, core.omega_rr ~ bus.omega_rr)
-  push!(__eqs, estimate.vx ~ core.vx)
-  push!(__eqs, estimate.kappa_fl ~ core.kappa_fl)
-  push!(__eqs, estimate.kappa_fr ~ core.kappa_fr)
-  push!(__eqs, estimate.kappa_rl ~ core.kappa_rl)
-  push!(__eqs, estimate.kappa_rr ~ core.kappa_rr)
-  push!(__eqs, connect(core.vx, vx))
+  push!(__eqs, connect(bus, car_signals.bus))
+  push!(__eqs, connect(car_signals.omega_fl, core.omega_fl))
+  push!(__eqs, connect(car_signals.omega_fr, core.omega_fr))
+  push!(__eqs, connect(car_signals.omega_rl, core.omega_rl))
+  push!(__eqs, connect(car_signals.omega_rr, core.omega_rr))
+  push!(__eqs, connect(core.kappa_fl, pack.kappa_fl))
+  push!(__eqs, connect(core.kappa_fr, pack.kappa_fr))
+  push!(__eqs, connect(core.kappa_rl, pack.kappa_rl))
+  push!(__eqs, connect(core.kappa_rr, pack.kappa_rr))
+  push!(__eqs, connect(core.vx, vx, pack.vx))
+  push!(__eqs, connect(pack.estimate, estimate))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

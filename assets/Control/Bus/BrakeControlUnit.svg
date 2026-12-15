@@ -5,8 +5,6 @@
     <text x="45" y="113" text-anchor="start">demand</text>
     <path d="M0 500 h35" stroke="#0277bd" stroke-width="12"/>
     <text x="45" y="513" text-anchor="start">bus</text>
-    <path d="M0 800 h35" stroke="#7b1fa2" stroke-width="12"/>
-    <text x="45" y="813" text-anchor="start">estimate*</text>
     <path d="M500 100 h-35" stroke="#5757db" stroke-width="12"/>
     <text x="455" y="113" text-anchor="end">tau_fl</text>
     <path d="M500 300 h-35" stroke="#5757db" stroke-width="12"/>
@@ -17,7 +15,6 @@
     <text x="455" y="713" text-anchor="end">tau_rr</text>
     <path d="M500 900 h-35" stroke="#5757db" stroke-width="12"/>
     <text x="455" y="913" text-anchor="end">front_active</text>
-    <text x="45" y="855" font-size="23">* estimated mode</text>
   </g>
   <g text-anchor="middle" font-family="DejaVu Sans, sans-serif">
     <text x="250" y="365" fill="#bf0000" font-size="48">ECU</text>

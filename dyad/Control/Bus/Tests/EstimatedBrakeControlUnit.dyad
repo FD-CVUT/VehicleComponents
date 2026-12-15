@@ -1,0 +1,194 @@
+"""
+Compare the estimated-bus ECU with the scalar core during ESP correction and ABS release.
+Measured `vx = 0.5` and measured slips `0.02` deliberately disagree with the estimates.
+Taking speed from `bus` instead of `estimate` disables both ESP and ABS; taking a slip
+from `bus` instead of `estimate` suppresses that wheel's ABS intervention. Steering and
+yaw remain measured; zeroing either changes the ESP correction.
+Both cores receive a 4 ms clock and a 600 N.m wheel-torque limit: forwarding the default
+instead shifts the torque steps or changes the correction amplitude. A stuck `front_active`
+flag changes `err_front_active` at startup or during front torque build/release.
+
+To check a mutation, change only the wrapper, run `mise run compile`, then run
+`mise run test example Control/Bus/Tests/EstimatedBrakeControlUnit_test.jl`; expect the
+affected residual check to fail. Restore the wrapper and regenerate without updating refs.
+"""
+test component EstimatedBrakeControlUnit
+  demand = BlockComponents.Sources.Step(height = 420.0, start_time = 0.0025) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 130, "y2": 170}}}}
+  steer = BlockComponents.Sources.Step(offset = 0.5624768, height = 0.1575232, start_time = 0.009) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 230, "y2": 270}}}}
+  yaw = BlockComponents.Sources.Constant(k = 0.30) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 270, "y2": 310}}}}
+  measured_speed = BlockComponents.Sources.Constant(k = 0.5) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 310, "y2": 350}}}}
+  measured_slip = BlockComponents.Sources.Constant(k = 0.02) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 350, "y2": 390}}}}
+  speed = BlockComponents.Sources.Constant(k = 20.0) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 780, "y2": 820}}}}
+  slip_fl = BlockComponents.Sources.Step(height = -0.65, start_time = 0.021) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 840, "y2": 880}}}}
+  slip_fr = BlockComponents.Sources.Step(height = -0.30, start_time = 0.029) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 900, "y2": 940}}}}
+  slip_rl = BlockComponents.Sources.Step(height = -0.42, start_time = 0.013) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 960, "y2": 1000}}}}
+  slip_rr = BlockComponents.Sources.Step(height = -0.15, start_time = 0.037) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 1020, "y2": 1060}}}}
+  zero_spin = BlockComponents.Sources.Constant(k = 0.0) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 550, "y2": 590}}}}
+  car_inputs = VehicleComponents.Control.Bus.Tests.CarBusPack() {"Dyad": {"placement": {"diagram": {"x1": 650, "x2": 1150, "y1": 200, "y2": 700}}}}
+  estimates = VehicleComponents.Control.EstimateBusPack() {"Dyad": {"placement": {"diagram": {"x1": 800, "x2": 1000, "y1": 770, "y2": 1070}}}}
+  reference = VehicleComponents.Control.BrakeControlUnit(dt = 0.004, T_max = 600.0) {"Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 1800, "y1": 1120, "y2": 1920}}}}
+  dut = VehicleComponents.Control.Bus.EstimatedBrakeControlUnit(dt = 0.004, T_max = 600.0) {"Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 1650, "y1": 520, "y2": 1020}}}}
+  variable err_tau_fl::Real
+  variable err_tau_fr::Real
+  variable err_tau_rl::Real
+  variable err_tau_rr::Real
+  variable err_front_active::Real
+relations
+  connect(demand.y, dut.demand, reference.demand) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [{"x": 1280, "y": 150}, {"x": 1280, "y": 570}], "E": 2},
+                {"S": -1, "M": [{"x": 620, "y": 1200}], "E": 3}],
+      "junctions": [{"x": 620, "y": 150}],
+      "path": {}
+    }
+  }
+  connect(steer.y, car_inputs.delta_sw, reference.delta_sw) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [], "E": 2},
+                {"S": -1, "M": [{"x": 580, "y": 1292}], "E": 3}],
+      "junctions": [{"x": 580, "y": 250}],
+      "path": {}
+    }
+  }
+  connect(yaw.y, car_inputs.r, reference.r) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [], "E": 2},
+                {"S": -1, "M": [{"x": 540, "y": 1384}], "E": 3}],
+      "junctions": [{"x": 540, "y": 290}],
+      "path": {}
+    }
+  }
+  connect(measured_speed.y, car_inputs.vx) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(measured_slip.y, car_inputs.kappa_fl, car_inputs.kappa_fr, car_inputs.kappa_rl, car_inputs.kappa_rr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [], "E": 2},
+                {"S": -1, "M": [{"x": 610, "y": 410}], "E": 3},
+                {"S": -1, "M": [{"x": 610, "y": 450}], "E": 4},
+                {"S": -1, "M": [{"x": 610, "y": 490}], "E": 5}],
+      "junctions": [{"x": 610, "y": 370}],
+      "path": {}
+    }
+  }
+  connect(speed.y, estimates.vx, reference.vx) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [{"x": 770, "y": 800}, {"x": 770, "y": 1040}], "E": 2},
+                {"S": -1, "M": [{"x": 500, "y": 1476}], "E": 3}],
+      "junctions": [{"x": 500, "y": 800}],
+      "path": {}
+    }
+  }
+  connect(slip_fl.y, estimates.kappa_fl, reference.kappa_fl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [{"x": 635, "y": 860}, {"x": 635, "y": 800}], "E": 2},
+                {"S": -1, "M": [{"x": 460, "y": 1568}], "E": 3}],
+      "junctions": [{"x": 460, "y": 860}],
+      "path": {}
+    }
+  }
+  connect(slip_fr.y, estimates.kappa_fr, reference.kappa_fr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [{"x": 680, "y": 920}, {"x": 680, "y": 860}], "E": 2},
+                {"S": -1, "M": [{"x": 420, "y": 1660}], "E": 3}],
+      "junctions": [{"x": 420, "y": 920}],
+      "path": {}
+    }
+  }
+  connect(slip_rl.y, estimates.kappa_rl, reference.kappa_rl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [{"x": 725, "y": 980}, {"x": 725, "y": 920}], "E": 2},
+                {"S": -1, "M": [{"x": 380, "y": 1752}], "E": 3}],
+      "junctions": [{"x": 380, "y": 980}],
+      "path": {}
+    }
+  }
+  connect(slip_rr.y, estimates.kappa_rr, reference.kappa_rr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [{"x": 770, "y": 1040}, {"x": 770, "y": 980}], "E": 2},
+                {"S": -1, "M": [{"x": 340, "y": 1844}], "E": 3}],
+      "junctions": [{"x": 340, "y": 1040}],
+      "path": {}
+    }
+  }
+  connect(zero_spin.y, car_inputs.omega_fl, car_inputs.omega_fr, car_inputs.omega_rl, car_inputs.omega_rr, car_inputs.vy, car_inputs.ax, car_inputs.ay, car_inputs.x, car_inputs.y, car_inputs.psi, car_inputs.beta, car_inputs.alpha_fl, car_inputs.alpha_fr, car_inputs.alpha_rl, car_inputs.alpha_rr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 610, "y": 530}], "E": 2}, {"S": -1, "M": [], "E": 3}, {"S": -1, "M": [{"x": 610, "y": 610}], "E": 4}, {"S": -1, "M": [{"x": 610, "y": 650}], "E": 5}, {"S": -1, "M": [{"x": 610, "y": 730}], "E": -2}, {"S": -2, "M": [{"x": 700.0, "y": 700}], "E": 6}, {"S": -2, "M": [], "E": -3}, {"S": -3, "M": [{"x": 740.0, "y": 700}], "E": 7}, {"S": -3, "M": [], "E": -4}, {"S": -4, "M": [{"x": 780.0, "y": 700}], "E": 8}, {"S": -4, "M": [], "E": -5}, {"S": -5, "M": [{"x": 820.0, "y": 700}], "E": 9}, {"S": -5, "M": [], "E": -6}, {"S": -6, "M": [{"x": 860.0, "y": 700}], "E": 10}, {"S": -6, "M": [], "E": -7}, {"S": -7, "M": [{"x": 900.0, "y": 700}], "E": 11}, {"S": -7, "M": [], "E": -8}, {"S": -8, "M": [{"x": 940.0, "y": 700}], "E": 12}, {"S": -8, "M": [], "E": -9}, {"S": -9, "M": [{"x": 980.0, "y": 700}], "E": 13}, {"S": -9, "M": [], "E": -10}, {"S": -10, "M": [{"x": 1020.0, "y": 700}], "E": 14}, {"S": -10, "M": [], "E": -11}, {"S": -11, "M": [{"x": 1060.0, "y": 700}], "E": 15}, {"S": -11, "M": [], "E": -12}, {"S": -12, "M": [{"x": 1100.0, "y": 700}], "E": 16}],
+      "junctions": [{"x": 610, "y": 570}, {"x": 700.0, "y": 730}, {"x": 740.0, "y": 730}, {"x": 780.0, "y": 730}, {"x": 820.0, "y": 730}, {"x": 860.0, "y": 730}, {"x": 900.0, "y": 730}, {"x": 940.0, "y": 730}, {"x": 980.0, "y": 730}, {"x": 1020.0, "y": 730}, {"x": 1060.0, "y": 730}, {"x": 1100.0, "y": 730}],
+      "path": {}
+    }
+  }
+  connect(car_inputs.bus, dut.bus) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1220, "y": 450}, {"x": 1220, "y": 770}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(estimates.estimate, dut.estimate) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": 2}],
+      "path": {}
+    }
+  }
+  err_tau_fl = dut.tau_fl - reference.tau_fl
+  err_tau_fr = dut.tau_fr - reference.tau_fr
+  err_tau_rl = dut.tau_rl - reference.tau_rl
+  err_tau_rr = dut.tau_rr - reference.tau_rr
+  err_front_active = dut.front_active - reference.front_active
+metadata {
+  "Dyad": {
+    "tests": {
+      "estimated": {
+        "stop": 0.041,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {},
+        "atol": {
+          "err_tau_fl": 1.0e-6,
+          "err_tau_fr": 1.0e-6,
+          "err_tau_rl": 1.0e-6,
+          "err_tau_rr": 1.0e-6,
+          "err_front_active": 1.0e-6
+        },
+        "rtol": {
+          "err_tau_fl": 0.0,
+          "err_tau_fr": 0.0,
+          "err_tau_rl": 0.0,
+          "err_tau_rr": 0.0,
+          "err_front_active": 0.0
+        },
+        "expect": {
+          "initial": {
+            "err_tau_fl": 0.0,
+            "err_tau_fr": 0.0,
+            "err_tau_rl": 0.0,
+            "err_tau_rr": 0.0,
+            "err_front_active": 0.0
+          },
+          "final": {
+            "err_tau_fl": 0.0,
+            "err_tau_fr": 0.0,
+            "err_tau_rl": 0.0,
+            "err_tau_rr": 0.0,
+            "err_front_active": 0.0
+          },
+          "signals": ["err_tau_fl", "err_tau_fr", "err_tau_rl", "err_tau_rr", "err_front_active"]
+        }
+      }
+    }
+  }
+}
+end

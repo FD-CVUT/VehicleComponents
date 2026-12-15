@@ -180,9 +180,9 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
   # Subcomponent per_wheel of type BlockComponents.Math.Gain
   __sub_per_wheel_overrides = __pop_subcomponent_overrides!(__overrides, "per_wheel")
   push!(__systems, @named per_wheel = BlockComponents.Math.Gain(; k=ratio / 4.0, __overrides = __sub_per_wheel_overrides))
-  # Subcomponent ecu of type VehicleComponents.Control.Bus.BrakeControlUnit
+  # Subcomponent ecu of type VehicleComponents.Control.Bus.EstimatedBrakeControlUnit
   __sub_ecu_overrides = __pop_subcomponent_overrides!(__overrides, "ecu")
-  push!(__systems, @named ecu = VehicleComponents.Control.Bus.BrakeControlUnit(; estimated=true, radius=radius, T_max=T_full, __overrides = __sub_ecu_overrides))
+  push!(__systems, @named ecu = VehicleComponents.Control.Bus.EstimatedBrakeControlUnit(; radius=radius, T_max=T_full, __overrides = __sub_ecu_overrides))
   # Subcomponent actuator_fl of type VehicleComponents.Chassis.Wheel.BrakeActuator
   __sub_actuator_fl_overrides = __pop_subcomponent_overrides!(__overrides, "actuator_fl")
   push!(__systems, @named actuator_fl = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=T_full, __overrides = __sub_actuator_fl_overrides))

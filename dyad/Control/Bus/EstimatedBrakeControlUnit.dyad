@@ -1,0 +1,96 @@
+"""
+Bus interface to `Control.BrakeControlUnit`. Steering-wheel angle and yaw rate come from the measured `CarBus`. Speed
+and the four longitudinal slips come only from the required `EstimateBusIn`: there
+is no path from measured speed or measured slips to the core.
+Demand and outputs are scalar, with the same units and behavior as on the core.
+"""
+component EstimatedBrakeControlUnit
+  demand = RealInput(units = "N.m") {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 70, "x2": 30, "y2": 130}, "diagram": {"x1": 30, "y1": 170, "x2": 70, "y2": 210}}}}
+  bus = VehicleComponents.Body.Planar.CarBusIn() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 470, "x2": 30, "y2": 530}, "diagram": {"x1": 30, "y1": 345, "x2": 70, "y2": 385}}}}
+  estimate = VehicleComponents.Control.EstimateBusIn() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 770, "x2": 30, "y2": 830}, "diagram": {"x1": 30, "y1": 685, "x2": 70, "y2": 725}}}}
+  tau_fl = RealOutput(units = "N.m") {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 70, "x2": 1030, "y2": 130}, "diagram": {"x1": 930, "y1": 170, "x2": 970, "y2": 210}}}}
+  tau_fr = RealOutput(units = "N.m") {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 270, "x2": 1030, "y2": 330}, "diagram": {"x1": 930, "y1": 290, "x2": 970, "y2": 330}}}}
+  tau_rl = RealOutput(units = "N.m") {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 470, "x2": 1030, "y2": 530}, "diagram": {"x1": 930, "y1": 410, "x2": 970, "y2": 450}}}}
+  tau_rr = RealOutput(units = "N.m") {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 670, "x2": 1030, "y2": 730}, "diagram": {"x1": 930, "y1": 530, "x2": 970, "y2": 570}}}}
+  "Front command limited below its sampled request (1 when active, otherwise 0)"
+  front_active = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 870, "x2": 1030, "y2": 930}, "diagram": {"x1": 930, "y1": 650, "x2": 970, "y2": 690}}}}
+  structural parameter esp_on::Boolean = true
+  structural parameter abs_on::Boolean = true
+  "Wheelbase (probe)"
+  parameter L::Length = 2.7
+  "Understeer gradient (derived)"
+  parameter K_us::Real = 2.0387e-3
+  "Steering ratio (assumed)"
+  parameter i_s::Real = 16.0
+  "Estimated road friction (assumed)"
+  parameter mu_est::Real = 1.0
+  "Gravity used by the probe"
+  parameter g::Acceleration = 9.81
+  "Fraction of estimated grip used for the yaw limit (derived)"
+  parameter k_lim::Real = 0.85
+  "Low-speed denominator floor (assumed)"
+  parameter v_floor::Velocity = 1.0
+  "Proportional yaw gain (probe)"
+  parameter Kp::Real = 40000.0
+  "Integral yaw gain (probe)"
+  parameter Ki::Real = 0.0
+  "Yaw-error deadband (probe)"
+  parameter deadband::AngularVelocity = 0.03
+  "ESP enable speed (assumed)"
+  parameter v_on::Velocity = 5.0
+  "Maximum yaw moment request (assumed)"
+  parameter Mz_max::Torque = 10000.0
+  "Track width (probe)"
+  parameter tw::Length = 1.55
+  "Wheel radius (repository default)"
+  parameter radius::Length = 0.31
+  "Maximum wheel torque request (assumed)"
+  parameter T_max::Torque = 2500.0
+  "Pressure build lag (assumed)"
+  parameter T_build::Time = 0.1
+  parameter R_build::Real = 1.0e9
+  structural parameter dt::Time(min = eps(1.0)) = 0.005
+  "Independent rear channels preserve ESP yaw allocation; select-low is for ABS-only use"
+  structural parameter select_low::Boolean = false
+  "Prediction includes hydraulic lag and sampled release/reapply delay (derived)"
+  parameter T_p::Time = 0.08
+  "Predicted release just beyond the front tire's 0.12 peak slip (derived)"
+  parameter lambda_1_f::Real = 0.14
+  "Predicted release just beyond the rear tire's 0.09 peak slip (derived)"
+  parameter lambda_1_r::Real = 0.11
+  parameter lambda_lock::Real = 0.20
+  "Retain 90 percent of incipient-limit pressure; calibrated with lag (assumed)"
+  parameter alpha_rel::Real = 0.9
+  parameter beta_reapply::Real = 0.85
+  "Reapply near peak adhesion rather than demanding near-zero slip (derived)"
+  parameter l_rec::Real = 0.12
+  "Two ECU ticks before another recovery decision (assumed)"
+  parameter T_hold_max::Time = 0.01
+  parameter k_dec::Real = 40000.0
+  "Initial build limited to 200 N.m per 5 ms tick for low-grip recovery (assumed)"
+  parameter k_inc_fast::Real = 40000.0
+  parameter k_inc_slow::Real = 16000.0
+  parameter v_min::Velocity = 1.5
+  car_signals = VehicleComponents.Body.Planar.BusOut() {"Dyad": {"placement": {"diagram": {"x1": 145, "y1": 200, "x2": 255, "y2": 530}}}}
+  estimated_signals = VehicleComponents.Control.EstimateBusOut() {"Dyad": {"placement": {"diagram": {"x1": 145, "y1": 570, "x2": 325, "y2": 840}}}}
+  core = VehicleComponents.Control.BrakeControlUnit(esp_on = esp_on, abs_on = abs_on, L = L, K_us = K_us, i_s = i_s, mu_est = mu_est, g = g, k_lim = k_lim, v_floor = v_floor, Kp = Kp, Ki = Ki, deadband = deadband, v_on = v_on, Mz_max = Mz_max, tw = tw, radius = radius, T_max = T_max, T_build = T_build, R_build = R_build, dt = dt, select_low = select_low, T_p = T_p, lambda_1_f = lambda_1_f, lambda_1_r = lambda_1_r, lambda_lock = lambda_lock, alpha_rel = alpha_rel, beta_reapply = beta_reapply, l_rec = l_rec, T_hold_max = T_hold_max, k_dec = k_dec, k_inc_fast = k_inc_fast, k_inc_slow = k_inc_slow, v_min = v_min) {"Dyad": {"placement": {"diagram": {"x1": 570, "y1": 130, "x2": 870, "y2": 730}}}}
+relations
+  connect(demand, core.demand) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(bus, car_signals.bus) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(estimate, estimated_signals.estimate) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(car_signals.delta_sw, core.delta_sw) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 390, "y": 345.2}, {"x": 390, "y": 259}], "E": 2}]}}
+  connect(car_signals.r, core.r) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 425, "y": 252.8}, {"x": 425, "y": 328}], "E": 2}]}}
+  connect(estimated_signals.vx, core.vx) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 350, "y": 597}, {"x": 350, "y": 397}], "E": 2}]}}
+  connect(estimated_signals.kappa_fl, core.kappa_fl) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 390, "y": 651}, {"x": 390, "y": 466}], "E": 2}]}}
+  connect(estimated_signals.kappa_fr, core.kappa_fr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 430, "y": 705}, {"x": 430, "y": 535}], "E": 2}]}}
+  connect(estimated_signals.kappa_rl, core.kappa_rl) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 470, "y": 759}, {"x": 470, "y": 604}], "E": 2}]}}
+  connect(estimated_signals.kappa_rr, core.kappa_rr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 510, "y": 813}, {"x": 510, "y": 673}], "E": 2}]}}
+  connect(core.tau_fl, tau_fl) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.tau_fr, tau_fr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.tau_rl, tau_rl) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.tau_rr, tau_rr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.front_active, front_active) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Bus/EstimatedBrakeControlUnit.svg"}}
+}
+end

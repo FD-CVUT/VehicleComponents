@@ -10,4 +10,6 @@ end
 
 
 include("BrakeControlUnit_experiment.jl")
+include("CarBusPack_experiment.jl")
+include("EstimatedBrakeControlUnit_experiment.jl")
 include("WheelEstimator_experiment.jl")

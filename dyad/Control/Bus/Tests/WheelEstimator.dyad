@@ -1,29 +1,26 @@
 """
 Compare the bus estimator against the scalar core when the front-left wheel locks and the other
-three decelerate by different amounts. Measured speed and slips do not describe the estimate.
-`err_bus_vx` detects a wrong estimate-bus speed; `err_scalar_vx` detects a wrong regen speed.
-Each `err_kappa_*` detects a cross-wired spin or slip signal for that wheel.
+three decelerate by different amounts. Substituting measured `vx` for the bus estimate or the
+scalar regen speed fails `err_bus_vx` or `err_scalar_vx`, respectively. Swap two wheel spin inputs
+or estimate slip outputs, or pass through measured slip, to expose a per-wheel `err_kappa_*`.
+Dropping `radius = 0.25` changes the held speed; dropping `dt = 0.004` changes the number of
+post-step ticks at the endpoint (0.012 and 0.016 s rather than only 0.015 s).
+
+To check a mutation, change only the wrapper, run `mise run compile`, then run
+`mise run test example Control/Bus/Tests/WheelEstimator_test.jl`; expect the affected
+residual check to fail. Restore the wrapper and regenerate.
 """
 test component WheelEstimator
-  measured = VehicleComponents.Body.Planar.CarBus()
-  wheel_fl = BlockComponents.Sources.Step(offset = 80.0, height = -80.0, start_time = 0.011) {
-    "Dyad": {"placement": {"diagram": {"x1": 150, "x2": 250, "y1": 100, "y2": 200}}}
-  }
-  wheel_fr = BlockComponents.Sources.Step(offset = 64.0, height = -16.0, start_time = 0.011) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 350, "y2": 450}}}
-  }
-  wheel_rl = BlockComponents.Sources.Step(offset = 96.0, height = -36.0, start_time = 0.011) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 600, "y2": 700}}}
-  }
-  wheel_rr = BlockComponents.Sources.Step(offset = 48.0, height = -8.0, start_time = 0.011) {
-    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 850, "y2": 950}}}
-  }
-  reference = VehicleComponents.Control.WheelEstimator(radius = 0.25, dt = 0.004) {
-    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 600, "y2": 700}}}
-  }
-  dut = VehicleComponents.Control.Bus.WheelEstimator(radius = 0.25, dt = 0.004) {
-    "Dyad": {"placement": {"diagram": {"x1": 500, "x2": 600, "y1": 900, "y2": 1000}}}
-  }
+  zero_motion = BlockComponents.Sources.Constant(k = 0.0) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 140, "y2": 180}}}}
+  measured_speed = BlockComponents.Sources.Constant(k = 7.0) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 236, "y2": 276}}}}
+  measured_slip = BlockComponents.Sources.Constant(k = 0.02) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 284, "y2": 324}}}}
+  wheel_fl = BlockComponents.Sources.Step(offset = 80.0, height = -80.0, start_time = 0.011) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 476, "y2": 516}}}}
+  wheel_fr = BlockComponents.Sources.Step(offset = 64.0, height = -16.0, start_time = 0.011) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 524, "y2": 564}}}}
+  wheel_rl = BlockComponents.Sources.Step(offset = 96.0, height = -36.0, start_time = 0.011) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 572, "y2": 612}}}}
+  wheel_rr = BlockComponents.Sources.Step(offset = 48.0, height = -8.0, start_time = 0.011) {"Dyad": {"placement": {"diagram": {"x1": 100, "x2": 140, "y1": 620, "y2": 660}}}}
+  car_inputs = VehicleComponents.Control.Bus.Tests.CarBusPack() {"Dyad": {"placement": {"diagram": {"x1": 650, "x2": 1250, "y1": 100, "y2": 700}}}}
+  reference = VehicleComponents.Control.WheelEstimator(radius = 0.25, dt = 0.004) {"Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 1800, "y1": 800, "y2": 1300}}}}
+  dut = VehicleComponents.Control.Bus.WheelEstimator(radius = 0.25, dt = 0.004) {"Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 1640, "y1": 250, "y2": 550}}}}
   variable err_bus_vx::Real
   variable err_scalar_vx::Real
   variable err_kappa_fl::Real
@@ -31,64 +28,72 @@ test component WheelEstimator
   variable err_kappa_rl::Real
   variable err_kappa_rr::Real
 relations
-  connect(measured, dut.bus) {
+  connect(zero_motion.y, car_inputs.delta_sw, car_inputs.r, car_inputs.vy, car_inputs.ax, car_inputs.ay, car_inputs.x, car_inputs.y, car_inputs.psi, car_inputs.beta, car_inputs.alpha_fl, car_inputs.alpha_fr, car_inputs.alpha_rl, car_inputs.alpha_rr) {
     "Dyad": {
-      "edges": [
-        {
-          "S": 1,
-          "M": [{"x": 500, "y": 850}, {"x": 450, "y": 850}, {"x": 450, "y": 950}],
-          "E": 2
-        }
-      ],
+      "edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [], "E": 2}, {"S": -1, "M": [{"x": 600, "y": 208}], "E": 3}, {"S": -1, "M": [{"x": 600, "y": 730}], "E": -2}, {"S": -2, "M": [{"x": 710.0, "y": 700}], "E": 4}, {"S": -2, "M": [], "E": -3}, {"S": -3, "M": [{"x": 758.0, "y": 700}], "E": 5}, {"S": -3, "M": [], "E": -4}, {"S": -4, "M": [{"x": 806.0, "y": 700}], "E": 6}, {"S": -4, "M": [], "E": -5}, {"S": -5, "M": [{"x": 854.0, "y": 700}], "E": 7}, {"S": -5, "M": [], "E": -6}, {"S": -6, "M": [{"x": 902.0, "y": 700}], "E": 8}, {"S": -6, "M": [], "E": -7}, {"S": -7, "M": [{"x": 950.0, "y": 700}], "E": 9}, {"S": -7, "M": [], "E": -8}, {"S": -8, "M": [{"x": 998.0, "y": 700}], "E": 10}, {"S": -8, "M": [], "E": -9}, {"S": -9, "M": [{"x": 1046.0, "y": 700}], "E": 11}, {"S": -9, "M": [], "E": -10}, {"S": -10, "M": [{"x": 1094.0, "y": 700}], "E": 12}, {"S": -10, "M": [], "E": -11}, {"S": -11, "M": [{"x": 1142.0, "y": 700}], "E": 13}, {"S": -11, "M": [], "E": -12}, {"S": -12, "M": [{"x": 1190.0, "y": 700}], "E": 14}],
+      "junctions": [{"x": 600, "y": 160}, {"x": 710.0, "y": 730}, {"x": 758.0, "y": 730}, {"x": 806.0, "y": 730}, {"x": 854.0, "y": 730}, {"x": 902.0, "y": 730}, {"x": 950.0, "y": 730}, {"x": 998.0, "y": 730}, {"x": 1046.0, "y": 730}, {"x": 1094.0, "y": 730}, {"x": 1142.0, "y": 730}, {"x": 1190.0, "y": 730}],
       "path": {}
     }
   }
-  connect(wheel_fl.y, reference.omega_fl) {
+  connect(measured_speed.y, car_inputs.vx) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 300, "y": 150}, {"x": 300, "y": 620}], "E": 2}],
+      "edges": [{"S": 1, "M": [], "E": 2}],
       "path": {}
     }
   }
-  connect(wheel_fr.y, reference.omega_fr) {
+  connect(measured_slip.y, car_inputs.kappa_fl, car_inputs.kappa_fr, car_inputs.kappa_rl, car_inputs.kappa_rr) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 250, "y": 400}, {"x": 250, "y": 640}], "E": 2}],
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [], "E": 2},
+                {"S": -1, "M": [{"x": 600, "y": 352}], "E": 3},
+                {"S": -1, "M": [{"x": 600, "y": 400}], "E": 4},
+                {"S": -1, "M": [{"x": 600, "y": 448}], "E": 5}],
+      "junctions": [{"x": 600, "y": 304}],
       "path": {}
     }
   }
-  connect(wheel_rl.y, reference.omega_rl) {
+  connect(wheel_fl.y, car_inputs.omega_fl, reference.omega_fl) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 300, "y": 650}, {"x": 300, "y": 660}], "E": 2}],
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [], "E": 2},
+                {"S": -1, "M": [{"x": 560, "y": 900}], "E": 3}],
+      "junctions": [{"x": 560, "y": 496}],
       "path": {}
     }
   }
-  connect(wheel_rr.y, reference.omega_rr) {
+  connect(wheel_fr.y, car_inputs.omega_fr, reference.omega_fr) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 300, "y": 900}, {"x": 300, "y": 680}], "E": 2}],
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [], "E": 2},
+                {"S": -1, "M": [{"x": 520, "y": 1000}], "E": 3}],
+      "junctions": [{"x": 520, "y": 544}],
       "path": {}
     }
   }
-  measured.vx = 7.0
-  measured.vy = 0.0
-  measured.r = 0.0
-  measured.ax = 0.0
-  measured.ay = 0.0
-  measured.x = 0.0
-  measured.y = 0.0
-  measured.psi = 0.0
-  measured.beta = 0.0
-  measured.delta_sw = 0.0
-  measured.kappa_fl = 0.02
-  measured.kappa_fr = 0.02
-  measured.kappa_rl = 0.02
-  measured.kappa_rr = 0.02
-  measured.alpha_fl = 0.0
-  measured.alpha_fr = 0.0
-  measured.alpha_rl = 0.0
-  measured.alpha_rr = 0.0
-  measured.omega_fl = wheel_fl.y
-  measured.omega_fr = wheel_fr.y
-  measured.omega_rl = wheel_rl.y
-  measured.omega_rr = wheel_rr.y
+  connect(wheel_rl.y, car_inputs.omega_rl, reference.omega_rl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [], "E": 2},
+                {"S": -1, "M": [{"x": 480, "y": 1100}], "E": 3}],
+      "junctions": [{"x": 480, "y": 592}],
+      "path": {}
+    }
+  }
+  connect(wheel_rr.y, car_inputs.omega_rr, reference.omega_rr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": -1},
+                {"S": -1, "M": [], "E": 2},
+                {"S": -1, "M": [{"x": 440, "y": 1200}], "E": 3}],
+      "junctions": [{"x": 440, "y": 640}],
+      "path": {}
+    }
+  }
+  connect(car_inputs.bus, dut.bus) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [], "E": 2}],
+      "path": {}
+    }
+  }
   err_bus_vx = dut.estimate.vx - reference.vx
   err_scalar_vx = dut.vx - reference.vx
   err_kappa_fl = dut.estimate.kappa_fl - reference.kappa_fl

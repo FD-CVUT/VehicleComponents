@@ -1,28 +1,30 @@
 """
 Bus interface to `Control.WheelEstimator`. It reads only the four measured wheel spin
-speeds on `CarBus` and sends estimated forward speed and slips on `EstimateBus`, not the
-measured speed or slips. The bus brake controller uses these estimates only in estimated
-mode. The scalar `vx` repeats the estimated forward speed for the regen blend, shaft-speed
-gain, and ABS regen hold in `Examples.Platforms.PlanarBEVEstimated`.
+speeds on `CarBus` and sends estimated forward speed and longitudinal slips on `EstimateBus`,
+not the measured speed or slips. The scalar `vx` repeats the estimated forward speed
+for consumers that do not use the bus.
 """
 component WheelEstimator
-  bus = VehicleComponents.Body.Planar.CarBusIn() {"Dyad": {"placement": {"icon": {"x1": -30, "x2": 30, "y1": 470, "y2": 530}, "diagram": {"x1": 30, "x2": 70, "y1": 280, "y2": 320}}}}
-  estimate = VehicleComponents.Control.EstimateBus() {"Dyad": {"placement": {"icon": {"x1": 970, "x2": 1030, "y1": 270, "y2": 330}, "diagram": {"x1": 630, "x2": 670, "y1": 200, "y2": 240}}}}
-  vx = RealOutput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": 970, "x2": 1030, "y1": 720, "y2": 780}, "diagram": {"x1": 630, "x2": 670, "y1": 440, "y2": 480}}}}
+  bus = VehicleComponents.Body.Planar.CarBusIn() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 470, "x2": 30, "y2": 530}, "diagram": {"x1": 30, "y1": 315, "x2": 70, "y2": 355}}}}
+  estimate = VehicleComponents.Control.EstimateBus() {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 270, "x2": 1030, "y2": 330}, "diagram": {"x1": 930, "y1": 471, "x2": 970, "y2": 511}}}}
+  vx = RealOutput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 720, "x2": 1030, "y2": 780}, "diagram": {"x1": 930, "y1": 585, "x2": 970, "y2": 625}}}}
   structural parameter dt::Time(min = eps(1.0)) = 0.005
   parameter radius::Length = 0.31
-  core = VehicleComponents.Control.WheelEstimator(dt = dt, radius = radius) {"Dyad": {"placement": {"diagram": {"x1": 250, "x2": 570, "y1": 100, "y2": 500}}}}
+  car_signals = VehicleComponents.Body.Planar.BusOut() {"Dyad": {"placement": {"diagram": {"x1": 140, "y1": 35, "x2": 340, "y2": 635}}}}
+  core = VehicleComponents.Control.WheelEstimator(dt = dt, radius = radius) {"Dyad": {"placement": {"diagram": {"x1": 435, "y1": 416, "x2": 555, "y2": 566}}}}
+  pack = VehicleComponents.Control.EstimateBusPack() {"Dyad": {"placement": {"diagram": {"x1": 695, "y1": 416, "x2": 795, "y2": 566}}}}
 relations
-  core.omega_fl = bus.omega_fl
-  core.omega_fr = bus.omega_fr
-  core.omega_rl = bus.omega_rl
-  core.omega_rr = bus.omega_rr
-  estimate.vx = core.vx
-  estimate.kappa_fl = core.kappa_fl
-  estimate.kappa_fr = core.kappa_fr
-  estimate.kappa_rl = core.kappa_rl
-  estimate.kappa_rr = core.kappa_rr
-  connect(core.vx, vx) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(bus, car_signals.bus) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(car_signals.omega_fl, core.omega_fl) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 365, "y": 515}, {"x": 365, "y": 446}], "E": 2}]}}
+  connect(car_signals.omega_fr, core.omega_fr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 380, "y": 539}, {"x": 380, "y": 476}], "E": 2}]}}
+  connect(car_signals.omega_rl, core.omega_rl) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 395, "y": 563}, {"x": 395, "y": 506}], "E": 2}]}}
+  connect(car_signals.omega_rr, core.omega_rr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 410, "y": 587}, {"x": 410, "y": 536}], "E": 2}]}}
+  connect(core.kappa_fl, pack.kappa_fl) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.kappa_fr, pack.kappa_fr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.kappa_rl, pack.kappa_rl) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.kappa_rr, pack.kappa_rr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.vx, pack.vx, vx) {"Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [], "E": 2}, {"S": -1, "M": [{"x": 625, "y": 605}], "E": 3}], "junctions": [{"x": 625, "y": 551}]}}
+  connect(pack.estimate, estimate) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
 metadata {
   "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Bus/WheelEstimator.svg"}}
 }

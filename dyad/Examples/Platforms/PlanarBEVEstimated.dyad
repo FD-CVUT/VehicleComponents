@@ -48,7 +48,7 @@ partial component PlanarBEVEstimated
   "Battery charge-power limit (INL)"
   charge_limit = BlockComponents.Math.Gain(k = 80.5e3) {^charge_limit}
   per_wheel = BlockComponents.Math.Gain(k = ratio / 4.0) {^per_wheel}
-  ecu = VehicleComponents.Control.Bus.BrakeControlUnit(estimated = true, radius = radius, T_max = T_full) {^ecu}
+  ecu = VehicleComponents.Control.Bus.EstimatedBrakeControlUnit(radius = radius, T_max = T_full) {^ecu}
   actuator_fl = VehicleComponents.Chassis.Wheel.BrakeActuator(tau_max = T_full) {^actuator_fl}
   mount_fl = RotationalComponents.Components.Fixed() {^mount_fl}
   actuator_fr = VehicleComponents.Chassis.Wheel.BrakeActuator(tau_max = T_full) {^actuator_fr}

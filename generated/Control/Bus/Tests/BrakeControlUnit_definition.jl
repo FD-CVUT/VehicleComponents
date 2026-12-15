@@ -5,33 +5,18 @@
 
 
 @doc Markdown.doc"""
-   BrakeControlUnit(; name, estimated, __overrides)
+   BrakeControlUnit(; name, __overrides)
 
-Compare the bus ECU with the scalar core during an ESP correction and a developing ABS release.
-The estimated case puts near-zero speed and non-braking slips on the measured bus: a wrong speed
-source disables ESP and ABS, and a wrong slip source suppresses wheel-specific intervention.
-Use a non-default clock and demand limit on both paths to exercise parameter forwarding.
+Compare the measured-bus ECU with the scalar core during ESP correction and ABS release.
+Nonzero steering and yaw expose a missing ESP input; the asymmetric, staggered slips
+expose a dropped or swapped wheel input or torque output in `err_tau_*`.
+Both cores receive a 4 ms clock and a 600 N.m wheel-torque limit: forwarding the default
+instead shifts the torque steps or changes the correction amplitude. A stuck `front_active`
+flag changes `err_front_active` at startup or during front torque build/release.
 
-Each `err_tau_*` detects a wrong wheel torque (including a swapped command or slip channel).
-`err_front_active` detects lost or spurious front intervention, which would change regen withdrawal.
-
-## Parameters:
-
-| Name         | Description                         | Units  |   Default value |
-| ------------ | ----------------------------------- | ------ | --------------- |
-| `estimated`         |                          | --  |   false |
-
-## Connectors
-
- * `measured` - The planar car's measurement bus, as the car sends it: every signal measured about the car, on
-one port, each field in its own unit (SI; the slip ratios dimensionless). It is a plain signal
-bus, not a model of a vehicle network.
-
-A `CarBus` connects to a `CarBusIn`, field by field, or passes out through the `CarBus` port of
-the component that holds it. Two `CarBus` ports side by side would both drive the same signals,
-and the compiler does not reject that wiring. ([`CarBus`](@ref))
- * `estimates` - The wheel estimator's output bus: estimated forward speed and four estimated longitudinal
-slips. This signal bus connects to an `EstimateBusIn`; it carries no measured signals. ([`EstimateBus`](@ref))
+To check a mutation, change only the wrapper, run `mise run compile`, then run
+`mise run test example Control/Bus/Tests/BrakeControlUnit_test.jl`; expect the
+affected residual check to fail. Restore the wrapper and regenerate without updating refs.
 
 ## Variables
 
@@ -43,7 +28,7 @@ slips. This signal bus connects to an `EstimateBusIn`; it carries no measured si
 | `err_tau_rr`         |                          | --  |
 | `err_front_active`         |                          | --  |
 """
-@component function BrakeControlUnit(; name = nothing, var"estimated"=false, __overrides = Dict{String, Any}())
+@component function BrakeControlUnit(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -60,9 +45,6 @@ slips. This signal bus connects to an `EstimateBusIn`; it carries no measured si
   __initialization_eqs = Equation[]
   __eqs = Equation[]
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
-
-  ### Keyword argument overrides
-  haskey(__overrides, "estimated") && (estimated = pop!(__overrides, "estimated"))
 
   ### Structural Parameters (functions)
 
@@ -110,13 +92,18 @@ slips. This signal bus connects to an `EstimateBusIn`; it carries no measured si
   __constants = Any[]
 
   ### Components
-  push!(__systems, @named measured = VehicleComponents.Body.Planar.CarBus())
-  if estimated
-    push!(__systems, @named estimates = VehicleComponents.Control.EstimateBus())
-  end
   # Subcomponent demand of type BlockComponents.Sources.Step
   __sub_demand_overrides = __pop_subcomponent_overrides!(__overrides, "demand")
   push!(__systems, @named demand = BlockComponents.Sources.Step(; height=Float64(420.0), start_time=0.0025, __overrides = __sub_demand_overrides))
+  # Subcomponent steer of type BlockComponents.Sources.Step
+  __sub_steer_overrides = __pop_subcomponent_overrides!(__overrides, "steer")
+  push!(__systems, @named steer = BlockComponents.Sources.Step(; offset=0.5624768, height=0.1575232, start_time=0.009, __overrides = __sub_steer_overrides))
+  # Subcomponent yaw of type BlockComponents.Sources.Constant
+  __sub_yaw_overrides = __pop_subcomponent_overrides!(__overrides, "yaw")
+  push!(__systems, @named yaw = BlockComponents.Sources.Constant(; k=0.3, __overrides = __sub_yaw_overrides))
+  # Subcomponent speed of type BlockComponents.Sources.Constant
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = BlockComponents.Sources.Constant(; k=Float64(20.0), __overrides = __sub_speed_overrides))
   # Subcomponent slip_fl of type BlockComponents.Sources.Step
   __sub_slip_fl_overrides = __pop_subcomponent_overrides!(__overrides, "slip_fl")
   push!(__systems, @named slip_fl = BlockComponents.Sources.Step(; height=-0.65, start_time=0.021, __overrides = __sub_slip_fl_overrides))
@@ -129,12 +116,18 @@ slips. This signal bus connects to an `EstimateBusIn`; it carries no measured si
   # Subcomponent slip_rr of type BlockComponents.Sources.Step
   __sub_slip_rr_overrides = __pop_subcomponent_overrides!(__overrides, "slip_rr")
   push!(__systems, @named slip_rr = BlockComponents.Sources.Step(; height=-0.15, start_time=0.037, __overrides = __sub_slip_rr_overrides))
+  # Subcomponent zero_spin of type BlockComponents.Sources.Constant
+  __sub_zero_spin_overrides = __pop_subcomponent_overrides!(__overrides, "zero_spin")
+  push!(__systems, @named zero_spin = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_zero_spin_overrides))
+  # Subcomponent car_inputs of type VehicleComponents.Control.Bus.Tests.CarBusPack
+  __sub_car_inputs_overrides = __pop_subcomponent_overrides!(__overrides, "car_inputs")
+  push!(__systems, @named car_inputs = VehicleComponents.Control.Bus.Tests.CarBusPack(; __overrides = __sub_car_inputs_overrides))
   # Subcomponent reference of type VehicleComponents.Control.BrakeControlUnit
   __sub_reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
   push!(__systems, @named reference = VehicleComponents.Control.BrakeControlUnit(; dt=0.004, T_max=Float64(600.0), __overrides = __sub_reference_overrides))
   # Subcomponent dut of type VehicleComponents.Control.Bus.BrakeControlUnit
   __sub_dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.Bus.BrakeControlUnit(; estimated=estimated, dt=0.004, T_max=Float64(600.0), __overrides = __sub_dut_overrides))
+  push!(__systems, @named dut = VehicleComponents.Control.Bus.BrakeControlUnit(; dt=0.004, T_max=Float64(600.0), __overrides = __sub_dut_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -152,64 +145,21 @@ slips. This signal bus connects to an `EstimateBusIn`; it carries no measured si
   __assertions = []
 
   ### Equations
-  push!(__eqs, reference.delta_sw ~ measured.delta_sw)
-  push!(__eqs, reference.r ~ measured.r)
-  push!(__eqs, measured.vy ~ 0.0)
-  push!(__eqs, measured.r ~ 0.3)
-  push!(__eqs, measured.ax ~ 0.0)
-  push!(__eqs, measured.ay ~ 0.0)
-  push!(__eqs, measured.x ~ 0.0)
-  push!(__eqs, measured.y ~ 0.0)
-  push!(__eqs, measured.psi ~ 0.0)
-  push!(__eqs, measured.beta ~ 0.0)
-  push!(__eqs, measured.delta_sw ~ 0.5624768)
-  push!(__eqs, measured.alpha_fl ~ 0.0)
-  push!(__eqs, measured.alpha_fr ~ 0.0)
-  push!(__eqs, measured.alpha_rl ~ 0.0)
-  push!(__eqs, measured.alpha_rr ~ 0.0)
-  push!(__eqs, measured.omega_fl ~ 0.0)
-  push!(__eqs, measured.omega_fr ~ 0.0)
-  push!(__eqs, measured.omega_rl ~ 0.0)
-  push!(__eqs, measured.omega_rr ~ 0.0)
   push!(__eqs, err_tau_fl ~ dut.tau_fl - reference.tau_fl)
   push!(__eqs, err_tau_fr ~ dut.tau_fr - reference.tau_fr)
   push!(__eqs, err_tau_rl ~ dut.tau_rl - reference.tau_rl)
   push!(__eqs, err_tau_rr ~ dut.tau_rr - reference.tau_rr)
   push!(__eqs, err_front_active ~ dut.front_active - reference.front_active)
-  push!(__eqs, connect(measured, dut.bus))
-  push!(__eqs, connect(demand.y, dut.demand))
-  push!(__eqs, connect(demand.y, reference.demand))
-
-  ### Control Structures
-  if estimated
-    push!(__eqs, connect(estimates, dut.estimate))
-    push!(__eqs, estimates.vx ~ 20.0)
-    push!(__eqs, measured.vx ~ 0.5)
-    push!(__eqs, estimates.kappa_fl ~ slip_fl.y)
-    push!(__eqs, estimates.kappa_fr ~ slip_fr.y)
-    push!(__eqs, estimates.kappa_rl ~ slip_rl.y)
-    push!(__eqs, estimates.kappa_rr ~ slip_rr.y)
-    push!(__eqs, measured.kappa_fl ~ 0.02)
-    push!(__eqs, measured.kappa_fr ~ 0.02)
-    push!(__eqs, measured.kappa_rl ~ 0.02)
-    push!(__eqs, measured.kappa_rr ~ 0.02)
-    push!(__eqs, reference.vx ~ estimates.vx)
-    push!(__eqs, reference.kappa_fl ~ estimates.kappa_fl)
-    push!(__eqs, reference.kappa_fr ~ estimates.kappa_fr)
-    push!(__eqs, reference.kappa_rl ~ estimates.kappa_rl)
-    push!(__eqs, reference.kappa_rr ~ estimates.kappa_rr)
-  else
-    push!(__eqs, measured.vx ~ 20.0)
-    push!(__eqs, measured.kappa_fl ~ slip_fl.y)
-    push!(__eqs, measured.kappa_fr ~ slip_fr.y)
-    push!(__eqs, measured.kappa_rl ~ slip_rl.y)
-    push!(__eqs, measured.kappa_rr ~ slip_rr.y)
-    push!(__eqs, reference.vx ~ measured.vx)
-    push!(__eqs, reference.kappa_fl ~ measured.kappa_fl)
-    push!(__eqs, reference.kappa_fr ~ measured.kappa_fr)
-    push!(__eqs, reference.kappa_rl ~ measured.kappa_rl)
-    push!(__eqs, reference.kappa_rr ~ measured.kappa_rr)
-  end
+  push!(__eqs, connect(demand.y, dut.demand, reference.demand))
+  push!(__eqs, connect(steer.y, car_inputs.delta_sw, reference.delta_sw))
+  push!(__eqs, connect(yaw.y, car_inputs.r, reference.r))
+  push!(__eqs, connect(speed.y, car_inputs.vx, reference.vx))
+  push!(__eqs, connect(slip_fl.y, car_inputs.kappa_fl, reference.kappa_fl))
+  push!(__eqs, connect(slip_fr.y, car_inputs.kappa_fr, reference.kappa_fr))
+  push!(__eqs, connect(slip_rl.y, car_inputs.kappa_rl, reference.kappa_rl))
+  push!(__eqs, connect(slip_rr.y, car_inputs.kappa_rr, reference.kappa_rr))
+  push!(__eqs, connect(zero_spin.y, car_inputs.omega_fl, car_inputs.omega_fr, car_inputs.omega_rl, car_inputs.omega_rr, car_inputs.vy, car_inputs.ax, car_inputs.ay, car_inputs.x, car_inputs.y, car_inputs.psi, car_inputs.beta, car_inputs.alpha_fl, car_inputs.alpha_fr, car_inputs.alpha_rl, car_inputs.alpha_rr))
+  push!(__eqs, connect(car_inputs.bus, dut.bus))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

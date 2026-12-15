@@ -17,6 +17,7 @@ end
 
 @testset "`VehicleComponents.Control.Bus`" begin
 include("BrakeControlUnit_test.jl")
+include("EstimatedBrakeControlUnit_test.jl")
 include("WheelEstimator_test.jl")
 end
 include("Tests/tests.jl")

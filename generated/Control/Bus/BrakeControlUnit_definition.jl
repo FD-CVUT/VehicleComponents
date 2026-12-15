@@ -5,19 +5,17 @@
 
 
 @doc Markdown.doc"""
-   BrakeControlUnit(; name, estimated, esp_on, abs_on, dt, select_low, L, K_us, i_s, mu_est, g, k_lim, v_floor, Kp, Ki, deadband, v_on, Mz_max, tw, radius, T_max, T_build, R_build, T_p, lambda_1_f, lambda_1_r, lambda_lock, alpha_rel, beta_reapply, l_rec, T_hold_max, k_dec, k_inc_fast, k_inc_slow, v_min, __overrides)
+   BrakeControlUnit(; name, esp_on, abs_on, dt, select_low, L, K_us, i_s, mu_est, g, k_lim, v_floor, Kp, Ki, deadband, v_on, Mz_max, tw, radius, T_max, T_build, R_build, T_p, lambda_1_f, lambda_1_r, lambda_lock, alpha_rel, beta_reapply, l_rec, T_hold_max, k_dec, k_inc_fast, k_inc_slow, v_min, __overrides)
 
-Bus interface to `Control.BrakeControlUnit`. Steering-wheel angle and yaw rate always
-come from the measured `CarBus`. With `estimated = false`, speed and longitudinal slips
-also come from `CarBus`. With `estimated = true`, those five signals come only from the
-required `EstimateBusIn`; measured speed and slips are not used. Demand and outputs
-remain scalar signals, with the same units and behavior as on the core.
+Bus interface to `Control.BrakeControlUnit`. Steering-wheel angle, yaw rate, speed and the four longitudinal slips come from
+the measured `CarBus`. There is no estimate input; use `EstimatedBrakeControlUnit`
+when measured speed and slips must have no path to the core.
+Demand and outputs are scalar, with the same units and behavior as on the core.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `estimated`         | Read speed and slips from the estimate bus instead of the measured bus                         | --  |   false |
 | `esp_on`         |                          | --  |   true |
 | `abs_on`         |                          | --  |   true |
 | `dt`         |                          | s  |   0.005 |
@@ -57,15 +55,13 @@ remain scalar signals, with the same units and behavior as on the core.
  * `demand` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `bus` - The receiving end of `CarBus`: the same fields, as inputs. A control unit or a `BusOut`
 listens on one of these. ([`CarBusIn`](@ref))
- * `estimate` - The receiving end of `EstimateBus`. The bus brake controller uses it instead of the
-measured speed and slips when `estimated = true`. ([`EstimateBusIn`](@ref))
  * `tau_fl` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `tau_fr` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `tau_rl` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `tau_rr` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `front_active` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function BrakeControlUnit(; name = nothing, var"estimated"=false, var"esp_on"=true, var"abs_on"=true, var"dt"=0.005, var"select_low"=false, var"L"=2.7, var"K_us"=0.0020387, var"i_s"=Float64(16.0), var"mu_est"=Float64(1.0), var"g"=9.81, var"k_lim"=0.85, var"v_floor"=Float64(1.0), var"Kp"=Float64(40000.0), var"Ki"=Float64(0.0), var"deadband"=0.03, var"v_on"=Float64(5.0), var"Mz_max"=Float64(10000.0), var"tw"=1.55, var"radius"=0.31, var"T_max"=Float64(2500.0), var"T_build"=0.1, var"R_build"=Float64(1000000000.0), var"T_p"=0.08, var"lambda_1_f"=0.14, var"lambda_1_r"=0.11, var"lambda_lock"=0.2, var"alpha_rel"=0.9, var"beta_reapply"=0.85, var"l_rec"=0.12, var"T_hold_max"=0.01, var"k_dec"=Float64(40000.0), var"k_inc_fast"=Float64(40000.0), var"k_inc_slow"=Float64(16000.0), var"v_min"=1.5, __overrides = Dict{String, Any}())
+@component function BrakeControlUnit(; name = nothing, var"esp_on"=true, var"abs_on"=true, var"dt"=0.005, var"select_low"=false, var"L"=2.7, var"K_us"=0.0020387, var"i_s"=Float64(16.0), var"mu_est"=Float64(1.0), var"g"=9.81, var"k_lim"=0.85, var"v_floor"=Float64(1.0), var"Kp"=Float64(40000.0), var"Ki"=Float64(0.0), var"deadband"=0.03, var"v_on"=Float64(5.0), var"Mz_max"=Float64(10000.0), var"tw"=1.55, var"radius"=0.31, var"T_max"=Float64(2500.0), var"T_build"=0.1, var"R_build"=Float64(1000000000.0), var"T_p"=0.08, var"lambda_1_f"=0.14, var"lambda_1_r"=0.11, var"lambda_lock"=0.2, var"alpha_rel"=0.9, var"beta_reapply"=0.85, var"l_rec"=0.12, var"T_hold_max"=0.01, var"k_dec"=Float64(40000.0), var"k_inc_fast"=Float64(40000.0), var"k_inc_slow"=Float64(16000.0), var"v_min"=1.5, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -84,7 +80,6 @@ measured speed and slips when `estimated = true`. ([`EstimateBusIn`](@ref))
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "estimated") && (estimated = pop!(__overrides, "estimated"))
   haskey(__overrides, "esp_on") && (esp_on = pop!(__overrides, "esp_on"))
   haskey(__overrides, "abs_on") && (abs_on = pop!(__overrides, "abs_on"))
   haskey(__overrides, "dt") && (dt = pop!(__overrides, "dt"))
@@ -240,9 +235,9 @@ measured speed and slips when `estimated = true`. ([`EstimateBusIn`](@ref))
 
   ### Components
   push!(__systems, @named bus = VehicleComponents.Body.Planar.CarBusIn())
-  if estimated
-    push!(__systems, @named estimate = VehicleComponents.Control.EstimateBusIn())
-  end
+  # Subcomponent car_signals of type VehicleComponents.Body.Planar.BusOut
+  __sub_car_signals_overrides = __pop_subcomponent_overrides!(__overrides, "car_signals")
+  push!(__systems, @named car_signals = VehicleComponents.Body.Planar.BusOut(; __overrides = __sub_car_signals_overrides))
   # Subcomponent core of type VehicleComponents.Control.BrakeControlUnit
   __sub_core_overrides = __pop_subcomponent_overrides!(__overrides, "core")
   push!(__systems, @named core = VehicleComponents.Control.BrakeControlUnit(; esp_on=esp_on, abs_on=abs_on, L=L, K_us=K_us, i_s=i_s, mu_est=mu_est, g=g, k_lim=k_lim, v_floor=v_floor, Kp=Kp, Ki=Ki, deadband=deadband, v_on=v_on, Mz_max=Mz_max, tw=tw, radius=radius, T_max=T_max, T_build=T_build, R_build=R_build, dt=dt, select_low=select_low, T_p=T_p, lambda_1_f=lambda_1_f, lambda_1_r=lambda_1_r, lambda_lock=lambda_lock, alpha_rel=alpha_rel, beta_reapply=beta_reapply, l_rec=l_rec, T_hold_max=T_hold_max, k_dec=k_dec, k_inc_fast=k_inc_fast, k_inc_slow=k_inc_slow, v_min=v_min, __overrides = __sub_core_overrides))
@@ -258,29 +253,20 @@ measured speed and slips when `estimated = true`. ([`EstimateBusIn`](@ref))
   __assertions = []
 
   ### Equations
-  push!(__eqs, core.delta_sw ~ bus.delta_sw)
-  push!(__eqs, core.r ~ bus.r)
   push!(__eqs, connect(demand, core.demand))
+  push!(__eqs, connect(bus, car_signals.bus))
+  push!(__eqs, connect(car_signals.delta_sw, core.delta_sw))
+  push!(__eqs, connect(car_signals.r, core.r))
+  push!(__eqs, connect(car_signals.vx, core.vx))
+  push!(__eqs, connect(car_signals.kappa_fl, core.kappa_fl))
+  push!(__eqs, connect(car_signals.kappa_fr, core.kappa_fr))
+  push!(__eqs, connect(car_signals.kappa_rl, core.kappa_rl))
+  push!(__eqs, connect(car_signals.kappa_rr, core.kappa_rr))
   push!(__eqs, connect(core.tau_fl, tau_fl))
   push!(__eqs, connect(core.tau_fr, tau_fr))
   push!(__eqs, connect(core.tau_rl, tau_rl))
   push!(__eqs, connect(core.tau_rr, tau_rr))
   push!(__eqs, connect(core.front_active, front_active))
-
-  ### Control Structures
-  if estimated
-    push!(__eqs, core.vx ~ estimate.vx)
-    push!(__eqs, core.kappa_fl ~ estimate.kappa_fl)
-    push!(__eqs, core.kappa_fr ~ estimate.kappa_fr)
-    push!(__eqs, core.kappa_rl ~ estimate.kappa_rl)
-    push!(__eqs, core.kappa_rr ~ estimate.kappa_rr)
-  else
-    push!(__eqs, core.vx ~ bus.vx)
-    push!(__eqs, core.kappa_fl ~ bus.kappa_fl)
-    push!(__eqs, core.kappa_fr ~ bus.kappa_fr)
-    push!(__eqs, core.kappa_rl ~ bus.kappa_rl)
-    push!(__eqs, core.kappa_rr ~ bus.kappa_rr)
-  end
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
