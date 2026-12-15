@@ -8,7 +8,7 @@
    PlanarBEVEstimated(; name, ratio, radius, T_full, tau_max, T_actuator, __overrides)
 
 Straight, level hard stop: full throttle to 9 s, coast to 19 s, then full braking.
-The chassis and four wheel references start from rest (`motion.vx = estimator.vx = 0`,
+The chassis and four wheel references start from rest (`car.chassis.bus.vx = estimator.vx = 0`,
 catch a rolling start or a nonzero reference). The charge integrator starts at `battery.SoC
 = 0.9`; SoC checks use an absolute tolerance of 1e-6 with no relative allowance. Thevenin's
 `ocv_cell` interpolates the voltage table linearly, so at the 0.9 knot it returns 4.097 V
