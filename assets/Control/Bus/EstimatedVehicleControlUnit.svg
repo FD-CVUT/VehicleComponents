@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" fill="none">
+  <rect x="1" y="1" width="118" height="98" rx="8" fill="#fff" stroke="#34495e" stroke-width="2"/>
+  <path d="M0 20h15 M0 40h15 M0 60h15 M0 80h15 M105 30h15 M105 70h15" stroke="#34495e" stroke-width="2"/>
+  <path d="M60 18 42 48h16l-3 17 23-29H62l4-18z" fill="#3572a5"/>
+  <text x="60" y="84" text-anchor="middle" fill="#34495e" font-family="sans-serif" font-size="13">EST. VCU</text>
+</svg>

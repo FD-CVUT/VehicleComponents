@@ -19,5 +19,7 @@ end
 include("BrakeControlUnit_test.jl")
 include("CarBusPack_test.jl")
 include("EstimatedBrakeControlUnit_test.jl")
+include("EstimatedVehicleControlUnit_test.jl")
+include("VehicleControlUnit_test.jl")
 include("WheelEstimator_test.jl")
 end

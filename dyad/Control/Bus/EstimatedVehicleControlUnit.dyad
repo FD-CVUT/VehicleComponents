@@ -1,0 +1,24 @@
+"""
+Uses only estimated forward speed from `estimate`; there is no measured-speed bus.
+`throttle` and `brake` are pedal fractions, and `front_active` is the ECU's front ABS flag.
+`tau_ref` is signed machine torque and `demand` is per-wheel friction brake torque, both N m.
+Inside are a bus unpacker, pedal map, torque lag, slip-independent shaft-speed gain, regen
+blend and withdrawal, torque and charge-power limits, and the per-wheel friction split.
+A hold latches front ABS intervention until estimated speed or friction demand falls.
+Tune the inner controllers by nested modification (for example `blend(v_fade = ...)`).
+"""
+component EstimatedVehicleControlUnit
+  extends VehicleComponents.Control.Bus.PartialVehicleControlUnit
+  estimate = VehicleComponents.Control.EstimateBusIn() {"Dyad": {"placement": {"icon": {"x1": -30.0, "x2": 30.0, "y1": 570.0, "y2": 630.0}, "diagram": {"x1": 30.0, "x2": 70.0, "y1": 285.0, "y2": 325.0}}}}
+  speed = VehicleComponents.Control.EstimateBusOut() {"Dyad": {"placement": {"diagram": {"x1": 87.0, "x2": 183.0, "y1": 245.0, "y2": 365.0}}}}
+  hold = VehicleComponents.Control.ABS.ControlHold() {"Dyad": {"placement": {"diagram": {"x1": 635.0, "x2": 735.0, "y1": 535.0, "y2": 635.0}}}}
+relations
+  connect(estimate, speed.estimate) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(speed.vx, shaft_speed.u, blend.v, hold.vx) {"Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 205, "y": 270}], "E": 2}, {"S": -1, "M": [{"x": 205, "y": 230}, {"x": 490, "y": 230}, {"x": 490, "y": 195.25}], "E": 3}, {"S": -1, "M": [{"x": 205, "y": 585}], "E": 4}], "junctions": [{"x": 205, "y": 257}]}}
+  connect(front_active, hold.active) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 195, "y": 540}, {"x": 195, "y": 550}], "E": 2}]}}
+  connect(demand, hold.demand) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 915, "y": 325}, {"x": 915, "y": 653}, {"x": 610, "y": 653}, {"x": 610, "y": 620}], "E": 2}]}}
+  connect(hold.y, withdrawal.abs_active) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 770, "y": 585}, {"x": 770, "y": 680}, {"x": 175, "y": 680}, {"x": 175, "y": 433}], "E": 2}]}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Bus/EstimatedVehicleControlUnit.svg"}}
+}
+end

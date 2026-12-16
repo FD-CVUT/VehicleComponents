@@ -18,12 +18,12 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.motion.vx, "motion.vx", 0, 0.02, 1e-5),
+    (m -> m.car.chassis.bus.vx, "car.chassis.bus.vx", 0, 0.02, 1e-5),
     (m -> m.battery.SoC, "battery.SoC", 0.9, 0.000001, 0),
   ],
-  expected_final=Tuple[(m -> m.motion.vx, "motion.vx", 0, 0.02, 1e-5)],
+  expected_final=Tuple[(m -> m.car.chassis.bus.vx, "car.chassis.bus.vx", 0, 0.02, 1e-5)],
   signals=Tuple[
-    (m -> m.motion.vx, "motion.vx", 0.02, 1e-5),
+    (m -> m.car.chassis.bus.vx, "car.chassis.bus.vx", 0.02, 1e-5),
     (m -> m.battery.SoC, "battery.SoC", 0.000001, 0),
   ],
 )

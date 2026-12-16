@@ -11,9 +11,11 @@ regeneration by scaling the torque and charging-power limits together.
 wheel speed consistently with the body speed. Signals use m/s; ESP and ABS are on by
 default. Only straight runs are covered here; cornering is FD-CVUT/VehicleComponents#78.
 
-Steering uses `Position` with an `Exact()` reference. The 50 ms first-order actuator lag
-remains, but the course's second-order Bessel filter (`Filtered`, `f_crit = 50 Hz`,
-`initial wheel_pos.w = 0`) is gone.
+`steering` accepts any `Chassis.Steering.Interface`. Its default `Actuator` uses the
+first-order lag at `T_actuator` and an exact position source, with `steering_mount`
+carrying the housing reaction. The course's 50 Hz Bessel filter is not modeled.
+`P_charge_max` sets the charge-power ceiling; tune blend and withdrawal through
+`vcu(...)`.
 """
 partial component PlanarBEV
   "Single-speed reduction (Nissan)"
@@ -26,26 +28,17 @@ partial component PlanarBEV
   parameter tau_max::Torque = 320.0
   "Pedal and steering response time (assumed)"
   parameter T_actuator::Time = 0.05
+  "Battery charge-power limit (INL)"
+  parameter P_charge_max::Power = 80.5e3
 
   driver::VehicleComponents.Driver.Interface = VehicleComponents.Driver.CoastDown() {^driver}
-  pedals = BlockComponents.Math.Add(k1 = tau_max, k2 = -4.0 * T_full / ratio) {^pedals}
-  torque_response = BlockComponents.Continuous.FirstOrder(T = T_actuator, x = initial 0.0) {^torque_response}
-  steering_response = BlockComponents.Continuous.FirstOrder(T = T_actuator, x = initial 0.0) {^steering_response}
-  steering = RotationalComponents.Sources.Position(ref_type = RotationalComponents.Sources.ReferenceType.Exact()) {^steering}
-  column = RotationalComponents.Components.Fixed() {^column}
+  vcu = VehicleComponents.Control.Bus.VehicleControlUnit(ratio = ratio, radius = radius, tau_max = tau_max, T_full = T_full, T_actuator = T_actuator, P_charge_max = P_charge_max) {^vcu}
+  steering::VehicleComponents.Chassis.Steering.Interface = VehicleComponents.Chassis.Steering.Actuator(T = T_actuator) {^steering}
+  steering_mount = RotationalComponents.Components.Fixed() {^steering_mount}
   car = VehicleComponents.Body.Planar.Car(radius = radius) {^car}
   road = VehicleComponents.Body.Planar.RoadGrade() {^road}
   tire = BlockComponents.Sources.Constant(k = 0.012) {^tire}
   world = MultibodyComponents.PlanarMechanics.World(g = 0.0) {^world}
-  motion = VehicleComponents.Body.Planar.BusOut() {^motion}
-  "Slip-independent shaft speed for the regen power limit"
-  shaft_speed = BlockComponents.Math.Gain(k = ratio / radius) {^shaft_speed}
-  blend = VehicleComponents.Control.RegenBlendController() {^blend}
-  withdrawal = VehicleComponents.Control.RegenWithdrawal() {^withdrawal}
-  torque_limit = BlockComponents.Math.Gain(k = tau_max) {^torque_limit}
-  "Battery charge-power limit (INL)"
-  charge_limit = BlockComponents.Math.Gain(k = 80.5e3) {^charge_limit}
-  per_wheel = BlockComponents.Math.Gain(k = ratio / 4.0) {^per_wheel}
   ecu = VehicleComponents.Control.Bus.BrakeControlUnit(radius = radius, T_max = T_full) {^ecu}
   actuator_fl = VehicleComponents.Chassis.Wheel.BrakeActuator(tau_max = T_full) {^actuator_fl}
   mount_fl = RotationalComponents.Components.Fixed() {^mount_fl}
@@ -64,27 +57,18 @@ partial component PlanarBEV
   aux = VehicleComponents.Electrical.PowerElectronics.ConstantPowerLoad(P = 300.0) {^aux}
   ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
 relations
-  connect(driver.throttle_signal, pedals.u1) {^w1}
-  connect(driver.brake_signal, pedals.u2) {^w2}
-  connect(pedals.y, torque_response.u) {^w3}
-  connect(torque_response.y, blend.tau_dem) {^w4}
-  connect(driver.steer_signal, steering_response.u) {^w5}
-  connect(steering_response.y, steering.phi_ref) {^w6}
+  connect(driver.throttle_signal, vcu.throttle) {^w1}
+  connect(driver.brake_signal, vcu.brake) {^w2}
+  connect(driver.steer_signal, steering.u) {^w5}
   connect(steering.spline, car.steering) {^w7}
-  connect(steering.support, column.spline) {^w8}
+  connect(steering.support, steering_mount.spline) {^w8}
   connect(car.frame_cg, road.frame_a) {^w9}
   connect(road.grade, car.grade) {^w10}
   connect(tire.y, car.f_r) {^w11}
-  connect(car.bus, motion.bus, ecu.bus) {^w12}
-  connect(motion.vx, blend.v, shaft_speed.u) {^w13}
-  connect(shaft_speed.y, blend.omega) {^w14}
-  connect(blend.tau_machine, drive.tau_ref) {^w15}
-  connect(ecu.front_active, withdrawal.abs_active) {^w16}
-  connect(withdrawal.allow, torque_limit.u, charge_limit.u) {^w17}
-  connect(torque_limit.y, blend.tau_available) {^w18}
-  connect(charge_limit.y, blend.P_charge) {^w19}
-  connect(blend.tau_friction, per_wheel.u) {^w20}
-  connect(per_wheel.y, ecu.demand) {^w21}
+  connect(car.bus, vcu.bus, ecu.bus) {^w12}
+  connect(vcu.tau_ref, drive.tau_ref) {^drive_request}
+  connect(ecu.front_active, vcu.front_active) {^abs_flag}
+  connect(vcu.demand, ecu.demand) {^friction_request}
   connect(ecu.tau_fl, actuator_fl.tau_cmd) {^w25}
   connect(car.spin_fl, actuator_fl.spline_b, differential.flange_left) {^w26}
   connect(actuator_fl.support, mount_fl.spline) {^w27}
@@ -104,23 +88,23 @@ relations
   connect(battery.n, drive.n, aux.n, ground.g) {^w44}
 metadata {
   "_links": {
+    "vcu": {"Dyad": {"placement": {"diagram": {"x1": 310.0, "x2": 430.0, "y1": 330.0, "y2": 430.0}}}},
+    "steering": {"Dyad": {"placement": {"diagram": {"x1": 320.0, "x2": 420.0, "y1": 60.0, "y2": 140.0}}}},
+    "steering_mount": {"Dyad": {"placement": {"diagram": {"x1": 375.0, "x2": 415.0, "y1": 165.0, "y2": 205.0}}}},
+    "w1": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 165, "y": 190}, {"x": 165, "y": 350}], "E": 2}]}},
+    "w2": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 185, "y": 215}, {"x": 185, "y": 370}], "E": 2}]}},
+    "w5": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 150, "y": 240}, {"x": 150, "y": 100}], "E": 2}]}},
+    "w7": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 960, "y": 100}, {"x": 960, "y": 320}, {"x": 1020, "y": 320}], "E": 2}]}},
+    "w8": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
+    "w12": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1259, "y": 465}, {"x": 1259, "y": 613}, {"x": 884, "y": 613}, {"x": 884, "y": 666}], "E": -1}, {"S": -1, "M": [{"x": 205, "y": 666}, {"x": 205, "y": 390}], "E": 2}, {"S": -1, "M": [{"x": 630, "y": 470}], "E": 3}], "junctions": [{"x": 630, "y": 666}]}},
+    "drive_request": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 490, "y": 360}, {"x": 490, "y": 648}, {"x": 540, "y": 648}], "E": 2}]}},
+    "abs_flag": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 753, "y": 550}, {"x": 753, "y": 610}, {"x": 215, "y": 610}, {"x": 215, "y": 410}], "E": 2}]}},
+    "friction_request": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 475, "y": 400}, {"x": 475, "y": 390}], "E": 2}]}},
     "driver": {"Dyad": {"placement": {"diagram": {"x1": 30, "x2": 130, "y1": 165, "y2": 265}}}},
-    "pedals": {"Dyad": {"placement": {"diagram": {"x1": 200, "x2": 280, "y1": 130, "y2": 210}}}},
-    "torque_response": {"Dyad": {"placement": {"diagram": {"x1": 340, "x2": 420, "y1": 130, "y2": 210}}}},
-    "steering_response": {"Dyad": {"placement": {"diagram": {"x1": 340, "x2": 420, "y1": 40, "y2": 120}}}},
-    "steering": {"Dyad": {"placement": {"diagram": {"x1": 980, "x2": 1060, "y1": 100, "y2": 180}}}},
-    "column": {"Dyad": {"placement": {"diagram": {"x1": 1100, "x2": 1150, "y1": 200, "y2": 250}}}},
     "car": {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 1140, "y1": 345, "y2": 585}}}},
     "road": {"Dyad": {"placement": {"diagram": {"x1": 900, "x2": 975, "y1": 720, "y2": 795}}}},
     "tire": {"Dyad": {"placement": {"diagram": {"x1": 767, "x2": 822, "y1": 600, "y2": 655}}}},
     "world": {"Dyad": {"placement": {"diagram": {"x1": 1150, "x2": 1215, "y1": 732, "y2": 797}}}},
-    "motion": {"Dyad": {"placement": {"diagram": {"x1": 1370, "x2": 1290, "y1": 530, "y2": 770}}}},
-    "shaft_speed": {"Dyad": {"placement": {"diagram": {"x1": 370, "x2": 425, "y1": 310, "y2": 365}}}},
-    "blend": {"Dyad": {"placement": {"diagram": {"x1": 505, "x2": 632.5, "y1": 145, "y2": 315}}}},
-    "withdrawal": {"Dyad": {"placement": {"diagram": {"x1": 215, "x2": 295, "y1": 415, "y2": 495}}}},
-    "torque_limit": {"Dyad": {"placement": {"diagram": {"x1": 370, "x2": 425, "y1": 415, "y2": 470}}}},
-    "charge_limit": {"Dyad": {"placement": {"diagram": {"x1": 370, "x2": 425, "y1": 520, "y2": 575}}}},
-    "per_wheel": {"Dyad": {"placement": {"diagram": {"x1": 665, "x2": 730, "y1": 260, "y2": 325}}}},
     "ecu": {"Dyad": {"placement": {"diagram": {"x1": 640, "x2": 740, "y1": 370, "y2": 570}}}},
     "actuator_fl": {"Dyad": {"placement": {"diagram": {"x1": 805, "x2": 875, "y1": 370, "y2": 440}}}},
     "mount_fl": {"Dyad": {"placement": {"diagram": {"x1": 821, "x2": 859, "y1": 442, "y2": 480}}}},
@@ -137,27 +121,9 @@ metadata {
     "drive_mount": {"Dyad": {"placement": {"diagram": {"x1": 575, "x2": 635, "y1": 825, "y2": 885}}}},
     "aux": {"Dyad": {"placement": {"diagram": {"x1": 330, "x2": 410, "y1": 825, "y2": 905}}}},
     "ground": {"Dyad": {"placement": {"diagram": {"x1": 450, "x2": 505, "y1": 825, "y2": 880}}}},
-    "w1": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 160, "y": 190}, {"x": 160, "y": 146}], "E": 2}]}},
-    "w2": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 175, "y": 215}, {"x": 175, "y": 194}], "E": 2}]}},
-    "w3": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
-    "w4": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 470, "y": 170}, {"x": 470, "y": 170.5}], "E": 2}]}},
-    "w5": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 150, "y": 240}, {"x": 150, "y": 80}], "E": 2}]}},
-    "w6": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 920, "y": 80}, {"x": 920, "y": 140}], "E": 2}]}},
-    "w7": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1075, "y": 140}, {"x": 1075, "y": 337}, {"x": 1020, "y": 337}], "E": 2}]}},
-    "w8": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1020, "y": 207}, {"x": 1085, "y": 207}, {"x": 1085, "y": 185}, {"x": 1125, "y": 185}], "E": 2}]}},
     "w9": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1020, "y": 705}, {"x": 880, "y": 705}, {"x": 880, "y": 757.5}], "E": 2}]}},
     "w10": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 991, "y": 757.5}, {"x": 991, "y": 687}, {"x": 878, "y": 687}, {"x": 878, "y": 477}], "E": 2}]}},
     "w11": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 893, "y": 627.5}, {"x": 893, "y": 453}], "E": 2}]}},
-    "w12": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1149, "y": 465}, {"x": 1149, "y": 483}, {"x": 1259, "y": 483}], "E": -1}, {"S": -1, "M": [{"x": 1390, "y": 510}, {"x": 1390, "y": 650}], "E": 2}, {"S": -1, "M": [{"x": 1259, "y": 605}, {"x": 868, "y": 605}, {"x": 868, "y": 670}, {"x": 630, "y": 670}, {"x": 630, "y": 470}], "E": 3}], "junctions": [{"x": 1259, "y": 510}]}},
-    "w13": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1270, "y": 549.2}, {"x": 1270, "y": 609}, {"x": 863, "y": 609}, {"x": 863, "y": 662}, {"x": 175, "y": 662}, {"x": 175, "y": 337.5}], "E": -1}, {"S": -1, "M": [{"x": 250, "y": 229}, {"x": 469, "y": 229}, {"x": 469, "y": 200.25}], "E": 2}, {"S": -1, "M": [], "E": 3}], "junctions": [{"x": 250, "y": 337.5}]}},
-    "w14": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 455, "y": 337.5}, {"x": 455, "y": 230}], "E": 2}]}},
-    "w15": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 650, "y": 196}, {"x": 650, "y": 333}, {"x": 480, "y": 333}, {"x": 480, "y": 654}, {"x": 540, "y": 654}], "E": 2}]}},
-    "w16": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 755, "y": 550}, {"x": 755, "y": 590}, {"x": 190, "y": 590}, {"x": 190, "y": 455}], "E": 2}]}},
-    "w17": {"Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 325, "y": 442.5}], "E": 2}, {"S": -1, "M": [{"x": 325, "y": 547.5}], "E": 3}], "junctions": [{"x": 325, "y": 455}]}},
-    "w18": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 463, "y": 442.5}, {"x": 463, "y": 259.75}], "E": 2}]}},
-    "w19": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 452, "y": 547.5}, {"x": 452, "y": 289.5}], "E": 2}]}},
-    "w20": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 645, "y": 264}, {"x": 645, "y": 292.5}], "E": 2}]}},
-    "w21": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 760, "y": 292.5}, {"x": 760, "y": 350}, {"x": 615, "y": 350}, {"x": 615, "y": 390}], "E": 2}]}},
     "w25": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 765, "y": 390}, {"x": 765, "y": 360}, {"x": 840, "y": 360}], "E": 2}]}},
     "w26": {"Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [], "E": 2}, {"S": 3, "M": [{"x": 885, "y": 260}], "E": -1}], "junctions": [{"x": 885, "y": 405}]}},
     "w27": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},

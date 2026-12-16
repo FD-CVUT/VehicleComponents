@@ -1,0 +1,47 @@
+"""
+Shared pedal-to-torque and regenerative braking chain. A concrete controller supplies the
+forward speed to the blend and shaft-speed gain, and an ABS flag to the withdrawal lag.
+"""
+partial component PartialVehicleControlUnit
+  "Single-speed reduction (Nissan)"
+  parameter ratio::Real = 8.193
+  "Wheel radius"
+  parameter radius::Length = 0.31
+  "Machine torque limit (Nissan)"
+  parameter tau_max::Torque = 320.0
+  "Full-pedal brake demand per wheel (Lecture 3)"
+  parameter T_full::Torque = 2500.0
+  "Pedal response time (assumed)"
+  parameter T_actuator::Time = 0.05
+  "Battery charge-power limit (INL)"
+  parameter P_charge_max::Power = 80.5e3
+
+  throttle = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30.0, "x2": 30.0, "y1": 170.0, "y2": 230.0}, "diagram": {"x1": 30.0, "x2": 70.0, "y1": 126.0, "y2": 166.0}}}}
+  brake = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30.0, "x2": 30.0, "y1": 370.0, "y2": 430.0}, "diagram": {"x1": 30.0, "x2": 70.0, "y1": 174.0, "y2": 214.0}}}}
+  front_active = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30.0, "x2": 30.0, "y1": 770.0, "y2": 830.0}, "diagram": {"x1": 30.0, "x2": 70.0, "y1": 520.0, "y2": 560.0}}}}
+  tau_ref = RealOutput(units = "N.m") {"Dyad": {"placement": {"icon": {"x1": 970.0, "x2": 1030.0, "y1": 270.0, "y2": 330.0}, "diagram": {"x1": 930.0, "x2": 970.0, "y1": 171.0, "y2": 211.0}}}}
+  demand = RealOutput(units = "N.m") {"Dyad": {"placement": {"icon": {"x1": 970.0, "x2": 1030.0, "y1": 670.0, "y2": 730.0}, "diagram": {"x1": 930.0, "x2": 970.0, "y1": 305.0, "y2": 345.0}}}}
+  pedals = BlockComponents.Math.Add(k1 = tau_max, k2 = -4.0 * T_full / ratio) {"Dyad": {"placement": {"diagram": {"x1": 190.0, "x2": 270.0, "y1": 130.0, "y2": 210.0}}}}
+  torque_response = BlockComponents.Continuous.FirstOrder(T = T_actuator, x = initial 0.0) {"Dyad": {"placement": {"diagram": {"x1": 370.0, "x2": 450.0, "y1": 130.0, "y2": 210.0}}}}
+  shaft_speed = BlockComponents.Math.Gain(k = ratio / radius) {"Dyad": {"placement": {"diagram": {"x1": 380.0, "x2": 440.0, "y1": 240.0, "y2": 300.0}}}}
+  withdrawal = VehicleComponents.Control.RegenWithdrawal() {"Dyad": {"placement": {"diagram": {"x1": 210.0, "x2": 290.0, "y1": 393.0, "y2": 473.0}}}}
+  torque_limit = BlockComponents.Math.Gain(k = tau_max) {"Dyad": {"placement": {"diagram": {"x1": 380.0, "x2": 440.0, "y1": 350.0, "y2": 410.0}}}}
+  charge_limit = BlockComponents.Math.Gain(k = P_charge_max) {"Dyad": {"placement": {"diagram": {"x1": 380.0, "x2": 440.0, "y1": 450.0, "y2": 510.0}}}}
+  blend = VehicleComponents.Control.RegenBlendController() {"Dyad": {"placement": {"diagram": {"x1": 616.25, "x2": 743.75, "y1": 140.0, "y2": 310.0}}}}
+  per_wheel = BlockComponents.Math.Gain(k = ratio / 4.0) {"Dyad": {"placement": {"diagram": {"x1": 795.0, "x2": 855.0, "y1": 295.0, "y2": 355.0}}}}
+relations
+  connect(throttle, pedals.u1) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(brake, pedals.u2) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(pedals.y, torque_response.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(torque_response.y, blend.tau_dem) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 550, "y": 170}, {"x": 550, "y": 165.5}], "E": 2}]}}
+  connect(shaft_speed.y, blend.omega) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 530, "y": 270}, {"x": 530, "y": 225}], "E": 2}]}}
+  connect(withdrawal.allow, torque_limit.u, charge_limit.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 335, "y": 380}], "E": 2}, {"S": -1, "M": [{"x": 335, "y": 480}], "E": 3}], "junctions": [{"x": 335, "y": 433}]}}
+  connect(torque_limit.y, blend.tau_available) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 550, "y": 380}, {"x": 550, "y": 254.75}], "E": 2}]}}
+  connect(charge_limit.y, blend.P_charge) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 575, "y": 480}, {"x": 575, "y": 284.5}], "E": 2}]}}
+  connect(blend.tau_machine, tau_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(blend.tau_friction, per_wheel.u) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 765, "y": 259}, {"x": 765, "y": 325}], "E": 2}]}}
+  connect(per_wheel.y, demand) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Bus/VehicleControlUnit.svg"}}
+}
+end

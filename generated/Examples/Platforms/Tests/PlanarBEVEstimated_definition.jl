@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   PlanarBEVEstimated(; name, ratio, radius, T_full, tau_max, T_actuator, __overrides)
+   PlanarBEVEstimated(; name, ratio, radius, T_full, tau_max, T_actuator, P_charge_max, __overrides)
 
 Straight, level hard stop: full throttle to 9 s, coast to 19 s, then full braking.
 The chassis and four wheel references start from rest (`car.chassis.bus.vx = estimator.vx = 0`,
@@ -53,8 +53,9 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
 | `T_full`         | Full-pedal brake demand per wheel (Lecture 3)                         | N.m  |   2500.0 |
 | `tau_max`         | Machine torque limit (Nissan)                         | N.m  |   320.0 |
 | `T_actuator`         | Pedal and steering response time (assumed)                         | s  |   0.05 |
+| `P_charge_max`         | Battery charge-power limit (INL)                         | W  |   80.5e3 |
 """
-@component function PlanarBEVEstimated(; name = nothing, var"ratio"=8.193, var"radius"=0.31, var"T_full"=Float64(2500.0), var"tau_max"=Float64(320.0), var"T_actuator"=0.05, __overrides = Dict{String, Any}())
+@component function PlanarBEVEstimated(; name = nothing, var"ratio"=8.193, var"radius"=0.31, var"T_full"=Float64(2500.0), var"tau_max"=Float64(320.0), var"T_actuator"=0.05, var"P_charge_max"=Float64(80500.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -78,6 +79,7 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
   haskey(__overrides, "T_full") && (T_full = pop!(__overrides, "T_full"))
   haskey(__overrides, "tau_max") && (tau_max = pop!(__overrides, "tau_max"))
   haskey(__overrides, "T_actuator") && (T_actuator = pop!(__overrides, "T_actuator"))
+  haskey(__overrides, "P_charge_max") && (P_charge_max = pop!(__overrides, "P_charge_max"))
 
   ### Structural Parameters (functions)
 
@@ -107,6 +109,9 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
   __local__T_actuator = T_actuator
   append!(__params, @parameters (T_actuator::Real), [description = "Pedal and steering response time (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_actuator, __local__T_actuator)
+  __local__P_charge_max = P_charge_max
+  append!(__params, @parameters (P_charge_max::Real), [description = "Battery charge-power limit (INL)"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, P_charge_max, __local__P_charge_max)
 
   ### Final Parameters (assignments)
 
@@ -123,27 +128,15 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
   # Subcomponent driver of type VehicleComponents.Driver.HardStop
   __sub_driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
   push!(__systems, @named driver = VehicleComponents.Driver.HardStop(; __overrides = __sub_driver_overrides))
-  # Subcomponent pedals of type BlockComponents.Math.Add
-  __sub_pedals_overrides = __pop_subcomponent_overrides!(__overrides, "pedals")
-  push!(__systems, @named pedals = BlockComponents.Math.Add(; k1=tau_max, k2=-(4.0 * T_full / ratio), __overrides = __sub_pedals_overrides))
-  # Subcomponent torque_response of type BlockComponents.Continuous.FirstOrder
-  __sub_torque_response_overrides = __pop_subcomponent_overrides!(__overrides, "torque_response")
-  __sub_torque_response_dict = Dict{String, Any}()
-  __sub_torque_response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(__sub_torque_response_dict, __sub_torque_response_overrides)
-  push!(__systems, @named torque_response = BlockComponents.Continuous.FirstOrder(; T=T_actuator, __overrides = __sub_torque_response_dict))
-  # Subcomponent steering_response of type BlockComponents.Continuous.FirstOrder
-  __sub_steering_response_overrides = __pop_subcomponent_overrides!(__overrides, "steering_response")
-  __sub_steering_response_dict = Dict{String, Any}()
-  __sub_steering_response_dict["x.initial"] = ModelingToolkit.default_to_parentscope(0.0)
-  merge!(__sub_steering_response_dict, __sub_steering_response_overrides)
-  push!(__systems, @named steering_response = BlockComponents.Continuous.FirstOrder(; T=T_actuator, __overrides = __sub_steering_response_dict))
-  # Subcomponent steering of type RotationalComponents.Sources.Position
+  # Subcomponent vcu of type VehicleComponents.Control.Bus.EstimatedVehicleControlUnit
+  __sub_vcu_overrides = __pop_subcomponent_overrides!(__overrides, "vcu")
+  push!(__systems, @named vcu = VehicleComponents.Control.Bus.EstimatedVehicleControlUnit(; ratio=ratio, radius=radius, tau_max=tau_max, T_full=T_full, T_actuator=T_actuator, P_charge_max=P_charge_max, __overrides = __sub_vcu_overrides))
+  # Subcomponent steering of type VehicleComponents.Chassis.Steering.Actuator
   __sub_steering_overrides = __pop_subcomponent_overrides!(__overrides, "steering")
-  push!(__systems, @named steering = RotationalComponents.Sources.Position(; ref_type=VehicleComponents.RotationalComponents.Sources.ReferenceType.Exact(), __overrides = __sub_steering_overrides))
-  # Subcomponent column of type RotationalComponents.Components.Fixed
-  __sub_column_overrides = __pop_subcomponent_overrides!(__overrides, "column")
-  push!(__systems, @named column = RotationalComponents.Components.Fixed(; __overrides = __sub_column_overrides))
+  push!(__systems, @named steering = VehicleComponents.Chassis.Steering.Actuator(; T=T_actuator, __overrides = __sub_steering_overrides))
+  # Subcomponent steering_mount of type RotationalComponents.Components.Fixed
+  __sub_steering_mount_overrides = __pop_subcomponent_overrides!(__overrides, "steering_mount")
+  push!(__systems, @named steering_mount = RotationalComponents.Components.Fixed(; __overrides = __sub_steering_mount_overrides))
   # Subcomponent car of type VehicleComponents.Body.Planar.Car
   __sub_car_overrides = __pop_subcomponent_overrides!(__overrides, "car")
   push!(__systems, @named car = VehicleComponents.Body.Planar.Car(; radius=radius, __overrides = __sub_car_overrides))
@@ -159,27 +152,6 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
   # Subcomponent estimator of type VehicleComponents.Control.Bus.WheelEstimator
   __sub_estimator_overrides = __pop_subcomponent_overrides!(__overrides, "estimator")
   push!(__systems, @named estimator = VehicleComponents.Control.Bus.WheelEstimator(; radius=radius, __overrides = __sub_estimator_overrides))
-  # Subcomponent shaft_speed of type BlockComponents.Math.Gain
-  __sub_shaft_speed_overrides = __pop_subcomponent_overrides!(__overrides, "shaft_speed")
-  push!(__systems, @named shaft_speed = BlockComponents.Math.Gain(; k=ratio / radius, __overrides = __sub_shaft_speed_overrides))
-  # Subcomponent blend of type VehicleComponents.Control.RegenBlendController
-  __sub_blend_overrides = __pop_subcomponent_overrides!(__overrides, "blend")
-  push!(__systems, @named blend = VehicleComponents.Control.RegenBlendController(; __overrides = __sub_blend_overrides))
-  # Subcomponent hold of type VehicleComponents.Control.ABS.ControlHold
-  __sub_hold_overrides = __pop_subcomponent_overrides!(__overrides, "hold")
-  push!(__systems, @named hold = VehicleComponents.Control.ABS.ControlHold(; __overrides = __sub_hold_overrides))
-  # Subcomponent withdrawal of type VehicleComponents.Control.RegenWithdrawal
-  __sub_withdrawal_overrides = __pop_subcomponent_overrides!(__overrides, "withdrawal")
-  push!(__systems, @named withdrawal = VehicleComponents.Control.RegenWithdrawal(; __overrides = __sub_withdrawal_overrides))
-  # Subcomponent torque_limit of type BlockComponents.Math.Gain
-  __sub_torque_limit_overrides = __pop_subcomponent_overrides!(__overrides, "torque_limit")
-  push!(__systems, @named torque_limit = BlockComponents.Math.Gain(; k=tau_max, __overrides = __sub_torque_limit_overrides))
-  # Subcomponent charge_limit of type BlockComponents.Math.Gain
-  __sub_charge_limit_overrides = __pop_subcomponent_overrides!(__overrides, "charge_limit")
-  push!(__systems, @named charge_limit = BlockComponents.Math.Gain(; k=Float64(80500.0), __overrides = __sub_charge_limit_overrides))
-  # Subcomponent per_wheel of type BlockComponents.Math.Gain
-  __sub_per_wheel_overrides = __pop_subcomponent_overrides!(__overrides, "per_wheel")
-  push!(__systems, @named per_wheel = BlockComponents.Math.Gain(; k=ratio / 4.0, __overrides = __sub_per_wheel_overrides))
   # Subcomponent ecu of type VehicleComponents.Control.Bus.EstimatedBrakeControlUnit
   __sub_ecu_overrides = __pop_subcomponent_overrides!(__overrides, "ecu")
   push!(__systems, @named ecu = VehicleComponents.Control.Bus.EstimatedBrakeControlUnit(; radius=radius, T_max=T_full, __overrides = __sub_ecu_overrides))
@@ -240,29 +212,19 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
   __assertions = []
 
   ### Equations
-  push!(__eqs, connect(driver.throttle_signal, pedals.u1))
-  push!(__eqs, connect(driver.brake_signal, pedals.u2))
-  push!(__eqs, connect(pedals.y, torque_response.u))
-  push!(__eqs, connect(torque_response.y, blend.tau_dem))
-  push!(__eqs, connect(driver.steer_signal, steering_response.u))
-  push!(__eqs, connect(steering_response.y, steering.phi_ref))
+  push!(__eqs, connect(driver.throttle_signal, vcu.throttle))
+  push!(__eqs, connect(driver.brake_signal, vcu.brake))
+  push!(__eqs, connect(driver.steer_signal, steering.u))
   push!(__eqs, connect(steering.spline, car.steering))
-  push!(__eqs, connect(steering.support, column.spline))
+  push!(__eqs, connect(steering.support, steering_mount.spline))
   push!(__eqs, connect(car.frame_cg, road.frame_a))
   push!(__eqs, connect(road.grade, car.grade))
   push!(__eqs, connect(tire.y, car.f_r))
   push!(__eqs, connect(car.bus, estimator.bus, ecu.bus))
-  push!(__eqs, connect(estimator.vx, blend.v, shaft_speed.u, hold.vx))
-  push!(__eqs, connect(shaft_speed.y, blend.omega))
-  push!(__eqs, connect(blend.tau_machine, drive.tau_ref))
-  push!(__eqs, connect(ecu.front_active, hold.active))
-  push!(__eqs, connect(hold.y, withdrawal.abs_active))
-  push!(__eqs, connect(withdrawal.allow, torque_limit.u, charge_limit.u))
-  push!(__eqs, connect(torque_limit.y, blend.tau_available))
-  push!(__eqs, connect(charge_limit.y, blend.P_charge))
-  push!(__eqs, connect(blend.tau_friction, per_wheel.u))
-  push!(__eqs, connect(per_wheel.y, ecu.demand, hold.demand))
-  push!(__eqs, connect(estimator.estimate, ecu.estimate))
+  push!(__eqs, connect(vcu.tau_ref, drive.tau_ref))
+  push!(__eqs, connect(ecu.front_active, vcu.front_active))
+  push!(__eqs, connect(vcu.demand, ecu.demand))
+  push!(__eqs, connect(estimator.estimate, ecu.estimate, vcu.estimate))
   push!(__eqs, connect(ecu.tau_fl, actuator_fl.tau_cmd))
   push!(__eqs, connect(car.spin_fl, actuator_fl.spline_b, differential.flange_left))
   push!(__eqs, connect(actuator_fl.support, mount_fl.spline))

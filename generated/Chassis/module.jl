@@ -15,6 +15,7 @@ include("types.jl")
 include("definitions.jl")
 include("experiments.jl")
 include("Brakes/module.jl")
+include("Steering/module.jl")
 include("Wheel/module.jl")
 include("precompilation.jl")
 
