@@ -5,8 +5,8 @@
 
 
 @doc Markdown.doc"""
-The receiving end of `EstimateBus`. The bus brake controller uses it instead of the
-measured speed and slips when `estimated = true`.
+The receiving end of `EstimateBus`. `Control.Bus.EstimatedBrakeControlUnit` reads forward speed
+and longitudinal slips here, not from `CarBus`.
 """
 @connector function EstimateBusIn(; name=nothing)
   isnothing(name) && throw(ArgumentError("""

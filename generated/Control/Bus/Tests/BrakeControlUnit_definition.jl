@@ -10,9 +10,9 @@
 Compare the measured-bus ECU with the scalar core during ESP correction and ABS release.
 Nonzero steering and yaw expose a missing ESP input; the asymmetric, staggered slips
 expose a dropped or swapped wheel input or torque output in `err_tau_*`.
-Both cores receive a 4 ms clock and a 600 N.m wheel-torque limit: forwarding the default
-instead shifts the torque steps or changes the correction amplitude. A stuck `front_active`
-flag changes `err_front_active` at startup or during front torque build/release.
+Both cores use a 4 ms clock, a 0.25 m wheel radius and a 600 N.m wheel-torque limit.
+The initial steering level saturates the ESP allocator and exposes the torque limit; the step
+leaves saturation and exposes the radius. A stuck `front_active` changes `err_front_active`.
 
 To check a mutation, change only the wrapper, run `mise run compile`, then run
 `mise run test example Control/Bus/Tests/BrakeControlUnit_test.jl`; expect the
@@ -124,10 +124,10 @@ affected residual check to fail. Restore the wrapper and regenerate without upda
   push!(__systems, @named car_inputs = VehicleComponents.Control.Bus.Tests.CarBusPack(; __overrides = __sub_car_inputs_overrides))
   # Subcomponent reference of type VehicleComponents.Control.BrakeControlUnit
   __sub_reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
-  push!(__systems, @named reference = VehicleComponents.Control.BrakeControlUnit(; dt=0.004, T_max=Float64(600.0), __overrides = __sub_reference_overrides))
+  push!(__systems, @named reference = VehicleComponents.Control.BrakeControlUnit(; dt=0.004, T_max=Float64(600.0), radius=0.25, __overrides = __sub_reference_overrides))
   # Subcomponent dut of type VehicleComponents.Control.Bus.BrakeControlUnit
   __sub_dut_overrides = __pop_subcomponent_overrides!(__overrides, "dut")
-  push!(__systems, @named dut = VehicleComponents.Control.Bus.BrakeControlUnit(; dt=0.004, T_max=Float64(600.0), __overrides = __sub_dut_overrides))
+  push!(__systems, @named dut = VehicleComponents.Control.Bus.BrakeControlUnit(; dt=0.004, T_max=Float64(600.0), radius=0.25, __overrides = __sub_dut_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -150,15 +150,37 @@ affected residual check to fail. Restore the wrapper and regenerate without upda
   push!(__eqs, err_tau_rl ~ dut.tau_rl - reference.tau_rl)
   push!(__eqs, err_tau_rr ~ dut.tau_rr - reference.tau_rr)
   push!(__eqs, err_front_active ~ dut.front_active - reference.front_active)
-  push!(__eqs, connect(demand.y, dut.demand, reference.demand))
-  push!(__eqs, connect(steer.y, car_inputs.delta_sw, reference.delta_sw))
-  push!(__eqs, connect(yaw.y, car_inputs.r, reference.r))
-  push!(__eqs, connect(speed.y, car_inputs.vx, reference.vx))
-  push!(__eqs, connect(slip_fl.y, car_inputs.kappa_fl, reference.kappa_fl))
-  push!(__eqs, connect(slip_fr.y, car_inputs.kappa_fr, reference.kappa_fr))
-  push!(__eqs, connect(slip_rl.y, car_inputs.kappa_rl, reference.kappa_rl))
-  push!(__eqs, connect(slip_rr.y, car_inputs.kappa_rr, reference.kappa_rr))
-  push!(__eqs, connect(zero_spin.y, car_inputs.omega_fl, car_inputs.omega_fr, car_inputs.omega_rl, car_inputs.omega_rr, car_inputs.vy, car_inputs.ax, car_inputs.ay, car_inputs.x, car_inputs.y, car_inputs.psi, car_inputs.beta, car_inputs.alpha_fl, car_inputs.alpha_fr, car_inputs.alpha_rl, car_inputs.alpha_rr))
+  push!(__eqs, connect(demand.y, dut.demand))
+  push!(__eqs, connect(demand.y, reference.demand))
+  push!(__eqs, connect(steer.y, car_inputs.delta_sw))
+  push!(__eqs, connect(steer.y, reference.delta_sw))
+  push!(__eqs, connect(yaw.y, car_inputs.r))
+  push!(__eqs, connect(yaw.y, reference.r))
+  push!(__eqs, connect(speed.y, car_inputs.vx))
+  push!(__eqs, connect(speed.y, reference.vx))
+  push!(__eqs, connect(slip_fl.y, car_inputs.kappa_fl))
+  push!(__eqs, connect(slip_fl.y, reference.kappa_fl))
+  push!(__eqs, connect(slip_fr.y, car_inputs.kappa_fr))
+  push!(__eqs, connect(slip_fr.y, reference.kappa_fr))
+  push!(__eqs, connect(slip_rl.y, car_inputs.kappa_rl))
+  push!(__eqs, connect(slip_rl.y, reference.kappa_rl))
+  push!(__eqs, connect(slip_rr.y, car_inputs.kappa_rr))
+  push!(__eqs, connect(slip_rr.y, reference.kappa_rr))
+  push!(__eqs, connect(zero_spin.y, car_inputs.omega_fl))
+  push!(__eqs, connect(zero_spin.y, car_inputs.omega_fr))
+  push!(__eqs, connect(zero_spin.y, car_inputs.omega_rl))
+  push!(__eqs, connect(zero_spin.y, car_inputs.omega_rr))
+  push!(__eqs, connect(zero_spin.y, car_inputs.vy))
+  push!(__eqs, connect(zero_spin.y, car_inputs.ax))
+  push!(__eqs, connect(zero_spin.y, car_inputs.ay))
+  push!(__eqs, connect(zero_spin.y, car_inputs.x))
+  push!(__eqs, connect(zero_spin.y, car_inputs.y))
+  push!(__eqs, connect(zero_spin.y, car_inputs.psi))
+  push!(__eqs, connect(zero_spin.y, car_inputs.beta))
+  push!(__eqs, connect(zero_spin.y, car_inputs.alpha_fl))
+  push!(__eqs, connect(zero_spin.y, car_inputs.alpha_fr))
+  push!(__eqs, connect(zero_spin.y, car_inputs.alpha_rl))
+  push!(__eqs, connect(zero_spin.y, car_inputs.alpha_rr))
   push!(__eqs, connect(car_inputs.bus, dut.bus))
 
   # Return completely constructed System

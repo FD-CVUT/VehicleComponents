@@ -7,8 +7,9 @@
 @doc Markdown.doc"""
    EstimateBusPack(; name, __overrides)
 
-Packs estimated forward speed `vx` (m/s) and four braking-negative longitudinal slip
-inputs `kappa_*` onto the `estimate` output bus. Copies the signals without delay or filtering.
+Packs forward speed `vx` (m/s) and four braking-negative longitudinal slip inputs `kappa_*`
+onto `estimate` without delay or filtering. Fill the bus with estimates from an estimator such as
+`Control.Bus.WheelEstimator`; packing measured signals defeats the separation from `CarBus`.
 
 ## Connectors
 

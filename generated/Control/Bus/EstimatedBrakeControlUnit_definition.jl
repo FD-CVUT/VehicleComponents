@@ -7,10 +7,11 @@
 @doc Markdown.doc"""
    EstimatedBrakeControlUnit(; name, esp_on, abs_on, dt, select_low, L, K_us, i_s, mu_est, g, k_lim, v_floor, Kp, Ki, deadband, v_on, Mz_max, tw, radius, T_max, T_build, R_build, T_p, lambda_1_f, lambda_1_r, lambda_lock, alpha_rel, beta_reapply, l_rec, T_hold_max, k_dec, k_inc_fast, k_inc_slow, v_min, __overrides)
 
-Bus interface to `Control.BrakeControlUnit`. Steering-wheel angle and yaw rate come from the measured `CarBus`. Speed
-and the four longitudinal slips come only from the required `EstimateBusIn`: there
-is no path from measured speed or measured slips to the core.
-Demand and outputs are scalar, with the same units and behavior as on the core.
+Brake controller with continuous ESP and sampled ABS. `CarBus` supplies only measured steering
+wheel angle and yaw rate; `estimate` supplies forward speed and four longitudinal slips.
+Scalar `demand` is per-wheel torque; outputs are four wheel torques and `front_active`.
+See `Control.BrakeControlUnit` for tuning. Fill the estimate bus from an estimator such as
+`Control.Bus.WheelEstimator`; packing measured signals defeats the separation from `CarBus`.
 
 ## Parameters:
 
@@ -55,8 +56,8 @@ Demand and outputs are scalar, with the same units and behavior as on the core.
  * `demand` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `bus` - The receiving end of `CarBus`: the same fields, as inputs. A control unit or a `BusOut`
 listens on one of these. ([`CarBusIn`](@ref))
- * `estimate` - The receiving end of `EstimateBus`. The bus brake controller uses it instead of the
-measured speed and slips when `estimated = true`. ([`EstimateBusIn`](@ref))
+ * `estimate` - The receiving end of `EstimateBus`. `Control.Bus.EstimatedBrakeControlUnit` reads forward speed
+and longitudinal slips here, not from `CarBus`. ([`EstimateBusIn`](@ref))
  * `tau_fl` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `tau_fr` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `tau_rl` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))

@@ -7,10 +7,10 @@
 @doc Markdown.doc"""
    WheelEstimator(; name, dt, radius, __overrides)
 
-Bus interface to `Control.WheelEstimator`. It reads only the four measured wheel spin
-speeds on `CarBus` and sends estimated forward speed and longitudinal slips on `EstimateBus`,
-not the measured speed or slips. The scalar `vx` repeats the estimated forward speed
-for consumers that do not use the bus.
+Estimates forward speed and longitudinal slips from the four wheel spin speeds on `CarBus`,
+assuming forward rolling. The core uses `radius` to convert spin to circumferential speed, samples
+every `dt`, and holds the estimates between ticks. `EstimateBus` carries speed and four slips;
+scalar `vx` repeats the estimated speed. See `Control.WheelEstimator` for tuning.
 
 ## Parameters:
 

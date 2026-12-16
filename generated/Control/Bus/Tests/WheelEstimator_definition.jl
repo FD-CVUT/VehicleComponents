@@ -7,10 +7,10 @@
 @doc Markdown.doc"""
    WheelEstimator(; name, __overrides)
 
-Compare the bus estimator against the scalar core when the front-left wheel locks and the other
-three decelerate by different amounts. Substituting measured `vx` for the bus estimate or the
-scalar regen speed fails `err_bus_vx` or `err_scalar_vx`, respectively. Swap two wheel spin inputs
-or estimate slip outputs, or pass through measured slip, to expose a per-wheel `err_kappa_*`.
+Compare the bus estimator against the scalar core after the front-left wheel locks and the
+front-right reference overtakes the rear-left. Both speed outputs must follow the new maximum.
+Substituting measured `vx` for either speed output fails `err_bus_vx` or `err_scalar_vx`.
+Swapping wheel inputs or slip outputs, or passing through measured slip, changes `err_kappa_*`.
 Dropping `radius = 0.25` changes the held speed; dropping `dt = 0.004` changes the number of
 post-step ticks at the endpoint (0.012 and 0.016 s rather than only 0.015 s).
 
@@ -111,7 +111,7 @@ residual check to fail. Restore the wrapper and regenerate.
   push!(__systems, @named wheel_fl = BlockComponents.Sources.Step(; offset=Float64(80.0), height=-80.0, start_time=0.011, __overrides = __sub_wheel_fl_overrides))
   # Subcomponent wheel_fr of type BlockComponents.Sources.Step
   __sub_wheel_fr_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_fr")
-  push!(__systems, @named wheel_fr = BlockComponents.Sources.Step(; offset=Float64(64.0), height=-16.0, start_time=0.011, __overrides = __sub_wheel_fr_overrides))
+  push!(__systems, @named wheel_fr = BlockComponents.Sources.Step(; offset=Float64(64.0), height=Float64(36.0), start_time=0.011, __overrides = __sub_wheel_fr_overrides))
   # Subcomponent wheel_rl of type BlockComponents.Sources.Step
   __sub_wheel_rl_overrides = __pop_subcomponent_overrides!(__overrides, "wheel_rl")
   push!(__systems, @named wheel_rl = BlockComponents.Sources.Step(; offset=Float64(96.0), height=-36.0, start_time=0.011, __overrides = __sub_wheel_rl_overrides))
@@ -151,13 +151,32 @@ residual check to fail. Restore the wrapper and regenerate.
   push!(__eqs, err_kappa_fr ~ dut.estimate.kappa_fr - reference.kappa_fr)
   push!(__eqs, err_kappa_rl ~ dut.estimate.kappa_rl - reference.kappa_rl)
   push!(__eqs, err_kappa_rr ~ dut.estimate.kappa_rr - reference.kappa_rr)
-  push!(__eqs, connect(zero_motion.y, car_inputs.delta_sw, car_inputs.r, car_inputs.vy, car_inputs.ax, car_inputs.ay, car_inputs.x, car_inputs.y, car_inputs.psi, car_inputs.beta, car_inputs.alpha_fl, car_inputs.alpha_fr, car_inputs.alpha_rl, car_inputs.alpha_rr))
+  push!(__eqs, connect(zero_motion.y, car_inputs.delta_sw))
+  push!(__eqs, connect(zero_motion.y, car_inputs.r))
+  push!(__eqs, connect(zero_motion.y, car_inputs.vy))
+  push!(__eqs, connect(zero_motion.y, car_inputs.ax))
+  push!(__eqs, connect(zero_motion.y, car_inputs.ay))
+  push!(__eqs, connect(zero_motion.y, car_inputs.x))
+  push!(__eqs, connect(zero_motion.y, car_inputs.y))
+  push!(__eqs, connect(zero_motion.y, car_inputs.psi))
+  push!(__eqs, connect(zero_motion.y, car_inputs.beta))
+  push!(__eqs, connect(zero_motion.y, car_inputs.alpha_fl))
+  push!(__eqs, connect(zero_motion.y, car_inputs.alpha_fr))
+  push!(__eqs, connect(zero_motion.y, car_inputs.alpha_rl))
+  push!(__eqs, connect(zero_motion.y, car_inputs.alpha_rr))
   push!(__eqs, connect(measured_speed.y, car_inputs.vx))
-  push!(__eqs, connect(measured_slip.y, car_inputs.kappa_fl, car_inputs.kappa_fr, car_inputs.kappa_rl, car_inputs.kappa_rr))
-  push!(__eqs, connect(wheel_fl.y, car_inputs.omega_fl, reference.omega_fl))
-  push!(__eqs, connect(wheel_fr.y, car_inputs.omega_fr, reference.omega_fr))
-  push!(__eqs, connect(wheel_rl.y, car_inputs.omega_rl, reference.omega_rl))
-  push!(__eqs, connect(wheel_rr.y, car_inputs.omega_rr, reference.omega_rr))
+  push!(__eqs, connect(measured_slip.y, car_inputs.kappa_fl))
+  push!(__eqs, connect(measured_slip.y, car_inputs.kappa_fr))
+  push!(__eqs, connect(measured_slip.y, car_inputs.kappa_rl))
+  push!(__eqs, connect(measured_slip.y, car_inputs.kappa_rr))
+  push!(__eqs, connect(wheel_fl.y, car_inputs.omega_fl))
+  push!(__eqs, connect(wheel_fl.y, reference.omega_fl))
+  push!(__eqs, connect(wheel_fr.y, car_inputs.omega_fr))
+  push!(__eqs, connect(wheel_fr.y, reference.omega_fr))
+  push!(__eqs, connect(wheel_rl.y, car_inputs.omega_rl))
+  push!(__eqs, connect(wheel_rl.y, reference.omega_rl))
+  push!(__eqs, connect(wheel_rr.y, car_inputs.omega_rr))
+  push!(__eqs, connect(wheel_rr.y, reference.omega_rr))
   push!(__eqs, connect(car_inputs.bus, dut.bus))
 
   # Return completely constructed System

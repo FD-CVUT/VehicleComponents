@@ -12,8 +12,8 @@ braking-negative longitudinal slip outputs `kappa_*`. Copies each field without 
 
 ## Connectors
 
- * `estimate` - The receiving end of `EstimateBus`. The bus brake controller uses it instead of the
-measured speed and slips when `estimated = true`. ([`EstimateBusIn`](@ref))
+ * `estimate` - The receiving end of `EstimateBus`. `Control.Bus.EstimatedBrakeControlUnit` reads forward speed
+and longitudinal slips here, not from `CarBus`. ([`EstimateBusIn`](@ref))
  * `vx` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `kappa_fl` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `kappa_fr` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))

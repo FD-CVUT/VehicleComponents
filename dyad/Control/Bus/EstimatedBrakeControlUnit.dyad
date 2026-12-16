@@ -1,8 +1,9 @@
 """
-Bus interface to `Control.BrakeControlUnit`. Steering-wheel angle and yaw rate come from the measured `CarBus`. Speed
-and the four longitudinal slips come only from the required `EstimateBusIn`: there
-is no path from measured speed or measured slips to the core.
-Demand and outputs are scalar, with the same units and behavior as on the core.
+Brake controller with continuous ESP and sampled ABS. `CarBus` supplies only measured steering
+wheel angle and yaw rate; `estimate` supplies forward speed and four longitudinal slips.
+Scalar `demand` is per-wheel torque; outputs are four wheel torques and `front_active`.
+See `Control.BrakeControlUnit` for tuning. Fill the estimate bus from an estimator such as
+`Control.Bus.WheelEstimator`; packing measured signals defeats the separation from `CarBus`.
 """
 component EstimatedBrakeControlUnit
   demand = RealInput(units = "N.m") {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 70, "x2": 30, "y2": 130}, "diagram": {"x1": 30, "y1": 170, "x2": 70, "y2": 210}}}}

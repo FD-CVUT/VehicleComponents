@@ -7,10 +7,10 @@
 @doc Markdown.doc"""
    BrakeControlUnit(; name, esp_on, abs_on, dt, select_low, L, K_us, i_s, mu_est, g, k_lim, v_floor, Kp, Ki, deadband, v_on, Mz_max, tw, radius, T_max, T_build, R_build, T_p, lambda_1_f, lambda_1_r, lambda_lock, alpha_rel, beta_reapply, l_rec, T_hold_max, k_dec, k_inc_fast, k_inc_slow, v_min, __overrides)
 
-Bus interface to `Control.BrakeControlUnit`. Steering-wheel angle, yaw rate, speed and the four longitudinal slips come from
-the measured `CarBus`. There is no estimate input; use `EstimatedBrakeControlUnit`
-when measured speed and slips must have no path to the core.
-Demand and outputs are scalar, with the same units and behavior as on the core.
+Brake controller with continuous ESP and sampled ABS. `CarBus` provides measured steering-wheel
+angle, yaw rate, forward speed and four longitudinal slips. Scalar `demand` is per-wheel torque;
+the scalar outputs are four wheel torques and `front_active`. For tuning, see
+`Control.BrakeControlUnit`; for estimated speed and slips, use `EstimatedBrakeControlUnit`.
 
 ## Parameters:
 
