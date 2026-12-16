@@ -1,0 +1,22 @@
+"""
+Packs forward speed `vx` (m/s) and four braking-negative longitudinal slip inputs `kappa_*`
+onto `estimate` without delay or filtering. Fill the bus with estimates from an estimator such as
+`Control.Bus.WheelEstimator`; packing measured signals defeats the separation from `CarBus`.
+"""
+component EstimateBusPack
+  estimate = VehicleComponents.Control.EstimateBus() {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 470, "x2": 1030, "y2": 530}}}}
+  kappa_fl = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 70, "x2": 30, "y2": 130}}}}
+  kappa_fr = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 270, "x2": 30, "y2": 330}}}}
+  kappa_rl = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 470, "x2": 30, "y2": 530}}}}
+  kappa_rr = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 670, "x2": 30, "y2": 730}}}}
+  vx = RealInput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 870, "x2": 30, "y2": 930}}}}
+relations
+  estimate.kappa_fl = kappa_fl
+  estimate.kappa_fr = kappa_fr
+  estimate.kappa_rl = kappa_rl
+  estimate.kappa_rr = kappa_rr
+  estimate.vx = vx
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/EstimateBusPack.svg"}}
+}
+end

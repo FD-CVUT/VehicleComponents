@@ -1,0 +1,415 @@
+"""
+Compare the bus estimator against the scalar core after the front-left wheel locks and the
+front-right reference overtakes the rear-left. Both speed outputs must follow the new maximum.
+Substituting measured `vx` for either speed output fails `err_bus_vx` or `err_scalar_vx`.
+Swapping wheel inputs or slip outputs, or passing through measured slip, changes `err_kappa_*`.
+Dropping `radius = 0.25` changes the held speed; dropping `dt = 0.004` changes the number of
+post-step ticks at the endpoint (0.012 and 0.016 s rather than only 0.015 s).
+
+To check a mutation, change only the wrapper, run `mise run compile`, then run
+`mise run test example Control/Bus/Tests/WheelEstimator_test.jl`; expect the affected
+residual check to fail. Restore the wrapper and regenerate.
+"""
+test component WheelEstimator
+  zero_motion = BlockComponents.Sources.Constant(k = 0.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 200, "y2": 300}}}
+  }
+  measured_speed = BlockComponents.Sources.Constant(k = 7.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 400, "y2": 500}}}
+  }
+  measured_slip = BlockComponents.Sources.Constant(k = 0.02) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 850, "y2": 950}}}
+  }
+  wheel_fl = BlockComponents.Sources.Step(offset = 80.0, height = -80.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 1350, "y2": 1450}}}
+  }
+  wheel_fr = BlockComponents.Sources.Step(offset = 64.0, height = 36.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1600, "y2": 1700}}}
+  }
+  wheel_rl = BlockComponents.Sources.Step(offset = 96.0, height = -36.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 300, "x2": 400, "y1": 1850, "y2": 1950}}}
+  }
+  wheel_rr = BlockComponents.Sources.Step(offset = 48.0, height = -8.0, start_time = 0.011) {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 2100, "y2": 2200}}}
+  }
+  car_inputs = VehicleComponents.Control.Bus.Tests.CarBusPack() {
+    "Dyad": {"placement": {"diagram": {"x1": 800, "x2": 900, "y1": 600, "y2": 700}}}
+  }
+  reference = VehicleComponents.Control.WheelEstimator(radius = 0.25, dt = 0.004) {
+    "Dyad": {"placement": {"diagram": {"x1": 550, "x2": 650, "y1": 1850, "y2": 1950}}}
+  }
+  dut = VehicleComponents.Control.Bus.WheelEstimator(radius = 0.25, dt = 0.004) {
+    "Dyad": {"placement": {"diagram": {"x1": 1050, "x2": 1150, "y1": 600, "y2": 700}}}
+  }
+  variable err_bus_vx::Real
+  variable err_scalar_vx::Real
+  variable err_kappa_fl::Real
+  variable err_kappa_fr::Real
+  variable err_kappa_rl::Real
+  variable err_kappa_rr::Real
+relations
+  connect(zero_motion.y, car_inputs.delta_sw) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 750, "y": 250}, {"x": 750, "y": 610}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.r) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 700, "y": 250},
+            {"x": 700, "y": 600},
+            {"x": 300, "y": 600},
+            {"x": 300, "y": 618}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.vy) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1200, "y": 250}, {"x": 1200, "y": 750}, {"x": 810, "y": 750}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.ax) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1250, "y": 250}, {"x": 1250, "y": 1200}, {"x": 818, "y": 1200}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.ay) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1250, "y": 250}, {"x": 1250, "y": 1150}, {"x": 826, "y": 1150}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.x) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1250, "y": 250}, {"x": 1250, "y": 1100}, {"x": 834, "y": 1100}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.y) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1250, "y": 250}, {"x": 1250, "y": 1050}, {"x": 842, "y": 1050}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.psi) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1250, "y": 250},
+            {"x": 1250, "y": 950},
+            {"x": 1050, "y": 950},
+            {"x": 1050, "y": 1000},
+            {"x": 850, "y": 1000}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.beta) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1250, "y": 250}, {"x": 1250, "y": 950}, {"x": 858, "y": 950}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.alpha_fl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1250, "y": 250}, {"x": 1250, "y": 900}, {"x": 866, "y": 900}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.alpha_fr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1200, "y": 250}, {"x": 1200, "y": 850}, {"x": 874, "y": 850}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.alpha_rl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1250, "y": 250}, {"x": 1250, "y": 800}, {"x": 882, "y": 800}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(zero_motion.y, car_inputs.alpha_rr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 1300, "y": 250}, {"x": 1300, "y": 750}, {"x": 890, "y": 750}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(measured_speed.y, car_inputs.vx) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 350, "y": 450},
+            {"x": 350, "y": 550},
+            {"x": 250, "y": 550},
+            {"x": 250, "y": 700},
+            {"x": 350, "y": 700},
+            {"x": 350, "y": 626}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(measured_slip.y, car_inputs.kappa_fl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 450, "y": 900},
+            {"x": 450, "y": 750},
+            {"x": 400, "y": 750},
+            {"x": 400, "y": 634}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(measured_slip.y, car_inputs.kappa_fr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 450, "y": 900}, {"x": 450, "y": 642}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(measured_slip.y, car_inputs.kappa_rl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 450, "y": 900},
+            {"x": 450, "y": 850},
+            {"x": 500, "y": 850},
+            {"x": 500, "y": 650}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(measured_slip.y, car_inputs.kappa_rr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 550, "y": 900}, {"x": 550, "y": 658}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_fl.y, car_inputs.omega_fl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 600, "y": 1400}, {"x": 600, "y": 666}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_fl.y, reference.omega_fl) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 500, "y": 1400}, {"x": 500, "y": 1870}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_fr.y, car_inputs.omega_fr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 650, "y": 1650}, {"x": 650, "y": 674}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_fr.y, reference.omega_fr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 450, "y": 1650}, {"x": 450, "y": 1889.9999999999998}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(wheel_rl.y, car_inputs.omega_rl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 450, "y": 1900},
+            {"x": 450, "y": 2000},
+            {"x": 350, "y": 2000},
+            {"x": 350, "y": 2300},
+            {"x": 700, "y": 2300},
+            {"x": 700, "y": 682}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(wheel_rl.y, reference.omega_rl) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [{"x": 500, "y": 1900}, {"x": 500, "y": 1910.0000000000002}],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(wheel_rr.y, car_inputs.omega_rr) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 750, "y": 2150}, {"x": 750, "y": 690}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(wheel_rr.y, reference.omega_rr) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 600, "y": 2150},
+            {"x": 600, "y": 2000},
+            {"x": 500, "y": 2000},
+            {"x": 500, "y": 1930}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(car_inputs.bus, dut.bus) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  err_bus_vx = dut.estimate.vx - reference.vx
+  err_scalar_vx = dut.vx - reference.vx
+  err_kappa_fl = dut.estimate.kappa_fl - reference.kappa_fl
+  err_kappa_fr = dut.estimate.kappa_fr - reference.kappa_fr
+  err_kappa_rl = dut.estimate.kappa_rl - reference.kappa_rl
+  err_kappa_rr = dut.estimate.kappa_rr - reference.kappa_rr
+metadata {
+  "Dyad": {
+    "tests": {
+      "locking_wheel": {
+        "stop": 0.017,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {},
+        "atol": {
+          "err_bus_vx": 1.0e-8,
+          "err_scalar_vx": 1.0e-8,
+          "err_kappa_fl": 1.0e-8,
+          "err_kappa_fr": 1.0e-8,
+          "err_kappa_rl": 1.0e-8,
+          "err_kappa_rr": 1.0e-8
+        },
+        "rtol": {
+          "err_bus_vx": 0.0,
+          "err_scalar_vx": 0.0,
+          "err_kappa_fl": 0.0,
+          "err_kappa_fr": 0.0,
+          "err_kappa_rl": 0.0,
+          "err_kappa_rr": 0.0
+        },
+        "expect": {
+          "initial": {
+            "err_bus_vx": 0.0,
+            "err_scalar_vx": 0.0,
+            "err_kappa_fl": 0.0,
+            "err_kappa_fr": 0.0,
+            "err_kappa_rl": 0.0,
+            "err_kappa_rr": 0.0
+          },
+          "final": {
+            "err_bus_vx": 0.0,
+            "err_scalar_vx": 0.0,
+            "err_kappa_fl": 0.0,
+            "err_kappa_fr": 0.0,
+            "err_kappa_rl": 0.0,
+            "err_kappa_rr": 0.0
+          }
+        }
+      }
+    }
+  }
+}
+end

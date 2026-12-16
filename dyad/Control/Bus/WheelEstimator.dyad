@@ -1,0 +1,31 @@
+"""
+Estimates forward speed and longitudinal slips from the four wheel spin speeds on `CarBus`,
+assuming forward rolling. The core uses `radius` to convert spin to circumferential speed, samples
+every `dt`, and holds the estimates between ticks. `EstimateBus` carries speed and four slips;
+scalar `vx` repeats the estimated speed. See `Control.WheelEstimator` for tuning.
+"""
+component WheelEstimator
+  bus = VehicleComponents.Body.Planar.CarBusIn() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 470, "x2": 30, "y2": 530}, "diagram": {"x1": 30, "y1": 315, "x2": 70, "y2": 355}}}}
+  estimate = VehicleComponents.Control.EstimateBus() {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 270, "x2": 1030, "y2": 330}, "diagram": {"x1": 930, "y1": 471, "x2": 970, "y2": 511}}}}
+  vx = RealOutput(units = "m/s") {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 720, "x2": 1030, "y2": 780}, "diagram": {"x1": 930, "y1": 585, "x2": 970, "y2": 625}}}}
+  structural parameter dt::Time(min = eps(1.0)) = 0.005
+  parameter radius::Length = 0.31
+  car_signals = VehicleComponents.Body.Planar.BusOut() {"Dyad": {"placement": {"diagram": {"x1": 140, "y1": 35, "x2": 340, "y2": 635}}}}
+  core = VehicleComponents.Control.WheelEstimator(dt = dt, radius = radius) {"Dyad": {"placement": {"diagram": {"x1": 435, "y1": 416, "x2": 555, "y2": 566}}}}
+  pack = VehicleComponents.Control.EstimateBusPack() {"Dyad": {"placement": {"diagram": {"x1": 695, "y1": 416, "x2": 795, "y2": 566}}}}
+relations
+  connect(bus, car_signals.bus) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(car_signals.omega_fl, core.omega_fl) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 365, "y": 515}, {"x": 365, "y": 446}], "E": 2}]}}
+  connect(car_signals.omega_fr, core.omega_fr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 380, "y": 539}, {"x": 380, "y": 476}], "E": 2}]}}
+  connect(car_signals.omega_rl, core.omega_rl) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 395, "y": 563}, {"x": 395, "y": 506}], "E": 2}]}}
+  connect(car_signals.omega_rr, core.omega_rr) {"Dyad": {"edges": [{"S": 1, "M": [{"x": 410, "y": 587}, {"x": 410, "y": 536}], "E": 2}]}}
+  connect(core.kappa_fl, pack.kappa_fl) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.kappa_fr, pack.kappa_fr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.kappa_rl, pack.kappa_rl) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.kappa_rr, pack.kappa_rr) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(core.vx, pack.vx, vx) {"Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [], "E": 2}, {"S": -1, "M": [{"x": 625, "y": 605}], "E": 3}], "junctions": [{"x": 625, "y": 551}]}}
+  connect(pack.estimate, estimate) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Control/Bus/WheelEstimator.svg"}}
+}
+end

@@ -11,6 +11,8 @@ end
 
 include("BrakeControlUnit_experiment.jl")
 include("CruiseController_experiment.jl")
+include("EstimateBusOut_experiment.jl")
+include("EstimateBusPack_experiment.jl")
 include("RegenBlendController_experiment.jl")
 include("RegenWithdrawal_experiment.jl")
 include("WheelEstimator_experiment.jl")

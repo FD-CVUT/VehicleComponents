@@ -1,6 +1,6 @@
 """
 Straight, level hard stop: full throttle to 9 s, coast to 19 s, then full braking.
-The chassis and four wheel references start from rest (`motion.vx = estimator.vx = 0`,
+The chassis and four wheel references start from rest (`car.chassis.bus.vx = estimator.vx = 0`,
 catch a rolling start or a nonzero reference). The charge integrator starts at `battery.SoC
 = 0.9`; SoC checks use an absolute tolerance of 1e-6 with no relative allowance. Thevenin's
 `ocv_cell` interpolates the voltage table linearly, so at the 0.9 knot it returns 4.097 V
@@ -46,11 +46,11 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-6,
         "reltol": 1e-6,
-        "atol": {"motion.vx": 0.02, "battery.SoC": 1e-06, "estimator.vx": 0.02, "battery.ocv": 0.01},
+        "atol": {"car.chassis.bus.vx": 0.02, "battery.SoC": 1e-06, "estimator.vx": 0.02, "battery.ocv": 0.01},
         "rtol": {"battery.SoC": 0.0},
         "expect": {
-          "initial": {"motion.vx": 0.0, "battery.SoC": 0.9, "estimator.vx": 0.0, "battery.ocv": 393.312},
-          "final": {"motion.vx": 0.0, "estimator.vx": 0.0}
+          "initial": {"car.chassis.bus.vx": 0.0, "battery.SoC": 0.9, "estimator.vx": 0.0, "battery.ocv": 393.312},
+          "final": {"car.chassis.bus.vx": 0.0, "estimator.vx": 0.0}
         }
       },
       "launch_and_coast": {
@@ -58,12 +58,12 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-6,
         "reltol": 1e-6,
-        "atol": {"motion.vx": 0.02, "car.bus.vx": 0.1, "battery.SoC": 1e-06, "estimator.vx": 0.02, "ecu.vx": 0.02},
+        "atol": {"car.chassis.bus.vx": 0.02, "car.bus.vx": 0.1, "battery.SoC": 1e-06, "estimator.vx": 0.02, "ecu.core.vx": 0.02},
         "rtol": {"battery.SoC": 0.0},
         "expect": {
-          "initial": {"motion.vx": 0.0, "battery.SoC": 0.9, "estimator.vx": 0.0},
+          "initial": {"car.chassis.bus.vx": 0.0, "battery.SoC": 0.9, "estimator.vx": 0.0},
           "final": {"car.bus.vx": 27.69},
-          "signals": ["motion.vx", "battery.SoC", "estimator.vx", "ecu.vx"]
+          "signals": ["car.chassis.bus.vx", "battery.SoC", "estimator.vx", "ecu.core.vx"]
         }
       },
       "regen_onset": {

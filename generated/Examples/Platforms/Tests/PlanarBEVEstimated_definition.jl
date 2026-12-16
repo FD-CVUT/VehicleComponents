@@ -8,7 +8,7 @@
    PlanarBEVEstimated(; name, ratio, radius, T_full, tau_max, T_actuator, __overrides)
 
 Straight, level hard stop: full throttle to 9 s, coast to 19 s, then full braking.
-The chassis and four wheel references start from rest (`motion.vx = estimator.vx = 0`,
+The chassis and four wheel references start from rest (`car.chassis.bus.vx = estimator.vx = 0`,
 catch a rolling start or a nonzero reference). The charge integrator starts at `battery.SoC
 = 0.9`; SoC checks use an absolute tolerance of 1e-6 with no relative allowance. Thevenin's
 `ocv_cell` interpolates the voltage table linearly, so at the 0.9 knot it returns 4.097 V
@@ -156,12 +156,9 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
   # Subcomponent world of type MultibodyComponents.PlanarMechanics.World
   __sub_world_overrides = __pop_subcomponent_overrides!(__overrides, "world")
   push!(__systems, @named world = MultibodyComponents.PlanarMechanics.World(; g=Float64(0.0), __symbol_overrides(__sub_world_overrides)...))
-  # Subcomponent motion of type VehicleComponents.Body.Planar.BusOut
-  __sub_motion_overrides = __pop_subcomponent_overrides!(__overrides, "motion")
-  push!(__systems, @named motion = VehicleComponents.Body.Planar.BusOut(; __overrides = __sub_motion_overrides))
-  # Subcomponent estimator of type VehicleComponents.Control.WheelEstimator
+  # Subcomponent estimator of type VehicleComponents.Control.Bus.WheelEstimator
   __sub_estimator_overrides = __pop_subcomponent_overrides!(__overrides, "estimator")
-  push!(__systems, @named estimator = VehicleComponents.Control.WheelEstimator(; radius=radius, __overrides = __sub_estimator_overrides))
+  push!(__systems, @named estimator = VehicleComponents.Control.Bus.WheelEstimator(; radius=radius, __overrides = __sub_estimator_overrides))
   # Subcomponent shaft_speed of type BlockComponents.Math.Gain
   __sub_shaft_speed_overrides = __pop_subcomponent_overrides!(__overrides, "shaft_speed")
   push!(__systems, @named shaft_speed = BlockComponents.Math.Gain(; k=ratio / radius, __overrides = __sub_shaft_speed_overrides))
@@ -183,9 +180,9 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
   # Subcomponent per_wheel of type BlockComponents.Math.Gain
   __sub_per_wheel_overrides = __pop_subcomponent_overrides!(__overrides, "per_wheel")
   push!(__systems, @named per_wheel = BlockComponents.Math.Gain(; k=ratio / 4.0, __overrides = __sub_per_wheel_overrides))
-  # Subcomponent ecu of type VehicleComponents.Control.BrakeControlUnit
+  # Subcomponent ecu of type VehicleComponents.Control.Bus.EstimatedBrakeControlUnit
   __sub_ecu_overrides = __pop_subcomponent_overrides!(__overrides, "ecu")
-  push!(__systems, @named ecu = VehicleComponents.Control.BrakeControlUnit(; radius=radius, T_max=T_full, __overrides = __sub_ecu_overrides))
+  push!(__systems, @named ecu = VehicleComponents.Control.Bus.EstimatedBrakeControlUnit(; radius=radius, T_max=T_full, __overrides = __sub_ecu_overrides))
   # Subcomponent actuator_fl of type VehicleComponents.Chassis.Wheel.BrakeActuator
   __sub_actuator_fl_overrides = __pop_subcomponent_overrides!(__overrides, "actuator_fl")
   push!(__systems, @named actuator_fl = VehicleComponents.Chassis.Wheel.BrakeActuator(; tau_max=T_full, __overrides = __sub_actuator_fl_overrides))
@@ -254,12 +251,8 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
   push!(__eqs, connect(car.frame_cg, road.frame_a))
   push!(__eqs, connect(road.grade, car.grade))
   push!(__eqs, connect(tire.y, car.f_r))
-  push!(__eqs, connect(car.bus, motion.bus))
-  push!(__eqs, connect(motion.omega_fl, estimator.omega_fl))
-  push!(__eqs, connect(motion.omega_fr, estimator.omega_fr))
-  push!(__eqs, connect(motion.omega_rl, estimator.omega_rl))
-  push!(__eqs, connect(motion.omega_rr, estimator.omega_rr))
-  push!(__eqs, connect(estimator.vx, blend.v, shaft_speed.u, ecu.vx, hold.vx))
+  push!(__eqs, connect(car.bus, estimator.bus, ecu.bus))
+  push!(__eqs, connect(estimator.vx, blend.v, shaft_speed.u, hold.vx))
   push!(__eqs, connect(shaft_speed.y, blend.omega))
   push!(__eqs, connect(blend.tau_machine, drive.tau_ref))
   push!(__eqs, connect(ecu.front_active, hold.active))
@@ -269,21 +262,16 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
   push!(__eqs, connect(charge_limit.y, blend.P_charge))
   push!(__eqs, connect(blend.tau_friction, per_wheel.u))
   push!(__eqs, connect(per_wheel.y, ecu.demand, hold.demand))
-  push!(__eqs, connect(motion.delta_sw, ecu.delta_sw))
-  push!(__eqs, connect(motion.r, ecu.r))
-  push!(__eqs, connect(estimator.kappa_fl, ecu.kappa_fl))
+  push!(__eqs, connect(estimator.estimate, ecu.estimate))
   push!(__eqs, connect(ecu.tau_fl, actuator_fl.tau_cmd))
   push!(__eqs, connect(car.spin_fl, actuator_fl.spline_b, differential.flange_left))
   push!(__eqs, connect(actuator_fl.support, mount_fl.spline))
-  push!(__eqs, connect(estimator.kappa_fr, ecu.kappa_fr))
   push!(__eqs, connect(ecu.tau_fr, actuator_fr.tau_cmd))
   push!(__eqs, connect(car.spin_fr, actuator_fr.spline_a, differential.flange_right))
   push!(__eqs, connect(actuator_fr.support, mount_fr.spline))
-  push!(__eqs, connect(estimator.kappa_rl, ecu.kappa_rl))
   push!(__eqs, connect(ecu.tau_rl, actuator_rl.tau_cmd))
   push!(__eqs, connect(car.spin_rl, actuator_rl.spline_b))
   push!(__eqs, connect(actuator_rl.support, mount_rl.spline))
-  push!(__eqs, connect(estimator.kappa_rr, ecu.kappa_rr))
   push!(__eqs, connect(ecu.tau_rr, actuator_rr.tau_cmd))
   push!(__eqs, connect(car.spin_rr, actuator_rr.spline_a))
   push!(__eqs, connect(actuator_rr.support, mount_rr.spline))

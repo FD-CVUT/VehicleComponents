@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 750" width="100%" height="100%" preserveAspectRatio="none">
+  <rect x="4" y="4" width="492" height="742" fill="#fff" stroke="#84bfed" stroke-width="8"/>
+  <g fill="#50545a" font-family="DejaVu Sans, sans-serif" font-size="31">
+    <path d="M500 375 h-35" stroke="#7b1fa2" stroke-width="12"/>
+    <text x="455" y="386" text-anchor="end">estimate</text>
+    <path d="M0 75 h35" stroke="#5757db" stroke-width="12"/>
+    <text x="45" y="86" text-anchor="start">kappa_fl</text>
+    <path d="M0 225 h35" stroke="#5757db" stroke-width="12"/>
+    <text x="45" y="236" text-anchor="start">kappa_fr</text>
+    <path d="M0 375 h35" stroke="#5757db" stroke-width="12"/>
+    <text x="45" y="386" text-anchor="start">kappa_rl</text>
+    <path d="M0 525 h35" stroke="#5757db" stroke-width="12"/>
+    <text x="45" y="536" text-anchor="start">kappa_rr</text>
+    <path d="M0 675 h35" stroke="#5757db" stroke-width="12"/>
+    <text x="45" y="686" text-anchor="start">vx</text>
+  </g>
+  <text x="250" y="315" text-anchor="middle" fill="#141414" font-family="DejaVu Sans, sans-serif" font-size="32">PACK</text>
+</svg>

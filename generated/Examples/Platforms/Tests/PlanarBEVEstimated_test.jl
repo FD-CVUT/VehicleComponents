@@ -18,13 +18,13 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.motion.vx, "motion.vx", 0, 0.02, 1e-5),
+    (m -> m.car.chassis.bus.vx, "car.chassis.bus.vx", 0, 0.02, 1e-5),
     (m -> m.battery.SoC, "battery.SoC", 0.9, 0.000001, 0),
     (m -> m.estimator.vx, "estimator.vx", 0, 0.02, 1e-5),
     (m -> m.battery.ocv, "battery.ocv", 393.312, 0.01, 1e-5),
   ],
   expected_final=Tuple[
-    (m -> m.motion.vx, "motion.vx", 0, 0.02, 1e-5),
+    (m -> m.car.chassis.bus.vx, "car.chassis.bus.vx", 0, 0.02, 1e-5),
     (m -> m.estimator.vx, "estimator.vx", 0, 0.02, 1e-5),
   ],
   signals=Tuple[],
@@ -43,16 +43,16 @@ __dyad_run_test_case!(
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
-    (m -> m.motion.vx, "motion.vx", 0, 0.02, 1e-5),
+    (m -> m.car.chassis.bus.vx, "car.chassis.bus.vx", 0, 0.02, 1e-5),
     (m -> m.battery.SoC, "battery.SoC", 0.9, 0.000001, 0),
     (m -> m.estimator.vx, "estimator.vx", 0, 0.02, 1e-5),
   ],
   expected_final=Tuple[(m -> m.car.bus.vx, "car.bus.vx", 27.69, 0.1, 1e-5)],
   signals=Tuple[
-    (m -> m.motion.vx, "motion.vx", 0.02, 1e-5),
+    (m -> m.car.chassis.bus.vx, "car.chassis.bus.vx", 0.02, 1e-5),
     (m -> m.battery.SoC, "battery.SoC", 0.000001, 0),
     (m -> m.estimator.vx, "estimator.vx", 0.02, 1e-5),
-    (m -> m.ecu.vx, "ecu.vx", 0.02, 1e-5),
+    (m -> m.ecu.core.vx, "ecu.core.vx", 0.02, 1e-5),
   ],
 )
 __dyad_run_test_case!(

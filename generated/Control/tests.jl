@@ -18,11 +18,14 @@ end
 @testset "`VehicleComponents.Control`" begin
 include("BrakeControlUnit_test.jl")
 include("CruiseController_test.jl")
+include("EstimateBusOut_test.jl")
+include("EstimateBusPack_test.jl")
 include("RegenBlendController_test.jl")
 include("RegenWithdrawal_test.jl")
 include("WheelEstimator_test.jl")
 end
 include("ABS/tests.jl")
+include("Bus/tests.jl")
 include("ESP/tests.jl")
 include("Helpers/tests.jl")
 include("TCS/tests.jl")
