@@ -7,13 +7,12 @@
 @doc Markdown.doc"""
    EstimatedVehicleControlUnit(; name, ratio, radius, tau_max, T_full, T_actuator, P_charge_max, __overrides)
 
-Uses only estimated forward speed from `estimate`; there is no measured-speed bus.
-`throttle` and `brake` are pedal fractions, and `front_active` is the ECU's front ABS flag.
-`tau_ref` is signed machine torque and `demand` is per-wheel friction brake torque, both N m.
-Inside are a bus unpacker, pedal map, torque lag, slip-independent shaft-speed gain, regen
-blend and withdrawal, torque and charge-power limits, and the per-wheel friction split.
-A hold latches front ABS intervention until estimated speed or friction demand falls.
-Tune the inner controllers by nested modification (for example `blend(v_fade = ...)`).
+Command machine torque and blend regenerative and friction braking using estimated forward speed
+[m/s] from `estimate`, with no measured-speed bus. `ControlHold` latches the `front_active` ABS
+intervention before it reaches the regenerative withdrawal lag and resets when estimated speed
+or per-wheel friction demand falls below its threshold.
+
+See `PartialVehicleControlUnit` for the shared pedal and torque ports, parameters, and assumptions.
 
 ## Parameters:
 

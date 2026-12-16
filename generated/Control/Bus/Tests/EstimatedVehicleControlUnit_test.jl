@@ -15,7 +15,7 @@ __dyad_run_test_case!(
   abstol=1e-9,
   reltol=1e-9,
   solver=ODEAlg.Auto(),
-  params=Dict{String, Any}("throttle.k" => 0.5, "brake.k" => 0.0),
+  params=Dict{String, Any}("throttle.k" => 0.5, "brake.offset" => 0.0),
   initial_conditions=Tuple[],
   expected_initial=Tuple[
     (m -> m.err_tau_ref, "err_tau_ref", 0, 0.00001, 0),
@@ -82,6 +82,87 @@ __dyad_run_test_case!(
     (m -> m.err_demand, "err_demand", 0, 0.00001, 0),
     (m -> m.dut.tau_ref, "dut.tau_ref", -152.2946418, 0.0001, 0),
     (m -> m.dut.demand, "dut.demand", 875.8286645, 0.0001, 0),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.Bus.Tests.EstimatedVehicleControlUnit,
+  "retuned_charge_limit for VehicleComponents.Control.Bus.Tests.EstimatedVehicleControlUnit";
+  case_name="retuned_charge_limit",
+  component_stem="EstimatedVehicleControlUnit",
+  module_path=String["Control", "Bus", "Tests"],
+  start=0e+0,
+  stop=1.5e-1,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("dut.P_charge_max" => 60000.0, "charge_limit.k" => 60000.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.err_tau_ref, "err_tau_ref", 0, 0.00001, 0),
+    (m -> m.err_demand, "err_demand", 0, 0.00001, 0),
+    (m -> m.dut.tau_ref, "dut.tau_ref", 0, 0.0001, 0),
+    (m -> m.dut.demand, "dut.demand", 0, 0.0001, 0),
+  ],
+  expected_final=Tuple[
+    (m -> m.err_tau_ref, "err_tau_ref", 0, 0.00001, 0),
+    (m -> m.err_demand, "err_demand", 0, 0.00001, 0),
+    (m -> m.dut.tau_ref, "dut.tau_ref", -113.5115342, 0.0001, 0),
+    (m -> m.dut.demand, "dut.demand", 955.2661645, 0.0001, 0),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.Bus.Tests.EstimatedVehicleControlUnit,
+  "withdraw_torque_limit for VehicleComponents.Control.Bus.Tests.EstimatedVehicleControlUnit";
+  case_name="withdraw_torque_limit",
+  component_stem="EstimatedVehicleControlUnit",
+  module_path=String["Control", "Bus", "Tests"],
+  start=0e+0,
+  stop=2.4e-1,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("speed.k" => 1.3888888888888888),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.err_tau_ref, "err_tau_ref", 0, 0.00001, 0),
+    (m -> m.err_demand, "err_demand", 0, 0.00001, 0),
+    (m -> m.dut.tau_ref, "dut.tau_ref", 0, 0.0001, 0),
+    (m -> m.dut.demand, "dut.demand", 0, 0.0001, 0),
+  ],
+  expected_final=Tuple[
+    (m -> m.err_tau_ref, "err_tau_ref", 0, 0.00001, 0),
+    (m -> m.err_demand, "err_demand", 0, 0.00001, 0),
+    (m -> m.dut.tau_ref, "dut.tau_ref", -60.2365145, 0.0001, 0),
+    (m -> m.dut.demand, "dut.demand", 1116.3333754, 0.0001, 0),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.Bus.Tests.EstimatedVehicleControlUnit,
+  "recovers_after_brake_release for VehicleComponents.Control.Bus.Tests.EstimatedVehicleControlUnit";
+  case_name="recovers_after_brake_release",
+  component_stem="EstimatedVehicleControlUnit",
+  module_path=String["Control", "Bus", "Tests"],
+  start=0e+0,
+  stop=1.4e+0,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("brake.amplitude" => 0.0),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.err_tau_ref, "err_tau_ref", 0, 0.00001, 0),
+    (m -> m.err_demand, "err_demand", 0, 0.00001, 0),
+    (m -> m.dut.tau_ref, "dut.tau_ref", 0, 0.0001, 0),
+    (m -> m.dut.demand, "dut.demand", 0, 0.0001, 0),
+  ],
+  expected_final=Tuple[
+    (m -> m.err_tau_ref, "err_tau_ref", 0, 0.00001, 0),
+    (m -> m.err_demand, "err_demand", 0, 0.00001, 0),
+    (m -> m.dut.tau_ref, "dut.tau_ref", -97.665794, 0.0001, 0),
+    (m -> m.dut.demand, "dut.demand", 1049.5367094, 0.0001, 0),
   ],
   signals=Tuple[],
 )

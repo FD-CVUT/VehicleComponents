@@ -1,16 +1,14 @@
 """
-Uses only measured forward speed from the planar `bus`.
-`throttle` and `brake` are pedal fractions, and `front_active` is the ECU's front ABS flag.
-`tau_ref` is signed machine torque and `demand` is per-wheel friction brake torque, both N m.
-Inside are a bus unpacker, pedal map, torque lag, slip-independent shaft-speed gain, regen
-blend and withdrawal, torque and charge-power limits, and the per-wheel friction split.
-The ABS flag goes directly to withdrawal. Use the estimated unit for a latched intervention.
-Tune the inner controllers by nested modification (for example `blend(v_fade = ...)`).
+Command machine torque and blend regenerative and friction braking using measured forward speed
+[m/s] from the planar `bus`. The `front_active` ABS flag goes directly to the regenerative
+withdrawal lag, without an intervention latch.
+
+See `PartialVehicleControlUnit` for the shared pedal and torque ports, parameters, and assumptions.
 """
 component VehicleControlUnit
   extends VehicleComponents.Control.Bus.PartialVehicleControlUnit
   bus = VehicleComponents.Body.Planar.CarBusIn() {"Dyad": {"placement": {"icon": {"x1": -30.0, "x2": 30.0, "y1": 570.0, "y2": 630.0}, "diagram": {"x1": 30.0, "x2": 70.0, "y1": 285.0, "y2": 325.0}}}}
-  speed = VehicleComponents.Body.Planar.BusOut() {"Dyad": {"placement": {"diagram": {"x1": 119.0, "x2": 151.0, "y1": 245.0, "y2": 365.0}}}}
+  speed = VehicleComponents.Body.Planar.BusOut() {"Dyad": {"placement": {"diagram": {"x1": 115.0, "x2": 155.0, "y1": 245.0, "y2": 365.0}}}}
 relations
   connect(bus, speed.bus) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
   connect(speed.vx, shaft_speed.u, blend.v) {"Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 205, "y": 270}], "E": 2}, {"S": -1, "M": [{"x": 205, "y": 230}, {"x": 490, "y": 230}, {"x": 490, "y": 195.25}], "E": 3}], "junctions": [{"x": 205, "y": 254.6}]}}

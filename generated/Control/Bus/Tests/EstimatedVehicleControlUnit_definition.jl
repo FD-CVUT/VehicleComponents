@@ -7,8 +7,8 @@
 @doc Markdown.doc"""
    EstimatedVehicleControlUnit(; name, __overrides)
 
-Compare the estimated-bus VCU with the former loose pedal, lag, hold, withdrawal, and blend
-chain. Both receive the same pedals, ABS pulse, and 20 m/s speed; only the DUT receives
+Compare the estimated-bus VCU with a hand-wired copy of the pedal, lag, hold, withdrawal,
+and blend chain. Both receive the same pedals, ABS pulse, and 20 m/s speed; only the DUT receives
 speed through `EstimateBusPack`. The unused slip inputs are zero.
 
 Both outputs start at zero. Half throttle at 0.15 s gives 320(0.5)(1 - exp(-3)) =
@@ -16,6 +16,7 @@ Both outputs start at zero. Half throttle at 0.15 s gives 320(0.5)(1 - exp(-3)) 
 B = (5000/8.193)(1 - exp(-t/0.05)) is the shaft brake request and the charge-limited
 regen ceiling is R = 80500/(20 * 8.193/0.31) = 152.2946 N m at full allowance, below
 320 N m. At 0.15 s the outputs are -R and (B - R)8.193/4 = 875.8287 N m per wheel.
+A 60 kW limit instead gives -113.5115 and 955.2662 N m, detecting a hard-coded limit.
 
 The pulse crosses 0.5 at 0.21 s on the way up and at 0.27 s on the way down. Once it
 sets the latch, speed and friction demand stay above the reset thresholds. With a 1 ms
@@ -25,7 +26,21 @@ straight to withdrawal instead would allow recovery after 0.27 s: the allowance 
 1 - (1 - exp(-0.06/0.03)) exp(-0.07/0.5), giving -37.8142 and 1171.1548 N m.
 At 5/3.6 m/s the fade is one half; the power ceiling exceeds 320 N m. At 0.15 s
 regen is 160 N m and friction is (B - 160)8.193/4 = 860.0462 N m per wheel.
-Bypassing fade gives -320 and 532.3262 N m, respectively.
+Bypassing fade gives -320 and 532.3262 N m, respectively. During withdrawal at 0.24 s,
+a = exp(-(0.24 - ts)/0.03), and the power ceiling is (80500/36.707)a = 825.6329 N m.
+The torque ceiling binds: R = 0.5(320)a = 60.2365 N m, `tau_ref` = -R, and `demand` =
+(B - R)8.193/4 = 1116.3334 N m per wheel. Scaling only the power limit would give
+-160 and 911.9928 N m.
+
+The reset case releases the brake from 0.30 to 1.00 s, after the ABS pulse. Regen is
+negligible near reset, so friction falls below 0.01 N m at
+0.30 + 0.05 ln(1250(1 - exp(-0.30/0.05))/0.01). After another 0.001 ln(2) s,
+withdrawal starts recovering at tr = 0.88737 s. At 1.40 s the allowance is
+1 - (1 - exp(-(tr - ts)/0.03)) exp(-(1.40 - tr)/0.5). The lagged brake request
+per wheel is 1250 + (1250(1 - exp(-0.30/0.05)) exp(-0.70/0.05) - 1250)
+exp(-0.40/0.05) = 1249.5807 N m. Scaling the power ceiling by the recovered allowance
+gives `tau_ref` = -97.6658 N m and leaves `demand` = 1049.5367 N m per wheel.
+Without reset, regen stays near zero and friction takes the full 1249.5807 N m.
 
 ## Variables
 
@@ -89,9 +104,9 @@ Bypassing fade gives -320 and 532.3262 N m, respectively.
   # Subcomponent throttle of type BlockComponents.Sources.Constant
   __sub_throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
   push!(__systems, @named throttle = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_throttle_overrides))
-  # Subcomponent brake of type BlockComponents.Sources.Constant
+  # Subcomponent brake of type BlockComponents.Sources.Pulse
   __sub_brake_overrides = __pop_subcomponent_overrides!(__overrides, "brake")
-  push!(__systems, @named brake = BlockComponents.Sources.Constant(; k=0.5, __overrides = __sub_brake_overrides))
+  push!(__systems, @named brake = BlockComponents.Sources.Pulse(; offset=0.5, amplitude=0.5, start_time=0.3, duty_cycle=Float64(1.0), period=0.7, __overrides = __sub_brake_overrides))
   # Subcomponent rise of type BlockComponents.Sources.Ramp
   __sub_rise_overrides = __pop_subcomponent_overrides!(__overrides, "rise")
   push!(__systems, @named rise = BlockComponents.Sources.Ramp(; height=Float64(1.0), duration=0.01, start_time=0.205, __overrides = __sub_rise_overrides))

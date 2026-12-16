@@ -53,7 +53,7 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
 | `T_full`         | Full-pedal brake demand per wheel (Lecture 3)                         | N.m  |   2500.0 |
 | `tau_max`         | Machine torque limit (Nissan)                         | N.m  |   320.0 |
 | `T_actuator`         | Pedal and steering response time (assumed)                         | s  |   0.05 |
-| `P_charge_max`         | Battery charge-power limit (INL)                         | W  |   80.5e3 |
+| `P_charge_max`         | Regenerative shaft-power limit (proxy for battery charging power; INL)                         | W  |   80.5e3 |
 """
 @component function PlanarBEVEstimated(; name = nothing, var"ratio"=8.193, var"radius"=0.31, var"T_full"=Float64(2500.0), var"tau_max"=Float64(320.0), var"T_actuator"=0.05, var"P_charge_max"=Float64(80500.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -110,7 +110,7 @@ they differ by up to 1.40 m/s during launch but by only 0.0034 m/s at 19 s.
   append!(__params, @parameters (T_actuator::Real), [description = "Pedal and steering response time (assumed)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_actuator, __local__T_actuator)
   __local__P_charge_max = P_charge_max
-  append!(__params, @parameters (P_charge_max::Real), [description = "Battery charge-power limit (INL)"])
+  append!(__params, @parameters (P_charge_max::Real), [description = "Regenerative shaft-power limit (proxy for battery charging power; INL)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, P_charge_max, __local__P_charge_max)
 
   ### Final Parameters (assignments)

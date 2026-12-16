@@ -16,7 +16,7 @@ test component Actuator
     "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
   }
   dut = VehicleComponents.Chassis.Steering.Actuator() {
-    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300}}}
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 210, "y2": 290}}}
   }
   spring = RotationalComponents.Components.Spring(c = 20.0) {
     "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}

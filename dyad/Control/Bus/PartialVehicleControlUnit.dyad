@@ -1,6 +1,21 @@
 """
-Shared pedal-to-torque and regenerative braking chain. A concrete controller supplies the
-forward speed to the blend and shaft-speed gain, and an ABS flag to the withdrawal lag.
+Convert pedal requests into machine torque and blend regenerative and friction braking.
+A concrete controller supplies forward speed to the blend and shaft-speed gain, and routes the
+front ABS flag to the regenerative withdrawal lag.
+
+Ports: `throttle` and `brake` are dimensionless pedal fractions (0 to 1); `front_active` is the
+front ABS intervention flag (dimensionless, active above 0.5). `tau_ref` is the signed machine
+shaft torque command [N m], positive for traction and negative for regeneration. `demand` is the
+nonnegative friction brake torque demand per wheel [N m].
+
+Parameters: `ratio` is the single-speed reduction (dimensionless), `radius` the wheel radius [m],
+`tau_max` the machine torque limit [N m], `T_full` the full-pedal brake demand per wheel [N m],
+`T_actuator` the pedal torque response time constant [s], and `P_charge_max` the nominal charge
+power limit [W]. Tune the inner controllers by nested modification (for example `blend(v_fade = ...)`).
+
+Assumptions: Forward driving only. Shaft speed is estimated as forward speed times `ratio` divided
+by `radius`, independent of wheel slip. The charge limit uses machine shaft power as a proxy for
+battery charging power; it neither measures battery power nor accounts for conversion losses.
 """
 partial component PartialVehicleControlUnit
   "Single-speed reduction (Nissan)"

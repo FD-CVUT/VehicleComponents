@@ -14,8 +14,10 @@ default. Only straight runs are covered here; cornering is FD-CVUT/VehicleCompon
 
 `steering` accepts any `Chassis.Steering.Interface`. Its default `Actuator` uses the
 first-order lag at `T_actuator` and an exact position source, with `steering_mount`
-carrying the housing reaction. The course's 50 Hz Bessel filter is not modeled.
-`P_charge_max` sets the charge-power ceiling; tune the blend, withdrawal and ABS hold
+carrying the housing reaction.
+
+`P_charge_max` limits regenerative shaft power as a proxy for battery charging power;
+it does not use a battery power measurement. Tune blend, withdrawal and ABS hold
 through `vcu(...)`.
 """
 partial component PlanarBEVEstimated
@@ -29,7 +31,7 @@ partial component PlanarBEVEstimated
   parameter tau_max::Torque = 320.0
   "Pedal and steering response time (assumed)"
   parameter T_actuator::Time = 0.05
-  "Battery charge-power limit (INL)"
+  "Regenerative shaft-power limit (proxy for battery charging power; INL)"
   parameter P_charge_max::Power = 80.5e3
 
   driver::VehicleComponents.Driver.Interface = VehicleComponents.Driver.CoastDown() {^driver}
@@ -97,9 +99,9 @@ metadata {
     "w1": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 165, "y": 190}, {"x": 165, "y": 350}], "E": 2}]}},
     "w2": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 185, "y": 215}, {"x": 185, "y": 370}], "E": 2}]}},
     "w5": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 150, "y": 240}, {"x": 150, "y": 100}], "E": 2}]}},
-    "w7": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 960, "y": 100}, {"x": 960, "y": 320}, {"x": 1020, "y": 320}], "E": 2}]}},
+    "w7": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 960, "y": 100}, {"x": 960, "y": 335}, {"x": 1020, "y": 335}], "E": 2}]}},
     "w8": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}},
-    "w12": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1259, "y": 465}, {"x": 1259, "y": 608}, {"x": 887, "y": 608}, {"x": 887, "y": 667}], "E": -1}, {"S": -1, "M": [{"x": 465, "y": 667}, {"x": 465, "y": 563}], "E": 2}, {"S": -1, "M": [{"x": 630, "y": 470}], "E": 3}], "junctions": [{"x": 630, "y": 667}]}},
+    "w12": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1158, "y": 465}, {"x": 1158, "y": 475}, {"x": 1259, "y": 475}, {"x": 1259, "y": 608}, {"x": 887, "y": 608}, {"x": 887, "y": 667}], "E": -1}, {"S": -1, "M": [{"x": 465, "y": 667}, {"x": 465, "y": 563}], "E": 2}, {"S": -1, "M": [{"x": 630, "y": 470}], "E": 3}], "junctions": [{"x": 630, "y": 667}]}},
     "drive_request": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 490, "y": 360}, {"x": 490, "y": 648}, {"x": 540, "y": 648}], "E": 2}]}},
     "abs_flag": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 753, "y": 550}, {"x": 753, "y": 652}, {"x": 215, "y": 652}, {"x": 215, "y": 410}], "E": 2}]}},
     "friction_request": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 475, "y": 400}, {"x": 475, "y": 390}], "E": 2}]}},

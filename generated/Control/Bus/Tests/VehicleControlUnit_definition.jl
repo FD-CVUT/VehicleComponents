@@ -7,7 +7,7 @@
 @doc Markdown.doc"""
    VehicleControlUnit(; name, __overrides)
 
-Compare the measured-bus VCU with the former loose pedal, lag, withdrawal, and blend chain.
+Compare the measured-bus VCU with a hand-wired copy of the pedal, lag, withdrawal, and blend chain.
 Both use the same pedals, front ABS flag, and 20 m/s speed; the DUT gets speed through
 `CarBusPack`. The bus wheel speeds are zero to distinguish them from road speed.
 
@@ -24,7 +24,11 @@ outputs become -56.0261 and 1122.6798 N m. Ignoring the step would give -152.294
 and 925.4977 N m; scaling only the torque limit would give -117.7214 and 996.3123 N m.
 At 5/3.6 m/s the fade is one half; the power ceiling exceeds 320 N m. At 0.15 s
 regen is 160 N m and friction is (B - 160)8.193/4 = 860.0462 N m per wheel.
-Bypassing fade gives -320 and 532.3262 N m, respectively.
+Bypassing fade gives -320 and 532.3262 N m, respectively. During withdrawal at 0.23 s,
+the power ceiling is (80500/36.707) exp(-1) = 806.7754 N m, so the torque ceiling binds.
+With half fade, R = 0.5(320) exp(-1) = 58.8607 N m, `tau_ref` = -R, and `demand` =
+(B - R)8.193/4 = 1116.8738 N m per wheel. Scaling only the power limit would give
+-160 and 909.7152 N m.
 
 ## Variables
 

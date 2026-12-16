@@ -7,13 +7,11 @@
 @doc Markdown.doc"""
    VehicleControlUnit(; name, ratio, radius, tau_max, T_full, T_actuator, P_charge_max, __overrides)
 
-Uses only measured forward speed from the planar `bus`.
-`throttle` and `brake` are pedal fractions, and `front_active` is the ECU's front ABS flag.
-`tau_ref` is signed machine torque and `demand` is per-wheel friction brake torque, both N m.
-Inside are a bus unpacker, pedal map, torque lag, slip-independent shaft-speed gain, regen
-blend and withdrawal, torque and charge-power limits, and the per-wheel friction split.
-The ABS flag goes directly to withdrawal. Use the estimated unit for a latched intervention.
-Tune the inner controllers by nested modification (for example `blend(v_fade = ...)`).
+Command machine torque and blend regenerative and friction braking using measured forward speed
+[m/s] from the planar `bus`. The `front_active` ABS flag goes directly to the regenerative
+withdrawal lag, without an intervention latch.
+
+See `PartialVehicleControlUnit` for the shared pedal and torque ports, parameters, and assumptions.
 
 ## Parameters:
 

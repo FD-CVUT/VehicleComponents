@@ -1,6 +1,6 @@
 """
-Compare the estimated-bus VCU with the former loose pedal, lag, hold, withdrawal, and blend
-chain. Both receive the same pedals, ABS pulse, and 20 m/s speed; only the DUT receives
+Compare the estimated-bus VCU with a hand-wired copy of the pedal, lag, hold, withdrawal,
+and blend chain. Both receive the same pedals, ABS pulse, and 20 m/s speed; only the DUT receives
 speed through `EstimateBusPack`. The unused slip inputs are zero.
 
 Both outputs start at zero. Half throttle at 0.15 s gives 320(0.5)(1 - exp(-3)) =
@@ -8,6 +8,7 @@ Both outputs start at zero. Half throttle at 0.15 s gives 320(0.5)(1 - exp(-3)) 
 B = (5000/8.193)(1 - exp(-t/0.05)) is the shaft brake request and the charge-limited
 regen ceiling is R = 80500/(20 * 8.193/0.31) = 152.2946 N m at full allowance, below
 320 N m. At 0.15 s the outputs are -R and (B - R)8.193/4 = 875.8287 N m per wheel.
+A 60 kW limit instead gives -113.5115 and 955.2662 N m, detecting a hard-coded limit.
 
 The pulse crosses 0.5 at 0.21 s on the way up and at 0.27 s on the way down. Once it
 sets the latch, speed and friction demand stay above the reset thresholds. With a 1 ms
@@ -17,13 +18,27 @@ straight to withdrawal instead would allow recovery after 0.27 s: the allowance 
 1 - (1 - exp(-0.06/0.03)) exp(-0.07/0.5), giving -37.8142 and 1171.1548 N m.
 At 5/3.6 m/s the fade is one half; the power ceiling exceeds 320 N m. At 0.15 s
 regen is 160 N m and friction is (B - 160)8.193/4 = 860.0462 N m per wheel.
-Bypassing fade gives -320 and 532.3262 N m, respectively.
+Bypassing fade gives -320 and 532.3262 N m, respectively. During withdrawal at 0.24 s,
+a = exp(-(0.24 - ts)/0.03), and the power ceiling is (80500/36.707)a = 825.6329 N m.
+The torque ceiling binds: R = 0.5(320)a = 60.2365 N m, `tau_ref` = -R, and `demand` =
+(B - R)8.193/4 = 1116.3334 N m per wheel. Scaling only the power limit would give
+-160 and 911.9928 N m.
+
+The reset case releases the brake from 0.30 to 1.00 s, after the ABS pulse. Regen is
+negligible near reset, so friction falls below 0.01 N m at
+0.30 + 0.05 ln(1250(1 - exp(-0.30/0.05))/0.01). After another 0.001 ln(2) s,
+withdrawal starts recovering at tr = 0.88737 s. At 1.40 s the allowance is
+1 - (1 - exp(-(tr - ts)/0.03)) exp(-(1.40 - tr)/0.5). The lagged brake request
+per wheel is 1250 + (1250(1 - exp(-0.30/0.05)) exp(-0.70/0.05) - 1250)
+exp(-0.40/0.05) = 1249.5807 N m. Scaling the power ceiling by the recovered allowance
+gives `tau_ref` = -97.6658 N m and leaves `demand` = 1049.5367 N m per wheel.
+Without reset, regen stays near zero and friction takes the full 1249.5807 N m.
 """
 test component EstimatedVehicleControlUnit
   throttle = BlockComponents.Sources.Constant(k = 0.0) {
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 250, "y2": 350}}}
   }
-  brake = BlockComponents.Sources.Constant(k = 0.5) {
+  brake = BlockComponents.Sources.Pulse(offset = 0.5, amplitude = 0.5, start_time = 0.30, duty_cycle = 1.0, period = 0.70) {
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 600, "y2": 700}}}
   }
   rise = BlockComponents.Sources.Ramp(height = 1.0, duration = 0.01, start_time = 0.205) {
@@ -42,7 +57,7 @@ test component EstimatedVehicleControlUnit
     "Dyad": {"placement": {"diagram": {"x1": 250, "x2": 350, "y1": 1550, "y2": 1650}}}
   }
   estimates = VehicleComponents.Control.EstimateBusPack() {
-    "Dyad": {"placement": {"diagram": {"x1": 812.5, "x2": 987.5, "y1": 1125, "y2": 1375}}}
+    "Dyad": {"placement": {"diagram": {"x1": 825, "x2": 975, "y1": 1137.5, "y2": 1362.5}}}
   }
   dut = VehicleComponents.Control.Bus.EstimatedVehicleControlUnit() {
     "Dyad": {"placement": {"diagram": {"x1": 1480, "x2": 1720, "y1": 500, "y2": 700}}}
@@ -103,8 +118,8 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 1350, "y": 650},
-            {"x": 1350, "y": 600},
+            {"x": 1000, "y": 650},
+            {"x": 1000, "y": 600},
             {"x": 1450, "y": 600},
             {"x": 1450, "y": 580}
           ],
@@ -120,9 +135,9 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 1700, "y": 2100},
-            {"x": 1700, "y": 750},
-            {"x": 1450, "y": 750},
+            {"x": 1400, "y": 2100},
+            {"x": 1400, "y": 700},
+            {"x": 1450, "y": 700},
             {"x": 1450, "y": 660}
           ],
           "E": 2
@@ -137,8 +152,8 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 1400, "y": 1250},
-            {"x": 1400, "y": 650},
+            {"x": 1050, "y": 1250},
+            {"x": 1050, "y": 650},
             {"x": 1450, "y": 650},
             {"x": 1450, "y": 620}
           ],
@@ -160,10 +175,10 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 1050, "y": 1600},
-            {"x": 1050, "y": 1100},
-            {"x": 750, "y": 1100},
-            {"x": 750, "y": 1150}
+            {"x": 1100, "y": 1600},
+            {"x": 1100, "y": 1100},
+            {"x": 800, "y": 1100},
+            {"x": 800, "y": 1150}
           ],
           "E": 2
         }
@@ -177,10 +192,10 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 1050, "y": 1600},
-            {"x": 1050, "y": 1100},
-            {"x": 750, "y": 1100},
-            {"x": 750, "y": 1200}
+            {"x": 1100, "y": 1600},
+            {"x": 1100, "y": 1100},
+            {"x": 800, "y": 1100},
+            {"x": 800, "y": 1200}
           ],
           "E": 2
         }
@@ -190,13 +205,35 @@ relations
   }
   connect(zero.y, estimates.kappa_rl) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 700, "y": 1600}, {"x": 700, "y": 1250}], "E": 2}],
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1100, "y": 1600},
+            {"x": 1100, "y": 1100},
+            {"x": 800, "y": 1100},
+            {"x": 800, "y": 1250}
+          ],
+          "E": 2
+        }
+      ],
       "path": {}
     }
   }
   connect(zero.y, estimates.kappa_rr) {
     "Dyad": {
-      "edges": [{"S": 1, "M": [{"x": 700, "y": 1600}, {"x": 700, "y": 1300}], "E": 2}],
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 1100, "y": 1600},
+            {"x": 1100, "y": 1100},
+            {"x": 800, "y": 1100},
+            {"x": 800, "y": 1300}
+          ],
+          "E": 2
+        }
+      ],
       "path": {}
     }
   }
@@ -223,9 +260,11 @@ relations
         {
           "S": 1,
           "M": [
-            {"x": 1350, "y": 650},
-            {"x": 1350, "y": 1350},
-            {"x": 1450, "y": 1350},
+            {"x": 400, "y": 650},
+            {"x": 400, "y": 1050},
+            {"x": 150, "y": 1050},
+            {"x": 150, "y": 1750},
+            {"x": 1450, "y": 1750},
             {"x": 1450, "y": 1380}
           ],
           "E": 2
@@ -249,8 +288,8 @@ relations
           "M": [
             {"x": 400, "y": 1200},
             {"x": 400, "y": 1450},
-            {"x": 150, "y": 1450},
-            {"x": 150, "y": 1850},
+            {"x": 200, "y": 1450},
+            {"x": 200, "y": 1850},
             {"x": 2950, "y": 1850},
             {"x": 2950, "y": 1747.5000000000002}
           ],
@@ -308,8 +347,8 @@ relations
           "M": [
             {"x": 400, "y": 1200},
             {"x": 400, "y": 1450},
-            {"x": 150, "y": 1450},
-            {"x": 150, "y": 2750},
+            {"x": 100, "y": 1450},
+            {"x": 100, "y": 2750},
             {"x": 3250, "y": 2750},
             {"x": 3250, "y": 2500}
           ],
@@ -410,7 +449,7 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-9,
         "reltol": 1e-9,
-        "params": {"throttle.k": 0.5, "brake.k": 0.0},
+        "params": {"throttle.k": 0.5, "brake.offset": 0.0},
         "atol": {
           "err_tau_ref": 1e-5,
           "err_demand": 1e-5,
@@ -429,17 +468,27 @@ metadata {
         }
       },
       "low_speed_fade": {
-         "stop": 0.15,
-         "solver": "Auto",
-         "abstol": 1e-9,
-         "reltol": 1e-9,
-         "params": {"speed.k": 1.3888888888888889},
-         "atol": {"err_tau_ref": 1e-5, "err_demand": 1e-5, "dut.tau_ref": 1e-4, "dut.demand": 1e-4},
-         "rtol": {"err_tau_ref": 0.0, "err_demand": 0.0, "dut.tau_ref": 0.0, "dut.demand": 0.0},
-         "expect": {
-           "initial": {"err_tau_ref": 0.0, "err_demand": 0.0, "dut.tau_ref": 0.0, "dut.demand": 0.0},
-           "final": {"err_tau_ref": 0.0, "err_demand": 0.0, "dut.tau_ref": -160.0, "dut.demand": 860.0461645}
-         }
+        "stop": 0.15,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"speed.k": 1.3888888888888889},
+        "atol": {
+          "err_tau_ref": 1e-5,
+          "err_demand": 1e-5,
+          "dut.tau_ref": 1e-4,
+          "dut.demand": 1e-4
+        },
+        "rtol": {"err_tau_ref": 0.0, "err_demand": 0.0, "dut.tau_ref": 0.0, "dut.demand": 0.0},
+        "expect": {
+          "initial": {"err_tau_ref": 0.0, "err_demand": 0.0, "dut.tau_ref": 0.0, "dut.demand": 0.0},
+          "final": {
+            "err_tau_ref": 0.0,
+            "err_demand": 0.0,
+            "dut.tau_ref": -160.0,
+            "dut.demand": 860.0461645
+          }
+        }
       },
       "charge_limited_braking": {
         "stop": 0.15,
@@ -460,6 +509,75 @@ metadata {
             "err_demand": 0.0,
             "dut.tau_ref": -152.2946418,
             "dut.demand": 875.8286645
+          }
+        }
+      },
+      "retuned_charge_limit": {
+        "stop": 0.15,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"dut.P_charge_max": 60000.0, "charge_limit.k": 60000.0},
+        "atol": {
+          "err_tau_ref": 1e-5,
+          "err_demand": 1e-5,
+          "dut.tau_ref": 1e-4,
+          "dut.demand": 1e-4
+        },
+        "rtol": {"err_tau_ref": 0.0, "err_demand": 0.0, "dut.tau_ref": 0.0, "dut.demand": 0.0},
+        "expect": {
+          "initial": {"err_tau_ref": 0.0, "err_demand": 0.0, "dut.tau_ref": 0.0, "dut.demand": 0.0},
+          "final": {
+            "err_tau_ref": 0.0,
+            "err_demand": 0.0,
+            "dut.tau_ref": -113.5115342,
+            "dut.demand": 955.2661645
+          }
+        }
+      },
+      "withdraw_torque_limit": {
+        "stop": 0.24,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"speed.k": 1.3888888888888889},
+        "atol": {
+          "err_tau_ref": 1e-5,
+          "err_demand": 1e-5,
+          "dut.tau_ref": 1e-4,
+          "dut.demand": 1e-4
+        },
+        "rtol": {"err_tau_ref": 0.0, "err_demand": 0.0, "dut.tau_ref": 0.0, "dut.demand": 0.0},
+        "expect": {
+          "initial": {"err_tau_ref": 0.0, "err_demand": 0.0, "dut.tau_ref": 0.0, "dut.demand": 0.0},
+          "final": {
+            "err_tau_ref": 0.0,
+            "err_demand": 0.0,
+            "dut.tau_ref": -60.2365145,
+            "dut.demand": 1116.3333754
+          }
+        }
+      },
+      "recovers_after_brake_release": {
+        "stop": 1.4,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "params": {"brake.amplitude": 0.0},
+        "atol": {
+          "err_tau_ref": 1e-5,
+          "err_demand": 1e-5,
+          "dut.tau_ref": 1e-4,
+          "dut.demand": 1e-4
+        },
+        "rtol": {"err_tau_ref": 0.0, "err_demand": 0.0, "dut.tau_ref": 0.0, "dut.demand": 0.0},
+        "expect": {
+          "initial": {"err_tau_ref": 0.0, "err_demand": 0.0, "dut.tau_ref": 0.0, "dut.demand": 0.0},
+          "final": {
+            "err_tau_ref": 0.0,
+            "err_demand": 0.0,
+            "dut.tau_ref": -97.665794,
+            "dut.demand": 1049.5367094
           }
         }
       },

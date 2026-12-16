@@ -114,6 +114,33 @@ __dyad_run_test_case!(
 )
 __dyad_run_test_case!(
   VehicleComponents.Control.Bus.Tests.VehicleControlUnit,
+  "withdraw_torque_limit for VehicleComponents.Control.Bus.Tests.VehicleControlUnit";
+  case_name="withdraw_torque_limit",
+  component_stem="VehicleControlUnit",
+  module_path=String["Control", "Bus", "Tests"],
+  start=0e+0,
+  stop=2.3e-1,
+  abstol=1e-9,
+  reltol=1e-9,
+  solver=ODEAlg.Auto(),
+  params=Dict{String, Any}("speed.k" => 1.3888888888888888),
+  initial_conditions=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.err_tau_ref, "err_tau_ref", 0, 0.00001, 0),
+    (m -> m.err_demand, "err_demand", 0, 0.00001, 0),
+    (m -> m.dut.tau_ref, "dut.tau_ref", 0, 0.0001, 0),
+    (m -> m.dut.demand, "dut.demand", 0, 0.0001, 0),
+  ],
+  expected_final=Tuple[
+    (m -> m.err_tau_ref, "err_tau_ref", 0, 0.00001, 0),
+    (m -> m.err_demand, "err_demand", 0, 0.00001, 0),
+    (m -> m.dut.tau_ref, "dut.tau_ref", -58.8607106, 0.0001, 0),
+    (m -> m.dut.demand, "dut.demand", 1116.8737549, 0.0001, 0),
+  ],
+  signals=Tuple[],
+)
+__dyad_run_test_case!(
+  VehicleComponents.Control.Bus.Tests.VehicleControlUnit,
   "withdraw_after_front_abs_step for VehicleComponents.Control.Bus.Tests.VehicleControlUnit";
   case_name="withdraw_after_front_abs_step",
   component_stem="VehicleControlUnit",
