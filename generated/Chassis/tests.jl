@@ -18,4 +18,5 @@ end
 @testset "`VehicleComponents.Chassis`" begin
 end
 include("Brakes/tests.jl")
+include("Steering/tests.jl")
 include("Wheel/tests.jl")

@@ -1,0 +1,21 @@
+"""
+Angle-controlled steering actuator with a first-order response from zero initial angle.
+The ideal position source imposes the lagged angle relative to the housing and transmits
+the reaction to `support`; torque, speed and power are not limited. This model has no
+assist, column inertia or additional reference filtering.
+"""
+component Actuator
+  extends VehicleComponents.Chassis.Steering.Interface
+  "Steering response time (assumed)"
+  parameter T::Time = 0.05
+  response = BlockComponents.Continuous.FirstOrder(T = T, x = initial 0.0) {"Dyad": {"placement": {"diagram": {"x1": 275.0, "x2": 375.0, "y1": 150.0, "y2": 250.0}}}}
+  position = RotationalComponents.Sources.Position(ref_type = RotationalComponents.Sources.ReferenceType.Exact()) {"Dyad": {"placement": {"diagram": {"x1": 650.0, "x2": 750.0, "y1": 150.0, "y2": 250.0}}}}
+relations
+  connect(u, response.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(response.y, position.phi_ref) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(position.spline, spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+  connect(position.support, support) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}]}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://VehicleComponents/Chassis/Steering/Actuator.svg"}}
+}
+end

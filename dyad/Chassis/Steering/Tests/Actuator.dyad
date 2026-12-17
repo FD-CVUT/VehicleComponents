@@ -1,0 +1,80 @@
+"""
+Step the steering reference from zero to 0.20 rad at 0.01 s, with the actuator support
+fixed and the output loaded by a 20 N m/rad spring to a fixed mount. The exact position
+source tracks the lag independently of load: for elapsed time s after the step,
+phi = 0.20(1 - exp(-s/0.05)). At one time constant, phi is 0.12642411 rad (63.2%);
+at ten time constants it is 0.19999092 rad. With the lag bypassed, the first case would
+end at 0.20 rad instead.
+
+The spring input torque is +20 phi; flow balance gives `dut.spline.tau` = -20 phi and
+`dut.support.tau` = +20 phi. Both start at zero. At one time constant the shaft flow is
+-2.52848224 N m, and near steady state it is -3.99981840 N m. Reading the spring's
+input instead of the actuator's output would give the opposite sign.
+"""
+test component Actuator
+  command = BlockComponents.Sources.Step(height = 0.20, start_time = 0.01) {
+    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  }
+  dut = VehicleComponents.Chassis.Steering.Actuator() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 210, "y2": 290}}}
+  }
+  spring = RotationalComponents.Components.Spring(c = 20.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 200, "y2": 300}}}
+  }
+  column = RotationalComponents.Components.Fixed() {
+    "Dyad": {"placement": {"diagram": {"x1": 450, "x2": 550, "y1": 450, "y2": 550}}}
+  }
+  mount = RotationalComponents.Components.Fixed() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 200, "y2": 300, "rot": 270}}
+    }
+  }
+relations
+  connect(command.y, dut.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(dut.spline, spring.spline_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(spring.spline_b, mount.spline) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(dut.support, column.spline) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 525, "y": 350}, {"x": 500, "y": 350}], "E": 2}],
+      "path": {}
+    }
+  }
+metadata {
+  "Dyad": {
+    "tests": {
+      "one_time_constant": {
+        "stop": 0.06,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"dut.spline.phi": 1e-6, "dut.spline.tau": 2e-5, "dut.support.tau": 2e-5},
+        "rtol": {"dut.spline.phi": 0.0, "dut.spline.tau": 0.0, "dut.support.tau": 0.0},
+        "expect": {
+          "initial": {"dut.spline.phi": 0.0, "dut.spline.tau": 0.0, "dut.support.tau": 0.0},
+          "final": {
+            "dut.spline.phi": 0.12642411,
+            "dut.spline.tau": -2.52848224,
+            "dut.support.tau": 2.52848224
+          }
+        }
+      },
+      "settled_under_load": {
+        "stop": 0.51,
+        "solver": "Auto",
+        "abstol": 1e-9,
+        "reltol": 1e-9,
+        "atol": {"dut.spline.phi": 1e-6, "dut.spline.tau": 2e-5, "dut.support.tau": 2e-5},
+        "rtol": {"dut.spline.phi": 0.0, "dut.spline.tau": 0.0, "dut.support.tau": 0.0},
+        "expect": {
+          "initial": {"dut.spline.phi": 0.0, "dut.spline.tau": 0.0, "dut.support.tau": 0.0},
+          "final": {
+            "dut.spline.phi": 0.19999092,
+            "dut.spline.tau": -3.99981840,
+            "dut.support.tau": 3.99981840
+          }
+        }
+      }
+    }
+  }
+}
+end

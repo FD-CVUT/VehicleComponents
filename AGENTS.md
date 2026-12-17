@@ -29,7 +29,7 @@ FD-CVUT/VehicleComponents#1.
 
 ```
 Body.Longitudinal, Body.Planar
-Chassis.Wheel, Chassis.Brakes
+Chassis.Wheel, Chassis.Brakes, Chassis.Steering
 Powertrain.Engine, Powertrain.Transmission, Powertrain.Hybrid
   Engine.Air       the throttle valve, intake manifold and cylinders, and the air path they make
   Engine.Throttle  the electronic throttle: body, springs and stops, position sensor, ECU driver
@@ -42,7 +42,7 @@ Powertrain.Engine, Powertrain.Transmission, Powertrain.Hybrid
 Electrical.Machines, Electrical.PowerElectronics, Electrical.Battery
   Helpers          signal blocks one domain's components share; any domain may have one
 Control            ABS, ESP, TCS, Cruise, brake allocation, regen blend, estimate bus adapters
-  Bus              planar bus brake controllers (measured and estimated) and wheel estimator
+  Bus              planar bus brake and vehicle control units (measured and estimated), wheel estimator
 CanBus, Driver, Road, Sensors, Blocks
 Gas                air hoses: the port, its conventions, its boundary sources and a volume, which the
                    brakes' vacuum and the engine's air path share
