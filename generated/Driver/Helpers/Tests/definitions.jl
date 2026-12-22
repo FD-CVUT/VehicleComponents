@@ -204,3 +204,4 @@ end
 
 
 include("SampledClock_definition.jl")
+include("SpeedProfile_definition.jl")

@@ -16,6 +16,7 @@ include("definitions.jl")
 include("experiments.jl")
 include("Energy/module.jl")
 include("Platforms/module.jl")
+include("Powertrain/module.jl")
 include("precompilation.jl")
 
 end # module Examples

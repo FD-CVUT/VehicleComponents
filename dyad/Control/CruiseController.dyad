@@ -6,7 +6,7 @@
 Integration freezes only while the error would deepen saturation.
 
 Ports: `u_s` is the setpoint [m/s], `u_m` the measured speed [m/s], and `y` the limited actuator
-command in the units set by `k` and the output bounds. A km/h setpoint from `Driver.DriveCycle.y`
+command in the units set by `k` and the output bounds. A km/h setpoint from `Driver.Helpers.SpeedProfile.y`
 needs a `Gain(k = 1/3.6)`.
 
 Assumptions: Use ordered output limits. Override the integrator's or the derivative filter's

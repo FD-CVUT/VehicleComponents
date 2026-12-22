@@ -5,31 +5,32 @@
 
 
 @doc Markdown.doc"""
-   DriveCycle(; name, file, column, dataset, __overrides)
+   DriveCycle(; name, file, column, k, Ti, k_brake, __overrides)
 
-Target vehicle speed from a drive cycle: a time-series CSV of time `t_s` in seconds and a speed
-column.
-
-Port: `y`, the target vehicle speed in km/h. The default is the packaged WLTC class 3b trace
-(Regulation (EU) 2017/1151). Linear interpolation follows the prescribed straight ramps between
-its 1 Hz points, and constant extrapolation keeps the endpoint defined. Table time starts at
-t = 0. The speed column `column` must be `v_kmh` (km/h) or `v_mph` (mph, as in the packaged EPA
-cycles); the column alone sets the factor to km/h. Any other column gives factor 0, which the
-assertion rejects once a state depends on `y`; a model without one sees a constant 0.
+PI driver that follows a speed trace, by default WLTC class 3b. `v` is measured forward speed
+in m/s; the outputs are throttle and brake pedal fractions and a zero steering-wheel angle.
+The positive part of the limited PI command drives throttle. The negative part is inverted,
+scaled by `k_brake`, and clamped to [0, 1] for braking. It assumes straight-line driving and
+never commands throttle and brake at the same time.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `file`         | CSV with a `t_s` column and the speed column `column`                         | --  |   "dyad://Veh...lass3b.csv" |
-| `column`         | Speed column: `v_kmh` in km/h or `v_mph` in mph; no other column is accepted                         | --  |   "v_kmh" |
-| `dataset`         |                          | --  |   DyadData.Dy...s=[column]) |
+| `column`         | Speed column: `v_kmh` in km/h or `v_mph` in mph                         | --  |   "v_kmh" |
+| `k`         | Signed pedal command per m/s of speed error                         | s/m  |   0.5625 |
+| `Ti`         | Integral time constant                         | s  |   2.0 |
+| `k_brake`         | Brake pedal fraction per unit negative command (dimensionless)                         | 1  |   1.0 |
 
 ## Connectors
 
- * `y` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `throttle_signal` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `brake_signal` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `steer_signal` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `v` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
 """
-@component function DriveCycle(; name = nothing, var"file"="dyad://VehicleComponents/data/drive_cycles/wltc_class3b.csv", var"column"="v_kmh", var"dataset"=nothing, __overrides = Dict{String, Any}())
+@component function DriveCycle(; name = nothing, var"file"="dyad://VehicleComponents/data/drive_cycles/wltc_class3b.csv", var"column"="v_kmh", var"k"=0.5625, var"Ti"=Float64(2.0), var"k_brake"=Float64(1.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -50,10 +51,9 @@ assertion rejects once a state depends on `y`; a model without one sees a consta
   ### Keyword argument overrides
   haskey(__overrides, "file") && (file = pop!(__overrides, "file"))
   haskey(__overrides, "column") && (column = pop!(__overrides, "column"))
-  haskey(__overrides, "dataset") && (dataset = pop!(__overrides, "dataset"))
-
-  ### Deferred keyword defaults (defaults referencing other keyword arguments)
-  isnothing(dataset) && (dataset = DyadData.DyadTimeseries(file; independent_var="t_s", dependent_vars=[column]))
+  haskey(__overrides, "k") && (k = pop!(__overrides, "k"))
+  haskey(__overrides, "Ti") && (Ti = pop!(__overrides, "Ti"))
+  haskey(__overrides, "k_brake") && (k_brake = pop!(__overrides, "k_brake"))
 
   ### Structural Parameters (functions)
 
@@ -64,17 +64,27 @@ assertion rejects once a state depends on `y`; a model without one sees a consta
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
-  append!(__params, @parameters (to_kmh::Real), [description = "Factor from the column's unit to km/h; 0 marks an unsupported column", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
+  __local__k = k
+  append!(__params, @parameters (k::Real), [description = "Signed pedal command per m/s of speed error", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, k, __local__k)
+  __local__Ti = Ti
+  append!(__params, @parameters (Ti::Real), [description = "Integral time constant", bounds = (eps(Float64), Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, Ti, __local__Ti)
+  __local__k_brake = k_brake
+  append!(__params, @parameters (k_brake::Real), [description = "Brake pedal fraction per unit negative command (dimensionless)", bounds = (0.0, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, k_brake, __local__k_brake)
 
   ### Final Parameters (assignments)
-  __bindings[to_kmh] = ifelse(column == "v_mph", 1.609344, ifelse(column == "v_kmh", 1.0, 0.0))
 
   ### Final Path Parameters
-  append!(__vars, @variables (y(t)::Real), [output = true])
+  append!(__vars, @variables (throttle_signal(t)::Real), [output = true])
+  append!(__vars, @variables (brake_signal(t)::Real), [output = true])
+  append!(__vars, @variables (steer_signal(t)::Real), [output = true])
+  append!(__vars, @variables (v(t)::Real), [input = true])
 
   ### Variables (declarations)
 
@@ -84,15 +94,27 @@ assertion rejects once a state depends on `y`; a model without one sees a consta
   __constants = Any[]
 
   ### Components
-  # Subcomponent clock of type BlockComponents.Sources.ContinuousClock
-  __sub_clock_overrides = __pop_subcomponent_overrides!(__overrides, "clock")
-  push!(__systems, @named clock = BlockComponents.Sources.ContinuousClock(; __overrides = __sub_clock_overrides))
-  # Subcomponent interpolation of type BlockComponents.Tables.Interpolation
-  __sub_interpolation_overrides = __pop_subcomponent_overrides!(__overrides, "interpolation")
-  push!(__systems, @named interpolation = BlockComponents.Tables.Interpolation(; dataset=dataset, interpolation_type=BlockComponents.Tables.InterpolationType.LinearInterpolation(), extrapolation_type=BlockComponents.Tables.ExtrapolationType.Constant(), __overrides = __sub_interpolation_overrides))
-  # Subcomponent conversion of type BlockComponents.Math.Gain
-  __sub_conversion_overrides = __pop_subcomponent_overrides!(__overrides, "conversion")
-  push!(__systems, @named conversion = BlockComponents.Math.Gain(; k=to_kmh, __overrides = __sub_conversion_overrides))
+  # Subcomponent profile of type VehicleComponents.Driver.Helpers.SpeedProfile
+  __sub_profile_overrides = __pop_subcomponent_overrides!(__overrides, "profile")
+  push!(__systems, @named profile = VehicleComponents.Driver.Helpers.SpeedProfile(; file=file, column=column, __overrides = __sub_profile_overrides))
+  # Subcomponent to_ms of type BlockComponents.Math.Gain
+  __sub_to_ms_overrides = __pop_subcomponent_overrides!(__overrides, "to_ms")
+  push!(__systems, @named to_ms = BlockComponents.Math.Gain(; k=1.0 / 3.6, __overrides = __sub_to_ms_overrides))
+  # Subcomponent controller of type VehicleComponents.Control.CruiseController
+  __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
+  push!(__systems, @named controller = VehicleComponents.Control.CruiseController(; with_D=false, k=k, Ti=Ti, y_max=Float64(1.0), y_min=-1.0, __overrides = __sub_controller_overrides))
+  # Subcomponent throttle of type BlockComponents.Nonlinear.Limiter
+  __sub_throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
+  push!(__systems, @named throttle = BlockComponents.Nonlinear.Limiter(; y_min=Float64(0.0), y_max=Float64(1.0), __overrides = __sub_throttle_overrides))
+  # Subcomponent brake_gain of type BlockComponents.Math.Gain
+  __sub_brake_gain_overrides = __pop_subcomponent_overrides!(__overrides, "brake_gain")
+  push!(__systems, @named brake_gain = BlockComponents.Math.Gain(; k=-k_brake, __overrides = __sub_brake_gain_overrides))
+  # Subcomponent brake of type BlockComponents.Nonlinear.Limiter
+  __sub_brake_overrides = __pop_subcomponent_overrides!(__overrides, "brake")
+  push!(__systems, @named brake = BlockComponents.Nonlinear.Limiter(; y_min=Float64(0.0), y_max=Float64(1.0), __overrides = __sub_brake_overrides))
+  # Subcomponent steer of type BlockComponents.Sources.Constant
+  __sub_steer_overrides = __pop_subcomponent_overrides!(__overrides, "steer")
+  push!(__systems, @named steer = BlockComponents.Sources.Constant(; k=Float64(0.0), __overrides = __sub_steer_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -103,12 +125,16 @@ assertion rejects once a state depends on `y`; a model without one sees a consta
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (to_kmh > 0 => "DriveCycle: column must be \"v_kmh\" or \"v_mph\" (at DriveCycle.dyad:32:3)"))
 
   ### Equations
-  push!(__eqs, connect(clock.y, interpolation.u))
-  push!(__eqs, connect(interpolation.y, conversion.u))
-  push!(__eqs, connect(conversion.y, y))
+  push!(__eqs, connect(profile.y, to_ms.u))
+  push!(__eqs, connect(to_ms.y, controller.u_s))
+  push!(__eqs, connect(v, controller.u_m))
+  push!(__eqs, connect(controller.y, throttle.u, brake_gain.u))
+  push!(__eqs, connect(brake_gain.y, brake.u))
+  push!(__eqs, connect(throttle.y, throttle_signal))
+  push!(__eqs, connect(brake.y, brake_signal))
+  push!(__eqs, connect(steer.y, steer_signal))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

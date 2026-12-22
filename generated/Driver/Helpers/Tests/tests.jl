@@ -17,4 +17,5 @@ end
 
 @testset "`VehicleComponents.Driver.Helpers.Tests`" begin
 include("SampledClock_test.jl")
+include("SpeedProfile_test.jl")
 end

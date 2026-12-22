@@ -12,7 +12,7 @@ header. A Dyad model reaches a file here as `dyad://VehicleComponents/data/drive
 | `us06.csv` | US EPA US06 supplemental FTP | `t_s,v_mph` | 601 (0…600 s) | US EPA, `us06col.txt` | public domain |
 
 The EPA files keep EPA's own unit, mph, so each value is the published one unchanged.
-`Driver.DriveCycle` plays one with `column = "v_mph"`, which converts it to km/h. The NEDC
+`Driver.Helpers.SpeedProfile` plays one with `column = "v_mph"`, which converts it to km/h. The NEDC
 has no file: it is a short piecewise-linear definition, generated in
 the course repo's Lecture 2 notebook from UNECE Regulation No 83, Annex 4a, Tables 1 and 2.
 

@@ -44,10 +44,12 @@ Electrical.Machines, Electrical.PowerElectronics, Electrical.Battery
 Control            ABS, ESP, TCS, Cruise, brake allocation, regen blend, estimate bus adapters
   Bus              planar bus brake and vehicle control units (measured and estimated), wheel estimator
 CanBus, Driver, Road, Sensors, Blocks
+  Driver.DriveCycle  closed-loop PI driver following a speed trace
+  Driver.Helpers.SpeedProfile  CSV speed trace playback in km/h
 Gas                air hoses: the port, its conventions, its boundary sources and a volume, which the
                    brakes' vacuum and the engine's air path share
 Examples
-  Powertrain       ICE, BEV, Hybrid.Series, Hybrid.Parallel.P1/P2/P3/P4
+  Powertrain       BEV.WLTC and BEV.TheveninWLTC; ICE and Hybrid scenarios planned
   Chassis          ABS, ESP, TCS, Brakes
   Network.CanBus
   Energy.Charging
