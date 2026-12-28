@@ -17,7 +17,11 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.mass.v, "mass.v", 0, 0.000001, 0),
+    (m -> m.error_sq_integral, "error_sq_integral", 0, 0.02, 0),
+    (m -> m.pedal_overlap, "pedal_overlap", 0, 1e-9, 0),
+  ],
   expected_final=Tuple[
     (m -> m.error_sq_integral, "error_sq_integral", 0.389, 0.02, 0),
     (m -> m.pedal_overlap, "pedal_overlap", 0, 1e-9, 0),

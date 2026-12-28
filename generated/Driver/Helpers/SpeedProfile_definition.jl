@@ -103,7 +103,7 @@ assertion rejects once a state depends on `y`; a model without one sees a consta
 
   ### Assertions
   __assertions = []
-  push!(__assertions, (to_kmh > 0 => "DriveCycle: column must be \"v_kmh\" or \"v_mph\" (at SpeedProfile.dyad:32:3)"))
+  push!(__assertions, (to_kmh > 0 => "SpeedProfile: column must be \"v_kmh\" or \"v_mph\" (at SpeedProfile.dyad:32:3)"))
 
   ### Equations
   push!(__eqs, connect(clock.y, interpolation.u))

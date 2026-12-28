@@ -17,7 +17,11 @@ __dyad_run_test_case!(
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.car.chassis.bus.vx, "car.chassis.bus.vx", 0, 0.1, 0),
+    (m -> m.motion.x, "motion.x", 0, 233, 0),
+    (m -> m.battery.SoC, "battery.SoC", 0.9, 0.003, 0),
+  ],
   expected_final=Tuple[
     (m -> m.battery.SoC, "battery.SoC", 0.83, 0.003, 0),
     (m -> m.motion.x, "motion.x", 23266.28, 233, 0),

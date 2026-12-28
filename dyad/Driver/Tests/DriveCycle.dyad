@@ -89,9 +89,10 @@ metadata {
         "solver": "Auto",
         "abstol": 1e-6,
         "reltol": 1e-6,
-        "atol": {"error_sq_integral": 0.02, "pedal_overlap": 1e-9, "driver.brake_signal": 0.0005},
-        "rtol": {"error_sq_integral": 0.0, "pedal_overlap": 0.0, "driver.brake_signal": 0.0},
+        "atol": {"mass.v": 1e-6, "error_sq_integral": 0.02, "pedal_overlap": 1e-9, "driver.brake_signal": 0.0005},
+        "rtol": {"mass.v": 0.0, "error_sq_integral": 0.0, "pedal_overlap": 0.0, "driver.brake_signal": 0.0},
         "expect": {
+          "initial": {"mass.v": 0.0, "error_sq_integral": 0.0, "pedal_overlap": 0.0},
           "final": {"error_sq_integral": 0.389, "pedal_overlap": 0.0, "driver.brake_signal": 0.11202},
           "signals": ["driver.throttle_signal", "driver.brake_signal"]
         }

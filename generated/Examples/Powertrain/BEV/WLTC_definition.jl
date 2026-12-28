@@ -7,29 +7,8 @@
 @doc Markdown.doc"""
    WLTC(; name, ratio, radius, T_full, tau_max, T_actuator, P_charge_max, __overrides)
 
-Front-drive BEV following the full WLTC class 3b on a level road, with the platform's Rint pack and
-regenerative/friction brake blend. The driver tracks the prescribed speed using forward speed from
-`car.bus` through `motion`. Steering is straight and the car starts at rest. No external ports.
-
-The VCU requests `320 N m` of traction at full throttle but `4 * 2500 / 8.193 = 1220.55 N m`
-of shaft-equivalent braking at full brake. Use `k_brake = 320 * 8.193 / (4 * 2500) = 0.262176`
-to give equal magnitudes of signed driver demand comparable shaft torque requests before either
-pedal saturates or regen, friction and tire limits intervene.
-
-The 1800 s trace starts and ends at zero and peaks at 131.3 km/h (36.47 m/s).
-The speed snapshot catches a reversed brake split; the SoC snapshot catches lost regen.
-Trapezoidal integration of the 1 Hz speeds gives `83758.6 / 3.6 = 23266.28 m`. Allow 233 m
-(1%) in `motion.x`, the straight-road distance from x = 0, to catch ignored speed feedback.
-
-For a charge-use estimate, reflect the inertias into `m_eff = 1500 + (4 + 0.05 * 8.193^2) / 0.31^2
-= 1576.55 kg`. Integrating `176.52 v + 0.378 v^3` along the target gives 1.14 kWh rolling loss and
-1.26 kWh drag. Adding the change in `m_eff v^2 / 2` on each 1 s ramp and separating positive from
-negative work gives about 3.31 kWh traction and 0.91 kWh available for braking. With assumed net
-traction efficiency 85–95 %, 50–80 % recovery of braking work, and `300 W * 0.5 h = 0.15 kWh`
-auxiliary draw, net use is about 2.9–3.6 kWh. Using 3.12 kWh near the middle of that range and 40 kWh at 350 V gives
-`0.90 - 3.12 / 40 = 0.822`. The final SoC and its snapshot use a 0.003 allowance: removing
-regen loses roughly 0.45–0.73 kWh of recovery, and substituting the higher-OCV Thevenin pack
-raises final SoC by about 0.008 in the paired run.
+WLTC with the platform's Rint pack. The final SoC regression baseline is 0.822 ± 0.003.
+With regen disabled the run ended at 0.80128; the swapped Thevenin pack ended at 0.83001.
 
 ## Parameters:
 

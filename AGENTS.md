@@ -49,7 +49,7 @@ CanBus, Driver, Road, Sensors, Blocks
 Gas                air hoses: the port, its conventions, its boundary sources and a volume, which the
                    brakes' vacuum and the engine's air path share
 Examples
-  Powertrain       BEV.WLTC and BEV.TheveninWLTC; ICE and Hybrid scenarios planned
+  Powertrain       BEV.PartialWLTC, WLTC and TheveninWLTC; ICE and Hybrid scenarios planned
   Chassis          ABS, ESP, TCS, Brakes
   Network.CanBus
   Energy.Charging

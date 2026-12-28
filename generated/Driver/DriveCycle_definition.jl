@@ -10,8 +10,9 @@
 PI driver that follows a speed trace, by default WLTC class 3b. `v` is measured forward speed
 in m/s; the outputs are throttle and brake pedal fractions and a zero steering-wheel angle.
 The positive part of the limited PI command drives throttle. The negative part is inverted,
-scaled by `k_brake`, and clamped to [0, 1] for braking. It assumes straight-line driving and
-never commands throttle and brake at the same time.
+scaled by `k_brake`, and clamped to [0, 1] for braking. The PI output is bounded so neither
+pedal reaches full application before the controller saturates. The driver assumes straight-line
+driving and never commands throttle and brake at the same time.
 
 ## Parameters:
 
@@ -102,7 +103,7 @@ never commands throttle and brake at the same time.
   push!(__systems, @named to_ms = BlockComponents.Math.Gain(; k=1.0 / 3.6, __overrides = __sub_to_ms_overrides))
   # Subcomponent controller of type VehicleComponents.Control.CruiseController
   __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = VehicleComponents.Control.CruiseController(; with_D=false, k=k, Ti=Ti, y_max=Float64(1.0), y_min=-1.0, __overrides = __sub_controller_overrides))
+  push!(__systems, @named controller = VehicleComponents.Control.CruiseController(; with_D=false, k=k, Ti=Ti, y_max=Float64(1.0), y_min=-(1.0 / max(1.0, k_brake)), __overrides = __sub_controller_overrides))
   # Subcomponent throttle of type BlockComponents.Nonlinear.Limiter
   __sub_throttle_overrides = __pop_subcomponent_overrides!(__overrides, "throttle")
   push!(__systems, @named throttle = BlockComponents.Nonlinear.Limiter(; y_min=Float64(0.0), y_max=Float64(1.0), __overrides = __sub_throttle_overrides))

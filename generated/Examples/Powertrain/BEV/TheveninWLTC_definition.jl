@@ -7,20 +7,9 @@
 @doc Markdown.doc"""
    TheveninWLTC(; name, ratio, radius, T_full, tau_max, T_actuator, P_charge_max, __overrides)
 
-Repeat the straight, level WLTC class 3b with the one-RC Thevenin pack. Only the battery slot
-changes relative to `WLTC`; its speed feedback and brake tuning are the same.
-The car starts at rest, and the pack starts relaxed at SoC 0.90. No external ports.
-
-The VCU maps full brake to 4 * 2500 / 8.193 N m at the shaft and full throttle to 320 N m.
-Use k_brake = 320 * 8.193 / (4 * 2500) = 0.262176 for symmetric wheel torque demand.
-Trapezoidal integration of the 1 Hz trace gives `83758.6 / 3.6 = 23266.28 m`. The 233 m
-distance tolerance catches ignored speed feedback, and the speed snapshot catches a reversed
-brake split. The trace starts at rest and peaks at 131.3 km/h (36.47 m/s).
-The battery still counts charge against `40 kWh / 350 V = 114.3 Ah`, but near the expected SoC the
-96-cell OCV curve gives roughly 390 V (388.0 V at 0.80 and 393.3 V at 0.90). At 390 V the same
-3.12 kWh estimate as in `WLTC` takes 8.0 Ah, giving `0.90 - 8.0 / 114.3 = 0.830`. The
-final SoC and its snapshot use a 0.003 allowance: without regen the pack loses roughly
-0.45–0.73 kWh of recovery, and using Rint instead drops final SoC by about 0.008 in the paired run.
+WLTC with the one-RC Thevenin pack, initially relaxed. The final SoC regression baseline is
+0.830 ± 0.003. With regen disabled the run ended at 0.81133; the swapped Rint pack ended
+at 0.82190.
 
 ## Parameters:
 

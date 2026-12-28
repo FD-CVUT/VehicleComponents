@@ -2,8 +2,9 @@
 PI driver that follows a speed trace, by default WLTC class 3b. `v` is measured forward speed
 in m/s; the outputs are throttle and brake pedal fractions and a zero steering-wheel angle.
 The positive part of the limited PI command drives throttle. The negative part is inverted,
-scaled by `k_brake`, and clamped to [0, 1] for braking. It assumes straight-line driving and
-never commands throttle and brake at the same time.
+scaled by `k_brake`, and clamped to [0, 1] for braking. The PI output is bounded so neither
+pedal reaches full application before the controller saturates. The driver assumes straight-line
+driving and never commands throttle and brake at the same time.
 """
 component DriveCycle
   extends VehicleComponents.Driver.Interface
@@ -27,7 +28,7 @@ component DriveCycle
   to_ms = BlockComponents.Math.Gain(k = 1.0 / 3.6) {
     "Dyad": {"placement": {"diagram": {"x1": 230, "x2": 330, "y1": 200.0, "y2": 300.0}}}
   }
-  controller = VehicleComponents.Control.CruiseController(with_D = false, k = k, Ti = Ti, y_max = 1.0, y_min = -1.0) {
+  controller = VehicleComponents.Control.CruiseController(with_D = false, k = k, Ti = Ti, y_max = 1.0, y_min = -1.0 / max(1.0, k_brake)) {
     "Dyad": {"placement": {"diagram": {"x1": 365, "x2": 615, "y1": 187.5, "y2": 437.5}}}
   }
   throttle = BlockComponents.Nonlinear.Limiter(y_min = 0.0, y_max = 1.0) {

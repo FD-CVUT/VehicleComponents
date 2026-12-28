@@ -29,7 +29,7 @@ component SpeedProfile
     "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 450, "y2": 550}}}
   }
 relations
-  assert(to_kmh > 0, "DriveCycle: column must be \"v_kmh\" or \"v_mph\"")
+  assert(to_kmh > 0, "SpeedProfile: column must be \"v_kmh\" or \"v_mph\"")
   connect(clock.y, interpolation.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(interpolation.y, conversion.u) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
   connect(conversion.y, y) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}

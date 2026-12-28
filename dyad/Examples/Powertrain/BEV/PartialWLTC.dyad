@@ -1,0 +1,41 @@
+"""
+Front-drive BEV following the full WLTC class 3b on a level road, with regenerative/friction brake
+blend. The driver tracks the prescribed speed using forward speed from
+`car.bus` through `motion`. Steering is straight and the car starts at rest. No external ports.
+
+The VCU requests `320 N m` of traction at full throttle but `4 * 2500 / 8.193 = 1220.55 N m`
+of shaft-equivalent braking at full brake. Use `k_brake = 320 * 8.193 / (4 * 2500) = 0.262176`
+to give equal magnitudes of signed driver demand comparable shaft torque requests before either
+pedal saturates or regen, friction and tire limits intervene.
+
+The 1800 s trace starts and ends at zero and peaks at 131.3 km/h (36.47 m/s).
+The speed snapshot catches a reversed brake split; the SoC snapshot catches lost regen.
+Trapezoidal integration of the 1 Hz speeds gives `83758.6 / 3.6 = 23266.28 m`. Allow 233 m
+(1%) in `motion.x`, the straight-road distance from x = 0, to catch ignored speed feedback.
+
+For a charge-use estimate, reflect the inertias into `m_eff = 1500 + (4 + 0.05 * 8.193^2) / 0.31^2
+= 1576.55 kg`. Integrating `176.52 v + 0.378 v^3` along the target gives 1.14 kWh rolling loss and
+1.26 kWh drag. Adding the change in `m_eff v^2 / 2` on each 1 s ramp and separating positive from
+negative work gives about 3.31 kWh traction and 0.91 kWh available for braking. With assumed net
+traction efficiency 85–95 %, 50–80 % recovery of braking work, and `300 W * 0.5 h = 0.15 kWh`
+auxiliary draw, net use is about 2.9–3.6 kWh. At 350 V (Rint) and about 390 V (Thevenin),
+with the same 114.3 Ah charge capacity, this implies final SoC of about 0.810–0.828 and
+0.819–0.835, respectively. Using 3.12 kWh fits the paired runs; the individual endpoints
+are regression baselines rather than predictions from the budget. The SoC snapshots also
+reject loss of regen (recorded maximum deviations of 0.02062 and 0.01868 for Rint and
+Thevenin) and a pack swap (0.00832), against the 0.003 absolute tolerance.
+"""
+partial component PartialWLTC
+  extends VehicleComponents.Examples.Platforms.PlanarBEV(driver = VehicleComponents.Driver.DriveCycle(k_brake = 0.262176))
+  motion = VehicleComponents.Body.Planar.BusOut() {^motion}
+relations
+  connect(car.bus, motion.bus) {^motion_bus}
+  connect(motion.vx, driver.v) {^speed_feedback}
+metadata {
+  "_links": {
+    "motion": {"Dyad": {"placement": {"diagram": {"x1": 1300, "x2": 1340, "y1": 395, "y2": 515}}}},
+    "motion_bus": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1140, "y": 455}], "E": 2}]}},
+    "speed_feedback": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 1380, "y": 404.6}, {"x": 1380, "y": 25}, {"x": 10, "y": 25}, {"x": 10, "y": 215}], "E": 2}]}}
+  }
+}
+end
