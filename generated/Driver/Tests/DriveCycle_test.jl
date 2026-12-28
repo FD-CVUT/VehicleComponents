@@ -6,35 +6,29 @@
 
 __dyad_run_test_case!(
   VehicleComponents.Driver.Tests.DriveCycle,
-  "linear_interpolation for VehicleComponents.Driver.Tests.DriveCycle";
-  case_name="linear_interpolation",
+  "wltc_start for VehicleComponents.Driver.Tests.DriveCycle";
+  case_name="wltc_start",
   component_stem="DriveCycle",
   module_path=String["Driver", "Tests"],
   start=0e+0,
-  stop=1.25e+1,
+  stop=4.3e+1,
   abstol=1e-6,
   reltol=1e-6,
   solver=ODEAlg.Auto(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.cycle.y, "cycle.y", 0, 1e-9, 1e-5)],
-  expected_final=Tuple[(m -> m.cycle.y, "cycle.y", 0.95, 1e-9, 1e-5)],
-  signals=Tuple[(m -> m.cycle.y, "cycle.y", 1e-9, 1e-5)],
-)
-__dyad_run_test_case!(
-  VehicleComponents.Driver.Tests.DriveCycle,
-  "epa_kmh for VehicleComponents.Driver.Tests.DriveCycle";
-  case_name="epa_kmh",
-  component_stem="DriveCycle",
-  module_path=String["Driver", "Tests"],
-  start=0e+0,
-  stop=2.1e+1,
-  abstol=1e-6,
-  reltol=1e-6,
-  solver=ODEAlg.Auto(),
-  params=Dict{String, Any}(),
-  initial_conditions=Tuple[],
-  expected_initial=Tuple[(m -> m.ftp75.y, "ftp75.y", 0, 1e-9, 1e-5)],
-  expected_final=Tuple[(m -> m.ftp75.y, "ftp75.y", 4.828032, 1e-9, 1e-5)],
-  signals=Tuple[],
+  expected_initial=Tuple[
+    (m -> m.mass.v, "mass.v", 0, 0.000001, 0),
+    (m -> m.error_sq_integral, "error_sq_integral", 0, 0.02, 0),
+    (m -> m.pedal_overlap, "pedal_overlap", 0, 1e-9, 0),
+  ],
+  expected_final=Tuple[
+    (m -> m.error_sq_integral, "error_sq_integral", 0.389, 0.02, 0),
+    (m -> m.pedal_overlap, "pedal_overlap", 0, 1e-9, 0),
+    (m -> m.driver.brake_signal, "driver.brake_signal", 0.11202, 0.0005, 0),
+  ],
+  signals=Tuple[
+    (m -> m.driver.throttle_signal, "driver.throttle_signal", 1e-5, 1e-5),
+    (m -> m.driver.brake_signal, "driver.brake_signal", 0.0005, 0),
+  ],
 )

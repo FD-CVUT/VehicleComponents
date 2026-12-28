@@ -1,43 +1,101 @@
 """
-The packaged WLTC class 3b trace is 0.2 km/h at 12 s and 1.7 km/h at 13 s, so linear
-interpolation gives 0.95 km/h at 12.5 s.
+A 1000 kg point mass starts at rest. The force is 5000 times throttle minus 10000 times
+brake, in N. With `k_brake = 0.5`, the plant gain is 5 m/s² per unit of signed PI command
+in either direction. Integrate squared speed error: the closed-loop error on each linear
+ramp satisfies e'' + 5k e' + (5k/Ti)e = 0, with its slope jumping by the change in target
+acceleration at each trace knot. Propagating the two linear modes across the 1 s ramps gives
+0.389 m²/s through 43 s, within 0.02 m²/s; ignoring the speed input fails this check.
 
-The EPA FTP-75 file holds 3 mph at 21 s in its `v_mph` column; played with
-`column = "v_mph"`, the output is 3 x 1.609344 = 4.828032 km/h, which `epa_kmh` checks at 21 s.
-
-The FTP-75 case needs its own instance: `file` and `column` are Strings, and the compiler rejects
-a String override in a case's `params` with `urn:mtkir:unrenderable-param-value`.
+The pedal product is nonnegative, so its integral must be zero if the split never overlaps;
+this rejects applying the brake map to the positive command. At 43 s the trace has been
+slowing for 8 s. Propagating the same PI modes through the last ramp, from 29.0 to 25.1 km/h,
+gives a signed command of -0.22403 and a brake fraction of 0.11202. The 0.0005 tolerance
+rejects a bypassed `k_brake` even after closed-loop correction. The throttle and brake
+snapshots check the split over time: swapping its sign adds brake on acceleration and removes
+brake on deceleration.
 """
 test component DriveCycle
-  cycle = VehicleComponents.Driver.DriveCycle() {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300}}}
+  driver = VehicleComponents.Driver.DriveCycle(k_brake = 0.5) {
+    "Dyad": {"placement": {"diagram": {"x1": 700, "x2": 800, "y1": 350, "y2": 450}}}
   }
-  ftp75 = VehicleComponents.Driver.DriveCycle(file = "dyad://VehicleComponents/data/drive_cycles/ftp75.csv", column = "v_mph") {
-    "Dyad": {"placement": {"diagram": {"x1": 200, "x2": 300, "y1": 450, "y2": 550}}}
+  pedals = BlockComponents.Math.Add(k1 = 5000.0, k2 = -10000.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 950, "x2": 1050, "y1": 300, "y2": 400}}}
   }
+  force = TranslationalComponents.Sources.Force() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 1200, "x2": 1300, "y1": 200, "y2": 300, "rot": 180}}
+    }
+  }
+  fixed = TranslationalComponents.Components.Fixed() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 1450, "x2": 1550, "y1": 200, "y2": 300, "rot": 270}}
+    }
+  }
+  mass = TranslationalComponents.Components.Mass(m = 1000.0, s = initial 0.0, v = initial 0.0) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 450, "x2": 550, "y1": 200, "y2": 300, "rot": 180}}
+    }
+  }
+  speed = TranslationalComponents.Sensors.VelocitySensor() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 200, "x2": 300, "y1": 200, "y2": 300, "rot": 180}}
+    }
+  }
+  variable error_sq_integral::Real = initial 0.0
+  variable pedal_overlap::Real = initial 0.0
 relations
+  connect(driver.throttle_signal, pedals.u1) {
+    "Dyad": {
+      "edges": [
+        {
+          "S": 1,
+          "M": [
+            {"x": 850, "y": 375},
+            {"x": 850, "y": 350},
+            {"x": 900, "y": 350},
+            {"x": 900, "y": 320}
+          ],
+          "E": 2
+        }
+      ],
+      "path": {}
+    }
+  }
+  connect(driver.brake_signal, pedals.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 900, "y": 400}, {"x": 900, "y": 380}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(pedals.y, force.f) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1250, "y": 350}], "E": 2}], "path": {}}
+  }
+  connect(fixed.flange, force.flange_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(force.flange_b, mass.flange_a) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(mass.flange_b, speed.flange) {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}}}
+  connect(speed.v, driver.v) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 150, "y": 250}, {"x": 150, "y": 400}], "E": 2}],
+      "path": {}
+    }
+  }
+  der(error_sq_integral) = (driver.to_ms.y - speed.v) ^ 2
+  der(pedal_overlap) = driver.throttle_signal * driver.brake_signal
 metadata {
   "Dyad": {
     "tests": {
-      "linear_interpolation": {
-        "stop": 12.5,
+      "wltc_start": {
+        "stop": 43.0,
         "solver": "Auto",
         "abstol": 1e-6,
         "reltol": 1e-6,
-        "atol": {"cycle.y": 1e-9},
+        "atol": {"mass.v": 1e-6, "error_sq_integral": 0.02, "pedal_overlap": 1e-9, "driver.brake_signal": 0.0005},
+        "rtol": {"mass.v": 0.0, "error_sq_integral": 0.0, "pedal_overlap": 0.0, "driver.brake_signal": 0.0},
         "expect": {
-          "initial": {"cycle.y": 0.0},
-          "final": {"cycle.y": 0.95},
-          "signals": ["cycle.y"]
+          "initial": {"mass.v": 0.0, "error_sq_integral": 0.0, "pedal_overlap": 0.0},
+          "final": {"error_sq_integral": 0.389, "pedal_overlap": 0.0, "driver.brake_signal": 0.11202},
+          "signals": ["driver.throttle_signal", "driver.brake_signal"]
         }
-      },
-      "epa_kmh": {
-        "stop": 21,
-        "solver": "Auto",
-        "abstol": 1e-6,
-        "reltol": 1e-6,
-        "atol": {"ftp75.y": 1e-9},
-        "expect": {"initial": {"ftp75.y": 0.0}, "final": {"ftp75.y": 4.828032}}
       }
     }
   }

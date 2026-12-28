@@ -10,3 +10,4 @@ end
 
 
 include("SampledClock_experiment.jl")
+include("SpeedProfile_experiment.jl")

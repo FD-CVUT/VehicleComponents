@@ -21,3 +21,4 @@ include("PlanarCoast_test.jl")
 end
 include("Energy/tests.jl")
 include("Platforms/tests.jl")
+include("Powertrain/tests.jl")

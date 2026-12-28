@@ -1,0 +1,27 @@
+"""
+WLTC with the one-RC Thevenin pack, initially relaxed. The final SoC regression baseline is
+0.830 ± 0.003. With regen disabled the run ended at 0.81133; the swapped Rint pack ended
+at 0.82190.
+"""
+test component TheveninWLTC
+  extends VehicleComponents.Examples.Powertrain.BEV.PartialWLTC(battery = VehicleComponents.Electrical.Battery.Thevenin())
+metadata {
+  "Dyad": {
+    "tests": {
+      "wltc": {
+        "stop": 1800,
+        "solver": "Auto",
+        "abstol": 1e-6,
+        "reltol": 1e-6,
+        "atol": {"car.chassis.bus.vx": 0.10, "battery.SoC": 0.003, "motion.x": 233.0},
+        "rtol": {"car.chassis.bus.vx": 0.0, "battery.SoC": 0.0, "motion.x": 0.0},
+        "expect": {
+          "initial": {"car.chassis.bus.vx": 0.0, "motion.x": 0.0, "battery.SoC": 0.9},
+          "final": {"battery.SoC": 0.830, "motion.x": 23266.28},
+          "signals": ["car.chassis.bus.vx", "battery.SoC"]
+        }
+      }
+    }
+  }
+}
+end

@@ -7,14 +7,27 @@
 @doc Markdown.doc"""
    DriveCycle(; name, __overrides)
 
-The packaged WLTC class 3b trace is 0.2 km/h at 12 s and 1.7 km/h at 13 s, so linear
-interpolation gives 0.95 km/h at 12.5 s.
+A 1000 kg point mass starts at rest. The force is 5000 times throttle minus 10000 times
+brake, in N. With `k_brake = 0.5`, the plant gain is 5 m/s² per unit of signed PI command
+in either direction. Integrate squared speed error: the closed-loop error on each linear
+ramp satisfies e'' + 5k e' + (5k/Ti)e = 0, with its slope jumping by the change in target
+acceleration at each trace knot. Propagating the two linear modes across the 1 s ramps gives
+0.389 m²/s through 43 s, within 0.02 m²/s; ignoring the speed input fails this check.
 
-The EPA FTP-75 file holds 3 mph at 21 s in its `v_mph` column; played with
-`column = "v_mph"`, the output is 3 x 1.609344 = 4.828032 km/h, which `epa_kmh` checks at 21 s.
+The pedal product is nonnegative, so its integral must be zero if the split never overlaps;
+this rejects applying the brake map to the positive command. At 43 s the trace has been
+slowing for 8 s. Propagating the same PI modes through the last ramp, from 29.0 to 25.1 km/h,
+gives a signed command of -0.22403 and a brake fraction of 0.11202. The 0.0005 tolerance
+rejects a bypassed `k_brake` even after closed-loop correction. The throttle and brake
+snapshots check the split over time: swapping its sign adds brake on acceleration and removes
+brake on deceleration.
 
-The FTP-75 case needs its own instance: `file` and `column` are Strings, and the compiler rejects
-a String override in a case's `params` with `urn:mtkir:unrenderable-param-value`.
+## Variables
+
+| Name         | Description                         | Units  | 
+| ------------ | ----------------------------------- | ------ |
+| `error_sq_integral`         |                          | --  |
+| `pedal_overlap`         |                          | --  |
 """
 @component function DriveCycle(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -53,24 +66,52 @@ a String override in a case's `params` with `urn:mtkir:unrenderable-param-value`
   ### Final Path Parameters
 
   ### Variables (declarations)
+  append!(__vars, @variables (error_sq_integral(t)::Real))
+  append!(__vars, @variables (pedal_overlap(t)::Real))
 
   ### Variables (assignments)
+  __ovr_error_sq_integral = pop!(__overrides, "error_sq_integral", nothing); isnothing(__ovr_error_sq_integral) || push!(__eqs, error_sq_integral ~ __ovr_error_sq_integral)
+  __ovr_error_sq_integral__initial = pop!(__overrides, "error_sq_integral.initial", nothing); __ic_error_sq_integral = @something(__ovr_error_sq_integral__initial, 0.0)
+  ismissing(__ic_error_sq_integral) || (__initial_conditions[error_sq_integral] = __ic_error_sq_integral)
+  __ovr_error_sq_integral__guess = pop!(__overrides, "error_sq_integral.guess", nothing)
+  __ovr_pedal_overlap = pop!(__overrides, "pedal_overlap", nothing); isnothing(__ovr_pedal_overlap) || push!(__eqs, pedal_overlap ~ __ovr_pedal_overlap)
+  __ovr_pedal_overlap__initial = pop!(__overrides, "pedal_overlap.initial", nothing); __ic_pedal_overlap = @something(__ovr_pedal_overlap__initial, 0.0)
+  ismissing(__ic_pedal_overlap) || (__initial_conditions[pedal_overlap] = __ic_pedal_overlap)
+  __ovr_pedal_overlap__guess = pop!(__overrides, "pedal_overlap.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
-  # Subcomponent cycle of type VehicleComponents.Driver.DriveCycle
-  __sub_cycle_overrides = __pop_subcomponent_overrides!(__overrides, "cycle")
-  push!(__systems, @named cycle = VehicleComponents.Driver.DriveCycle(; __overrides = __sub_cycle_overrides))
-  # Subcomponent ftp75 of type VehicleComponents.Driver.DriveCycle
-  __sub_ftp75_overrides = __pop_subcomponent_overrides!(__overrides, "ftp75")
-  push!(__systems, @named ftp75 = VehicleComponents.Driver.DriveCycle(; file="dyad://VehicleComponents/data/drive_cycles/ftp75.csv", column="v_mph", __overrides = __sub_ftp75_overrides))
+  # Subcomponent driver of type VehicleComponents.Driver.DriveCycle
+  __sub_driver_overrides = __pop_subcomponent_overrides!(__overrides, "driver")
+  push!(__systems, @named driver = VehicleComponents.Driver.DriveCycle(; k_brake=0.5, __overrides = __sub_driver_overrides))
+  # Subcomponent pedals of type BlockComponents.Math.Add
+  __sub_pedals_overrides = __pop_subcomponent_overrides!(__overrides, "pedals")
+  push!(__systems, @named pedals = BlockComponents.Math.Add(; k1=Float64(5000.0), k2=-10000.0, __overrides = __sub_pedals_overrides))
+  # Subcomponent force of type TranslationalComponents.Sources.Force
+  __sub_force_overrides = __pop_subcomponent_overrides!(__overrides, "force")
+  push!(__systems, @named force = TranslationalComponents.Sources.Force(; __overrides = __sub_force_overrides))
+  # Subcomponent fixed of type TranslationalComponents.Components.Fixed
+  __sub_fixed_overrides = __pop_subcomponent_overrides!(__overrides, "fixed")
+  push!(__systems, @named fixed = TranslationalComponents.Components.Fixed(; __overrides = __sub_fixed_overrides))
+  # Subcomponent mass of type TranslationalComponents.Components.Mass
+  __sub_mass_overrides = __pop_subcomponent_overrides!(__overrides, "mass")
+  __sub_mass_dict = Dict{String, Any}()
+  __sub_mass_dict["s.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  __sub_mass_dict["v.initial"] = ModelingToolkit.default_to_parentscope(0.0)
+  merge!(__sub_mass_dict, __sub_mass_overrides)
+  push!(__systems, @named mass = TranslationalComponents.Components.Mass(; m=Float64(1000.0), __overrides = __sub_mass_dict))
+  # Subcomponent speed of type TranslationalComponents.Sensors.VelocitySensor
+  __sub_speed_overrides = __pop_subcomponent_overrides!(__overrides, "speed")
+  push!(__systems, @named speed = TranslationalComponents.Sensors.VelocitySensor(; __overrides = __sub_speed_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
+  isnothing(__ovr_error_sq_integral__guess) || (__guesses[error_sq_integral] = __ovr_error_sq_integral__guess)
+  isnothing(__ovr_pedal_overlap__guess) || (__guesses[pedal_overlap] = __ovr_pedal_overlap__guess)
 
   ### Initialization Equations
 
@@ -78,6 +119,15 @@ a String override in a case's `params` with `urn:mtkir:unrenderable-param-value`
   __assertions = []
 
   ### Equations
+  push!(__eqs, ModelingToolkit.D_nounits(error_sq_integral) ~ (driver.to_ms.y - speed.v) ^ 2)
+  push!(__eqs, ModelingToolkit.D_nounits(pedal_overlap) ~ driver.throttle_signal * driver.brake_signal)
+  push!(__eqs, connect(driver.throttle_signal, pedals.u1))
+  push!(__eqs, connect(driver.brake_signal, pedals.u2))
+  push!(__eqs, connect(pedals.y, force.f))
+  push!(__eqs, connect(fixed.flange, force.flange_a))
+  push!(__eqs, connect(force.flange_b, mass.flange_a))
+  push!(__eqs, connect(mass.flange_b, speed.flange))
+  push!(__eqs, connect(speed.v, driver.v))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
